@@ -1,0 +1,22 @@
+<div class="mb-3" id="section-{{ s.pk }}">
+  <div class="d-flex flex-wrap align-items-center column-gap-2 row-gap-1 mb-1">
+    <div class="flex-fill min-w-0"><strong>{{ s.code }} — {{ s.name }}</strong>
+      <span class="small text-secondary d-block d-sm-inline ms-sm-1">{{ s.get_kind_display }} · {{ s.weight_pct|floatformat:"-2" }}% · {{ s.max_marks }} marks</span></div>
+    {% if editable %}
+      <div class="ms-auto d-flex align-items-center gap-2">
+      <form method="post">{% csrf_token %}<input type="hidden" name="section" value="{{ s.pk }}">
+        <div class="btn-group">
+          <button class="btn btn-sm btn-icon" name="action" value="move_up" aria-label="Move {{ s.code }} up"{% if first or locked %} disabled{% endif %}><i class="ti ti-arrow-up" aria-hidden="true"></i></button>
+          <button class="btn btn-sm btn-icon" name="action" value="move_down" aria-label="Move {{ s.code }} down"{% if last or locked %} disabled{% endif %}><i class="ti ti-arrow-down" aria-hidden="true"></i></button>
+        </div></form>
+      {% if locked %}<button type="button" class="btn btn-sm" disabled title="Save or cancel the open part first">Edit</button>
+      {% else %}<a href="?tab=setup&amp;section={{ s.pk }}#section-{{ s.pk }}" class="btn btn-sm">Edit</a>{% endif %}
+      <form method="post" data-confirm="Remove {{ s.code }}?" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
+        <input type="hidden" name="action" value="delete_section"><input type="hidden" name="section" value="{{ s.pk }}">
+        <button class="btn btn-sm btn-ghost-danger"{% if locked %} disabled{% endif %}>Remove</button></form>
+      </div>
+    {% endif %}
+  </div>
+  {% comment %}Criteria as chips, each with its marks: a part reads in one or two lines, not a ruled list.{% endcomment %}
+  <ul class="crit-chips">{% for c in s.criteria.all %}<li>{{ c.name }} <strong>{{ c.max_marks }}</strong></li>{% empty %}<li class="text-secondary">No criteria yet</li>{% endfor %}</ul>
+</div>

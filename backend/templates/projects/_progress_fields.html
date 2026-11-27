@@ -1,0 +1,11 @@
+<div class="row g-3">
+  <div class="col-md-6"><label class="form-label required" for="wc{{ log.pk }}">Work completed</label>
+    <textarea class="form-control" rows="3" name="work_completed" id="wc{{ log.pk }}" required>{{ log.work_completed }}</textarea></div>
+  <div class="col-md-6"><label class="form-label required" for="pw{{ log.pk }}">Pending work</label>
+    <textarea class="form-control" rows="3" name="pending_work" id="pw{{ log.pk }}" required>{{ log.pending_work }}</textarea></div>
+  <div class="col-md-6"><label class="form-label" for="ib{{ log.pk }}">Issues / blockers</label>
+    <textarea class="form-control" rows="3" name="issues_blockers" id="ib{{ log.pk }}" aria-describedby="ib-hint{{ log.pk }}">{{ log.issues_blockers }}</textarea>
+    <div class="form-hint" id="ib-hint{{ log.pk }}">Anything slowing the Batch down. Leave empty if there are none.</div></div>
+  <div class="col-md-6"><label class="form-label required" for="na{{ log.pk }}">Next action</label>
+    <textarea class="form-control" rows="3" name="next_action" id="na{{ log.pk }}" required>{{ log.next_action }}</textarea></div>
+</div>

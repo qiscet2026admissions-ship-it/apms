@@ -1,0 +1,1101 @@
+/* APMS prototype — small additions on top of Tabler. */
+
+/* Keep sidebar logout at the bottom on large screens. */
+@media (min-width: 992px) {
+  .navbar-vertical .navbar-nav { min-height: calc(100vh - 6rem); }
+}
+
+/* TRL 1–9 segmented bar (BR-104). */
+.trl-bar { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; min-width: 3.5rem; } /* never collapses to nothing in a narrow cell */
+.trl-bar span {
+  height: .5rem; border-radius: 2px; background: oklch(0.82 0 0); box-shadow: inset 0 0 0 1px oklch(0.62 0 0);  /* empty steps keep a 3:1 edge */
+}
+.trl-bar span.on { background: var(--tblr-primary); }
+.trl-bar.trl-locked span.on { background: var(--tblr-secondary); }
+.trl-bar.trl-unresolved span { background: var(--tblr-danger-lt, #fbe9e9); }
+
+/* Milestone timeline (Interface §21). */
+.milestone-list .list-group-item { display: flex; align-items: center; gap: .75rem; }
+/* Phones: the icon sits in the row's left padding, so the name stays beside it and the badge and
+   actions wrap underneath the name instead of under the icon. */
+@media (max-width: 767.98px) {
+  .milestone-list .list-group-item { position: relative; padding-left: 3.5rem; row-gap: .5rem; }
+  .milestone-list .milestone-icon { position: absolute; left: 1rem; top: .75rem; }
+}
+.milestone-icon {
+  width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  border: 2px solid var(--tblr-border-color); color: var(--tblr-secondary);
+}
+.milestone-icon.done { background: var(--apm-success-solid); border-color: var(--apm-success-solid); color: #fff; }
+.progress-bar.is-complete { background-color: var(--apm-success-solid); }
+/* Section board: "Batch 9" and "Batch 12" take the same width, so the details line up. */
+.batch-label { display: inline-block; min-width: 4.75rem; }
+.milestone-icon.current { border-color: var(--tblr-primary); color: var(--tblr-primary); }
+.milestone-icon.overdue { border-color: var(--tblr-danger); color: var(--tblr-danger); }
+
+/* Batch formation board. */
+.board-col { max-height: 70vh; overflow-y: auto; }
+
+/* Evaluation grid. */
+.score-input { width: 5.5rem; text-align: right; }
+.score-input.is-invalid { background-image: none; padding-right: .75rem; }
+/* Empty marks cells, unchecked AB boxes and the remarks box need a 3:1 boundary; disabled (AB) cells keep the light border. */
+.score-input:enabled:not(:focus):not(.is-invalid), .eval-attendance .absent-toggle:enabled:not(:checked):not(:focus), textarea#remarks:enabled:not(:focus):not(.is-invalid) { border-color: oklch(0.62 0 0); }
+tr.absent td { color: var(--tblr-secondary); }
+/* The worklist's visually hidden labels stay inside the table's scroller, so they cannot widen the page. */
+.worklist-table { position: relative; }
+/* When the card is narrower than the table can be (phones, or large text at any width), the action column stays pinned at
+   the scroller's right edge, so each row's link shows without a sideways scroll. The table needs about 36rem;
+   44rem leaves room for longer headings yet keeps 768px and 1024px at normal text unpinned. */
+.worklist-card { container: worklist / inline-size; }
+@container worklist (max-width: 44rem) {
+  .worklist-table .worklist-action { position: sticky; right: 0; z-index: 1; box-shadow: -.5rem 0 .5rem -.5rem rgba(0, 0, 0, .25); }
+  .worklist-table td.worklist-action { background: var(--tblr-bg-surface); }
+  /* The pinned cell takes only the button's width, so it does not cover the row's Batch number at large text (tr outranks the card table's last-cell padding). */
+  .worklist-table tr th.worklist-action, .worklist-table tr td.worklist-action { width: 1%; padding-inline: .5rem; }
+}
+
+/* Rankings: medal beside ranks 1–3. */
+/* Medal inks reach 3:1 on white (gold 5.1, silver 4.8, bronze 6.8). */
+.rank-1 { color: #8a6d1d; }
+.rank-2 { color: #6b7280; }
+.rank-3 { color: #8c5a2b; }
+.tabular { font-variant-numeric: tabular-nums; }
+.rank-me > td { background: var(--tblr-primary-lt); }
+#me { scroll-margin-top: 4rem; }
+
+/* Read-only marker (Interface §49): a full outline, not a side stripe. */
+.readonly-banner { border-color: var(--tblr-secondary); color: var(--tblr-body-color); }
+
+/* Login page background. */
+.login-bg { background: linear-gradient(135deg, var(--tblr-primary-lt), var(--tblr-bg-surface-secondary)); }
+
+/* Tables scroll horizontally on small screens instead of wrapping cells. */
+.card-table th, .card-table td { white-space: nowrap; }
+.card-table td.wrap { white-space: normal; min-width: 14rem; }
+.card-table > tbody:last-child > tr:last-child > th { border-bottom-width: 0; }  /* row headers lose the last border like Tabler's tds */
+
+/* Compact context selectors in the header. */
+.context-select { max-width: 9.5rem; }
+
+/* Readable unread count on the bell icon. */
+.badge-notification.badge-pill { min-width: 1.15rem; height: 1.15rem; padding: 0 .3rem; font-size: .6875rem; line-height: 1.15rem; top: .3rem; }
+
+/* Evaluation grid: wrap long criterion names so student names stay in view. */
+.table.eval-grid thead th { white-space: normal; vertical-align: bottom; min-width: 5.5rem; }
+.eval-grid td:first-child { white-space: nowrap; }
+.eval-grid .score-input { width: 4.5rem; }
+
+/* Startup updates: shared role-aware briefing. */
+.updates-modal { --updates-accent: var(--role, var(--tblr-primary)); --updates-ink: color-mix(in srgb, var(--updates-accent) 80%, var(--tblr-body-color)); }
+.updates-modal .modal-dialog { max-width: 700px; margin-inline: auto; }
+.updates-modal .modal-content { border: 1px solid var(--tblr-border-color); border-top: 4px solid var(--updates-accent); border-radius: 1.25rem; overflow: hidden; box-shadow: 0 2rem 6rem rgba(15, 23, 42, .24); }
+.updates-header { align-items: center; border-bottom: 0; padding: 1.25rem 1.5rem .75rem; background: linear-gradient(120deg, color-mix(in srgb, var(--updates-accent) 7%, var(--tblr-bg-surface)), var(--tblr-bg-surface) 75%); }
+.updates-heading { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.updates-heading-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: none; border-radius: .875rem; background: var(--updates-accent); color: #fff; font-size: 1.375rem; }
+.updates-eyebrow { font-size: .625rem; letter-spacing: .13em; font-weight: 700; color: var(--updates-ink); margin-bottom: .375rem; }
+.updates-header .modal-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.2; margin: 0; }
+.updates-header p { font-size: .875rem; line-height: 1.5; }
+.updates-header .btn-close { margin: .25rem 0 0 .75rem; flex: none; }
+.updates-context { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; padding: 0 1.5rem .875rem; border-bottom: 1px solid var(--tblr-border-color); background: var(--tblr-bg-surface); }
+.updates-role { padding: .3rem .65rem; font-size: .6875rem; line-height: 1.5; border: 1px solid color-mix(in srgb, var(--updates-accent) 16%, var(--tblr-border-color)); border-radius: 2rem; color: var(--updates-ink); background: color-mix(in srgb, var(--updates-accent) 6%, var(--tblr-bg-surface)); font-weight: 600; }
+.updates-date { font-size: .75rem; color: var(--tblr-secondary); }
+.updates-body { padding: 1.25rem 1.5rem; background: var(--tblr-bg-surface-secondary); }
+.updates-section + .updates-section { margin-top: 1.125rem; }
+.updates-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .625rem; }
+.updates-section-title { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .75rem; line-height: 1.5; font-weight: 700; color: var(--tblr-body-color); }
+.updates-section-count { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .3rem; border: 1px solid var(--tblr-border-color); border-radius: .375rem; background: var(--tblr-bg-surface); font-size: .625rem; font-weight: 600; color: var(--tblr-secondary); font-variant-numeric: tabular-nums; }
+.updates-view-all { font-size: .6875rem; color: var(--updates-ink); flex: none; font-weight: 600; }
+.updates-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; list-style: none; padding: 0; margin: 0; }
+.updates-list > :only-child { grid-column: 1 / -1; }
+.updates-item { --item-accent: var(--updates-accent); border: 1px solid var(--tblr-border-color); border-radius: .75rem; background: var(--tblr-bg-surface); overflow: hidden; }
+.updates-danger { --item-accent: var(--tblr-danger); border-color: color-mix(in srgb, var(--tblr-danger) 23%, var(--tblr-border-color)); background: color-mix(in srgb, var(--tblr-danger) 3%, var(--tblr-bg-surface)); }
+.updates-warning { --item-accent: #a16207; }
+.updates-success { --item-accent: var(--tblr-success); }
+.updates-item-link { display: flex; align-items: flex-start; gap: .75rem; height: 100%; padding: .875rem; border-left: 3px solid var(--item-accent); color: var(--tblr-body-color); text-decoration: none; transition: background .15s ease; }
+a.updates-item-link:hover { background: color-mix(in srgb, var(--item-accent) 5%, var(--tblr-bg-surface)); color: var(--tblr-body-color); text-decoration: none; }
+a.updates-item-link:focus-visible { outline: 2px solid var(--updates-accent); outline-offset: -3px; border-radius: .625rem; }
+.updates-item-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .75rem; flex: none; font-size: 1.5rem; color: var(--item-accent); background: color-mix(in srgb, var(--item-accent) 9%, var(--tblr-bg-surface)); }
+.updates-calendar { display: flex; flex-direction: column; justify-content: center; gap: .125rem; color: #2563eb; background: color-mix(in srgb, #2563eb 8%, var(--tblr-bg-surface)); border: 1px solid color-mix(in srgb, #2563eb 20%, var(--tblr-border-color)); }
+.updates-calendar-month { font-size: .5625rem; font-weight: 700; text-transform: uppercase; line-height: 1; letter-spacing: .06em; }
+.updates-calendar-day { font-size: 1.375rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.updates-item-content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.updates-item-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .8125rem; font-weight: 600; line-height: 1.45; }
+.updates-item-meta { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .5rem; }
+.updates-meta-chip { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; padding: .125rem .375rem; border-radius: .25rem; background: var(--tblr-bg-surface-secondary); font-size: .6875rem; line-height: 1.5; color: var(--tblr-secondary); }
+.updates-meta-status { color: var(--item-accent); background: color-mix(in srgb, var(--item-accent) 10%, var(--tblr-bg-surface)); font-weight: 600; }
+.updates-meta-more { background: transparent; }
+.updates-item-detail { font-size: .75rem; color: var(--tblr-secondary); line-height: 1.6; margin: .25rem 0 0; }
+.updates-arrow { margin-top: .25rem; color: var(--tblr-secondary); font-size: .875rem; flex: none; transition: transform .15s ease; }
+a.updates-item-link:hover .updates-arrow { transform: translateX(2px); color: var(--item-accent); }
+.updates-footer { padding: 1.125rem 1.75rem; gap: .625rem; background: var(--tblr-bg-surface); }
+.updates-footer .btn { border-radius: .5rem; padding: .5rem 1rem; font-weight: 600; }
+.updates-footer .btn-primary { background: color-mix(in srgb, var(--updates-accent) 85%, black); border-color: color-mix(in srgb, var(--updates-accent) 85%, black); color: #fff; }
+.updates-footer .btn-primary:hover { background: color-mix(in srgb, var(--updates-accent) 75%, black); border-color: color-mix(in srgb, var(--updates-accent) 75%, black); }
+.updates-timer { font-size: .75rem; margin-right: auto; font-variant-numeric: tabular-nums; }
+.updates-track { height: 3px; background: var(--tblr-border-color); }
+.updates-progress { height: 100%; width: 100%; background: var(--updates-accent); transition: width .2s linear; }
+.updates-empty { padding: 2.5rem 1rem; text-align: center; border: 1px solid var(--tblr-border-color); border-radius: 1rem; background: var(--tblr-bg-surface); }
+.updates-empty > i { display: inline-grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: var(--tblr-success-lt); font-size: 2rem; color: var(--tblr-success); margin-bottom: 1rem; }
+.updates-empty h3 { font-size: 1.125rem; margin-bottom: .5rem; }
+@media (max-width: 575.98px) {
+  .updates-modal .modal-dialog { margin: .75rem; }
+  .updates-header { padding: 1.25rem 1rem .875rem; }
+  .updates-heading { gap: .75rem; }
+  .updates-heading-icon { width: 2.75rem; height: 2.75rem; font-size: 1.375rem; }
+  .updates-header .modal-title { font-size: 1.5rem; }
+  .updates-header p { font-size: .75rem; }
+  .updates-context { padding: 0 1rem 1rem; }
+  .updates-body { padding: 1rem; }
+  .updates-list { grid-template-columns: minmax(0, 1fr); }
+  .updates-footer { padding: .875rem 1rem; }
+  .updates-footer .btn { min-height: 2.75rem; padding-inline: .75rem; }
+  .updates-item-link { gap: .625rem; padding: .75rem; }
+  .updates-item-icon { width: 2.5rem; height: 2.5rem; font-size: 1.375rem; }
+  .updates-view-all { flex-shrink: 1; text-align: right; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .updates-progress, .updates-item-link, .updates-arrow { transition: none; }
+  .updates-modal.fade .modal-dialog { transition: none; }
+}
+
+/* Assistant panel (D-08). */
+.assistant-panel { --tblr-offcanvas-width: 560px; width: 560px; max-width: 100vw; }
+.assistant-panel .offcanvas-header { flex-shrink: 0; }
+.assistant-load-status { font-size: .8125rem; background: var(--tblr-bg-surface-secondary); }
+.assistant-log { display: flex; flex: 1 1 0; min-height: 0; min-width: 0; flex-direction: column; gap: 1rem; padding: 1.25rem; overflow-y: auto; overflow-x: hidden; }
+.assistant-msg { flex: 0 0 auto; min-width: 0; padding: .875rem 1rem; border-radius: .875rem; font-size: .875rem; line-height: 1.65; text-align: left; overflow-wrap: anywhere; }
+.assistant-user { align-self: flex-end; max-width: 85%; background: var(--tblr-primary); color: #fff; white-space: pre-wrap; }
+.assistant-assistant { align-self: stretch; width: 100%; background: var(--tblr-bg-surface-secondary, #f1f5f9); border: 1px solid var(--tblr-border-color); }
+.assistant-answer-body { min-width: 0; }
+.assistant-answer-body > * { margin: 0 0 .75rem; }
+.assistant-answer-body > :last-child { margin-bottom: 0; }
+.assistant-answer-body p { line-height: 1.65; }
+.assistant-answer-heading { font-size: .9375rem; font-weight: 700; line-height: 1.45; color: var(--tblr-body-color); }
+.assistant-answer-heading:not(:first-child) { margin-top: 1.25rem; }
+.assistant-answer-body ul, .assistant-answer-body ol { padding-left: 1.35rem; list-style-position: outside; }
+.assistant-answer-body li { padding-left: .125rem; }
+.assistant-answer-body li + li { margin-top: .5rem; }
+.assistant-answer-body li::marker { color: var(--tblr-secondary); font-weight: 600; }
+.assistant-answer-body li > ul, .assistant-answer-body li > ol { margin: .5rem 0 .125rem; padding-left: 1.25rem; }
+.assistant-answer-body li > ul > li + li, .assistant-answer-body li > ol > li + li { margin-top: .25rem; }
+.assistant-answer-body a { text-decoration: underline; text-underline-offset: .2em; }
+.assistant-answer-body code { padding: .1rem .3rem; border-radius: .25rem; background: var(--tblr-bg-surface); font-size: .8125rem; color: var(--tblr-body-color); }
+.assistant-code { max-width: 100%; padding: .75rem; border: 1px solid var(--tblr-border-color); border-radius: .5rem; background: var(--tblr-bg-surface); overflow-x: auto; white-space: pre; }
+.assistant-code code { padding: 0; background: transparent; overflow-wrap: normal; }
+.assistant-table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--tblr-border-color); border-radius: .5rem; background: var(--tblr-bg-surface); }
+.assistant-table-wrap:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 2px; }
+.assistant-table { width: 100%; border-collapse: collapse; font-size: .8125rem; line-height: 1.5; }
+.assistant-table th, .assistant-table td { min-width: 7rem; max-width: 18rem; padding: .625rem .75rem; vertical-align: top; border-bottom: 1px solid var(--tblr-border-color); border-right: 1px solid var(--tblr-border-color); overflow-wrap: break-word; }
+.assistant-table th { background: var(--tblr-bg-surface-secondary); font-weight: 600; }
+.assistant-table th:last-child, .assistant-table td:last-child { border-right: 0; }
+.assistant-table tr:last-child td { border-bottom: 0; }
+.assistant-composer { flex-shrink: 0; background: var(--tblr-bg-surface); }
+.assistant-composer-note { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; }
+.assistant-empty { width: 100%; }
+.assistant-empty [data-assistant-example] { white-space: normal; line-height: 1.5; }
+.assistant-failed { background: var(--tblr-warning-lt, #fff4e5); }
+.assistant-feedback { display: flex; justify-content: flex-end; gap: .25rem; margin-top: .875rem; padding-top: .5rem; border-top: 1px solid var(--tblr-border-color); }
+.assistant-feedback .active { color: var(--tblr-primary); }
+.assistant-suggestions { margin-top: .875rem; padding-top: .875rem; border-top: 1px solid var(--tblr-border-color); display: grid; gap: .5rem; }
+.assistant-suggestions-title { margin: 0; font-size: .6875rem; font-weight: 600; color: var(--tblr-secondary); }
+.assistant-suggestion { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; width: 100%; min-height: 2.75rem; padding: .625rem .75rem; border: 1px solid var(--tblr-border-color); border-radius: .5rem; background: var(--tblr-bg-surface); color: var(--tblr-body-color); font: inherit; font-size: .8125rem; line-height: 1.5; text-align: left; cursor: pointer; }
+.assistant-suggestion > span { min-width: 0; overflow-wrap: anywhere; }
+.assistant-suggestion > i { flex: none; margin-top: .125rem; color: var(--tblr-primary); }
+.assistant-suggestion:hover:not(:disabled) { border-color: var(--tblr-primary); background: var(--tblr-primary-lt); }
+.assistant-suggestion:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 2px; }
+.assistant-suggestion:disabled { opacity: .55; cursor: default; }
+.assistant-typing span { display: inline-block; width: .45rem; height: .45rem; margin-right: .2rem; border-radius: 50%;
+  background: var(--tblr-secondary); animation: assistant-dot 1s infinite ease-in-out; }
+.assistant-typing span:nth-child(2) { animation-delay: .15s; }
+.assistant-typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes assistant-dot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+@media (max-width: 575.98px) {
+  .assistant-log { padding: 1rem; gap: .875rem; }
+  .assistant-msg { padding: .75rem; }
+  .assistant-user { max-width: 90%; }
+}
+@media (prefers-reduced-motion: reduce) { .assistant-typing span { animation: none; opacity: .65; } }
+
+/* College logo in the sidebar: a white disc so the seal reads on the dark sidebar. */
+.brand-logo { border-radius: 50%; background: #fff; padding: 1px; flex: none; }
+/* 80px logo variant in <picture>; the wrapper stays out of the flex layout. */
+.brand-picture { display: contents; }
+
+/* Disclosure rows, e.g. a published review's read-only rubric: app chevron and focus ring, not browser defaults. */
+.disclosure > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .5rem; }
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure > summary:hover { background: var(--tblr-bg-surface-secondary); }
+.disclosure > summary:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--tblr-primary); }
+.disclosure-icon { align-self: center; color: var(--tblr-secondary); transition: transform .15s cubic-bezier(.2, .8, .2, 1); }
+.disclosure[open] > summary .disclosure-icon { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .disclosure-icon { transition: none; } }
+
+/* Form Batches: once the picker script runs, the Leader choice shows only on ticked students
+   (without it every Leader choice stays visible); ticked rows are tinted. */
+.is-enhanced .pick-row:not(.is-picked) .pick-leader { visibility: hidden; }
+.pick-row.is-picked { background: var(--tblr-primary-lt); }
+.pick-row > label.flex-fill { min-width: 0; }
+/* One page scroll: the filter stays at the top of the card and the tick summary with its button
+   stays at the bottom of the screen while the list scrolls past. Each label covers its whole
+   part of the row, so a click anywhere on a row ticks it. */
+.pick-name, .pick-leader { padding: .5rem .75rem; margin: 0; cursor: pointer; display: flex; align-items: center; }
+.pick-name { padding-left: 1.25rem; user-select: none; }
+@media (pointer: coarse) { .pick-name, .pick-leader { padding-block: .75rem; } }
+.pick-row:hover { background: var(--tblr-bg-surface-secondary); }
+.pick-row.is-picked:hover { background: var(--tblr-primary-lt); }
+.pick-search, .pick-foot { position: sticky; z-index: 2; background: var(--tblr-bg-surface); }
+.pick-search { top: 0; }
+.pick-foot { bottom: 0; box-shadow: 0 -.25rem .75rem -.5rem rgba(var(--tblr-body-color-rgb), .18); }
+.pick-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .125rem .25rem .125rem .5rem; border: 1px solid var(--tblr-border-color); border-radius: var(--tblr-border-radius); background: var(--tblr-bg-surface); font-size: .8125rem; line-height: 1.5; color: inherit; }
+.pick-chip:hover { border-color: var(--tblr-primary); }
+.pick-chip:focus-visible { outline: 0; box-shadow: 0 0 0 .25rem rgba(var(--tblr-primary-rgb), .25); }
+.pick-chip .ti { color: var(--tblr-secondary); }
+
+.min-w-0 { min-width: 0; }
+
+/* Readable colour (WCAG AA): Tabler's light badges (bg-*-lt, used by the status badge) and coloured
+   text (text-warning, text-success…) keep their hue but take a darker lightness, so yellow, green,
+   lime, orange, teal and cyan read at 5.6:1 or better instead of 2.1–3.1:1. Alerts sit on a stronger
+   tint, so their text goes darker still. Light theme only; Tabler's dark theme keeps its own colours. */
+:root { --ink-l: 0.48; --alert-ink-l: 0.42; }
+:root:not([data-bs-theme="dark"]) .bg-blue-lt, :root:not([data-bs-theme="dark"]) .text-blue { color: oklch(from var(--tblr-blue) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-azure-lt, :root:not([data-bs-theme="dark"]) .text-azure { color: oklch(from var(--tblr-azure) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-indigo-lt, :root:not([data-bs-theme="dark"]) .text-indigo { color: oklch(from var(--tblr-indigo) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-purple-lt, :root:not([data-bs-theme="dark"]) .text-purple { color: oklch(from var(--tblr-purple) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-pink-lt, :root:not([data-bs-theme="dark"]) .text-pink { color: oklch(from var(--tblr-pink) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-red-lt, :root:not([data-bs-theme="dark"]) .text-red { color: oklch(from var(--tblr-red) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-orange-lt, :root:not([data-bs-theme="dark"]) .text-orange { color: oklch(from var(--tblr-orange) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-yellow-lt, :root:not([data-bs-theme="dark"]) .text-yellow { color: oklch(from var(--tblr-yellow) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-lime-lt, :root:not([data-bs-theme="dark"]) .text-lime { color: oklch(from var(--tblr-lime) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-green-lt, :root:not([data-bs-theme="dark"]) .text-green { color: oklch(from var(--tblr-green) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-teal-lt, :root:not([data-bs-theme="dark"]) .text-teal { color: oklch(from var(--tblr-teal) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-cyan-lt, :root:not([data-bs-theme="dark"]) .text-cyan { color: oklch(from var(--tblr-cyan) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-primary-lt, :root:not([data-bs-theme="dark"]) .text-primary { color: oklch(from var(--tblr-primary) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-secondary-lt, :root:not([data-bs-theme="dark"]) .text-secondary { color: oklch(from var(--tblr-secondary) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-success-lt, :root:not([data-bs-theme="dark"]) .text-success { color: oklch(from var(--tblr-success) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-warning-lt, :root:not([data-bs-theme="dark"]) .text-warning { color: oklch(from var(--tblr-warning) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-danger-lt, :root:not([data-bs-theme="dark"]) .text-danger { color: oklch(from var(--tblr-danger) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .bg-info-lt, :root:not([data-bs-theme="dark"]) .text-info { color: oklch(from var(--tblr-info) var(--ink-l) c h) !important; }
+:root:not([data-bs-theme="dark"]) .alert-primary,
+:root:not([data-bs-theme="dark"]) .alert-secondary,
+:root:not([data-bs-theme="dark"]) .alert-success,
+:root:not([data-bs-theme="dark"]) .alert-warning,
+:root:not([data-bs-theme="dark"]) .alert-danger,
+:root:not([data-bs-theme="dark"]) .alert-info { --tblr-alert-color: oklch(from var(--tblr-alert-variant-color) var(--alert-ink-l) c h); }
+
+/* Tab rows that overflow on small screens: scroll sideways without a scrollbar, fade the edge that
+   still hides tabs (set by tab-scroll.js). */
+.tab-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.tab-scroll::-webkit-scrollbar { display: none; }
+.tab-scroll.more-end { mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+.tab-scroll.more-start { mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
+.tab-scroll.more-start.more-end { mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
+
+/* Touch screens: header actions, card-header buttons and tabs are at least 44px tall. */
+@media (pointer: coarse) {
+  .page-actions .btn, .card-header .btn, .card-actions .btn { min-height: 2.75rem; }
+  .tab-scroll .nav-link { min-height: 2.75rem; display: flex; align-items: center; }
+  .reviewer-row .btn, .reviewer-row .form-select { min-height: 2.75rem; }
+}
+
+/* Reviews tab: each document's upload control sits beside it on wide screens and takes its own full-width line on phones. */
+.review-upload .form-control { width: 16rem; }
+@media (max-width: 767.98px) {
+  .review-upload { width: 100%; }
+  .review-upload .form-control { width: auto; flex: 1 1 0; min-width: 0; }
+}
+
+/* Dashboard count tiles that open their list. */
+.stat-tile { color: inherit; text-decoration: none; }
+.stat-tile:hover { border-color: var(--tblr-primary); }
+.stat-tile:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 2px; }
+
+/* Assign Reviewers: who on the left, the Reviewer choice on the right; on phones the choice takes its own line. */
+.reviewer-row .reviewer-who { flex: 1 1 16rem; }
+.reviewer-row .reviewer-select { width: 18rem; }
+@media (max-width: 767.98px) {
+  .reviewer-row .reviewer-select { width: auto; flex: 1 1 100%; min-width: 0; max-width: 100%; }
+  .reviewer-row .reviewer-pick { flex: 1 1 100%; min-width: 0; }
+  .reviewer-pick .reviewer-select { flex: 1 1 0; min-width: 0; }
+}
+
+/* A row whose field was changed but not saved yet (unsaved.js). */
+.is-changed { background: var(--tblr-yellow-lt); }
+
+/* Assign Reviewers: the Section picker is the card's heading; Mentor group rows head their Batches. */
+.reviewer-section-pick { width: auto; max-width: 100%; font-weight: var(--tblr-font-weight-medium); }
+.reviewer-group { background: var(--tblr-bg-surface-secondary); }
+
+/* Assign Mentors: each Mentor's name with its Replace and Remove buttons. */
+.mentor-chip { display: inline-flex; align-items: center; gap: .125rem; margin: 0 .5rem .25rem 0; padding-left: .5rem; border-radius: var(--tblr-border-radius); background: var(--tblr-bg-surface-secondary); color: var(--tblr-body-color); border: 1px solid var(--tblr-border-color); }
+/* On phones each Section is a card: who and how many on one line, then its Mentors, then a full-width Add. */
+@media (max-width: 767.98px) {
+  .mentor-table, .mentor-table tbody { display: block; }
+  .mentor-table thead { display: none; }
+  .mentor-table tbody tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: .5rem; padding: .75rem 1rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+  .mentor-table tbody td, .card-table.mentor-table tbody td:first-child, .card-table.mentor-table tbody td:last-child { display: block; border: 0; padding: 0; }
+  .mentor-table .mentor-cohort { font-weight: var(--tblr-font-weight-medium); }
+  .mentor-table .mentor-names { flex: 1 1 100%; min-width: 0; padding-top: .5rem; }
+  .mentor-table .mentor-add { flex: 1 1 100%; min-width: 0; padding-top: .5rem; }
+  .mentor-table .mentor-add .form-select { width: auto; flex: 1 1 0; min-width: 0; }
+  .mentor-table tbody tr.bg-surface-secondary { padding: 0; }
+  .mentor-table tbody tr.bg-surface-secondary th { display: block; width: 100%; padding: .5rem 1rem; border: 0; }
+}
+@media (pointer: coarse) {
+  .mentor-table .btn, .mentor-table .form-select, .mentor-filters .btn, .mentor-filters .form-select { min-height: 2.75rem; }
+  .mentor-table .btn-icon { min-width: 2.75rem; }
+}
+
+/* Release Results: a blocked Section's reason wraps under its badge; on phones each Section is a card. */
+.release-table .release-status { white-space: normal; min-width: 12rem; }
+.release-table .release-status details summary { cursor: pointer; }
+@media (max-width: 767.98px) {
+  .release-table, .release-table tbody { display: block; }
+  .release-table thead { display: none; }
+  .release-table tbody tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; row-gap: .25rem; padding: .75rem 1rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+  .release-table tbody td, .card-table.release-table tbody td:first-child, .card-table.release-table tbody td:last-child { display: block; border: 0; padding: 0; text-align: left !important; }
+  .release-table .release-name { flex: 1 1 100%; font-weight: var(--tblr-font-weight-medium); }
+  .release-table .release-status { flex: 1 1 100%; min-width: 0; }
+  .release-table .release-action { flex: 1 1 100%; }
+  .release-summary { margin-left: 0 !important; }
+}
+@media (pointer: coarse) {
+  .release-table .btn, .release-filters .btn, .release-filters .form-select { min-height: 2.75rem; }
+  .release-table .release-status summary { padding: .5rem 0; }
+}
+
+/* Batches list: filters and stage counts are 44px on touch screens. */
+@media (pointer: coarse) {
+  .batches-filters .btn, .batches-filters .form-select { min-height: 2.75rem; }
+}
+@media (max-width: 767.98px) {
+  .batches-filters + .card-footer .btn { flex: 1 1 100%; }
+}
+
+/* Review Sessions: on touch screens every control is 44px. */
+@media (pointer: coarse) {
+  .sessions-page .btn, .sessions-page .form-control, .sessions-page .form-select { min-height: 2.75rem; }
+  .sessions-page .form-check { min-height: 2.75rem; padding-top: .625rem; }
+}
+/* Review Sessions: on phones each session is a card; its actions take their own line. */
+@media (max-width: 767.98px) {
+  .sessions-table, .sessions-table tbody { display: block; }
+  .sessions-table thead { display: none; }
+  .sessions-table tbody tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: .75rem; row-gap: .25rem; padding: .75rem 1rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+  .sessions-table tbody td, .card-table.sessions-table tbody td:first-child, .card-table.sessions-table tbody td:last-child { display: block; border: 0; padding: 0; }
+  .sessions-table td:first-child { font-weight: var(--tblr-font-weight-medium); }
+  .sessions-table .sessions-actions { flex: 1 1 100%; text-align: left !important; padding-top: .25rem; }
+  .sessions-table .sessions-actions .btn-list { justify-content: flex-start !important; }
+}
+/* Review Sessions: the Batch list folds into one line until "Choose Batches" is opened. */
+.sessions-batches > summary { list-style: none; cursor: pointer; padding: .25rem 0; }
+.sessions-batches > summary::-webkit-details-marker { display: none; }
+.sessions-batches[open] > summary { margin-bottom: .25rem; }
+
+/* Evaluation screen: Prev / Batch / Next. */
+.eval-nav { align-items: center; }
+.eval-nav .form-select { width: auto; min-width: 0; max-width: 22rem; }
+@media (max-width: 767.98px) {
+  .eval-nav { flex: 0 0 100%; width: 100%; }
+  .eval-nav .form-select { flex: 1 1 auto; min-width: 0; max-width: none; }
+  .eval-nav { container-type: inline-size; }
+}
+/* Phone with large text: Prev / Next keep only the chevron so they stay inside their borders. */
+@container (max-width: 20em) {
+  .eval-nav .btn { flex: 0 0 auto; padding-inline: .5rem; }
+  .eval-nav .eval-nav-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eval-nav .btn .ti { margin: 0 !important; }
+}
+@media (pointer: coarse) {
+  .eval-nav .btn, .eval-nav .form-select { min-height: 2.75rem; }
+}
+/* Tablet and desktop up to 1440px: the deadline and Prev / Batch / Next take their own row, so the title keeps the full width. */
+@media (min-width: 768px) and (max-width: 1439.98px) {
+  .page-actions-wide { flex: 0 0 100%; width: 100%; margin-left: 0 !important; }
+}
+
+/* Evaluation marks on phones: each student is a card with their score; each mark is labelled; no sideways scroll. */
+@media (max-width: 767.98px) {
+  .eval-grid, .eval-grid tbody { display: block; }
+  .eval-grid thead { display: none; }
+  .eval-grid tbody tr { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: .75rem 1rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+  .eval-grid tbody td, .card-table.eval-grid tbody td:first-child, .card-table.eval-grid tbody td:last-child { display: block; border: 0; padding: 0; }
+  .eval-grid .eval-student { flex: 1 1 100%; font-weight: var(--tblr-font-weight-medium); }
+  .eval-grid td[data-label] { flex: 1 1 max(calc(50% - .5rem), 9rem); }  /* one column once large text makes two too narrow for the labels */
+  .eval-grid tbody td[data-label], .card-table.eval-grid tbody td[data-label] { display: flex; flex-direction: column; justify-content: flex-end; }  /* inputs in one row share a bottom edge */
+  .eval-grid td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--tblr-secondary); margin-bottom: .125rem; }
+  .eval-grid .score-input { width: 100%; }
+  .eval-grid td[data-label], .eval-grid .eval-student { min-width: 0; }
+  .eval-grid td[data-label]::before { overflow-wrap: anywhere; }
+  .card-table.eval-grid tbody td:first-child { white-space: normal; overflow-wrap: anywhere; }
+  .eval-grid tbody td[data-label], .eval-grid td[data-label]::before, .eval-group tbody td:first-child { white-space: normal; }  /* long criterion names wrap */
+}
+@media (pointer: coarse) {
+  .score-input { min-height: 2.75rem; }
+  .absent-toggle + .form-check-label { padding: .75rem 0; }
+}
+
+/* Evaluation documents: read in a large viewer over the page. */
+.doc-viewer { width: min(72rem, 96vw); height: 92vh; padding: 0; border: 0; border-radius: var(--tblr-border-radius-lg); background: var(--tblr-bg-surface); color: inherit; }
+.doc-viewer::backdrop { background: rgba(0, 0, 0, .5); }
+.doc-viewer[open] { display: flex; flex-direction: column; }
+.doc-viewer-head { padding: .75rem 1rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+.doc-viewer-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: var(--tblr-bg-surface-secondary); }
+.doc-viewer-body iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+.doc-viewer-body img { max-width: 100%; max-height: 100%; object-fit: contain; }
+/* A submitted evaluation disables its form; its documents stay readable. */
+fieldset:disabled .doc-actions .btn { pointer-events: auto; opacity: 1; }
+/* Group marks on phones: criterion and maximum on one line, the mark field full width under them. */
+@media (max-width: 767.98px) {
+  .eval-group, .eval-group tbody { display: block; }
+  .eval-group thead { display: none; }
+  .eval-group tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; padding: .75rem 1rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+  .eval-group tbody td, .card-table.eval-group tbody td:first-child, .card-table.eval-group tbody td:last-child { display: block; border: 0; padding: 0; }
+  .eval-group td:first-child { flex: 1 1 auto; }
+  .eval-group td:last-child { flex: 1 1 100%; }
+  .eval-group .score-input { width: 100%; }
+}
+
+/* Evaluation layout. The markup is in the one-column order (phones and tablets): documents and Progress, absentees,
+   the other evaluator's scores, marks, Submit. From lg a grid puts the marks on the left and the side cards, in the
+   same order, on the right, so reading and focus order follow what is drawn. The last row (1fr) takes up the rest of the marks' height.
+   The two columns also need 44rem of form width (704px at normal text, the width at 992px), so large text keeps one column. */
+.eval-form { container: eval-form / inline-size; }
+.eval-layout { display: flex; flex-direction: column; }
+.eval-layout > * { min-width: 0; }
+@media (min-width: 992px) {
+  @container eval-form (min-width: 44rem) {
+    .eval-layout { display: grid; column-gap: var(--tblr-page-padding); align-items: start;
+      grid-template-columns: minmax(0, calc(66.6667% - var(--tblr-page-padding) / 3)) minmax(0, 1fr);
+      grid-template-rows: repeat(7, auto) 1fr; }
+    .eval-layout > * { grid-column: 2; }
+    .eval-layout > .eval-main { grid-column: 1; grid-row: 1 / -1; }
+  }
+}
+.eval-milestones > summary { list-style: none; cursor: pointer; }
+.eval-milestones > summary::-webkit-details-marker { display: none; }
+/* The Show/Hide cue is visual only: the summary already reports expanded/collapsed, so its name stays fixed.
+   The plain content line is the fallback where the alt-text syntax is not supported. */
+.eval-milestones > summary::after { content: " · Show"; content: " · Show" / ""; color: var(--tblr-primary); }
+.eval-milestones[open] > summary::after { content: " · Hide"; content: " · Hide" / ""; }
+@media (max-width: 991.98px) {
+  .eval-layout .eval-finish { margin-bottom: 1rem; }
+}
+@media (pointer: coarse) {
+  .eval-attendance .form-check, .doc-actions .btn, .eval-progress .card-footer a, .eval-register .card-footer a, .eval-finish .btn { min-height: 2.75rem; display: inline-flex; align-items: center; }
+  .eval-attendance .form-check { min-width: 2.75rem; justify-content: center; }
+  .eval-milestones > summary { min-height: 2.75rem; display: flex; align-items: center; }
+  .eval-remark summary { min-height: 2.75rem; display: flex; align-items: center; }
+  .worklist-table .btn { min-height: 2.75rem; display: inline-flex; align-items: center; }
+  .navbar .dropdown-menu .dropdown-item { min-height: 2.75rem; display: flex; align-items: center; }
+}
+
+/* Dashboards: long attention lists fold; Mentor Batches sit in one table per Section. */
+.attention-more > summary { list-style: none; cursor: pointer; }
+.attention-more > summary::-webkit-details-marker { display: none; }
+.attention-more[open] > summary { display: none; }
+.mentor-section > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .5rem; }
+.mentor-section > summary::-webkit-details-marker { display: none; }
+.mentor-section[open] > summary .disclosure-icon { transform: rotate(90deg); }
+.mentor-batches .mentor-problem { min-width: 14rem; white-space: normal; }
+.worklist-group th { background: var(--tblr-bg-surface-secondary); font-weight: var(--tblr-font-weight-medium); text-transform: none; letter-spacing: normal; font-size: .875rem; color: var(--tblr-body-color); }
+/* Evaluation Progress: compact milestone rows, number then name with its state underneath. */
+/* The name sits beside its M-number; with large text it drops below so long words keep whole. */
+.eval-ms { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; padding-top: .5rem; padding-bottom: .5rem; }
+.eval-ms-no { flex: 0 0 2rem; color: var(--tblr-secondary); font-variant-numeric: tabular-nums; }
+.eval-ms-state { display: block; margin-top: .125rem; }
+.eval-ms-name { flex: 1 1 9em; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+
+/* Role looks: one accent per role (not the status colours), on the sidebar edge, the active menu item,
+   the role chip and the avatar, so it is clear at a glance which role a page is being used in. */
+.role-admin { --role: #1e293b; }
+.role-head { --role: #7c3aed; }
+.role-mentor { --role: #0e7490; }  /* cyan: teal is the "ready" status colour */
+.role-reviewer { --role: #78716c; }  /* stone: pink read as the danger family */
+.role-student { --role: #4f46e5; }
+[class^="role-"] { --role-ink: color-mix(in oklab, var(--role) 78%, black); --role-soft: color-mix(in oklab, var(--role) 12%, white); }
+.navbar-vertical { background: oklch(from var(--role, #475569) 0.33 clamp(0.08, c, 0.11) h) !important; border-right: 0; }
+.navbar-vertical .nav-item.active > .nav-link, .navbar-vertical .nav-link.active { background: color-mix(in oklab, var(--role, var(--tblr-primary)) 10%, white); color: color-mix(in oklab, var(--role, var(--tblr-primary)) 80%, black); font-weight: 600; border-radius: var(--tblr-border-radius); }
+.navbar-vertical[data-bs-theme="dark"] .nav-item.active > .nav-link, .navbar-vertical[data-bs-theme="dark"] .nav-link.active { background: oklch(from var(--role, #475569) 0.43 clamp(0.09, c, 0.13) h); color: #fff; }
+.navbar-vertical .nav-item.active .nav-link-icon, .navbar-vertical .nav-link.active .nav-link-icon { color: oklch(0.85 0.12 85); }  /* QIS gold */
+.role-chip { display: inline-flex; align-items: center; gap: .375rem; padding: .25rem .625rem; border-radius: 999px; font-size: .8125rem; font-weight: var(--tblr-font-weight-medium); color: var(--role-ink); background: var(--role-soft); border: 1px solid color-mix(in oklab, var(--role) 30%, white); white-space: nowrap; }
+.role-avatar { color: var(--role-ink); background: var(--role-soft); }
+.role-chip { flex-direction: row; line-height: 1.2; }
+.role-select { color: var(--role-ink); background-color: var(--role-soft); border-color: color-mix(in oklab, var(--role) 35%, white); font-weight: var(--tblr-font-weight-medium); }
+
+/* Student photos: a round photo, or initials on a tint when there is none. */
+.student-avatar { width: 2rem; height: 2rem; flex: 0 0 2rem; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: var(--tblr-font-weight-medium); color: var(--tblr-secondary); background: var(--tblr-bg-surface-secondary); border: 1px solid var(--tblr-border-color); vertical-align: middle; }
+.student-avatar-lg { width: 4.5rem; height: 4.5rem; flex-basis: 4.5rem; font-size: 1.25rem; }
+fieldset:disabled .photo-remove { pointer-events: auto; opacity: 1; }
+/* No photo yet: a plain silhouette, the same size as a photo. */
+.student-avatar-none { color: var(--tblr-secondary); background: var(--tblr-gray-100, #f1f5f9); font-size: 1.125rem; }
+.student-avatar-lg.student-avatar-none { font-size: 2.5rem; }
+
+/* Photo zoom: a real photo opens large over the page (static/js/photo-zoom.js). */
+.student-avatar-link { display: inline-flex; flex: 0 0 auto; border-radius: 50%; cursor: zoom-in; }
+.student-avatar-link:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 2px; }
+fieldset:disabled .student-avatar-link { pointer-events: auto; }
+.photo-zoom { padding: 0; border: 0; border-radius: var(--tblr-border-radius-lg); background: var(--tblr-bg-surface); color: inherit; width: min(26rem, 92vw); }
+.photo-zoom::backdrop { background: rgba(0, 0, 0, .6); }
+.photo-zoom img { display: block; width: 100%; max-height: 75vh; object-fit: contain; background: var(--tblr-bg-surface-secondary); }
+.photo-zoom-bar { display: flex; align-items: center; gap: .5rem; padding: .625rem .875rem; }
+.photo-zoom-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; width: 100%; aspect-ratio: 4 / 5; max-height: 75vh; color: var(--tblr-secondary); background: var(--tblr-gray-100, #f1f5f9); }
+.photo-zoom-none[hidden] { display: none; }
+/* Capped like a photo so large text does not push the silhouette above the fold. */
+.photo-zoom-none .ti { font-size: min(9rem, 40vh); line-height: 1; }
+.photo-zoom-none span { color: var(--tblr-body-color); font-size: .9375rem; }
+.photo-zoom img[hidden] { display: none; }
+/* Evaluation: the project being marked, under the page title. */
+@font-face { font-family: "Bricolage Grotesque"; src: url("../fonts/bricolage-grotesque-latin-wght.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+.eval-project { --ink: color-mix(in oklab, var(--role, var(--tblr-primary)) 72%, black); display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .75rem 1rem; border: 1px solid color-mix(in oklab, var(--role, var(--tblr-primary)) 16%, var(--tblr-border-color)); border-radius: var(--tblr-border-radius-lg, .5rem); color: var(--ink); background: color-mix(in oklab, var(--role, var(--tblr-primary)) 5%, var(--tblr-bg-surface)); }
+.eval-project-icon { flex: none; font-size: 1.5rem; color: color-mix(in oklab, var(--role, var(--tblr-primary)) 80%, white); }
+/* A long title with large text pushes 'Open project' onto its own line instead of running under it. */
+.eval-project-title { flex: 1 1 12rem; min-width: 0; margin: 0; font-family: "Bricolage Grotesque", var(--tblr-font-sans-serif); font-size: 1.625rem; font-weight: 600; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; color: inherit; }
+.eval-project-open { flex: none; color: var(--ink); background: transparent; border-color: transparent; box-shadow: none; }
+.eval-project-open:hover, .eval-project-open:focus-visible { color: var(--ink); background: color-mix(in oklab, var(--role, var(--tblr-primary)) 10%, var(--tblr-bg-surface)); border-color: color-mix(in oklab, var(--role, var(--tblr-primary)) 25%, transparent); }
+.eval-project.is-empty { color: var(--tblr-secondary); border-color: var(--tblr-border-color); background: var(--tblr-bg-surface); }
+.eval-project.is-empty .eval-project-title { font-weight: 500; font-size: 1.25rem; }
+.eval-project.is-empty .eval-project-icon, .eval-project.is-empty .eval-project-open { color: var(--tblr-secondary); }
+@media (max-width: 575.98px) {
+  .eval-project { gap: .5rem; padding: .625rem .75rem; }
+  .eval-project-icon { display: none; }
+  .eval-project-title { font-size: 1.3125rem; }
+  .eval-project-open { padding: .375rem; }
+  .eval-project-open .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eval-project-open .ti { margin: 0 !important; font-size: 1.25rem; }
+}
+
+
+/* Attendance rows: the name takes the free space and wraps; AB and the score stay right-aligned. */
+.eval-attendance .eval-att-name { flex: 1 1 8rem; min-width: 0; }
+
+/* Evaluation: earlier remarks and the progress register */
+.eval-register-line { margin-top: -.25rem; color: var(--tblr-secondary); }
+.eval-register-line a { font-weight: var(--tblr-font-weight-medium); white-space: nowrap; }  /* one line, so the touch ::after covers the whole link */
+.eval-register > summary .card-title { flex: 1 1 0; min-width: min-content; }  /* title wraps beside the chevron (whole words) instead of leaving it alone on a row at large text */
+.eval-remark-text { display: block; white-space: normal; color: var(--tblr-body-color); }
+.eval-remark summary { list-style: none; cursor: pointer; }
+.eval-remark summary::-webkit-details-marker { display: none; }
+.eval-remark.is-clamped > .eval-remark-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.eval-remark-more { color: var(--tblr-link-color, var(--tblr-primary)); }
+/* Open, the summary reads "less" so it stays visible, focusable and named. */
+.eval-remark-less, .eval-remark details[open] .eval-remark-more { display: none; }
+.eval-remark details[hidden] { display: none; }  /* the clamp cuts nothing at this width */
+.eval-remark details[open] .eval-remark-less { display: inline; color: var(--tblr-link-color, var(--tblr-primary)); }
+.eval-register-divider { font-weight: var(--tblr-font-weight-medium); color: var(--tblr-secondary); background: var(--tblr-bg-surface-secondary); padding-block: .375rem; }
+.eval-log-head { margin-bottom: .375rem; }
+.eval-log-fields { display: grid; gap: .125rem; margin: 0; }
+.eval-log-fields dt { font-weight: var(--tblr-font-weight-medium); color: var(--tblr-secondary); margin-top: .25rem; }
+.eval-log-fields dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Skip link and main landmark (WCAG 2.4.1) */
+.skip-link { position: absolute; left: 1rem; top: -4rem; z-index: 1080; padding: .625rem 1rem; border-radius: var(--tblr-border-radius); color: #fff; background: var(--tblr-dark, #1f2937); font-weight: var(--tblr-font-weight-medium); text-decoration: none; }
+.skip-link:focus { top: 1rem; outline: 2px solid var(--role, var(--tblr-primary)); outline-offset: 2px; }
+@media (pointer: coarse) { .skip-link { padding-block: .75rem; } }  /* 44px touch target */
+.page-main { display: flex; flex-direction: column; flex: 1 0 auto; }
+.page-main:focus { outline: none; }
+.page-header .page-title { font-size: 1.625rem; flex-wrap: wrap; row-gap: .25rem; }
+
+/* Large text (WCAG 1.4.4, 1.4.10): the header row wraps; the search box gives way */
+.header-search { width: 20rem; max-width: 100%; }
+/* The placeholder is the only visible hint of what search covers: keep it at 4.5:1. */
+.header-search::placeholder { color: var(--tblr-secondary); opacity: 1; }
+/* Header search: from lg, and only while the header has 44rem inside its padding (about its width at 992px with normal text), so large text cannot push the page sideways. */
+.header-bar { container: header-bar / inline-size; }
+.header-bar > .navbar-nav { margin-left: auto; justify-content: flex-end; }  /* a wrapped icon row stays right-aligned */
+.header-search-form { display: none; }
+@media (min-width: 992px) { @container header-bar (min-width: 44rem) { .header-search-form { display: flex; } } }
+.navbar > .container-xl, .navbar .navbar-nav.flex-row { flex-wrap: wrap; row-gap: .25rem; }
+.navbar .navbar-nav.flex-row { min-width: 0; }
+/* Narrow header (phones at large text): the icon links drop their rem side padding and rem min-width, so all four items stay on one row. 16rem is never reached at normal text. */
+@container header-bar (max-width: 16rem) { header .navbar-nav .nav-link.px-2 { padding-inline: 4px !important; min-width: 44px; justify-content: center; } header .navbar-nav .user-menu-toggle { min-width: 0; } .navbar .navbar-nav.flex-row { column-gap: .25rem !important; } }
+/* menu-fit.js narrows a header menu that would be wider than a phone at large text sizes. */
+.navbar .dropdown-menu.is-fitted, .navbar .dropdown-menu.is-fitted .dropdown-item { min-width: 0; white-space: normal; }
+.navbar .dropdown-menu.is-fitted::before { display: none; }  /* the arrow would no longer point at the toggle */
+
+/* Touch: 44px hit areas without changing what is drawn */
+@media (pointer: coarse) {
+  .student-avatar-link, .eval-project-open, .eval-register-line a, .navbar-toggler, .eval-attendance .form-check, header .nav-link.px-2, header .user-menu-toggle, .navbar-brand a { position: relative; }
+  .student-avatar-link::after, .eval-register-line a::after, .navbar-toggler::after, .eval-attendance .form-check::after, header .nav-link.px-2::after, header .user-menu-toggle::after, .navbar-brand a::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  .role-select { min-height: 2.75rem; }
+  .eval-register-line a::after, .navbar-brand a::after { width: max(100%, 44px); }
+  .eval-project-open { min-width: 44px; min-height: 44px; }
+  .photo-zoom-bar .btn, .doc-viewer-head .btn { min-height: 2.75rem; min-width: 2.75rem; }
+}
+.page-actions { min-width: 0; max-width: 100%; }
+.eval-nav { min-width: 0; max-width: 100%; }
+.eval-finish .btn-list { min-width: 0; max-width: 100%; }
+.eval-finish .btn-list .btn { white-space: normal; }
+
+/* Keyboard focus: a solid ring in the primary colour, not Tabler's pale one (WCAG 1.4.11) */
+.form-control:focus-visible, .form-select:focus-visible, .form-check-input:focus-visible, .btn:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 2px; }
+header .nav-link:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 2px; }
+/* In-page tabs, plain links, list rows and every other <summary> get the same solid ring. */
+.nav-tabs .nav-link:focus-visible, .card a:focus-visible, .list-group-item-action:focus-visible, summary:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 2px; }
+.list-group-item-action:focus-visible, .card summary:focus-visible { outline-offset: -2px; }
+/* An anchored row (#sec-651) lands with a little room above it, so its Year · Branch heading shows too. */
+[id^="sec-"] { scroll-margin-top: 3rem; }
+.navbar-vertical .nav-link:focus-visible, .navbar-vertical .navbar-brand a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.navbar-vertical .navbar-toggler:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* "Reviewer's evaluation": the Submitted badge wraps under the title at large text sizes */
+.eval-other .card-header { flex-wrap: wrap; gap: .25rem .5rem; }
+/* Sidebar: the college name reads on the dark surface */
+.brand-sub { color: rgba(255, 255, 255, .75); }
+
+/* Project page Batch Members: mobile and email line up as columns from sm up; on phones they wrap under the name. */
+.member-contacts { display: flex; flex-wrap: wrap; column-gap: 1rem; }
+@media (min-width: 576px) { .member-contacts { display: grid; grid-template-columns: 8.5rem minmax(0, 15rem); } }
+
+/* Accessible defaults (UI audit 2026-10-11).
+   Placeholders and secondary hints reach 4.5:1; solid success buttons carry
+   white text at 5.4:1; functional badge text never drops below 11px; page
+   pretitles hold breadcrumbs and context, which read poorly in uppercase. */
+:root {
+  --apm-placeholder: #6b7280;
+  --apm-success-solid: #1d7a33;
+  --apm-success-solid-hover: #186a2c;
+}
+.form-control::placeholder { color: var(--apm-placeholder); opacity: 1; }
+.btn-success, .btn-outline-success, .btn-ghost-success {
+  --tblr-btn-variant: var(--apm-success-solid);
+  --tblr-btn-variant-darken: var(--apm-success-solid-hover);
+}
+.badge { font-size: max(.75rem, .85714em); }
+.page-pretitle { text-transform: none; letter-spacing: 0; font-size: .8125rem; line-height: 1.25rem; }
+
+/* Checkbox cells in form tables (review documents, rubric criteria): the
+   label around the box is the touch target. */
+.tap-box { display: inline-flex; align-items: center; justify-content: center; margin: 0; cursor: pointer; }
+@media (pointer: coarse) { .tap-box { min-width: 2.75rem; min-height: 2.75rem; } }
+.review-sections .sec-status { min-width: 9rem; }
+
+/* Colour audit, round 1.
+   - Orange (late, returned, reopened, detained) keeps a hue of its own: the
+     oklch ink above clips out of sRGB into the same red as Overdue.
+   - Form control borders reach 3:1 against the surface (WCAG 1.4.11), as the
+     score inputs already do.
+   - Links inside sentences are underlined, so colour is not their only cue.
+   - Ghost and outline danger buttons use the darkened danger ink. */
+:root:not([data-bs-theme="dark"]) .bg-orange-lt,
+:root:not([data-bs-theme="dark"]) .text-orange { color: #9c3d00 !important; }
+.form-control:enabled:not(:focus):not(.is-invalid),
+.form-select:enabled:not(:focus):not(.is-invalid) { border-color: oklch(0.62 0 0); }
+main :is(p, li, dd) a:not([class]) { text-decoration: underline; text-underline-offset: .15em; }
+:root:not([data-bs-theme="dark"]) :is(.btn-ghost-danger, .btn-outline-danger) {
+  --tblr-btn-color: oklch(from var(--tblr-danger) 0.48 c h);
+}
+
+/* Round-2 layout: stacked rows below md for the evaluations progress list and worklist,
+   marks-first order on the evaluation form, and semester set-up tables below lg. */
+/* Below md each Batch is a stacked block under its Section heading. */
+@media (max-width: 767.98px) {
+  .progress-table, .progress-table tbody { display: block; }
+  .progress-table thead { display: none; }
+  .progress-table tbody tr { display: flex; flex-direction: column; gap: .5rem; padding: .75rem 1rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+  .progress-table tbody td, .progress-table tbody th, .card-table.progress-table tbody td:first-child, .card-table.progress-table tbody td:last-child, .card-table.progress-table tbody tr th:first-child { display: block; border: 0; padding: 0; }
+  .progress-table td:first-child { font-weight: var(--tblr-font-weight-medium); }
+  .progress-table td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--tblr-secondary); margin-bottom: .125rem; }
+  .progress-table tr.progress-group { background: var(--tblr-bg-surface-secondary); }
+}
+/* Below md each Batch is a stacked block: Batch + status; deadline · documents; the button. */
+@media (max-width: 767.98px) {
+  .worklist-table, .worklist-table tbody { display: block; }
+  .worklist-table thead { display: none; }
+  .worklist-table tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: .75rem 1rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+  .worklist-table tbody td, .worklist-table tbody th, .card-table.worklist-table tbody td:first-child, .card-table.worklist-table tbody td:last-child, .card-table.worklist-table tbody tr th:first-child { display: block; border: 0; padding: 0; }
+  .worklist-table tbody tr.worklist-group { background: var(--tblr-bg-surface-secondary); padding-block: .5rem; }
+  .worklist-table tr.worklist-group th, .worklist-table tr.worklist-group th .text-nowrap { white-space: normal; }
+  .worklist-table .worklist-batch { flex: 1 1 auto; font-weight: var(--tblr-font-weight-medium); }
+  .worklist-table .worklist-docs { flex: 1 1 100%; margin-top: -.25rem; }
+  .worklist-card .worklist-table tr td.worklist-action { flex: 1 1 100%; width: auto; position: static; box-shadow: none; padding: .25rem 0 0; text-align: left !important; }
+}
+/* The evaluation form's markup already runs Files, marks, then the side cards; the Files summary
+   lists missing documents only while the card is closed. */
+.eval-files[open] > summary [data-missing-docs] { display: none; }
+/* Semester setup tables (milestones, checklist, TRL): below 992px each row is a block and each field keeps its label. */
+@media (max-width: 991.98px) {
+  .setup-table, .setup-table tbody { display: block; }
+  .setup-table thead { display: none; }
+  .setup-table tbody tr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem .75rem; padding: .75rem 0; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+  .setup-table tbody td { display: block; border: 0; padding: 0; min-width: 0 !important; }
+  .setup-table td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--tblr-secondary); margin-bottom: .125rem; }
+  .setup-table .setup-main { flex: 1 1 100%; }
+  .setup-table td[data-label="Milestone"] { flex: 1 1 12rem; }
+  .setup-table td[data-label="Deadline"] { flex: 1 1 10rem; }
+  .setup-table td[data-label="Description"], .setup-table td[data-label="Expected evidence"] { flex: 1 1 100%; }
+}
+
+/* Colour audit, round 2: unchecked checkboxes and the header search icon reach 3:1. */
+:root:not([data-bs-theme="dark"]) .form-check-input:enabled:not(:checked) { border-color: oklch(0.62 0 0); }
+.header-search-form .input-icon-addon { color: var(--tblr-secondary); }
+
+/* Tinted surfaces (cards, list rows, chat bubbles, proposal notes) keep body-colour text: the
+   darkened status ink above is for badges, avatars and text-* utilities, where colour is the cue. */
+:root:not([data-bs-theme="dark"]) :is(.card, .list-group-item, .alert-light, div, li, p, td, tr)[class*="bg-"][class*="-lt"]:not(.badge):not(.avatar) { color: var(--tblr-body-color) !important; }
+
+/* Lists that run edge to edge inside a card body (milestones, progress, review documents, achievements). */
+.list-bleed { margin-inline: calc(-1 * var(--tblr-card-spacer-x)); }
+
+/* Solid danger buttons: a slightly deeper red so the white label reaches 5.6:1 at rest
+   (Tabler's #d63939 gives 4.47:1), matching how --apm-success-solid deepens success. */
+:root { --apm-danger-solid: #c22f2f; --apm-danger-solid-hover: #a82727; }
+.btn-danger { --tblr-btn-variant: var(--apm-danger-solid); --tblr-btn-variant-darken: var(--apm-danger-solid-hover); --tblr-btn-color: #fff; }
+
+/* A disabled button is not clickable, so it does not show a pointer. */
+.btn:disabled, .btn.disabled { cursor: not-allowed; }
+/* Rubric criteria below sm: the criterion name on its own line, then Max and Remove (reviews/_criteria_rows.html). */
+@media (max-width: 575.98px) {
+  .criteria-table, .criteria-table tbody, .criteria-table tfoot { display: block; }
+  .criteria-table thead { display: none; }
+  .criteria-table tbody tr, .criteria-table tfoot tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: .75rem; row-gap: .25rem; padding: .5rem 0; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+  .criteria-table tbody td, .criteria-table tfoot td { display: block; border: 0; padding: 0; }
+  .criteria-table .criteria-name { flex: 1 1 100%; }
+  .criteria-table .criteria-max { display: flex; align-items: center; gap: .5rem; }
+  .criteria-table .criteria-remove { margin-left: auto; }
+  .criteria-table tfoot tr { border-bottom: 0; justify-content: space-between; }
+}
+
+/* Review page, Sections tab: every Section as a tile, Year -> Branch -> I–V, coloured by its state. Dark text on the
+   light fills (amber, teal, grey), white on the deep ones; each tile's link also says its state in words. */
+.secgrid-legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0 0 .5rem; padding: 0; list-style: none; font-size: .8125rem; color: var(--tblr-secondary); }
+.secgrid-legend li { display: inline-flex; align-items: center; gap: .375rem; white-space: nowrap; }
+.secgrid-key { width: .75rem; height: .75rem; border-radius: 3px; flex: none; }
+.secgrid-year { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem 1rem; padding: .75rem 0; }
+.secgrid-year + .secgrid-year { border-top: var(--tblr-border-width) solid var(--tblr-border-color); }
+.secgrid-year-label { flex: 0 0 4.5rem; margin: 1.375rem 0 0; font-size: .8125rem; font-weight: var(--tblr-font-weight-medium); }
+.secgrid-branches { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; flex: 1 1 0; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.secgrid-branch { display: flex; flex-direction: column; gap: .25rem; }
+.secgrid-code { font-size: .75rem; color: var(--tblr-secondary); }
+.secgrid-tiles { display: flex; gap: 4px; }
+.secgrid-tile { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 4px; font-size: .6875rem; font-weight: var(--tblr-font-weight-bold); text-decoration: none; }
+.secgrid-tile:hover { text-decoration: none; filter: brightness(.92); }
+/* A tile the status filter leaves out stays a readable link: surface fill, a 3:1 edge, secondary text. */
+.secgrid-tile.is-dim { background: var(--tblr-bg-surface); color: var(--tblr-secondary); box-shadow: inset 0 0 0 1px oklch(0.62 0 0); }
+.secgrid-tile.is-focus { outline: 2px solid var(--tblr-body-color); outline-offset: 2px; }
+.secgrid-scheduled { background: var(--tblr-primary); color: #fff; }
+.secgrid-ready { background: oklch(from var(--tblr-teal) 0.82 0.1 h); color: var(--tblr-body-color); }
+.secgrid-setup { background: oklch(from var(--tblr-warning) 0.86 0.12 h); color: var(--tblr-body-color); }
+.secgrid-waiting { background: oklch(0.88 0 0); color: var(--tblr-body-color); }
+.secgrid-blocked { background: var(--tblr-danger); color: #fff; }
+.secgrid-key.secgrid-ready, .secgrid-key.secgrid-setup, .secgrid-key.secgrid-waiting { box-shadow: inset 0 0 0 1px oklch(0 0 0 / .25); }
+/* Light fills get a 3:1 edge against the card, so a tile's boundary does not rest on its fill alone. */
+.secgrid-tile.secgrid-ready { box-shadow: inset 0 0 0 1px oklch(0.55 0.09 175); }
+.secgrid-tile.secgrid-setup { box-shadow: inset 0 0 0 1px oklch(0.6 0.12 75); }
+.secgrid-tile.secgrid-waiting { box-shadow: inset 0 0 0 1px oklch(0.62 0 0); }
+.secgrid-open { background: var(--tblr-bg-surface-secondary); scroll-margin-top: 1rem; }
+@media (max-width: 575.98px) {
+  .secgrid-year-label { flex-basis: 100%; margin-top: 0; }
+  .secgrid-tile { width: 2.25rem; height: 2.25rem; font-size: .75rem; }  /* a thumb-sized target on phones */
+}
+.secgrid-open.card-body { border-radius: 0; }  /* the open Section is a section of this card, not a card inside it */
+
+/* Review set-up: a rubric's parts as one weight bar, then each part's criteria as chips with their marks. */
+.rubric-weights { display: flex; gap: 2px; margin-bottom: 1rem; border-radius: 4px; overflow: hidden; font-size: .75rem; font-weight: var(--tblr-font-weight-medium); }
+.rubric-weights > span { flex: 0 0 0; min-width: 3.5rem; padding: .25rem .5rem; white-space: nowrap; background: color-mix(in oklab, var(--tblr-primary) 14%, var(--tblr-bg-surface)); color: var(--tblr-body-color); }
+.rubric-weights > span:nth-child(even) { background: color-mix(in oklab, var(--tblr-primary) 26%, var(--tblr-bg-surface)); }
+.crit-chips { display: flex; flex-wrap: wrap; gap: .375rem; margin: .25rem 0 0; padding: 0; list-style: none; }
+.crit-chips > li { display: inline-flex; align-items: baseline; gap: .375rem; padding: .25rem .625rem; border-radius: 999px; font-size: .8125rem; background: var(--tblr-bg-surface-secondary); border: var(--tblr-border-width) solid var(--tblr-border-color); }
+.crit-chips strong { font-variant-numeric: tabular-nums; }
+
+/* Set up panel: its step and option summaries carry their own text cue (Edit, Choose Batches), not the browser triangle. */
+.sec-panel details > summary { list-style: none; cursor: pointer; }
+.sec-panel details > summary::-webkit-details-marker { display: none; }
+
+/* Sections tab legend key for faded tiles, and set-up progress drawn as a fill rising from the bottom of a tile. */
+.secgrid-key.secgrid-faded { background: var(--tblr-bg-surface); box-shadow: inset 0 0 0 1px oklch(0.62 0 0); }
+.secgrid-tile.has-progress { background-image: linear-gradient(to top, oklch(from var(--tblr-warning) 0.7 0.14 h) var(--p), transparent var(--p)); }
+
+/* The open Section panel never runs wider than its card, so its right-hand links are not cut off. */
+.sec-panel { max-width: min(60rem, 100%); }
+
+/* Section tiles: state shows by a glyph as well as colour (blocked "!", scheduled tick); a faded scheduled tile keeps a blue edge. */
+.secgrid-tile { position: relative; }
+.secgrid-tile.secgrid-blocked::after { content: "!"; position: absolute; top: -.3rem; right: -.3rem; width: .875rem; height: .875rem; border-radius: 50%; background: #fff; color: var(--tblr-danger); font-size: .625rem; line-height: .875rem; text-align: center; box-shadow: 0 0 0 1px var(--tblr-danger); }
+.secgrid-tile.secgrid-scheduled:not(.is-dim)::after { content: "\2713"; position: absolute; top: .0625rem; right: .1875rem; font-size: .5625rem; line-height: 1; }
+.secgrid-tile.is-dim.secgrid-scheduled { background: oklch(0.94 0.03 255); box-shadow: inset 0 0 0 1px oklch(0.75 0.06 255); color: oklch(0.45 0.12 255); }
+
+/* Scrolling tab strips (project page): a soft edge on the side that has more tabs, so a clipped tab reads as "more". */
+.tab-scroll { background: linear-gradient(to right, var(--tblr-bg-surface) 30%, transparent) left / 1.5rem 100% no-repeat local,
+  linear-gradient(to left, var(--tblr-bg-surface) 30%, transparent) right / 1.5rem 100% no-repeat local,
+  linear-gradient(to right, rgba(0,0,0,.14), transparent) left / .5rem 100% no-repeat scroll,
+  linear-gradient(to left, rgba(0,0,0,.14), transparent) right / .5rem 100% no-repeat scroll; }
+
+/* Type hierarchy, one scale for every screen: page title > card title > sub-heading > label > body > helper.
+   Each step differs in size or weight AND ink, so the order reads at a glance (the old page title was 20px/600
+   in mid-grey, barely above a 16px/500 card title in near-black). */
+.page-title, .page-header h1, h1.page-title { font-size: 1.625rem; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: oklch(0.2 0 0); }
+.card-title { font-size: 1rem; font-weight: 600; color: oklch(0.25 0 0); }
+.card .h3, .card h3.h4, .card .h4 { font-weight: 600; }
+.table thead th, .card-table thead th { font-weight: 600; font-size: .6875rem; letter-spacing: .06em; color: oklch(0.45 0 0); }
+.form-label, label.form-label { font-weight: 600; color: oklch(0.28 0 0); }
+.subheader { font-weight: 600; }
+@media (max-width: 575.98px) { .page-title, .page-header h1 { font-size: 1.375rem; } }
+@media (max-width: 575.98px) { .page-header .page-title { font-size: 1.375rem; } }
+.page-title .badge, h1 .badge { font-size: .8125rem; font-weight: 600; vertical-align: middle; letter-spacing: 0; }
+
+
+/* Visible structure: three levels read apart (page rule > card edge > row). Cards without a header still get the
+   firmer edge; the band applies where a header exists. One .card-primary per page carries the role colour on top. */
+.page-body { --card-edge: oklch(0.84 0.005 285); }
+.card { border-color: var(--card-edge); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+.card > .card-header { border-bottom-color: var(--card-edge); }
+.card.head-dark, .card.head-dark > .card-header { background: var(--hd-bg); }
+.card-table thead th { border-bottom: 1px solid var(--card-edge); }
+.card-primary { box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 12px rgb(0 0 0 / .06); }
+.card-primary > .card-header .card-title, .card-primary > .card-header .h3 { font-size: 1.0625rem; font-weight: 600; }
+.card-quiet { box-shadow: none; border-color: oklch(0.9 0.004 285); }
+.card-quiet > .card-header { background: transparent; }
+.card-quiet > .card-header .card-title { font-size: .9375rem; color: oklch(0.38 0 0); }
+.list-group-label { font-size: 1rem; font-weight: 600; color: oklch(0.25 0 0); }
+@media print { .card-primary { box-shadow: none; } }
+
+/* Set-up rows (milestones, rubrics): every cell starts on the same top line as its input. */
+@media (min-width: 768px) {
+  .setup-table tbody td { vertical-align: top; }
+  .setup-table tbody td[data-label="Remove"], .setup-table tbody td:last-child:not([data-label]) { padding-top: 1.35rem; }
+  .setup-table tbody td[data-label="Remove"] .p-2 { padding: 0 !important; }
+}
+
+/* Wide screens: Step 1 (Sessions) and Step 2 (Reviewers) sit side by side, so Schedule stays in view without scrolling. */
+/* Review page with a Section open: the Sections picker on the left, that Section's set-up on the right (wide screens).
+   Narrower, the set-up comes first and the picker follows (the grid's skip link jumps to the set-up). */
+.secgrid-split { display: flex; flex-direction: column; }
+@media (min-width: 1200px) {
+  .secgrid-split { display: grid; grid-template-columns: minmax(25rem, 2fr) minmax(0, 3fr); align-items: start; }
+  .secgrid-split > .secgrid-open { border-top: 0 !important; border-left: var(--tblr-border-width) solid var(--tblr-border-color); min-height: 100%; }
+  .secgrid-split > .secgrid-pick { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; }
+  .secgrid-pick > summary { display: none; }
+  .secgrid-split .secgrid-year { flex-wrap: wrap; }
+  .secgrid-split .secgrid-year-label { flex-basis: 100%; margin: 0 0 .25rem; }
+  .sec-panel { max-width: 100%; }
+}
+
+/* Review page, one Section open: its panel is the task, so it leads; the grid of other Sections steps back. */
+.secgrid-open { background: var(--tblr-bg-surface); padding-bottom: 1.5rem !important; }
+.sec-panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+.sec-panel-head h3 { font-size: 1.125rem; font-weight: 600; }
+.sec-panel-head:focus { outline: 0; }
+.sec-panel .sec-panel-part { padding-top: 1.25rem !important; margin-top: 1.25rem !important; }
+.sec-panel .sec-panel-part h4.h4 { font-size: 1rem; font-weight: 600; }
+.sec-panel .form-label { font-weight: 500; color: var(--tblr-secondary); }
+.secgrid-other { background: var(--tblr-bg-surface-secondary); }
+.secgrid-other .secgrid-year-label { color: var(--tblr-secondary); }
+
+/* A chosen filter or segment is a selection, not an action: it reads as pressed (slate fill, dark ink), so the
+   one filled blue button on a screen stays the action. */
+.btn.btn-primary[aria-current], .btn-check:checked + .btn.btn-primary, .btn-check:checked + .btn { --tblr-btn-bg: oklch(0.93 0.012 255); --tblr-btn-color: oklch(0.21 0.03 265); --tblr-btn-border-color: oklch(0.72 0.02 255);
+  --tblr-btn-hover-bg: oklch(0.9 0.015 255); --tblr-btn-hover-color: oklch(0.21 0.03 265); --tblr-btn-hover-border-color: oklch(0.6 0.02 255);
+  --tblr-btn-active-bg: oklch(0.9 0.015 255); --tblr-btn-active-color: oklch(0.21 0.03 265); font-weight: 600; box-shadow: none; }
+
+/* Section tiles: needing set-up is the normal starting state, so it stays neutral (white, grey edge); colour marks
+   only what differs: ready (teal), waiting (grey), blocked (red), scheduled (blue). A key under the chips names them. */
+.secgrid-setup { background: var(--tblr-bg-surface); color: var(--tblr-body-color); }
+.secgrid-tile.secgrid-setup, .secgrid-key.secgrid-setup { box-shadow: inset 0 0 0 1px oklch(0.6 0 0); }
+.secgrid-tile.secgrid-setup.has-progress, .secgrid-key.has-progress { background-image: linear-gradient(to top, oklch(from var(--tblr-teal) 0.88 0.07 h) var(--p), transparent var(--p)); }
+/* The open Section's tile is filled dark, so it stands out among 200 white tiles (a red or blue state keeps a ring). */
+.secgrid-tile.is-focus { background: oklch(0.27 0.03 265); color: #fff; box-shadow: none; outline: 2px solid oklch(0.27 0.03 265); outline-offset: 2px; }
+.secgrid-tile.is-focus.secgrid-blocked { background: var(--tblr-danger); outline-color: var(--tblr-danger); }
+.secgrid-tile.is-focus.secgrid-scheduled { background: var(--tblr-primary); outline-color: var(--tblr-primary); }
+
+/* Final submission checklist on phones: each item is a block, its upload form on its own full-width line. */
+@media (max-width: 767.98px) {
+  .final-table, .final-table tbody, .final-table tr, .final-table td { display: block; }
+  .final-table thead { display: none; }
+  .final-table tbody tr { padding: .75rem 1rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+  .card-table.final-table tbody td, .card-table.final-table tbody td:first-child, .card-table.final-table tbody td:last-child { border: 0; padding: 0 0 .25rem; }
+  .final-table .final-upload form { justify-content: flex-start !important; }
+  .final-table .final-upload input[type=file] { max-width: none !important; flex: 1 1 auto; min-width: 0; }
+}
+
+/* Sections toolbar: the bulk set-up links sit beside the status chips; on phones the chips form an even 2-column grid. */
+.secgrid-bulk { margin-left: .5rem; }
+.secgrid-jump { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.secgrid-jump a { min-height: 2rem; display: inline-flex; align-items: center; }
+.secgrid-year { scroll-margin-top: 1rem; }
+@media (max-width: 575.98px) {
+  .review-sections nav[aria-label="Filter by status"] { display: grid !important; grid-template-columns: 1fr 1fr; width: 100%; }
+  .secgrid-bulk { margin-left: 0; }
+}
+
+/* Section set-up as a step track: a numbered dot per step (blue = to do now, green tick = done, grey = locked),
+   joined by a line; two meters at the top show how many Batches have a session and a Reviewer. */
+.sec-progress { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .5rem 1.5rem; margin: .5rem 0 .25rem; }
+.sec-meter { display: grid; grid-template-columns: 4.75rem 1fr 2.5rem; align-items: center; gap: .625rem; font-size: .8125rem; }
+.sec-meter-label { color: var(--tblr-secondary); }
+.sec-meter-bar { height: .5rem; border-radius: 1rem; background: oklch(0.93 0.005 265); overflow: hidden; }
+.sec-meter-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--tblr-primary); }
+.sec-meter.is-done .sec-meter-bar > span { background: var(--tblr-success); }
+.sec-meter-n { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sec-step-part { position: relative; padding-left: 2.75rem !important; border-top: 0 !important; }
+.sec-step-part::before { content: attr(data-n); position: absolute; left: 0; top: 1rem; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  display: grid; place-items: center; font-size: .8125rem; font-weight: 700; background: var(--tblr-bg-surface); color: var(--tblr-secondary); box-shadow: inset 0 0 0 1.5px oklch(0.78 0 0); }
+.sec-step-part[data-state="current"]::before { background: var(--tblr-primary); color: #fff; box-shadow: none; }
+.sec-step-part[data-state="done"]::before { content: "\2713"; background: var(--tblr-success); color: #fff; box-shadow: none; }
+.sec-step-part:not(:last-child)::after { content: ""; position: absolute; left: calc(.875rem - 1px); top: 3rem; bottom: -1rem; width: 2px; background: oklch(0.9 0.005 265); }
+.sec-step-part[data-state="done"]:not(:last-child)::after { background: oklch(from var(--tblr-success) 0.82 0.08 h); }
+.sec-step-part[data-state="locked"] h4 { color: var(--tblr-secondary); }
+.sec-fields { background: var(--tblr-bg-surface-secondary); border-radius: var(--tblr-border-radius-lg, 8px); padding: .75rem .75rem 1rem; margin: .5rem 0 0 !important; }
+
+/* Reports: Excel and Print/PDF are text links; give each a finger-sized hit area without changing the row's look. */
+.report-links a { display: inline-block; padding-block: .625rem; }
+
+/* Step 2 can be done before step 1 finishes: a dark ring, not the blue "do this now" dot. */
+.sec-step-part[data-state="open"]::before { box-shadow: inset 0 0 0 1.5px oklch(0.45 0.02 265); color: var(--tblr-body-color); }
+/* Tiles outside the chosen filter: dashed and faded, so they read apart from the white "needs set-up" tiles. */
+.secgrid-tile.is-dim, .secgrid-tile.is-dim.secgrid-scheduled { opacity: .45; background: var(--tblr-bg-surface-secondary); box-shadow: none; outline: 1px dashed oklch(0.6 0 0); outline-offset: -1px; color: var(--tblr-secondary); }
+.secgrid-key.secgrid-faded { opacity: .6; background: var(--tblr-bg-surface-secondary); box-shadow: none; outline: 1px dashed oklch(0.6 0 0); outline-offset: -1px; }
+
+/* Marks grid: the student cell wraps its share line, so the last criterion column stays inside the card. */
+.eval-grid .eval-student { white-space: normal; min-width: 8rem; max-width: 14rem; padding-right: 1rem !important; }
+.eval-grid .eval-student .small, .eval-grid .eval-student .small * { white-space: normal; }
+.release-summary .btn { white-space: normal; }
+
+/* The Section picker as a fold (phones and tablets); on wide screens it is always open and its summary hidden. */
+.secgrid-pick > summary { list-style: none; cursor: pointer; color: var(--tblr-primary); border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+.secgrid-pick > summary::-webkit-details-marker { display: none; }
+.secgrid-pick[open] > summary .disclosure-icon { transform: rotate(90deg); }
+
+/* A Section held up by the viewer's own unconfirmed Batches: yellow, "needs your confirmation", as on /batches/. */
+.secgrid-yours { background: oklch(from var(--tblr-warning) 0.86 0.12 h); color: var(--tblr-body-color); }
+.secgrid-tile.secgrid-yours, .secgrid-key.secgrid-yours { box-shadow: inset 0 0 0 1px oklch(0.6 0.12 75); }
+
+/* Phones and tablets: a Branch name sits beside its tiles (one row per Branch), so the grid is about 40% shorter. */
+@media (max-width: 1199.98px) {
+  .secgrid-branch { flex-direction: row; align-items: center; gap: .5rem; }
+  .secgrid-code { flex: 0 0 3rem; }
+}
+/* "Needs your confirmation" carries a mark as well as its yellow fill: a dark dot in the corner (blocked has "!",
+   scheduled a tick), and the same dot inside its legend key. */
+.secgrid-tile.secgrid-yours::after { content: ""; position: absolute; top: -.25rem; right: -.25rem; width: .625rem; height: .625rem; border-radius: 50%; background: oklch(0.45 0.12 60); box-shadow: 0 0 0 2px #fff; }
+.secgrid-key.secgrid-yours { position: relative; }
+.secgrid-key.secgrid-yours::after { content: ""; position: absolute; inset: 0; margin: auto; width: .3125rem; height: .3125rem; border-radius: 50%; background: oklch(0.45 0.12 60); }
+
+/* After scheduling: Evaluation open (blue, "…") and Released (green, double tick); Scheduled keeps its single tick. */
+.secgrid-evaluating { background: var(--tblr-primary); color: #fff; }
+.secgrid-released { background: oklch(0.48 0.12 150); color: #fff; }
+.secgrid-tile.secgrid-evaluating:not(.is-dim)::after { content: "\2026"; position: absolute; top: -.125rem; right: .1875rem; font-size: .625rem; line-height: 1; }
+.secgrid-tile.secgrid-released:not(.is-dim)::after { content: "\2713\2713"; position: absolute; top: .0625rem; right: .125rem; font-size: .5rem; letter-spacing: -.12em; line-height: 1; }
+.secgrid-tile.is-focus.secgrid-evaluating { background: var(--tblr-primary); outline-color: var(--tblr-primary); }
+.secgrid-tile.is-focus.secgrid-released { background: oklch(0.48 0.12 150); outline-color: oklch(0.48 0.12 150); }
+.secgrid-tile.is-dim.secgrid-evaluating, .secgrid-tile.is-dim.secgrid-released { opacity: .45; background: var(--tblr-bg-surface-secondary); box-shadow: none; outline: 1px dashed oklch(0.6 0 0); outline-offset: -1px; color: var(--tblr-secondary); }
+/* The key carries each tile's mark too ("!", tick, "…", double tick), so Scheduled and Evaluation open differ by
+   more than colour. */
+.secgrid-legend .secgrid-key { width: 1rem; height: 1rem; position: relative; display: inline-grid; place-items: center; color: #fff; font-size: .5625rem; line-height: 1; }
+.secgrid-key.secgrid-blocked::after { content: "!"; font-weight: 700; }
+.secgrid-key.secgrid-scheduled::after { content: "\2713"; }
+.secgrid-key.secgrid-evaluating::after { content: "\2026"; }
+.secgrid-key.secgrid-released::after { content: "\2713\2713"; letter-spacing: -.12em; font-size: .5rem; }
+
+/* Filters folded behind one button; the chosen ones show as chips beside it, each with a × to clear it. */
+.filter-fold > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .75rem var(--tblr-card-spacer-x, 1rem); }
+.filter-fold > summary::-webkit-details-marker { display: none; }
+.filter-fold > summary > .btn { pointer-events: none; }
+.filter-fold[open] > summary > .btn { background: oklch(from var(--role, #64748b) 0.42 0.1 h); border-color: transparent; color: #fff; }
+.filter-chips { display: flex; flex-wrap: wrap; gap: .375rem; }
+.filter-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .125rem .25rem .125rem .625rem; border-radius: 1rem; background: var(--tblr-bg-surface-secondary); border: 1px solid var(--tblr-border-color); font-size: .8125rem; }
+.filter-chip.is-fixed { padding-right: .625rem; }
+.filter-chip-x { border: 0; background: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; line-height: 1; font-size: 1rem; color: var(--tblr-secondary); cursor: pointer; }
+.filter-chip-x:hover { background: oklch(from var(--role, #64748b) 0.9 0.05 h); color: var(--tblr-body-color); }
+.filter-fold-inline > summary { padding: 0; }
+
+/* Colour scheme A (chosen 2026-10-13): each role's sidebar is a deep shade of its role colour (Head purple, Mentor
+   teal, Student indigo, Reviewer stone, Admin slate) with a gold active icon; the page and table headers take a pale
+   tint of the same hue; cards stay white. Colour where it orients, light where people read. */
+body { --tblr-body-bg: #fff; --tblr-bg-surface-secondary: oklch(from var(--role, #64748b) 0.945 0.045 h); }
+body, .page, .page-wrapper { background: #fff; }
+.card-table thead th { background: oklch(from var(--role, #64748b) 0.945 0.045 h) !important; color: oklch(from var(--role, #64748b) 0.38 0.08 h); }
+/* Tile edges and dashed "outside the filter" marks take the role hue, not grey (grey stays under 10% of the screen). */
+.secgrid-tile.secgrid-setup, .secgrid-key.secgrid-setup { box-shadow: inset 0 0 0 1px oklch(from var(--role, #64748b) 0.62 0.07 h); }
+.secgrid-tile.is-dim, .secgrid-tile.is-dim.secgrid-scheduled, .secgrid-tile.is-dim.secgrid-evaluating, .secgrid-tile.is-dim.secgrid-released { outline-color: oklch(from var(--role, #64748b) 0.65 0.06 h); background: oklch(from var(--role, #64748b) 0.96 0.03 h); }
+/* No grey neutrals: secondary text, borders and empty marks take the role hue (dark for text, light for lines), so
+   the screen reads as one coloured palette instead of grey on white. */
+body {
+  --tblr-secondary: oklch(from var(--role, #64748b) 0.45 0.07 h);
+  --tblr-muted: oklch(from var(--role, #64748b) 0.45 0.07 h);
+  --tblr-border-color: oklch(from var(--role, #64748b) 0.86 0.05 h);
+  --tblr-border-color-translucent: oklch(from var(--role, #64748b) 0.86 0.05 h);
+}
+.page-body { --card-edge: oklch(from var(--role, #64748b) 0.82 0.06 h); }
+.card-table thead th { background: oklch(from var(--role, #64748b) 0.91 0.06 h) !important; color: oklch(from var(--role, #64748b) 0.32 0.1 h); }
+.trl-bar span:not(.on), .viz-meter-track, .sec-meter-bar { background: oklch(from var(--role, #64748b) 0.88 0.05 h); }
+.form-control, .form-select { border-color: oklch(from var(--role, #64748b) 0.78 0.06 h); }
+/* Fewer pale washes: table headers take the dark role colour of the sidebar, secondary surfaces and group rows go
+   white and separate by their border, so the page is white plus a few strong colours instead of many light shades. */
+body { --tblr-bg-surface-secondary: #fff; --tblr-bg-surface-tertiary: #fff; }
+.card-table thead th, .table thead th { background: oklch(from var(--role, #64748b) 0.36 0.09 h) !important; color: #fff !important; border-color: oklch(from var(--role, #64748b) 0.36 0.09 h) !important; }
+.card-table thead th a, .table thead th a { color: #fff; }
+.card-footer, .bg-light, .table-group-row > td, .table-group-row > th { background: #fff !important; }
+.form-control:disabled, .form-control[readonly], .form-select:disabled { background: #fff; border-style: dashed; }
+.worklist-group th, .progress-table tr.progress-group th { font-weight: var(--tblr-font-weight-bold); color: oklch(from var(--role, #64748b) 0.32 0.1 h); }
+/* The role chip, role avatar and the chosen filter chip are solid role colour, not a pale wash; plain count badges
+   and progress tracks are outlined or role-tinted instead of grey. */
+.role-chip, .role-avatar, .role-select { background-color: oklch(from var(--role, #64748b) 0.42 0.1 h); color: #fff; border-color: oklch(from var(--role, #64748b) 0.42 0.1 h); }
+.role-select { --tblr-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e"); }
+.role-select option { color: initial; background: #fff; }
+nav[aria-label="Filter by status"] .btn[aria-current] { background: oklch(from var(--role, #64748b) 0.42 0.1 h); color: #fff; border-color: transparent; }
+.badge:not([class*="bg-"]):not([class*="text-bg"]) { background: #fff; color: oklch(from var(--role, #64748b) 0.38 0.09 h); box-shadow: inset 0 0 0 1px oklch(from var(--role, #64748b) 0.8 0.06 h); }
+.progress { background-color: oklch(from var(--role, #64748b) 0.88 0.05 h); }
+.badge.bg-secondary-lt, .badge.bg-light { background: #fff !important; color: oklch(from var(--role, #64748b) 0.38 0.09 h) !important; box-shadow: inset 0 0 0 1px oklch(from var(--role, #64748b) 0.8 0.06 h); }
+.avatar:not(.role-avatar) { background-color: #fff; color: oklch(from var(--role, #64748b) 0.42 0.1 h); box-shadow: inset 0 0 0 1px oklch(from var(--role, #64748b) 0.8 0.06 h); }
+.viz-meter { background: oklch(from var(--role, #64748b) 0.86 0.06 h); }
+/* Sidebar: labelled groups instead of one long list, every page one click away (no folded sub-menus), clear icons,
+   and a current page that reads at a glance (solid lighter role colour, white text, gold icon). Spacing, not rules,
+   separates the groups. */
+.navbar-vertical .navbar-nav { gap: 2px; padding-inline: .5rem; }
+.navbar-vertical .nav-group-label { margin: 1rem .75rem .25rem; font-size: .6875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgb(255 255 255 / .62); }
+.navbar-vertical .navbar-nav > .nav-item > .nav-link { min-height: 2.25rem; padding: .375rem .75rem; border-radius: 6px; color: rgb(255 255 255 / .86); font-weight: 500; }
+.navbar-vertical .navbar-nav > .nav-item > .nav-link:hover { background: oklch(from var(--role, #475569) 0.39 clamp(0.08, c, 0.11) h); color: #fff; }
+.navbar-vertical .nav-link-icon { width: 1.25rem; margin-right: .625rem; color: rgb(255 255 255 / .72); }
+.navbar-vertical .nav-link-icon .ti { font-size: 1.125rem; }
+.navbar-vertical .navbar-brand { padding-block: 1rem .5rem; }
+@media (max-width: 991.98px) {
+  .navbar-vertical .navbar-nav > .nav-item > .nav-link { min-height: 2.75rem; }
+}
+/* Page header: one pattern on every page. A context line (where this page sits) in the role's ink, the title, then
+   one meta line for the page's key fact; actions sit level with the title on the right and drop below it on phones.
+   More space above the header than below it ties the header to its content. */
+.page-header { margin-block: 1.5rem .25rem; }
+.page-header .page-pretitle { color: oklch(from var(--role, #64748b) 0.42 0.09 h); font-weight: 500; margin-bottom: .25rem; }
+.page-header .page-pretitle a { color: inherit; text-decoration: none; }
+.page-header .page-pretitle a:hover { text-decoration: underline; }
+.page-header .page-title { color: oklch(from var(--role, #64748b) 0.22 0.04 h); }
+.page-meta { margin-top: .375rem; font-size: .875rem; color: oklch(from var(--role, #64748b) 0.42 0.07 h); display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+.page-meta:empty { display: none; }
+.page-header .page-actions:empty { display: none; }
+/* Top bar: the term in the role's ink so it reads as context, the icons in one colour. */
+.header-bar > .text-secondary:first-child { color: oklch(from var(--role, #64748b) 0.38 0.09 h) !important; font-weight: 500; }
+.header-bar .navbar-nav a.nav-link > .ti { color: oklch(from var(--role, #64748b) 0.42 0.1 h); }
+/* S.No column (added by sno.js): narrow, right-aligned figures in the role's ink. On phones, where rows stack as
+   cards, the number sits as a small lead-in and the row's name cell keeps the room. */
+.sno { width: 1%; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; color: oklch(from var(--role, #64748b) 0.42 0.07 h); }
+thead .sno { text-align: right; }
+@media (max-width: 767.98px) {
+  :is(.eval-grid, .eval-group, .mentor-table, .release-table, .sessions-table, .progress-table, .worklist-table, .final-table) .sno { display: none !important; }
+}
+@media print { .sno { color: #000; } }
+/* Tables: a complete grid, every cell boxed in the role-tinted line colour. Inside a card the outer edge is the
+   card's own border, so the outermost cell edges are dropped to avoid doubled lines. Stacked phone tables keep
+   their own border:0 rules (more specific). */
+.table > :not(caption) > * > * { border: 1px solid var(--tblr-border-color); }
+.card-table > :not(caption) > * > *:first-child { border-left: 0; }
+.card-table > :not(caption) > * > *:last-child { border-right: 0; }
+.card-table > :not(caption) > tr:last-child > *, .card-table > tbody:last-child > tr:last-child > * { border-bottom: 0; }
+.card-table > thead > tr:first-child > * { border-top: 0; }
+.table thead th { border-color: oklch(from var(--role, #64748b) 0.5 0.09 h) !important; }
+
+/* Sidebar items read as menu buttons, not a bulleted list: each icon sits in its own rounded tile, the whole row is
+   a padded target, and the current page fills its row with the lighter role colour and a gold tile. */
+.navbar-vertical .navbar-nav > .nav-item > .nav-link { min-height: 2.5rem; padding: .25rem .5rem; gap: 0; }
+.navbar-vertical .nav-link-icon { display: inline-flex !important; align-items: center; justify-content: center; width: 1.875rem; height: 1.875rem; margin-right: .75rem; border-radius: 8px; background: rgb(255 255 255 / .1); color: #fff; flex: none; }
+.navbar-vertical .navbar-nav > .nav-item > .nav-link:hover .nav-link-icon { background: rgb(255 255 255 / .18); }
+.navbar-vertical .nav-item.active > .nav-link .nav-link-icon { background: oklch(0.85 0.12 85); color: oklch(0.25 0.05 85) !important; }
+.navbar-vertical[data-bs-theme="dark"] .nav-item.active > .nav-link { box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
+@media (min-width: 992px) {
+  .navbar-vertical .navbar-nav > .nav-item > .nav-link { min-height: 2.25rem; padding-block: .1875rem; }
+  .navbar-vertical .nav-link-icon { width: 1.75rem; height: 1.75rem; }
+  .navbar-vertical .nav-group-label { margin: .75rem .75rem .125rem; }
+  .navbar-vertical .navbar-nav { padding-top: .25rem !important; }
+}
+.table .sno + td, .table .sno + th { padding-left: .75rem !important; }

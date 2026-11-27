@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_actions %}
+  {% if runs %}
+    <form method="post" action="{% url 'notifications:clear_all' %}">{% csrf_token %}
+      <button class="btn"><i class="ti ti-trash me-1"></i>Clear all</button>
+    </form>
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% comment %}Notifications of one kind sent together (one event) fold into one row with a count; it opens to list each one.
+Unread: a static blue dot and bold title.{% endcomment %}
+<div class="card">
+  {% if runs %}
+    <div class="list-group list-group-flush">
+      {% for run in runs %}{% with n=run.first %}
+        {% if run.items|length == 1 %}
+        <a href="{% url 'notifications:open' n.pk %}" class="list-group-item list-group-item-action{% if n.is_read %} text-secondary{% endif %}">
+          <div class="row align-items-center">
+            <div class="col-auto"><span class="status-dot{% if not n.is_read %} bg-blue{% endif %} d-block"></span></div>
+            <div class="col">
+              {% if n.is_read %}{{ n.title }}{% else %}<span class="visually-hidden">Unread: </span><strong>{{ n.title }}</strong>{% endif %}
+              {% if n.message %}<div class="small text-secondary">{{ n.message }}</div>{% endif %}
+            </div>
+            <div class="col-auto small text-secondary">{{ n.created_at|date:"d M H:i" }}</div>
+          </div>
+        </a>
+        {% else %}
+        <details class="list-group-item{% if not run.unread %} text-secondary{% endif %}">
+          <summary class="row align-items-center" style="cursor:pointer">
+            <div class="col-auto"><span class="status-dot{% if run.unread %} bg-blue{% endif %} d-block"></span></div>
+            <div class="col">
+              {% if run.unread %}<span class="visually-hidden">Unread: </span><strong>{{ n.title }}</strong>{% else %}{{ n.title }}{% endif %}
+              <div class="small text-secondary">and {{ run.items|length|add:"-1" }} more like it{% if run.unread %} · {{ run.unread }} unread{% endif %} <i class="ti ti-chevron-down" aria-hidden="true"></i></div>
+            </div>
+            <div class="col-auto small text-secondary">{{ n.created_at|date:"d M H:i" }}</div>
+          </summary>
+          <ul class="list-unstyled mt-2 mb-0 ps-4">
+            {% for m in run.items %}<li class="py-1"><a href="{% url 'notifications:open' m.pk %}" class="{% if m.is_read %}text-secondary{% else %}fw-bold text-reset{% endif %}">{% if not m.is_read %}<span class="visually-hidden">Unread: </span>{% endif %}{{ m.title }}</a>{% if m.message %}<div class="small text-secondary">{{ m.message }}</div>{% endif %}</li>{% endfor %}
+          </ul>
+        </details>
+        {% endif %}
+      {% endwith %}{% endfor %}
+    </div>
+    {% include "includes/pagination.html" %}
+  {% else %}
+    <div class="empty">
+      <div class="empty-icon"><i class="ti ti-bell fs-1"></i></div>
+      <p class="empty-title">No notifications</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

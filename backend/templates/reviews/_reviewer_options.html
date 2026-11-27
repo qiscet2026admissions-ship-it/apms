@@ -1,0 +1,1 @@
+{% for dept, people in options %}<optgroup label="{{ dept }}">{% for f in people %}{% if f.pk != exclude %}<option value="{{ f.pk }}"{% if f.pk == selected %} selected{% endif %}>{{ f.user.full_name }}{% if f.same_name %} · {{ f.employee_id }}{% endif %} · {% if f.load %}reviewing {{ f.load }}{% else %}free{% endif %}</option>{% endif %}{% endfor %}</optgroup>{% endfor %}

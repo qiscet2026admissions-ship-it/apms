@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Audit Log · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="admin" data-context="">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">Audit Log</h1>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto"><button type="button" class="btn"><i class="ti ti-download me-1"></i>Export</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="card">
+        <div class="card-header py-3">
+          <div class="row g-2 flex-fill">
+            <div class="col-12 col-md-4"><input type="search" class="form-control" placeholder="Search user or action" aria-label="Search user or action"></div>
+            <div class="col-6 col-md-auto"><select class="form-select" aria-label="Module"><option>All modules</option><option>Evaluation</option><option>Result</option><option>User</option><option>Academic Year</option></select></div>
+            <div class="col-6 col-md-auto"><input type="date" class="form-control" aria-label="Date"></div>
+          </div>
+        </div>
+        <div class="table-responsive"><table class="table table-vcenter card-table table-stack">
+          <thead><tr><th>Timestamp</th><th>User</th><th>Module</th><th>Action</th><th>Record</th></tr></thead>
+          <tbody>
+            <tr><td>16 Oct 11:30</td><td>Dr. S. Rao</td><td>Result</td><td>Release</td><td class="wrap">Review 2 · IV ECE I<div class="small text-secondary">11 Batches, 55 students</div></td></tr>
+            <tr><td>15 Oct 09:02</td><td>Dr. S. Rao</td><td>Evaluation</td><td>Reopen</td><td class="wrap">Review 2 · IV CSE III · Batch 7<div class="small text-secondary">Reviewer Dr. M. Das; new deadline 17 Oct</div></td></tr>
+            <tr><td>14 Oct 17:45</td><td>Admin Office</td><td>User</td><td>Password reset</td><td class="wrap">22CS118</td></tr>
+            <tr><td>12 Oct 10:10</td><td>Admin Office</td><td>User</td><td>Status change</td><td class="wrap">EMP0954 Dr. V. Nair<div class="small text-secondary">Active → Left Institution</div></td></tr>
+            <tr><td>09 Oct 16:40</td><td>Dr. A. Kumar</td><td>Milestone/TRL</td><td>Counter-proposal</td><td class="wrap">IV CSE II · Batch 5<div class="small text-secondary">M4 · TRL 5</div></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

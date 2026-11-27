@@ -1,0 +1,42 @@
+<div id="rubrics">
+    {% for item in rubrics %}
+      {% with rubric=item.rubric %}
+      <div class="card mb-3" id="rubric-{{ rubric.pk }}">
+        <div class="card-header">
+          <h2 class="card-title">{{ item.title }}</h2>
+          {% if may_edit and not editing and item.sections %}<div class="card-actions"><a href="?tab=setup&amp;rubric={{ rubric.pk }}#rubric-{{ rubric.pk }}" class="btn btn-sm"><i class="ti ti-edit me-1" aria-hidden="true"></i>Edit all parts</a></div>{% endif %}
+        </div>
+        <div class="card-body">
+          {% if item.sections|length > 1 and item.blocks is None %}{# how the parts weigh against each other, before their detail #}
+          <div class="rubric-weights" aria-hidden="true">{% for s in item.sections %}<span style="flex-grow:{{ s.weight_pct|floatformat:'0' }}">{{ s.code }} · {{ s.weight_pct|floatformat:"-2" }}%</span>{% endfor %}</div>
+          {% endif %}
+          {% if item.blocks is not None %}
+            {% include "reviews/_rubric_form.html" %}
+          {% else %}
+          {% for s in item.sections %}
+            {% if s.form %}
+              {% include "reviews/_section_form.html" with section=s form=s.form criteria=s.criteria_formset other_weight=s.other_weight %}
+            {% else %}
+              {% include "reviews/_section_view.html" with editable=may_edit first=forloop.first last=forloop.last locked=editing %}
+            {% endif %}
+          {% empty %}
+            {% if not item.new %}<p class="text-secondary">No parts yet.</p>{% endif %}
+          {% endfor %}
+          {% if item.new %}
+            {% include "reviews/_section_form.html" with section=None form=item.new.form criteria=item.new.criteria other_weight=item.new.other_weight %}
+          {% elif may_edit and not editing %}
+            <a href="?tab=setup&amp;add_section={{ rubric.pk }}#rubric-{{ rubric.pk }}-add" class="btn btn-sm"><i class="ti ti-plus me-1" aria-hidden="true"></i>Add part</a>
+          {% endif %}
+          {% endif %}
+          {% if item.formula %}
+            <div class="mt-3 p-2 bg-secondary-lt rounded small">{% for line in item.formula %}<div>{{ line }}</div>{% endfor %}{% if forloop.last %}<div class="text-secondary mt-1">Whole-number criterion marks · Individual parts per student, Group parts once per Batch · an absent student gets the Group part only.</div>{% endif %}</div>
+          {% endif %}
+          {% if item.problems %}<ul class="small text-danger mt-2 mb-0">{% for p in item.problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      </div>
+      {% endwith %}
+    {% empty %}
+      <div class="card mb-3"><div class="card-body text-secondary">Give the Mentor or the Reviewer some marks to set up a rubric.</div>
+        <div class="card-footer small text-secondary">Whole-number criterion marks · Individual parts per student, Group parts once per Batch · an absent student gets the Group part only.</div></div>
+    {% endfor %}
+</div>

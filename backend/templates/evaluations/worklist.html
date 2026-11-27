@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Evaluations{% endblock %}
+{% block page_title %}My Evaluations{% endblock %}
+{% block content %}
+<div class="card worklist-card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table worklist-table">
+      <thead><tr><th>Batch</th>{% if show_as %}<th class="d-none d-md-table-cell">As</th>{% endif %}<th>Status</th>{% if show_docs %}<th>Documents</th>{% endif %}<th class="worklist-action"><span class="visually-hidden">Action</span></th></tr></thead>
+      {% for r in rows %}
+        {% ifchanged r.review.pk r.batch.offering_id %}{% if not forloop.first %}</tbody>{% endif %}<tbody><tr class="worklist-group"><th colspan="{{ columns }}" scope="rowgroup">{{ r.review.name }} · {{ r.batch.offering }} <span class="fw-normal text-secondary text-nowrap">· Due {{ r.review.evaluation_deadline|date:"d M Y"|default:"date not set" }}</span>{% if not show_docs and r.group_missing %} <span class="fw-normal text-warning text-nowrap">· {{ r.group_missing }} document{{ r.group_missing|pluralize }} missing</span>{% endif %}</th></tr>{% endifchanged %}
+        <tr>
+          <th scope="row" class="fw-normal worklist-batch">Batch {{ r.batch.number }}</th>
+          {% if show_as %}<td class="d-none d-md-table-cell">{% if r.kind == "MENTOR" %}Mentor{% else %}Reviewer{% endif %}</td>{% endif %}
+          <td class="worklist-status">{% if r.evaluation.status == "DRAFT" %}{% status_badge "In progress" %}{% elif r.evaluation %}{% status_badge r.evaluation.get_status_display %}{% else %}{% status_badge "Not started" %}{% endif %}{% if r.reopened %} <span class="small text-secondary text-nowrap">Correct by {{ r.deadline|date:"d M Y" }}</span>{% endif %}</td>
+          {% if show_docs %}<td class="worklist-docs">{% if r.missing %}<span class="text-warning small"><span class="d-md-none">Documents: </span>{{ r.missing|length }} missing</span>{% else %}<span class="small text-secondary"><span class="d-md-none">Documents: </span>Complete</span>{% endif %}</td>{% endif %}
+          <td class="text-end worklist-action"><a class="btn btn-sm{% if r.primary %} btn-primary{% endif %}" href="{% url 'evaluations:form' r.review.pk r.batch.pk r.kind|lower %}">{% if r.evaluation.status == "SUBMITTED" %}View{% elif r.evaluation %}Continue{% else %}Evaluate{% endif %}<span class="visually-hidden"> Review {{ r.review.number }}, Batch {{ r.batch.number }} as {% if r.kind == "MENTOR" %}Mentor{% else %}Reviewer{% endif %}</span></a></td>
+        </tr>
+        {% if forloop.last %}</tbody>{% endif %}
+      {% empty %}
+        <tbody><tr><td colspan="{{ columns }}" class="text-center text-secondary py-4">
+          {% if other %}
+            No {{ role_label }} evaluations. {% if other.count %}{{ other.count }} {{ other.label }} evaluation{{ other.count|pluralize }} {{ other.count|pluralize:"is,are" }} waiting.{% elif other.total == 1 %}1 {{ other.label }} evaluation, submitted.{% else %}{{ other.total }} {{ other.label }} evaluations, all submitted.{% endif %}
+            <form method="post" action="{% url 'accounts:switch_role' %}" class="mt-2">{% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button name="role" value="{{ other.code }}" class="btn btn-primary">Switch to {{ other.label }}</button>
+            </form>
+          {% else %}
+            Nothing to evaluate. Evaluations appear here once a review is scheduled for your Sections.
+          {% endif %}
+        </td></tr></tbody>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

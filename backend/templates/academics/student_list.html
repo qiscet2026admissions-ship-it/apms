@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Students{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block page_actions %}
+<div class="btn-list">
+  <a href="{% url 'academics:import' %}" class="btn"><i class="ti ti-upload me-1"></i>Import</a>
+  <a href="{% url 'academics:student_create' %}" class="btn btn-primary"><i class="ti ti-plus me-1"></i>Add Student</a>
+</div>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body border-bottom py-3">
+  <form method="get" class="row g-2">
+    <div class="col-12 col-lg"><input class="form-control" name="q" value="{{ filters.q }}" placeholder="Roll Number or name" aria-label="Search by Roll Number or name"></div>
+    <div class="col-6 col-md-auto"><select name="branch" class="form-select" aria-label="Branch"><option value="">All Branches</option>{% for b in branches %}<option value="{{ b.pk }}"{% if filters.branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.code }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-auto"><select name="year" class="form-select" aria-label="Year"><option value="">All Years</option>{% for y in years %}<option value="{{ y.pk }}"{% if filters.year == y.pk|stringformat:"s" %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-auto"><select name="section" class="form-select" aria-label="Section"><option value="">All Sections</option>{% for s in sections %}<option value="{{ s.pk }}"{% if filters.section == s.pk|stringformat:"s" %} selected{% endif %}>Section {{ s.code }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-auto"><select name="status" class="form-select" aria-label="Status"><option value="">All statuses</option>{% for v, label in statuses %}<option value="{{ v }}"{% if filters.status == v %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-auto"><button class="btn w-100">Filter</button></div>
+  </form>
+  </div>
+  {% comment %}Status shows exceptions only: a badge follows the name (Inactive, Detained, ...); there is no Status column.{% endcomment %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>Roll Number</th><th>Name</th>{% if show_sem %}<th class="d-none d-sm-table-cell">Sem</th>{% endif %}<th class="w-1"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for s in page %}
+        {% ifchanged s.current_year_id s.branch_id s.current_section_id %}<tr class="bg-surface-secondary"><th colspan="4" scope="colgroup" class="small fw-medium py-2">{{ s.current_year|default:"No Year" }} · {{ s.branch.code }} · Section {{ s.current_section.code|default:"—" }}{% if not show_sem and s.term %} · Sem {{ s.term|roman }}{% endif %}</th></tr>{% endifchanged %}
+        <tr>
+          <td class="text-nowrap"><a href="{% url 'academics:student_edit' s.pk %}">{{ s.roll_number }}</a></td><td>{{ s.user.full_name }}{% if s.status != "ACTIVE" %} <span class="text-nowrap">{% status_badge s.get_status_display %}</span>{% endif %}</td>{% if show_sem %}<td class="d-none d-sm-table-cell">{{ s.term|roman|default:"—" }}</td>{% endif %}
+          <td class="text-end">{% include "academics/_person_actions.html" with edit_url="academics:student_edit" status_url="academics:student_status" pk=s.pk user_id=s.user_id name=s.user.full_name %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="text-center text-secondary py-4">No students found</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pagination.html" %}
+</div>
+{% endblock %}

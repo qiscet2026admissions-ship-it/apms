@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Promote Students · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="admin" data-context="academicYear">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">Promote Students</h1>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto"><button type="button" class="btn btn-primary"><i class="ti ti-arrow-right me-1"></i>Promote Selected</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="card">
+        <div class="card-body border-bottom py-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-7 col-md-auto"><label class="form-label" for="pr-scope">Scope</label><select class="form-select" id="pr-scope"><option>Section-wise</option><option>Branch-wise</option><option>Individual</option></select></div>
+            <div class="col-5 col-md-auto"><label class="form-label" for="pr-branch">Branch</label><select class="form-select" id="pr-branch"><option>CSE</option></select></div>
+            <div class="col-12 col-sm-6 col-md-auto"><label class="form-label" for="pr-from">From</label><select class="form-select" id="pr-from"><option>III Year · Sem VI · Section II</option></select></div>
+            <div class="col-12 col-sm-6 col-md-auto"><label class="form-label" for="pr-to">To</label><select class="form-select" id="pr-to"><option>IV Year · Sem VII · Section II</option><option>IV Year · Sem VII · Section I</option></select></div>
+          </div>
+        </div>
+        <div class="table-responsive"><table class="table table-vcenter card-table">
+          <thead><tr><th class="w-1"><label class="d-inline-flex p-1 m-n1"><input class="form-check-input m-0" type="checkbox" aria-label="Select all students"></label></th><th>Student</th><th>Status</th><th>Moves to</th></tr></thead>
+          <tbody>
+            <tr><td><label class="d-inline-flex p-1 m-n1"><input class="form-check-input m-0" type="checkbox" aria-label="Select 23CS004 Anil P" checked></label></td><td>Anil P<div class="small text-secondary">23CS004</div></td><td><span class="status">Active</span></td><td>IV · VII · II</td></tr>
+            <tr><td><label class="d-inline-flex p-1 m-n1"><input class="form-check-input m-0" type="checkbox" aria-label="Select 23CS011 Divya R" checked></label></td><td>Divya R<div class="small text-secondary">23CS011</div></td><td><span class="status">Active</span></td><td>IV · VII · II</td></tr>
+            <tr><td><label class="d-inline-flex p-1 m-n1"><input class="form-check-input m-0" type="checkbox" aria-label="Select 23CS019 Gopal S"></label></td><td>Gopal S<div class="small text-secondary">23CS019</div></td><td><span class="status">Detained</span></td><td class="text-secondary">Excluded</td></tr>
+          </tbody>
+        </table></div>
+        <div class="card-footer small text-secondary">Branch never changes. Students completing the final semester are marked Passed Out.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load apms static %}
+{% block title %}Release Results{% endblock %}
+{% block page_title %}Release Results by Section{% endblock %}
+{% block page_actions %}{% include "reviews/_review_tabs.html" %}{% endblock %}
+{% block content %}
+<div class="card mb-3">
+  <form method="get" class="card-body d-flex flex-wrap align-items-center gap-2 release-filters">
+    <input type="hidden" name="review" value="{{ review.pk }}"><input type="hidden" name="status" value="{{ filters.status }}">
+    <select name="year" class="form-select w-auto" aria-label="Year" data-auto-submit>
+      <option value="all"{% if filters.year == "all" %} selected{% endif %}>All Years</option>
+      {% for y in years %}<option value="{{ y.pk }}"{% if filters.year == y.pk|stringformat:"s" %} selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+    <select name="branch" class="form-select w-auto" aria-label="Branch" data-auto-submit>
+      <option value="">All Branches</option>
+      {% for b in branches %}<option value="{{ b.pk }}"{% if filters.branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
+    </select>
+    <select name="sec" class="form-select w-auto" aria-label="Section" data-auto-submit>
+      <option value="">All Sections</option>
+      {% for x in sections %}<option value="{{ x.pk }}"{% if filters.sec == x.pk|stringformat:"s" %} selected{% endif %}>Section {{ x.code }}</option>{% endfor %}
+    </select>
+    <button class="btn" data-auto-submit-button>Show</button>
+    {% if not none_scheduled %}
+    <nav class="w-100 release-summary" style="flex:0 0 100%" aria-label="Filter by status">{# its own row: the chips never wrap under the selects #}
+      <div class="row row-cols-2 row-cols-sm-auto g-1">
+      {% for state, label, n in chips %}
+        <div class="col"><a href="?review={{ review.pk }}&amp;{{ query }}&amp;status={{ state }}" class="btn btn-sm w-100{% if filters.status == state %} btn-primary{% endif %}"{% if filters.status == state %} aria-current="true"{% endif %}>{{ label }} {{ n }}</a></div>
+      {% endfor %}
+      </div>
+    </nav>
+    {% endif %}
+  </form>
+  {% if may_release and summary.ready %}
+    <form method="post" action="?review={{ review.pk }}&amp;{{ query }}" class="card-footer d-flex align-items-center" data-confirm="Release {{ review.name }} results for {{ summary.ready }} Section{{ summary.ready|pluralize }}? Students will see their marks. This cannot be undone." onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
+      <input type="hidden" name="action" value="release_ready">
+      <button class="btn btn-primary ms-auto"><i class="ti ti-send me-1" aria-hidden="true"></i>Release {{ summary.ready }} ready Section{{ summary.ready|pluralize }}</button>
+    </form>
+  {% endif %}
+</div>
+{% if shared or unscheduled_line %}
+<div class="card mb-3" id="shared-blocker">
+  {% if shared %}<div class="card-body py-3 d-flex flex-wrap align-items-center gap-2">
+    <i class="ti ti-alert-triangle text-warning" aria-hidden="true"></i>
+    <span style="flex:1 1 12rem;min-width:0"><strong>{{ shared.count }} Section{{ shared.count|pluralize }}</strong> · {{ shared.shown }}</span>
+    <a href="{{ shared.url }}" class="btn btn-sm">{{ shared.label }}</a>
+  </div>{% endif %}
+  {% if unscheduled_line %}<div class="card-body py-3 d-flex flex-wrap align-items-center gap-2{% if shared %} border-top{% endif %}">
+    <i class="ti ti-calendar-off text-secondary" aria-hidden="true"></i>
+    <span style="flex:1 1 12rem;min-width:0"><strong>{{ unscheduled_line.count }} Sections</strong> · {{ unscheduled_line.shown }}</span>
+    <a href="{{ unscheduled_line.url }}" class="btn btn-sm">{{ unscheduled_line.label }}</a>
+  </div>{% endif %}
+</div>
+{% endif %}
+{% if not none_scheduled %}
+<div class="card card-primary">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table release-table">
+      <thead><tr><th>Section</th><th class="text-end d-none d-xl-table-cell w-1">Batches</th>
+        {% if review.mentor_evaluates %}<th class="w-1 text-wrap">Mentor evaluations</th>{% endif %}{% if review.reviewer_evaluates %}<th class="w-1 text-wrap">Reviewer evaluations</th>{% endif %}
+        <th class="text-end text-wrap w-1 d-none d-xl-table-cell">Unresolved issues</th><th>Status</th><th class="w-1 position-relative"><span class="visually-hidden">Action</span></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="release-name text-nowrap">{{ r.offering }}</td><td class="text-end d-none d-xl-table-cell">{{ r.batches }}</td>
+          {% if review.mentor_evaluates %}<td><span class="d-md-none">Mentor </span>{{ r.mentor_done }} / {{ r.batches }}</td>{% endif %}
+          {% if review.reviewer_evaluates %}<td><span class="d-md-none">Reviewer </span>{{ r.reviewer_done }} / {{ r.batches }}</td>{% endif %}
+          <td class="text-end d-none d-xl-table-cell{% if r.issues %} text-danger fw-bold{% endif %}">{{ r.issues }}</td>
+          <td class="release-status" style="min-width:10rem">{% if r.release %}{% status_badge "Released" %}<div class="small text-secondary">{{ r.release.released_at|date:"d M Y H:i" }} · {{ r.release.released_by.full_name }}</div>
+              {% elif r.state == "unscheduled" %}{% status_badge "Not scheduled yet" %}{% if not unscheduled_line %}<div class="small text-secondary">Schedule {{ review.name }} first.</div>{% endif %}
+              {% elif r.state == "blocked" %}{% status_badge "Blocked" %}
+              {% elif r.problems %}{% status_badge "Evaluation open" %}
+              {% else %}{% status_badge "Ready" %}{% endif %}
+              {% if not r.release %}{% if r.issues %}<div class="small text-danger d-xl-none">{{ r.issues }} unresolved Milestone/TRL issue{{ r.issues|pluralize }}</div>{% endif %}
+              {% if r.own_problems %}<div class="small {% if r.state == "blocked" %}text-danger{% else %}text-secondary{% endif %}">{{ r.own_problems.0 }}{% if r.own_problems|length > 1 %} <span class="text-secondary" title="{{ r.own_problems|slice:'1:'|join:' ' }}">+{{ r.own_problems|length|add:"-1" }} more</span>{% endif %}</div>{% endif %}{% endif %}</td>
+          <td class="text-end text-nowrap release-action">
+            {% if may_release and not r.release and not r.problems %}
+              <form method="post" action="?review={{ review.pk }}&amp;{{ query }}" data-confirm="Release {{ review.name }} results for {{ r.offering }}? Students will see their marks. This cannot be undone." onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
+                <input type="hidden" name="offering" value="{{ r.offering.pk }}"><button class="btn btn-primary btn-sm"><i class="ti ti-send me-1" aria-hidden="true"></i>Release</button></form>
+            {% elif not r.published %}<a href="{% url 'reviews:detail' review.pk %}?tab=sections&amp;sec={{ r.offering.pk }}#sec-{{ r.offering.pk }}" class="btn btn-sm">Schedule</a>
+            {% elif r.issues %}<a href="{% url 'disputes:list' %}" class="btn btn-sm">View issues</a>
+            {% elif r.problems and not r.release %}<a href="{% url 'evaluations:progress' review.pk %}" class="btn btn-sm">Evaluations</a>{% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-secondary text-wrap" style="white-space:normal">{% if not total %}No Section has Batches yet.{% elif filters.status == "open" and summary.pending %}Nothing is ready to release. {{ summary.pending }} Section{{ summary.pending|pluralize }} still being evaluated. <a href="?review={{ review.pk }}&amp;{{ query }}&amp;status=pending">Show them</a>{% elif filters.status == "open" and summary.unscheduled %}Nothing to release yet. {{ summary.unscheduled }} Section{{ summary.unscheduled|pluralize }} {{ summary.unscheduled|pluralize:"is,are" }} not scheduled yet. <a href="?review={{ review.pk }}&amp;{{ query }}&amp;status=unscheduled">Show them</a>{% else %}No Section matches these filters.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pagination.html" %}
+  {% if may_release and release_visible %}<div class="card-footer small text-secondary">Releasing shows Mentor and Reviewer marks to that Section's students and adds the Section to the rankings. An unresolved issue blocks only its own Section.</div>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

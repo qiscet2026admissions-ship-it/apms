@@ -1,0 +1,1273 @@
+# Academic Project Management System
+## Business Rules Catalogue
+
+---
+
+# 1. Purpose
+
+This document defines the fixed business rules that govern the Academic Project Management System.
+
+These rules are intended to remove ambiguity during database design, UI design, implementation, validation and testing.
+
+---
+
+# 2. Academic Year and Semester Rules
+
+### BR-01 — Single Active Academic Year
+Only one academic year may be active at a time.
+
+### BR-02 — Two Project Semesters
+Every academic year shall contain exactly two sequential project semesters:
+
+- Semester I → Project 1
+- Semester II → Project 2
+
+### BR-03 — Sequential Semester Activation
+Semester II shall not become active until Semester I is fully completed.
+
+### BR-04 — Independent Semester Projects
+Semester I Project and Semester II Project shall be treated as independent projects.
+
+### BR-05 — No Project Continuation Assumption
+Semester II Project shall not be treated as a continuation of Semester I Project.
+
+### BR-06 — Semester I Read-Only After Completion
+Once Semester I is completed and Semester II becomes active, Semester I records shall remain read-only.
+
+### BR-07 — Academic Year Creation Dependency
+A new academic year shall not be activated until the previous academic year is archived.
+
+### BR-08 — Draft Academic Year
+A new academic year may exist in Draft state before activation.
+
+### BR-09 — Draft Visibility
+Draft academic years shall be visible only to the Head of Projects and Admin.
+
+### BR-10 — Activation Readiness Check
+Academic-year activation shall be blocked until mandatory configuration requirements are complete.
+
+---
+
+# 3. Academic Structure Rules
+
+### BR-11 — Academic Identity Structure
+The academic identity hierarchy shall be:
+
+**Academic Year → Semester → Year → Branch → Section**
+
+### BR-12 — Year Terminology
+The term **Year** shall be used in requirements, screens, labels and documentation.
+
+### BR-13 — Section Naming
+Sections shall be represented using uppercase Roman numerals, such as:
+
+**I, II, III, IV**
+
+### BR-14 — Student Branch
+A student's Branch shall remain fixed after creation.
+
+### BR-15 — Editable Student Academic Placement
+Admin may modify a student's Year, Semester and Section when required.
+
+### BR-16 — Faculty Department
+Each faculty member shall have a Department.
+
+### BR-17 — Cross-Department Academic Assignment
+Faculty may mentor or review Batches belonging to another Department.
+
+---
+
+# 4. User and Role Rules
+
+### BR-18 — Admin Super User
+Admin shall be the Super User and may access and manage all system modules and records.
+
+### BR-19 — Single Active Head of Projects
+Only one active Head of Projects shall exist at a time.
+
+### BR-20 — Head Assignment
+Admin shall assign or replace the Head of Projects.
+
+### BR-21 — Multiple Faculty Roles
+A faculty member may simultaneously hold Mentor and Reviewer roles.
+
+### BR-22 — Combined Faculty Dashboard
+A faculty member holding both Mentor and Reviewer roles shall use one combined dashboard.
+
+### BR-23 — Self-Review Prohibited
+A faculty member shall not review a Batch for which they are the Mentor.
+
+### BR-24 — Role-Based Access
+Normal system access shall be governed by role-based permissions.
+
+---
+
+# 5. Authentication and Account Rules
+
+### BR-25 — Student Login ID
+Students shall log in using Roll Number.
+
+### BR-26 — Faculty/Admin Login ID
+Faculty and Admin shall log in using Employee ID.
+
+### BR-27 — Default Password
+Admin shall assign the initial default password.
+
+### BR-28 — First Login Password Change
+Users shall be forced to change the default password after first login.
+
+### BR-29 — Password Reset
+Forgotten passwords shall be reset by Admin.
+
+### BR-30 — Identifier Protection
+Users shall not be allowed to edit their own Roll Number or Employee ID.
+
+### BR-31 — Inactivity Logout
+The system shall automatically log out a user after 15 minutes of inactivity.
+
+### BR-32 — Multiple Sessions
+Multiple simultaneous login sessions shall be allowed.
+
+### BR-33 — Account Deletion
+User accounts shall be deactivated rather than permanently deleted.
+
+---
+
+# 6. Student Status Rules
+
+### BR-34 — Student Status Values
+Student status shall support:
+
+- Active
+- Detained
+- Discontinued
+- Passed Out
+- Inactive
+
+### BR-35 — Batch Eligibility
+Only Active students shall be eligible for new Batch formation.
+
+### BR-36 — Detained Students
+Detained students shall not be promoted or allocated to a new Batch until reactivated as Active.
+
+### BR-37 — Discontinued Students
+Discontinued students shall remain disabled while historical records are preserved.
+
+### BR-38 — Passed Out Students
+Passed Out students shall remain permanently disabled and shall not be reactivated.
+
+### BR-39 — Inactive Students
+Inactive students may be reactivated.
+
+### BR-40 — Inactive Student Reactivation
+On reactivation, Roll Number and Branch shall be retained, while Year, Semester and Section shall be assigned afresh.
+
+---
+
+# 7. Faculty Status Rules
+
+### BR-41 — Faculty Status Values
+Faculty status shall support:
+
+- Active
+- Inactive
+- Retired
+- Left Institution
+
+### BR-42 — Faculty Assignment Eligibility
+Only Active faculty shall be eligible for new Mentor or Reviewer assignments.
+
+### BR-43 — Faculty Deactivation Restriction
+A faculty member shall not be deactivated while active Mentor or Reviewer duties remain assigned.
+
+### BR-44 — Reassignment Before Deactivation
+Affected active duties shall be reassigned before faculty deactivation.
+
+### BR-45 — Assignment Inheritance
+A newly assigned Mentor or Reviewer shall inherit the project/review context required to perform the new role.
+
+---
+
+# 8. Student Promotion Rules
+
+### BR-46 — Promotion Support
+Admin shall support both individual and bulk student promotion.
+
+### BR-47 — Promotion Scope
+Bulk promotion may be carried out by Branch or Section.
+
+### BR-48 — Promotion Advancement
+Promotion shall advance Semester and, where applicable, Year.
+
+### BR-49 — Promotion Exclusion
+Admin may exclude detained or otherwise non-promoted students.
+
+### BR-50 — Section Change on Promotion
+Section may remain unchanged or may be reassigned during promotion.
+
+### BR-51 — Branch Preservation
+Branch shall remain fixed during promotion.
+
+### BR-52 — Final Semester Completion
+Students beyond the final semester shall be marked Passed Out rather than promoted further.
+
+---
+
+# 9. Mentor Assignment Rules
+
+### BR-53 — Mentor Assignment Scope
+Mentors shall be assigned at:
+
+**Year + Semester + Branch + Section**
+
+### BR-54 — Multiple Mentors per Section
+A Section may have more than one Mentor.
+
+### BR-55 — Mentor Across Sections
+A Mentor may handle Batches belonging to multiple Sections, provided review schedule conflicts do not occur.
+
+### BR-56 — Semester II Carry-Forward
+Semester II shall normally retain the same Section-level Mentor assignments from Semester I, although the Head may modify them before Batch formation.
+
+---
+
+# 10. Batch Formation Rules
+
+### BR-57 — Terminology
+The term **Batch** shall be used instead of Group.
+
+### BR-58 — Batch Size
+Each Batch shall contain a minimum of 2 and a maximum of 6 students.
+
+### BR-59 — Batch Academic Uniformity
+All students in one Batch shall belong to the same:
+
+- Year
+- Semester
+- Branch
+- Section
+
+### BR-60 — Single Batch Membership
+A student shall belong to only one Batch in a semester.
+
+### BR-61 — Shared Section Student View
+Mentors assigned to the same Section may view the entire eligible Section student list during Batch formation.
+
+### BR-62 — Mentor Batch Ownership
+Each Mentor shall create and edit only their own Batches.
+
+### BR-63 — Student Allocation Lock
+Once a student is placed in one Batch, the student shall become unavailable for allocation to another Batch.
+
+### BR-64 — Unassigned Student Visibility
+The system shall show students who are still unassigned.
+
+### BR-65 — Section Completion Requirement
+Batch formation for a Section shall not be finalised until every eligible student is assigned exactly once.
+
+### BR-66 — Batch Number Uniqueness
+Batch numbers shall be unique within the Section.
+
+### BR-67 — Section Mentor Visibility
+Mentors assigned to the same Section may view other Mentors' Batch numbers, members and project information in read-only mode.
+
+### BR-68 — Batch Finalisation Confirmation
+All Mentors assigned to the Section shall confirm Batch formation before finalisation.
+
+### BR-69 — Reopening Before First Review
+Finalised Batch formation may be reopened before Review 1 only through agreement of the Section Mentors.
+
+### BR-70 — Permanent Batch Lock
+After the first formal review begins, Batch composition shall remain permanently locked for that semester.
+
+### BR-71 — Cross-Mentor Transfer
+Students shall not be transferred between Batches owned by different Mentors.
+
+### BR-72 — Fresh Semester II Batches
+Semester II shall use fresh Batch formation.
+
+### BR-73 — Batch Number Reuse
+Batch numbering may restart in Semester II according to the normal Section-level rule.
+
+---
+
+# 11. Batch Leader Rules
+
+### BR-74 — Batch Leader Selection
+The Mentor shall select one Batch Leader.
+
+### BR-75 — Batch Leader Permissions
+Batch Leader status shall not provide additional system permissions.
+
+---
+
+# 12. Project Identity Rules
+
+### BR-76 — Project Identity
+Each semester project shall be identifiable using:
+
+**Academic Year + Year + Semester + Branch + Section + Batch Number**
+
+### BR-77 — Internal Project ID
+The system may maintain a separate internal unique Project ID.
+
+---
+
+# 13. Problem Statement Rules
+
+### BR-78 — Problem Approval
+The Mentor shall define or approve the Batch problem statement.
+
+### BR-79 — Minimum Initial Problem Fields
+The initial problem definition shall include at least:
+
+- Problem title
+- Problem description
+- Objectives
+
+### BR-80 — Student Change Proposal
+Students may propose changes to project title, objectives or scope.
+
+### BR-81 — Mentor Approval of Project Changes
+Proposed changes shall become official only after Mentor approval.
+
+### BR-82 — Existing Value Remains Active
+Until a proposed change is approved, the current approved value shall remain active.
+
+### BR-83 — Project Definition History
+Project-definition changes shall retain appropriate history.
+
+### BR-84 — Problem Uniqueness Responsibility
+Problem-statement uniqueness within the same review venue shall be managed operationally by Mentors rather than automatically enforced by the system.
+
+---
+
+# 14. Milestone Rules
+
+### BR-85 — Semester-Specific Milestones
+Milestone count, names, order and deadlines shall be configurable separately for each semester.
+
+### BR-86 — Sequential Milestones
+Milestones shall progress sequentially.
+
+### BR-87 — Milestone Dependency
+A later milestone shall not be approved before the previous milestone is approved.
+
+### BR-88 — Mentor-Controlled Milestones
+Only the Mentor shall control normal milestone status.
+
+### BR-89 — Milestone Status
+Milestone workflow shall use:
+
+- Pending
+- Approved
+- Overdue
+
+### BR-90 — Overdue Calculation
+A milestone shall be shown as Overdue when its deadline passes before approval.
+
+### BR-91 — Late Approval
+An overdue milestone may still be approved by the Mentor.
+
+### BR-92 — Revoke Approval
+The Mentor may return an Approved milestone to Pending.
+
+### BR-93 — Next Milestone Unlock
+Approval of the current milestone shall automatically unlock the next milestone.
+
+### BR-94 — Deadline Only
+Milestones require a deadline but do not require a start date.
+
+### BR-95 — No Mandatory Milestone Files
+Milestones shall not require mandatory document uploads.
+
+### BR-96 — Optional Student Note
+Students may add an optional milestone completion note.
+
+### BR-97 — Deadline Extension
+The Head of Projects may apply a global milestone extension or Batch-specific extension.
+
+### BR-98 — Milestone Ranking Equality
+Milestones shall contribute equally to the milestone-progress component unless a later configuration explicitly changes this rule.
+
+---
+
+# 15. TRL Rules
+
+### BR-99 — TRL Scale
+Every project shall use Technology Readiness Level from TRL 1 to TRL 9.
+
+### BR-100 — Mentor TRL Control
+The Mentor shall control the current TRL.
+
+### BR-101 — TRL Flexibility
+The Mentor may increase, decrease or skip TRL levels.
+
+### BR-102 — TRL Independence
+TRL progression shall be independent of milestone progression.
+
+### BR-103 — Current TRL
+Only the current TRL is required for normal display.
+
+### BR-104 — TRL Progress Bar
+TRL shall be displayed as a 1–9 progress bar.
+
+### BR-105 — Semester II TRL Reset
+Semester II shall begin at TRL 1.
+
+---
+
+# 16. Project-Hour Progress Rules
+
+### BR-106 — Batch-Level Progress
+Project-hour progress shall be recorded at Batch level.
+
+### BR-107 — Required Progress Fields
+A project-hour progress entry shall contain:
+
+- Work completed
+- Pending work
+- Issues/blockers
+- Next action
+
+### BR-108 — Meeting Evidence
+The progress entry itself shall serve as evidence of the project-hour interaction.
+
+### BR-109 — Progress Editing
+The Mentor may edit an existing progress entry.
+
+### BR-110 — Progress Versioning
+Only the latest version of an edited progress entry is required.
+
+### BR-111 — Progress Comments
+Students and Mentor may comment on project-hour entries.
+
+### BR-112 — Progress Comment Editing
+Users may edit or delete their own project-hour comments.
+
+### BR-113 — Head/Reviewer Comment Access
+Head and assigned Reviewer may view progress comments but shall not reply.
+
+### BR-114 — Post-Completion Progress
+After project completion, no new progress entry may be added.
+
+### BR-115 — Existing Progress Edit After Completion
+Existing progress entries may be edited until academic-year archive.
+
+### BR-116 — No Ranking Contribution
+Project-hour logs shall not contribute to ranking.
+
+---
+
+# 17. Project Discussion Rules
+
+### BR-117 — Discussion Participants
+Only Batch students and Mentor may participate in project discussion.
+
+### BR-118 — Discussion Immutability
+Project discussion comments shall not be edited or deleted once posted.
+
+### BR-119 — Discussion Metadata
+Each discussion comment shall record author, date and time.
+
+### BR-120 — Completion Lock
+Project discussion becomes read-only after project completion.
+
+---
+
+# 18. Review Configuration Rules
+
+### BR-121 — Configurable Review Count
+The number of reviews shall be configurable separately for each semester.
+
+### BR-122 — Review Naming
+Reviews shall be automatically named:
+
+**Review 1, Review 2, Review 3, ...**
+
+### BR-123 — Review Components
+Each review shall include:
+
+- Schedule
+- Venue
+- Reviewer assignment
+- Rubric
+- Required documents
+- Evaluation deadline
+- Result release
+
+### BR-124 — Standard Review Duration
+Review sessions shall normally be 120 minutes.
+
+### BR-125 — One Section per Session
+Each review session shall belong to exactly one Section.
+
+### BR-126 — Multiple Batches per Session
+A review session may contain multiple Batches from the same Section.
+
+### BR-127 — Multiple Sessions per Section
+A Section may use multiple review sessions.
+
+### BR-128 — No Batch-Level Presentation Slot Requirement
+Individual Batch presentation times/order are not required.
+
+### BR-129 — Reviewer Across Sections
+A Reviewer may evaluate different Sections in separate sessions.
+
+### BR-130 — No Mixed Sections in Same Session
+A Reviewer shall not evaluate Batches from different Sections within the same session.
+
+---
+
+# 19. Review Scheduling Rules
+
+### BR-131 — Head Controls Schedule
+The Head of Projects shall create and publish review schedules.
+
+### BR-132 — Rescheduling
+The Head may modify date, time, venue or Reviewer.
+
+### BR-133 — Schedule Conflict Prevention
+The system shall block overlapping assignments involving the same:
+
+- Mentor
+- Reviewer
+- Venue
+
+### BR-134 — Cancellation
+The Head may cancel review sessions.
+
+### BR-135 — Cancellation History
+Cancelled sessions may remain visible with status Cancelled.
+
+### BR-136 — Cancellation Reason
+A cancellation reason shall not be mandatory.
+
+### BR-137 — Publication Notification
+Students, Mentors and Reviewers shall receive an in-app notification when a review is published.
+
+### BR-138 — No Pre-Review Reminder
+A separate automatic reminder before the review date is not required.
+
+---
+
+# 20. Reviewer Assignment Rules
+
+### BR-139 — One Reviewer per Batch per Review
+Each Batch shall have one Reviewer for each review.
+
+### BR-140 — Reviewer May Change
+The Reviewer may change from one review to another.
+
+### BR-141 — Bulk Reviewer Assignment
+The system shall support bulk Reviewer assignment by Mentor, with Batch-level override.
+
+### BR-142 — Copy Reviewer Assignments
+Reviewer assignments may be copied from a previous review and modified.
+
+### BR-143 — Active Faculty Requirement
+Only Active faculty shall be available for Reviewer assignment.
+
+### BR-144 — Reviewer Independence
+The assigned Reviewer shall not be the Mentor of the same Batch.
+
+---
+
+# 21. Review Publication Rules
+
+### BR-145 — Readiness Validation
+A review shall not be published until mandatory review configuration is complete.
+
+### BR-146 — Required Publication Readiness
+Publication readiness shall include at least:
+
+- Mentor
+- Reviewer
+- venue
+- date/time
+- valid rubric
+- required document configuration
+
+### BR-147 — Combined Publication
+Review schedule and rubric shall be published together.
+
+---
+
+# 22. Review Document Rules
+
+### BR-148 — Review-Level Document Checklist
+Mandatory review documents shall be defined at review level.
+
+### BR-149 — Missing Document Warning
+Missing required review documents shall create a warning but shall not block evaluation.
+
+### BR-150 — Review File Replacement
+Students may replace review files after upload.
+
+### BR-151 — Review File Versioning
+Previous review-file versions shall be retained.
+
+### BR-152 — Evaluation File Traceability
+An evaluation shall be linked to the exact file version available when that evaluation was submitted.
+
+---
+
+# 23. Rubric Rules
+
+### BR-153 — Head Controls Rubrics
+The Head of Projects shall configure rubrics.
+
+### BR-154 — Common or Separate Evaluator Rubrics
+A review may use either:
+
+- one common rubric for Mentor and Reviewer; or
+- separate Mentor and Reviewer rubrics
+
+### BR-155 — Rubric Criterion Type
+Each rubric criterion shall be either:
+
+- Group-level
+- Individual-level
+
+### BR-156 — Maximum Marks
+Each criterion shall have maximum marks.
+
+### BR-157 — Zero Maximum Allowed
+A criterion may have maximum marks equal to zero.
+
+### BR-158 — Whole Number Marks
+Marks shall use whole numbers only.
+
+### BR-159 — Negative Marks Prohibited
+Negative marks shall not be allowed.
+
+### BR-160 — Decimal Marks Prohibited
+Decimal marks shall not be allowed.
+
+### BR-161 — Maximum Marks Validation
+Entered marks shall not exceed the criterion maximum.
+
+### BR-162 — N/A Not Supported
+N/A shall not be used for rubric marks.
+
+### BR-163 — Required Criterion Marks
+Every applicable criterion shall require a mark before submission.
+
+### BR-164 — Overall Remarks
+Overall evaluator remarks may be optional.
+
+---
+
+# 24. Group and Individual Evaluation Rules
+
+### BR-165 — Group Marks
+Group-level marks shall apply equally to all members of the Batch.
+
+### BR-166 — Individual Marks
+Individual-level marks shall be entered separately for each student.
+
+### BR-167 — Absence Marking
+An absent student's individual criteria shall be marked **AB**.
+
+### BR-168 — Group Marks for Absent Student
+An absent student shall still receive applicable group-level marks.
+
+### BR-169 — AB Not Zero
+AB shall not be automatically converted to zero.
+
+### BR-170 — Absent Student Total
+An absent student's overall total shall consist of available group-level marks.
+
+---
+
+# 25. Evaluation Draft and Submission Rules
+
+### BR-171 — Draft Evaluations
+Mentor and Reviewer evaluations may be saved as partial drafts.
+
+### BR-172 — Auto-Save
+Evaluation drafts shall auto-save while marks are being entered.
+
+### BR-173 — Submission Validation
+Before submission, the system shall validate missing required criteria and required student evaluations.
+
+### BR-174 — Automatic Totals
+Evaluation totals shall be calculated automatically.
+
+### BR-175 — Submitted Evaluation Lock
+A submitted evaluation shall become locked.
+
+### BR-176 — Reopen Permission
+The Head of Projects may reopen a locked evaluation for correction.
+
+### BR-177 — Evaluator Own Correction
+The concerned evaluator shall correct and resubmit the reopened evaluation.
+
+### BR-178 — Head Mark Editing Restriction
+The Head shall not directly edit Mentor or Reviewer marks under normal academic workflow.
+
+### BR-179 — Admin Override
+Admin retains Super User capability.
+
+### BR-180 — Evaluation Audit
+Important reopened-evaluation changes shall be auditable.
+
+---
+
+# 26. Evaluator Replacement Rules
+
+### BR-181 — Draft Inheritance
+A replacement Mentor or Reviewer may inherit an existing evaluation draft.
+
+### BR-182 — Draft Editing by Replacement
+The replacement evaluator may modify inherited draft marks.
+
+### BR-183 — Draft Origin Tracking
+The system shall retain the original draft creator and final submitter.
+
+---
+
+# 27. Evaluation Visibility Rules
+
+### BR-184 — Reviewer Cannot See Mentor Marks
+Reviewer shall not see Mentor marks before submission or after submitting their own evaluation.
+
+### BR-185 — Mentor Can See Reviewer Marks
+Mentor may view Reviewer's submitted marks and remarks.
+
+### BR-186 — Head Visibility
+Head of Projects may view both Mentor and Reviewer evaluations.
+
+### BR-187 — Admin Visibility
+Admin may view both evaluations.
+
+### BR-188 — Student Result Restriction
+Students shall not see Mentor or Reviewer marks before official result release.
+
+### BR-189 — Same-Section Mentor Read-Only Visibility
+Mentors assigned to the same Section may view submitted evaluation information for other Batches in that Section as read-only.
+
+---
+
+# 28. Evaluation Deadline Rules
+
+### BR-190 — Evaluation Deadline
+Each review shall have an evaluation-submission deadline.
+
+### BR-191 — Submission After Review Date
+Evaluations may be submitted after the actual review date if the deadline has not passed.
+
+### BR-192 — Deadline Lock
+Evaluation submission shall be blocked after the deadline.
+
+### BR-193 — Review Reopening
+The Head may reopen the review and set a new deadline for pending evaluations.
+
+### BR-194 — Pending Evaluation Visibility
+The Head dashboard shall show pending evaluations.
+
+---
+
+# 29. Milestone/TRL Challenge Rules
+
+### BR-195 — Reviewer Initiates Challenge
+Only the Reviewer shall explicitly raise a Milestone/TRL challenge.
+
+### BR-196 — Combined Proposal
+A challenge shall contain both:
+
+- proposed Milestone
+- proposed TRL
+
+### BR-197 — Combined Resolution
+Milestone and TRL shall be resolved as one combined pair.
+
+### BR-198 — Unresolved Status
+Once raised, challenge status shall become **Unresolved**.
+
+### BR-199 — Mentor Values Remain Until Challenge
+Before a challenge is raised, Mentor values remain effective.
+
+### BR-200 — Proposal Revision
+Mentor and Reviewer may revise their proposed value pair while the issue is unresolved.
+
+### BR-201 — Mutual Proposal Visibility
+Mentor and Reviewer may see each other's current proposals.
+
+### BR-202 — Automatic Resolution
+The issue shall become Resolved automatically when both proposed value pairs match.
+
+### BR-203 — Resolution Lock
+Once resolved, the agreed Milestone/TRL pair shall be locked for that review.
+
+### BR-204 — Later Review Independence
+A later review may establish different Milestone/TRL values.
+
+### BR-205 — Student Proposal Privacy
+Students shall not see active Mentor/Reviewer proposals.
+
+### BR-206 — Student Unresolved Indicator
+Students shall see only an Unresolved indicator while the issue is open.
+
+### BR-207 — Final Value Visibility
+After resolution, students may see the final agreed values.
+
+### BR-208 — Ranking Penalty During Dispute
+While a challenge is unresolved:
+
+- Milestone ranking contribution = 0
+- TRL ranking contribution = 0
+
+### BR-209 — Head Cannot Decide Value
+The Head shall not directly choose the final Milestone or TRL value.
+
+### BR-210 — Resolution Deadline
+The Head may set or extend a resolution deadline.
+
+### BR-211 — Automatic Reminder
+The system shall send a reminder one day before the resolution deadline.
+
+### BR-212 — Manual Reminder
+The Head may manually remind Mentor and Reviewer.
+
+---
+
+# 30. Result Release Rules
+
+### BR-213 — Section-Wise Release
+Review results shall be released Section-wise.
+
+### BR-214 — Independent Section Release
+Different Sections may release results at different times.
+
+### BR-215 — Evaluation Completion Requirement
+Result release shall be blocked if required Mentor/Reviewer evaluations are incomplete.
+
+### BR-216 — Dispute Blocking
+An unresolved Milestone/TRL issue shall block result release for the affected Section.
+
+### BR-217 — Local Blocking
+An unresolved issue in one Section shall not block another ready Section.
+
+### BR-218 — Student Visibility After Release
+Students may view Mentor and Reviewer marks only after release.
+
+### BR-219 — Rubric-Wise Result
+Students shall be able to view rubric-wise released marks.
+
+### BR-220 — Student PDF Result
+Students may download or print released review results as PDF.
+
+---
+
+# 31. Ranking Rules
+
+### BR-221 — Semester-Specific Ranking
+Rankings shall be calculated separately for each semester project.
+
+### BR-222 — No Combined Academic-Year Ranking
+Semester I and Semester II rankings shall not be combined.
+
+### BR-223 — Review-Wise Ranking
+Each review shall support Student and Batch rankings.
+
+### BR-224 — Final Ranking
+Each semester shall support final Student and Batch rankings.
+
+### BR-225 — Partial Ranking
+Ranking may appear before all Sections release results.
+
+### BR-226 — Released Sections Only
+Only released Sections shall participate in current ranking calculations.
+
+### BR-227 — Automatic Ranking Recalculation
+Ranking shall recalculate automatically as additional Sections release results.
+
+### BR-228 — No Provisional Label
+Partial ranking does not require the label Provisional.
+
+### BR-229 — Ranking Components
+Final ranking shall use:
+
+- Review Marks
+- TRL
+- Milestone Progress
+
+### BR-230 — Ranking Weightage
+The Head shall configure the three final-ranking component weightages.
+
+### BR-231 — Ranking Weight Total
+The three component weightages must total 100%.
+
+### BR-232 — Review Combination Formula
+The internal formula for combining a variable number of reviews shall remain configurable/finalised separately.
+
+### BR-233 — TRL Ranking Formula
+TRL contribution shall use progressive linear scoring from TRL 1 to TRL 9.
+
+### BR-234 — Milestone Ranking Formula
+Milestone contribution shall depend on milestone completion.
+
+### BR-235 — Project Hours Excluded
+Project-hour progress logs shall not affect ranking.
+
+### BR-236 — Whole Number Final Score
+Displayed final ranking score shall be a whole number using normal rounding.
+
+### BR-237 — Ranking Uses Rounded Score
+Ranking shall use the rounded displayed score.
+
+### BR-238 — Student Tie Break
+Student ties shall first be resolved using higher individual-component marks.
+
+### BR-239 — Student Equal Rank
+If Student score and individual-component marks remain equal, the students receive the same rank.
+
+### BR-240 — Batch Score
+Batch score shall be based on the average total score of Batch members.
+
+### BR-241 — Absent Student in Batch Average
+An absent student's available group-only total shall still participate in Batch average.
+
+### BR-242 — Batch Tie Break
+Batch ties shall first be resolved using higher group-level rubric marks.
+
+### BR-243 — Batch Equal Rank
+If Batch score and group-level rubric marks remain equal, the Batches receive the same rank.
+
+### BR-244 — Dense Ranking
+Student and Batch rankings shall use dense ranking:
+
+**1, 1, 2, 3, ...**
+
+### BR-245 — Ranking Formula Visibility
+Ranking formula and weightages shall be visible only to Head of Projects and Admin.
+
+### BR-246 — Ranking Search
+Ranking may be searched by Roll Number, Student Name and Batch Number.
+
+### BR-247 — Ranking Filters
+Ranking may be filtered by Year, Branch, Section and Semester without altering the underlying overall semester rank.
+
+### BR-248 — Ranking Export
+Only Head of Projects and Admin shall export ranking data to Excel/PDF.
+
+---
+
+# 32. Final Submission Rules
+
+### BR-249 — Final Submission Eligibility
+Final submission shall open only after the final configured review result has been released.
+
+### BR-250 — Final Submission Checklist
+The Head shall define a final-submission checklist separately for each semester.
+
+### BR-251 — Final Submission Deadline
+Each semester shall have its own final-submission deadline.
+
+### BR-252 — Late Final Submission
+Late final submission shall be allowed and marked Late.
+
+### BR-253 — Mentor Approval of Late Submission
+A late final submission shall not require Head approval before Mentor approval.
+
+### BR-254 — Return for Correction
+Mentor may return final submission for correction.
+
+### BR-255 — Latest Final Version Only
+Only the latest final-submission version needs to be retained before approval.
+
+### BR-256 — Final Approval
+Mentor approval shall mark the project Completed.
+
+### BR-257 — Final File Lock
+Approved final files shall become permanently locked.
+
+### BR-258 — Completion Lock
+After final approval, the following shall be locked:
+
+- Project title/objectives/scope
+- TRL
+- Milestones
+- Final files
+
+### BR-259 — Ranking Freeze
+Student and Batch final rankings shall freeze when the Mentor approves final submission.
+
+### BR-260 — Completion Block During Dispute
+Final project completion shall be blocked while a Milestone/TRL issue remains unresolved.
+
+---
+
+# 33. Semester Transition Rules
+
+### BR-261 — Semester I Completion Check
+Semester II activation shall require:
+
+- all Semester I Batches completed
+- all Semester I review results released
+- all Semester I Milestone/TRL disputes resolved
+
+### BR-262 — Semester II Configuration Timing
+Semester II need not be configured in advance while Semester I is active.
+
+### BR-263 — No Separate Semester II Draft Requirement
+A separate Semester II Draft status is not required.
+
+### BR-264 — Eligible Student Carry-Forward
+Semester II shall normally carry forward eligible active students.
+
+### BR-265 — Student Eligibility Changes
+Admin may exclude ineligible students and add newly eligible students for Semester II.
+
+### BR-266 — New Student History
+A student newly participating in Semester II shall not inherit Semester I project marks or ranking history.
+
+### BR-267 — Mentor Carry-Forward
+Mentor assignments normally carry forward but may be changed before Semester II Batch formation.
+
+### BR-268 — Reviewer Carry-Forward
+Reviewer assignment patterns may normally carry forward but may be changed.
+
+### BR-269 — Venue Carry-Forward
+Venues may be reused but may also be changed.
+
+### BR-270 — Review Structure Copy
+Semester II may copy a previous review structure while allowing dates, times, venues, Reviewer assignments and other configuration to change.
+
+---
+
+# 34. Academic-Year Archive Rules
+
+### BR-271 — Manual Archive
+Academic-year archiving shall be initiated manually by the Head of Projects.
+
+### BR-272 — Archive Prerequisites
+Academic-year archive shall be blocked until:
+
+- Semester I completed
+- Semester II completed
+- all projects completed
+- all review results released
+- all Milestone/TRL disputes resolved
+
+### BR-273 — Archive Read-Only State
+Archived academic records shall be read-only.
+
+### BR-274 — Archived Access
+Head of Projects and Admin shall retain authorised access to archived academic years.
+
+### BR-275 — Unarchive
+The Head may unarchive an academic year if required.
+
+---
+
+# 35. Navigation and Search Rules
+
+### BR-276 — Main Navigation Hierarchy
+The system shall support:
+
+**Academic Year → Semester → Year → Branch → Section → Batch**
+
+### BR-277 — Semester Selector
+The selector shall allow authorised access to Semester I and Semester II under each academic year.
+
+### BR-278 — Archived Year Visibility
+Head of Projects and Admin may access archived academic years through the selector.
+
+### BR-279 — Student Search Scope
+Students shall be restricted to their own authorised Batch/project context.
+
+### BR-280 — Reviewer Search Scope
+Reviewers shall be restricted to assigned Batches.
+
+### BR-281 — Mentor Search Scope
+Mentors shall primarily manage their own Batches and may view permitted same-Section Batch information.
+
+### BR-282 — Head/Admin Search Scope
+Head of Projects and Admin may search across broader authorised records.
+
+---
+
+# 36. File Rules
+
+### BR-283 — General File Replacement
+Permitted project/review files may be replaced.
+
+### BR-284 — Review Version Retention
+Review file version history shall be retained.
+
+### BR-285 — Upload Metadata
+Each uploaded file shall record:
+
+- uploader
+- upload timestamp
+
+### BR-286 — Download Tracking
+Download tracking is not required.
+
+### BR-287 — File Type Restriction
+The application shall not impose special file-type restrictions.
+
+### BR-288 — File Size Restriction
+File size shall be governed by server/storage capability.
+
+---
+
+# 37. Notification Rules
+
+### BR-289 — Notification Channel
+Notifications shall be in-app only.
+
+### BR-290 — Notification Events
+Notifications may cover:
+
+- review publication
+- schedule changes
+- review cancellation
+- returned corrections
+- result release
+- unresolved issues
+- deadlines
+- archive eligibility
+
+### BR-291 — Notification Read State
+Opening a notification shall mark it as read.
+
+### BR-292 — Notification Clearing
+Users may clear/delete personal notifications.
+
+### BR-293 — Unread Count
+The system shall display an unread notification count.
+
+---
+
+# 38. Announcement Rules
+
+### BR-294 — Announcement Publisher
+The Head of Projects may publish announcements.
+
+### BR-295 — Announcement Audience
+Announcements may target:
+
+- all users
+- Branches
+- Sections
+- Mentor groups
+- Reviewer groups
+
+### BR-296 — Announcement Attachments
+Announcements may contain attachments.
+
+### BR-297 — Announcement Replies
+Users shall not be able to reply to announcements.
+
+### BR-298 — Announcement Expiry
+Announcement expiry is not required.
+
+### BR-299 — Announcement Maintenance
+The Head may edit or delete announcements.
+
+### BR-300 — Unread Announcement Indicator
+Unread announcements shall be indicated.
+
+---
+
+# 39. Audit Rules
+
+### BR-301 — Major Action Audit
+The system shall maintain audit records for major academic and administrative actions.
+
+### BR-302 — Login Audit Not Required
+Routine login/logout events need not be part of the major-action audit.
+
+### BR-303 — Admin Audit Access
+Admin shall have access to audit information.
+
+### BR-304 — Super User Audit
+Important Admin Super User actions should be auditable where appropriate.
+
+---
+
+# 40. Reporting and Backup Rules
+
+### BR-305 — Export Formats
+Head of Projects and Admin may export authorised data to:
+
+- Excel
+- PDF
+
+### BR-306 — Export Content
+Exports may include:
+
+- project data
+- review marks
+- progress logs
+- final results
+- rankings
+
+### BR-307 — Manual Backup
+Manual full system-data export/backup shall be supported.
+
+### BR-308 — Automatic Backup
+Automatic backup is not required in the initial version.
+
+### BR-309 — Restore
+Backup restore functionality is not required in the initial version.
+
+---
+
+# 41. Technical Rules
+
+### BR-310 — Web-Based System
+The system shall be web based.
+
+### BR-311 — Responsive Design
+The system shall support desktop, tablet and mobile browsers.
+
+### BR-312 — Local Hosting
+The system shall be hosted on a local college server.
+
+### BR-313 — Network Restriction
+Normal access shall be limited to authorised college LAN/Wi-Fi.
+
+### BR-314 — Public Internet Access
+Public internet access is not required.
+
+### BR-315 — Concurrent Usage
+The initial design shall support approximately 100 concurrent users.
+
+---
+
+# 42. Configurable Rather Than Fixed
+
+The following are configuration values and shall not be hard-coded as fixed business rules:
+
+- exact milestone count and names
+- milestone deadlines
+- exact number of reviews
+- rubric criteria
+- Mentor/Reviewer scoring weightages
+- review-score combination formula
+- review-document checklist
+- final-submission checklist
+- review dates
+- review times
+- review venues
+- Reviewer assignments
+- evaluation deadlines
+- expected TRL targets
+- final ranking component percentages
+
+---
+
+# 43. Status
+
+This Business Rules Catalogue is aligned with the current approved SRS and Use Case Specification and may be used as the rule baseline for:
+
+- ER/domain modelling
+- database constraints
+- API validation
+- UI validation
+- workflow implementation
+- test-case preparation

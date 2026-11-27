@@ -1,0 +1,62 @@
+"""Consistent status badge colours (Interface Design Model §8).
+
+The label text is always shown; colour is never the only signal.
+"""
+
+COLOURS = {
+    "active": "green",
+    "approved": "green",
+    "completed": "green",
+    "released": "green",
+    "resolved": "green",
+    "submitted": "green",
+    "verified": "green",
+    "not uploaded": "yellow",
+    "rejected": "red",
+    "confirmed": "green",
+    "finalised": "green",
+    "ready": "teal",
+    "needs sessions / reviewers": "yellow",
+    "pending": "yellow",
+    "awaiting verification": "yellow",
+    "needs your confirmation": "yellow",
+    "needs set-up": "yellow",
+    "draft": "secondary",
+    "configuration": "secondary",
+    "setting up": "secondary",
+    "published": "blue",
+    "resubmitted": "blue",
+    "scheduled": "blue",
+    "current": "blue",
+    "in progress": "blue",
+    "not scheduled yet": "secondary",
+    "behind": "secondary",
+    "no mentor": "yellow",
+    "placing students": "yellow",
+    "waiting for mentors": "secondary",
+    "waiting": "secondary",
+    "evaluation open": "blue",
+    "evaluation closed": "yellow",
+    "final submission": "blue",
+    "granted": "green",
+    "filed": "blue",
+    "overdue": "red",
+    "unresolved": "red",
+    "blocked": "red",
+    "late": "orange",
+    "returned": "orange",
+    "reopened": "orange",
+    "detained": "orange",
+    "locked": "dark",
+    "read only": "dark",
+    "archived": "dark",
+    "cancelled": "secondary",
+    "inactive": "secondary",
+    "discontinued": "secondary",
+    "passed out": "secondary",
+    "ab": "purple",
+}
+
+
+def badge_colour(label):
+    return COLOURS.get(str(label).strip().lower(), "secondary")

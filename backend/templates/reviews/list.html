@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Reviews{% endblock %}
+{% block page_title %}Reviews &amp; Rubrics{% endblock %}
+{% block page_actions %}
+  <div class="btn-group">
+    {% for s in semesters %}<a href="?semester={{ s.pk }}" class="btn{% if s.pk == semester.pk %} btn-primary{% endif %}"{% if s.pk == semester.pk %} aria-current="page"{% endif %}>{% if semesters_span_years %}{{ s.academic_year.name }} · {% endif %}{{ s.label }}</a>{% endfor %}
+  </div>
+{% endblock %}
+{% block content %}
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>Review</th><th class="text-end d-none d-lg-table-cell">Mentor</th><th class="text-end d-none d-lg-table-cell">Reviewer</th><th class="text-end">Marks</th><th class="d-none d-md-table-cell">Deadline</th><th class="d-none d-md-table-cell">Status</th><th class="position-relative"><span class="visually-hidden">Action</span></th></tr></thead>
+      <tbody>
+      {% for r in reviews %}
+        <tr>
+          <td class="text-wrap"><a href="{% url 'reviews:detail' r.pk %}" class="fw-bold">{{ r.name }}</a>
+            <div class="d-md-none mt-1">{% if r.status == "PUBLISHED" and not r.section_total %}<span class="text-secondary">No Sections of yours</span>{% elif r.status == "PUBLISHED" and r.scheduled < r.section_total %}{% if r.scheduled %}<span class="text-secondary">{{ r.scheduled|thousands }} of {{ r.section_total|thousands }} Section{{ r.section_total|pluralize }} scheduled</span>{% else %}{% status_badge "Setting up" %}{% endif %}{% else %}{% status_badge r.badge %}{% endif %}
+              <div class="small text-secondary mt-1">Deadline {{ r.evaluation_deadline|date:"d M Y"|default:"not set" }}</div>
+              {% if r.is_configurable and r.problems %}<a href="{% url 'reviews:detail' r.pk %}?tab=setup#blockers" class="small text-warning d-block mt-1">{{ r.problems|length }} to fix</a>
+              {% endif %}</div>
+          </td>
+          <td class="text-end d-none d-lg-table-cell">{% if r.mentor_evaluates %}{{ r.mentor_score_max|floatformat:"-2" }}{% else %}<span class="text-secondary">Not evaluated</span>{% endif %}</td>
+          <td class="text-end d-none d-lg-table-cell">{% if r.reviewer_evaluates %}{{ r.reviewer_score_max|floatformat:"-2" }}{% else %}<span class="text-secondary">Not evaluated</span>{% endif %}</td>
+          <td class="text-end fw-bold">{{ r.total_marks|floatformat:"-2" }}</td>
+          <td class="text-nowrap d-none d-md-table-cell">{{ r.evaluation_deadline|date:"d M Y"|default:"Not set" }}</td>
+          <td class="text-wrap d-none d-md-table-cell" style="min-width:10rem">{% if r.status == "PUBLISHED" and not r.section_total %}<span class="text-secondary">No Sections of yours</span>{% elif r.status == "PUBLISHED" and r.scheduled < r.section_total %}{% if r.scheduled %}<span class="text-secondary">{{ r.scheduled|thousands }} of {{ r.section_total|thousands }} Section{{ r.section_total|pluralize }} scheduled</span>{% else %}{% status_badge "Setting up" %}{% endif %}{% else %}{% status_badge r.badge %}{% endif %}
+            {% if r.is_configurable %}
+              {% if r.problems %}<a href="{% url 'reviews:detail' r.pk %}?tab=setup#blockers" class="small text-warning d-block mt-1">{{ r.problems|length }} to fix · {{ r.problems.0 }}</a>
+              {% elif r.may_fix %}<span class="small text-secondary d-block mt-1">Ready to schedule</span>{% endif %}
+            {% endif %}
+          </td>
+          <td class="text-end">
+            {% if may_add and forloop.last and r.is_configurable %}
+              <form method="post" onsubmit="return confirm('Remove {{ r.name }} and its rubric?')">{% csrf_token %}
+                <input type="hidden" name="action" value="remove"><input type="hidden" name="review" value="{{ r.pk }}">
+                <button class="btn btn-sm btn-ghost-danger">Remove</button></form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-center text-secondary py-4">No reviews yet</td></tr>
+      {% endfor %}
+      </tbody>
+      {% if reviews %}<tfoot><tr><th>Total review marks</th><th class="d-none d-lg-table-cell" colspan="2"></th><th class="text-end">{{ total|floatformat:"-2" }}</th><th class="d-none d-md-table-cell" colspan="2"></th><th></th></tr></tfoot>{% endif %}
+    </table>
+  </div>
+</div>
+
+{% if may_add and reviews %}
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="action" value="add">
+  <div class="card-body py-3 d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3">
+    <h2 class="card-title m-0 flex-shrink-0">Add Review {{ reviews|length|add:1 }}</h2>
+    <label class="form-label m-0 flex-shrink-0" for="copy_from">Start from</label>
+    <select name="copy_from" id="copy_from" class="form-select w-auto min-w-0 flex-md-fill" style="max-width:24rem">
+      <option value="">Empty review</option>
+      {% for r in reviews %}<option value="{{ r.pk }}"{% if forloop.last %} selected{% endif %}>Copy of {{ r.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary ms-md-auto flex-shrink-0"><i class="ti ti-plus me-1" aria-hidden="true"></i>Add Review</button>
+  </div>
+</form>
+{% elif may_add %}
+<div class="row row-cards">
+  <div class="col-md-6">
+    <form method="post" class="card">{% csrf_token %}<input type="hidden" name="action" value="add">
+      <div class="card-header"><h2 class="card-title">Add Review 1</h2></div>
+      <div class="card-body">
+        <label class="form-label" for="copy_from">Start from</label>
+        <select name="copy_from" id="copy_from" class="form-select">
+          <option value="">Empty review</option>
+        </select>
+      </div>
+      <div class="card-footer text-end"><button class="btn btn-primary"><i class="ti ti-plus me-1" aria-hidden="true"></i>Add Review</button></div>
+    </form>
+  </div>
+  <div class="col-md-6">
+    <form method="post" class="card">{% csrf_token %}<input type="hidden" name="action" value="preset">
+      <div class="card-header"><h2 class="card-title">Start from a preset</h2></div>
+      <div class="card-body">
+        {% for key, p in presets.items %}
+          <label class="form-check"><input class="form-check-input" type="radio" name="preset" value="{{ key }}"{% if forloop.first %} checked{% endif %}><span class="form-check-label">{{ p.label }}</span></label>
+        {% endfor %}
+        <div class="small text-secondary">Everything can be changed afterwards.</div>
+      </div>
+      <div class="card-footer text-end"><button class="btn">Apply preset</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

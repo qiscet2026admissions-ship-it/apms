@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load apms static %}
+{% block title %}Sessions{% endblock %}
+{% block page_title %}Review Sessions{% endblock %}
+{% block page_actions %}{% include "reviews/_review_tabs.html" %}{% endblock %}
+{% block content %}
+<div class="sessions-page">
+    {% if section %}{% with s=section %}
+      <div class="card mb-3">
+        <form method="get" class="card-header d-flex flex-wrap align-items-center column-gap-3 row-gap-2">
+          <input type="hidden" name="review" value="{{ review.pk }}">
+          {% with years=pickers.0 branches=pickers.1 secs=pickers.2 %}
+          <select name="year" class="form-select w-auto" aria-label="Year" data-auto-submit>
+            {% for y in years %}<option value="{{ y.pk }}"{% if y.pk == s.offering.year_id %} selected{% endif %}>{{ y }}</option>{% endfor %}
+          </select>
+          <select name="branch" class="form-select w-auto" aria-label="Branch" data-auto-submit>
+            {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == s.offering.branch_id %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
+          </select>
+          <select name="sec" class="form-select w-auto" aria-label="Section" data-auto-submit>
+            {% for x in secs %}<option value="{{ x.pk }}"{% if x.pk == s.offering.section_id %} selected{% endif %}>Section {{ x.code }}</option>{% endfor %}
+          </select>
+          {% endwith %}
+          <button class="btn btn-sm" data-auto-submit-button>Show</button>
+          <div class="ms-auto small text-end">
+            <div class="{% if s.scheduled == s.total %}text-success{% else %}text-warning{% endif %}"><i class="ti {% if s.scheduled == s.total %}ti-circle-check{% else %}ti-alert-triangle{% endif %} me-1" aria-hidden="true"></i>{{ s.scheduled }} of {{ s.total }} Batches have a session</div>
+          </div>
+        </form>
+        {% if s.sessions %}
+        <div class="table-responsive">
+          <table class="table table-vcenter card-table sessions-table">
+            <thead><tr><th>Date</th><th>Time</th><th>Venue</th><th>Batches</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for x in s.sessions %}
+                <tr class="{% if not x.is_scheduled %}text-secondary{% endif %}{% if x.form %} is-changed{% endif %}">
+                  <td>{% if x.is_scheduled %}{{ x.date|date:"D d M Y" }}{% else %}<del>{{ x.date|date:"D d M Y" }}</del>{% endif %}</td>
+                  <td>{{ x.start_time|time:"H:i" }}–{{ x.end_time|time:"H:i" }}</td>
+                  <td>{{ x.venue }}</td>
+                  <td>{% if not x.batch_label|slice:":4" == "All " %}<span class="d-md-none">Batches </span>{% endif %}{{ x.batch_label }}</td>
+                  <td>{% status_badge x.get_status_display %}</td>
+                  <td class="text-end sessions-actions">{% if x.form %}<span class="small text-secondary">Rescheduling below</span>{% elif may_edit and x.is_scheduled %}<div class="btn-list flex-nowrap justify-content-end">
+                    <a href="?review={{ review.pk }}&amp;section={{ s.offering.pk }}&amp;edit={{ x.pk }}" class="btn btn-sm">Reschedule</a>
+                    <form method="post" onsubmit="return confirm('Cancel this session?')">{% csrf_token %}<input type="hidden" name="action" value="cancel"><input type="hidden" name="session" value="{{ x.pk }}"><button class="btn btn-sm btn-ghost-danger">Cancel</button></form>
+                  </div>{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <div class="card-body text-secondary">No sessions yet.</div>
+        {% endif %}
+        {% if s.editing %}{% with x=s.editing %}
+          <form method="post" class="card-footer">{% csrf_token %}
+            <h4 class="mb-2">Reschedule session</h4>
+            <div class="row g-2 align-items-end">
+              <input type="hidden" name="action" value="session"><input type="hidden" name="session" value="{{ x.pk }}"><input type="hidden" name="offering" value="{{ s.offering.pk }}">
+              {% include "reviews/_session_fields.html" with form=x.form %}
+              <div class="col-12">{% for b, checked in x.choices %}<label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="batches" value="{{ b.pk }}"{% if checked %} checked{% endif %}><span class="form-check-label">Batch {{ b.number }}</span></label>{% endfor %}</div>
+              <div class="col-12 btn-list"><button class="btn btn-primary btn-sm">Save</button><a href="?review={{ review.pk }}&amp;section={{ s.offering.pk }}" class="btn btn-sm">Cancel</a></div>
+            </div>
+          </form>
+        {% endwith %}{% endif %}
+        {% if may_edit and s.unscheduled and not edit %}
+          <form method="post" class="card-footer"><div class="row g-2 align-items-end">{% csrf_token %}
+            <input type="hidden" name="action" value="session"><input type="hidden" name="offering" value="{{ s.offering.pk }}">
+            {% include "reviews/_session_fields.html" with form=s.form %}
+            <details class="col-12 sessions-batches"{% if s.scheduled %} open{% endif %}>
+              <summary>{% if s.scheduled %}{{ s.unscheduled|length }} Batch{{ s.unscheduled|length|pluralize:"es" }} without a session{% else %}All {{ s.unscheduled|length }} Batch{{ s.unscheduled|length|pluralize:"es" }}{% endif %} · <span class="text-primary">Choose Batches</span></summary>
+              {% for b in s.unscheduled %}<label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="batches" value="{{ b.pk }}" checked><span class="form-check-label">Batch {{ b.number }}</span></label>{% endfor %}
+            </details>
+            <div class="col-12"><button class="btn btn-primary"><i class="ti ti-calendar-plus me-1" aria-hidden="true"></i>Add session</button></div>
+          </div></form>
+        {% endif %}
+      </div>
+    {% endwith %}{% else %}
+      <div class="card"><div class="card-body text-secondary">No Section has Batches yet.</div></div>
+    {% endif %}
+    <details class="card disclosure">{# below the sessions, full width: closed it is one line #}
+      <summary class="card-header"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i><span class="card-title">Venues ({{ venues|length }})</span></summary>
+      <div class="list-group list-group-flush">
+        {% for v in venues %}<div class="list-group-item d-flex">{{ v.name }}{% if v.capacity %}<span class="ms-auto text-secondary small">{{ v.capacity }} seats</span>{% endif %}</div>
+        {% empty %}<div class="list-group-item text-secondary">No venues yet.</div>{% endfor %}
+      </div>
+      {% if may_venue %}
+        <form method="post" class="card-footer d-flex flex-wrap gap-2">{% csrf_token %}<input type="hidden" name="action" value="venue">{% if section %}<input type="hidden" name="offering" value="{{ section.offering.pk }}">{% endif %}
+          <input class="form-control" style="flex:1 1 12rem;max-width:24rem" name="name" placeholder="Venue name" aria-label="Venue name" required>
+          <input class="form-control" style="width:7rem" type="number" min="1" name="capacity" placeholder="Seats" aria-label="Seats"><button class="btn">Add</button>
+        </form>
+      {% endif %}
+    </details>
+</div>
+{% endblock %}

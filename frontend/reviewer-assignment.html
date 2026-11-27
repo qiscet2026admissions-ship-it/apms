@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Assign Reviewers · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="head">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <div class="page-pretitle">Review 2</div>
+          <h1 class="page-title">Assign Reviewers</h1>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto"><div class="btn-list"><button type="button" class="btn btn-primary"><i class="ti ti-device-floppy me-1"></i>Save</button><button type="button" class="btn"><i class="ti ti-copy me-1"></i>Copy from Review 1</button></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="card mb-3">
+        <div class="card-header"><h2 class="card-title">Assign by Mentor</h2></div>
+        <div class="table-responsive"><table class="table table-vcenter card-table table-stack-lg">
+          <thead><tr><th>Section</th><th>Mentor</th><th>Batches</th><th>Reviewer for all their Batches</th></tr></thead>
+          <tbody>
+            <tr><td>IV CSE II</td><td>Dr. A. Kumar</td><td>4, 5</td><td><select class="form-select form-select-sm w-auto" aria-label="Reviewer for Dr. A. Kumar's Batches"><option>Dr. P. Shah</option><option>Dr. K. Iyer</option></select></td></tr>
+            <tr><td>IV CSE II</td><td>Dr. B. Menon</td><td>1, 2, 3</td><td><select class="form-select form-select-sm w-auto" aria-label="Reviewer for Dr. B. Menon's Batches"><option>Dr. K. Iyer</option><option>Dr. P. Shah</option></select></td></tr>
+            <tr><td>IV CSE I</td><td>Dr. R. Pillai</td><td>1, 2</td><td><select class="form-select form-select-sm w-auto" aria-label="Reviewer for Dr. R. Pillai's Batches"><option>Dr. A. Kumar</option></select></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Change for one Batch — IV CSE II</h2></div>
+        <div class="table-responsive"><table class="table table-vcenter card-table table-stack-lg">
+          <thead><tr><th>Batch</th><th>Mentor</th><th>Reviewer</th><th>Check</th></tr></thead>
+          <tbody>
+            <tr><td>Batch 1</td><td>Dr. B. Menon</td><td><select class="form-select form-select-sm w-auto" aria-label="Reviewer for Batch 1"><option>Dr. K. Iyer</option></select></td><td><span><i class="ti ti-check text-success"></i> OK</span></td></tr>
+            <tr><td>Batch 4</td><td>Dr. A. Kumar</td><td><select class="form-select form-select-sm w-auto is-invalid" aria-label="Reviewer for Batch 4" aria-invalid="true" aria-describedby="b4-check"><option>Dr. A. Kumar</option><option>Dr. P. Shah</option></select></td><td class="wrap text-danger" id="b4-check"><span><i class="ti ti-x"></i> Reviewer cannot be the Batch's own Mentor</span></td></tr>
+            <tr><td>Batch 5</td><td>Dr. A. Kumar</td><td><select class="form-select form-select-sm w-auto" aria-label="Reviewer for Batch 5"><option>Dr. P. Shah</option></select></td><td><span><i class="ti ti-check text-success"></i> OK</span></td></tr>
+          </tbody>
+        </table></div>
+        <div class="card-footer small text-secondary">One Reviewer per Batch per review. Only Active faculty are listed. A Reviewer cannot take Batches from different Sections in the same session.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

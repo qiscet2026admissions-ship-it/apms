@@ -1,0 +1,9 @@
+{% if page.has_other_pages %}
+<div class="card-footer d-flex align-items-center">
+  <span class="text-secondary small" data-page-start="{{ page.start_index }}">{{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count|floatformat:"g" }}</span>
+  <div class="ms-auto btn-list">
+    {% if page.has_previous %}<a class="btn btn-sm" href="?{{ querystring }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    {% if page.has_next %}<a class="btn btn-sm" href="?{{ querystring }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+  </div>
+</div>
+{% endif %}

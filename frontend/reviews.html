@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Reviews · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="shared">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title"><span data-roles="head">Reviews &amp; Sessions</span><span data-roles="mentor">Reviews</span><span data-roles="reviewer">Assigned Reviews</span></h1>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto" data-roles="head"><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#session-modal"><i class="ti ti-calendar-plus me-1"></i>Add Session</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="row row-cards mb-3">
+        <div class="col-md-4"><div class="card"><div class="card-header"><h2 class="card-title">Review 1</h2><div class="card-actions"><span class="status">Released</span></div></div><div class="card-body">
+          <div class="small text-secondary">02–04 Sep · Rubric: Common · Mentor /4 + Reviewer /6 = 10</div>
+        </div></div></div>
+        <div class="col-md-4"><div class="card border-primary"><div class="card-header"><h2 class="card-title">Review 2</h2><div class="card-actions"><span class="status">Scheduled</span></div></div><div class="card-body">
+          <span class="badge bg-blue-lt mb-1">Current review</span>
+          <div class="small text-secondary">14–16 Oct · Rubric: Common · Mentor /4 + Reviewer /6 = 10 · Eval deadline 18 Oct</div>
+        </div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-header"><h2 class="card-title">Review 3</h2><div class="card-actions"><span class="status">Not open</span></div></div><div class="card-body">
+          <div class="small text-secondary">Not scheduled · Reviewer only (no Mentor evaluation) · Same rubric · (Total / 30) × 80 <span class="badge bg-yellow-lt ms-1">Tentative</span></div>
+        </div></div></div>
+      </div>
+
+      <div class="card mb-3" data-roles="head">
+        <div class="card-header"><h2 class="card-title">Schedule Review 2 by Section</h2>
+          <div class="card-actions"><button type="button" class="btn btn-sm">Document checklist</button></div></div>
+        <div class="table-responsive"><table class="table table-vcenter card-table table-stack">
+          <thead><tr><th>Section</th><th>Missing</th><th>Status</th><th class="position-relative"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            <tr><td>IV CSE I</td><td><span class="text-secondary">None</span></td><td><span class="status">Scheduled</span></td><td></td></tr>
+            <tr><td>IV CSE II</td><td><span class="text-secondary">None</span></td><td><span class="status">Scheduled</span></td><td></td></tr>
+            <tr><td>IV ECE I</td><td class="text-danger"><i class="ti ti-x" aria-hidden="true"></i> <a href="reviewer-assignment.html" class="text-danger">Reviewer for 5 Batches</a></td><td><span class="status">Draft</span></td><td class="text-end"><button type="button" class="btn btn-sm btn-primary" disabled aria-label="Schedule IV ECE I">Schedule</button></td></tr>
+          </tbody>
+        </table></div>
+        <div class="card-footer small text-secondary">A Section can be scheduled once Mentor, Reviewer, venue, date/time, rubric and documents are set. Its sessions and rubric go out together, and Students, Mentors and Reviewers are notified.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title"><span data-roles="head">Review 2 sessions</span><span data-roles="mentor reviewer">Your Review 2 sessions</span></h2></div>
+        <div class="table-responsive"><table class="table table-vcenter card-table table-stack-lg">
+          <thead><tr><th>Date &amp; time</th><th>Section</th><th>Batches</th><th>Venue</th><th data-roles="head mentor">Reviewer</th><th>Status</th><th data-roles="mentor reviewer"><span class="visually-hidden">Actions</span></th><th data-roles="head"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            <tr data-roles="head mentor"><td><div>14 Oct</div><div class="small text-secondary">10:00–12:00</div></td><td>IV CSE II</td><td><span>1–7 <span class="badge bg-secondary-lt ms-1" data-roles="mentor">Yours: 4, 5</span></span></td><td>Lab 3</td><td data-roles="head mentor">Dr. P. Shah</td><td><span class="status">Scheduled</span></td><td class="text-end" data-roles="mentor reviewer"><span data-roles="mentor"><a href="evaluation.html" class="btn btn-sm btn-primary">Evaluate</a></span></td><td class="text-end" data-roles="head"><div class="btn-list justify-content-end"><button type="button" class="btn btn-sm" aria-label="Reschedule IV CSE II, 14 Oct 10:00">Reschedule</button><button type="button" class="btn btn-sm btn-ghost-danger" aria-label="Cancel IV CSE II, 14 Oct 10:00">Cancel</button></div></td></tr>
+            <tr data-roles="head reviewer"><td><div>14 Oct</div><div class="small text-secondary">13:00–15:00</div></td><td>IV CSE I</td><td>1–4</td><td>Lab 3</td><td data-roles="head mentor">Dr. A. Kumar</td><td><span class="status">Scheduled</span></td><td class="text-end" data-roles="mentor reviewer"><span data-roles="reviewer"><a href="evaluation.html?as=reviewer" class="btn btn-sm btn-primary">Evaluate</a></span></td><td class="text-end" data-roles="head"><div class="btn-list justify-content-end"><button type="button" class="btn btn-sm" aria-label="Reschedule IV CSE I, 14 Oct 13:00">Reschedule</button><button type="button" class="btn btn-sm btn-ghost-danger" aria-label="Cancel IV CSE I, 14 Oct 13:00">Cancel</button></div></td></tr>
+            <tr data-roles="head"><td><div>15 Oct</div><div class="small text-secondary">10:00–12:00</div></td><td>IV CSE II</td><td>8–13</td><td>Lab 4</td><td data-roles="head mentor">Dr. K. Iyer</td><td><span class="status">Scheduled</span></td><td class="text-end" data-roles="mentor reviewer"></td><td class="text-end" data-roles="head"><div class="btn-list justify-content-end"><button type="button" class="btn btn-sm" aria-label="Reschedule IV CSE II, 15 Oct 10:00">Reschedule</button><button type="button" class="btn btn-sm btn-ghost-danger" aria-label="Cancel IV CSE II, 15 Oct 10:00">Cancel</button></div></td></tr>
+            <tr data-roles="head"><td><div>15 Oct</div><div class="small text-secondary">10:00–12:00</div></td><td>IV ECE I</td><td>1–5</td><td>Seminar Hall</td><td data-roles="head mentor">—</td><td><span class="status">Draft</span></td><td class="text-end" data-roles="mentor reviewer"></td><td class="text-end" data-roles="head"><div class="btn-list justify-content-end"><button type="button" class="btn btn-sm" aria-label="Reschedule IV ECE I, 15 Oct 10:00">Reschedule</button><button type="button" class="btn btn-sm btn-ghost-danger" aria-label="Cancel IV ECE I, 15 Oct 10:00">Cancel</button></div></td></tr>
+            <tr class="text-secondary" data-roles="head"><td><div><del>13 Oct</del></div><div class="small"><del>10:00–12:00</del></div></td><td>IV CSE III</td><td>1–6</td><td>Lab 3</td><td data-roles="head mentor">Dr. M. Das</td><td><span class="status">Cancelled</span></td><td class="text-end" data-roles="mentor reviewer"></td><td data-roles="head"></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="modal fade" id="session-modal" tabindex="-1" aria-labelledby="session-modal-title"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title h5" id="session-modal-title">Add Review Session</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body row g-3">
+          <div class="col-6"><label class="form-label" for="ss-review">Review</label><select class="form-select" id="ss-review"><option>Review 2</option></select></div>
+          <div class="col-6"><label class="form-label" for="ss-section">Section</label><select class="form-select" id="ss-section"><option>IV ECE I</option></select></div>
+          <div class="col-6"><label class="form-label" for="ss-date">Date</label><input type="date" class="form-control" id="ss-date" value="2026-10-15"></div>
+          <div class="col-6"><label class="form-label" for="ss-start">Start (120 min)</label><input type="time" class="form-control" id="ss-start" value="10:00"></div>
+          <div class="col-6"><label class="form-label" for="ss-venue">Venue</label><select class="form-select is-invalid" id="ss-venue" aria-invalid="true" aria-describedby="ss-conflict"><option>Seminar Hall</option><option>Lab 3</option><option selected>Lab 4</option></select></div>
+          <div class="col-6"><label class="form-label" for="ss-reviewer">Reviewer</label><select class="form-select" id="ss-reviewer"><option>Dr. P. Shah</option></select></div>
+          <div class="col-12"><div class="alert alert-danger mb-0 small" id="ss-conflict"><i class="ti ti-alert-triangle me-1"></i>Conflict: Lab 4 is already booked 15 Oct 10:00–12:00 (IV CSE II, Dr. K. Iyer). Overlaps for the same Mentor, Reviewer or venue are blocked.</div></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Save Session</button></div>
+      </div></div></div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

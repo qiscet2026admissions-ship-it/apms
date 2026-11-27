@@ -1,0 +1,21 @@
+{% load static apms %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ review.name }} results · Batch {{ project.batch.number }}</title>
+<link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+<link rel="stylesheet" href="{% static 'vendor/tabler/css/tabler.min.css' %}">
+<style>@media print { .no-print { display: none } body { background: #fff } } body { padding: 2rem }</style>
+</head><body>
+<div class="container" style="max-width:52rem">
+<div class="d-flex align-items-center gap-3 border-bottom pb-2 mb-3">
+  <img src="{% static 'img/qis-logo.png' %}" alt="" width="56" height="56">
+  <div><div class="h3 mb-0">{{ college_name }}</div><div class="text-secondary">{{ college_place }} · {{ system_name }}</div></div>
+</div>
+  <div class="d-flex align-items-start mb-3">
+    <div><h2 class="mb-0">{{ review.name }} results</h2>
+      <div class="text-secondary">{{ project.batch.offering.semester.academic_year.name }} · {{ project.batch.offering.semester.label }} · {{ project.batch.offering }} · Batch {{ project.batch.number }}</div>
+      {% if project.title %}<div>{{ project.title }}</div>{% endif %}</div>
+    <button class="btn btn-primary ms-auto no-print" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+  {% include "results/_marks.html" with single=False %}
+</div>
+</body></html>

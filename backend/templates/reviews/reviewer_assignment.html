@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load apms static %}
+{% block title %}Assign Reviewers{% endblock %}
+{% block page_title %}Assign Reviewers{% endblock %}
+{% block page_actions %}{% include "reviews/_review_tabs.html" %}{% endblock %}
+{% block content %}
+{% if not review.reviewer_evaluates %}<div class="alert alert-info">{{ review.name }} has no Reviewer marks, so Reviewers are optional.</div>{% endif %}
+{% if section %}{% with s=section %}
+  <div class="card card-primary mb-3">
+    <form method="get" class="card-header">
+      <div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-2 w-100" style="max-width:36rem">{# the same cap as the rows and Save; the count sits on its own left-aligned line #}
+      <input type="hidden" name="review" value="{{ review.pk }}">
+      {% with years=pickers.0 branches=pickers.1 secs=pickers.2 %}
+      <select name="year" class="form-select w-auto reviewer-pick-field" aria-label="Year" data-auto-submit>
+        {% for y in years %}<option value="{{ y.pk }}"{% if y.pk == s.offering.year_id %} selected{% endif %}>{{ y }}</option>{% endfor %}
+      </select>
+      <select name="branch" class="form-select w-auto reviewer-pick-field" aria-label="Branch" data-auto-submit>
+        {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == s.offering.branch_id %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
+      </select>
+      <select name="sec" id="pick-section" class="form-select w-auto reviewer-pick-field" aria-label="Section" data-auto-submit>
+        {% for x in secs %}<option value="{{ x.pk }}"{% if x.pk == s.offering.section_id %} selected{% endif %}>Section {{ x.code }}</option>{% endfor %}
+      </select>
+      {% endwith %}
+      <label class="form-check m-0"><input class="form-check-input" type="checkbox" name="missing" value="1"{% if only_missing %} checked{% endif %} onchange="this.form.submit()"><span class="form-check-label">Only Batches without a Reviewer</span></label>
+      <button class="btn btn-sm" data-auto-submit-button>Show</button>
+      <span class="w-100 small {% if s.assigned == s.total %}text-success{% else %}text-warning{% endif %}">
+        <i class="ti {% if s.assigned == s.total %}ti-circle-check{% else %}ti-alert-triangle{% endif %} me-1" aria-hidden="true"></i>{{ s.assigned }} of {{ s.total }} Batches have a Reviewer</span>
+      </div>
+    </form>
+    {% if may_edit %}<form method="post" data-unsaved-form>{% csrf_token %}<input type="hidden" name="action" value="section"><input type="hidden" name="offering" value="{{ s.offering.pk }}">
+      <input type="hidden" name="section" value="{{ s.offering.pk }}">{% if only_missing %}<input type="hidden" name="missing" value="1">{% endif %}{% endif %}
+    <ul class="list-group list-group-flush">
+      {% for m, batches, same in s.groups %}{% if batches %}
+        <li class="list-group-item reviewer-group" data-mentor-group="{{ m.pk }}"><div class="reviewer-row d-flex flex-wrap align-items-center column-gap-3 row-gap-2" style="max-width:36rem">
+          <div class="reviewer-who"><strong>{{ m.user.full_name }}'s Batches</strong></div>
+          {% if may_edit %}
+            <div class="reviewer-pick d-flex gap-2" style="width:18rem">{# as wide as a Batch's select, so the two line up #}
+              {% comment %}Fills this Mentor's Batch selects (script below); only those are saved. Without the script, the named
+                 select fills the Batches left at "Choose…" (save_reviewers); unnamed when Batches are hidden by the filter.{% endcomment %}
+              <select{% if not only_missing %} name="mentor-reviewer-{{ m.pk }}"{% endif %} class="form-select form-select-sm reviewer-select" style="width:auto;flex:1 1 0;min-width:0" aria-label="One Reviewer for all of {{ m.user.full_name }}'s Batches" data-group-pick="{{ m.pk }}">
+                <option value="">Same Reviewer for all…</option>
+                {% include "reviews/_reviewer_options.html" with options=s.options exclude=m.pk selected=same.pk %}
+              </select>
+            </div>
+          {% endif %}
+        </div></li>
+        {% for b in batches %}
+        <li class="list-group-item"><div class="reviewer-row d-flex flex-wrap align-items-center column-gap-3 row-gap-2" style="max-width:36rem">
+          <div class="reviewer-who min-w-0">
+            <div>Batch {{ b.number }}{% if not b.reviewer and not may_edit %} <span class="text-warning small">· No Reviewer</span>{% endif %}</div>
+            {% if b.project.title %}<div class="small text-secondary text-truncate">{{ b.project.title }}</div>{% endif %}
+          </div>
+          {% if may_edit %}
+            <select name="{{ b.field_name }}" class="form-select form-select-sm reviewer-select" aria-label="Reviewer for Batch {{ b.number_label }}" data-batch-pick="{{ b.mentor_assignment.faculty_id }}">
+              <option value="">Choose…</option>
+              {% include "reviews/_reviewer_options.html" with options=s.options exclude=b.mentor_assignment.faculty_id selected=b.reviewer.pk %}
+            </select>
+          {% else %}<span>{{ b.reviewer.user.full_name|default:"" }}</span>{% endif %}
+        </div></li>
+        {% endfor %}
+      {% endif %}{% empty %}{% endfor %}
+      {% if not s.batches %}<li class="list-group-item text-secondary">Every Batch in this Section has a Reviewer.</li>{% endif %}
+    </ul>
+    <div class="card-footer"><div class="d-flex flex-wrap align-items-center gap-3" style="max-width:36rem">
+      <span class="small text-secondary" style="flex:1 1 16rem">Only Active faculty with the Reviewer role are listed. A Batch's own Mentor is never offered as its Reviewer.</span>
+      {% if may_edit and s.batches %}<span class="small text-warning ms-auto" data-unsaved-count aria-live="polite"></span><button class="btn btn-primary">Save changes</button>{% endif %}
+    </div></div>
+    {% if may_edit %}</form>{% endif %}
+  </div>
+{% endwith %}{% else %}
+  <div class="card"><div class="card-body text-secondary">No Section has Batches yet.</div></div>
+{% endif %}
+{% if may_edit and sources %}
+<details class="card disclosure mb-3">
+  <summary class="card-header"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i><span class="card-title">Copy assignments from another review</span></summary>
+  <div class="card-body">
+  <form method="post" class="d-flex flex-wrap gap-2 align-items-center"{% if assignment_count %} data-confirm-copy="Replace the {{ assignment_count }} Reviewer assignment{{ assignment_count|pluralize }} of {{ review.name }} with those from " onsubmit="return confirm(this.dataset.confirmCopy + this.source.options[this.source.selectedIndex].text + '?')"{% endif %}>{% csrf_token %}<input type="hidden" name="action" value="copy">{% if section %}<input type="hidden" name="section" value="{{ section.offering.pk }}">{% endif %}{% if only_missing %}<input type="hidden" name="missing" value="1">{% endif %}
+    <span>Copy assignments from</span>
+    <select name="source" class="form-select w-auto" aria-label="Review to copy from">{% for r in sources %}<option value="{{ r.pk }}">{% if r.semester_id != review.semester_id %}{{ r.semester.label }} · {% endif %}{{ r.name }}</option>{% endfor %}</select>
+    <button class="btn">Copy</button>
+    <span class="small text-secondary">Existing assignments are replaced; you can adjust them afterwards. From the other semester, each Mentor's Batches get the Reviewer they had there.</span>
+  </form>
+  </div>
+</details>
+{% endif %}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/unsaved.js' %}"></script>
+<script>
+(function () {  // One Reviewer per Mentor, as in the Section set-up panel: the group select fills that Mentor's Batch selects
+  var filling = false;
+  function settle(pick) {  // the group choice is a shortcut, not a change of its own: it is never counted as unsaved
+    [].forEach.call(pick.options, function (o) { o.defaultSelected = o.selected; });
+  }
+  function batches(pick) { return pick.form.querySelectorAll('[data-batch-pick="' + pick.dataset.groupPick + '"]'); }
+  document.querySelectorAll('[data-group-pick]').forEach(function (p) { p.removeAttribute('name'); });  // the Batch selects carry the choice
+  document.addEventListener('change', function (e) {
+    var pick = e.target.closest('[data-group-pick]'), batch = e.target.closest('[data-batch-pick]');
+    if (pick) {
+      if (!pick.value) return;
+      filling = true;
+      batches(pick).forEach(function (s) { s.value = pick.value; });
+      filling = false;
+      settle(pick);
+      pick.form.dispatchEvent(new Event('change', { bubbles: true }));  // recount the unsaved Batches
+    } else if (batch && !filling) {  // a Batch changed on its own: the group select shows the Reviewer all of them share, or none
+      var p = batch.form.querySelector('[data-group-pick="' + batch.dataset.batchPick + '"]');
+      if (!p) return;
+      var values = [].map.call(batches(p), function (s) { return s.value; });
+      p.value = values.every(function (v) { return v && v === values[0]; }) ? values[0] : '';
+      settle(p);
+    }
+  });
+})();
+</script>{% endblock %}

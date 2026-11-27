@@ -1,0 +1,49 @@
+{% load apms %}
+<div class="offcanvas offcanvas-end assistant-panel" tabindex="-1" id="assistant" aria-labelledby="assistant-title"
+     data-conversation-url="{% url 'assistant:conversation' %}" data-ask-url="{% url 'assistant:ask' %}"
+     data-feedback-url="{% url 'assistant:feedback' 0 %}" data-csrf="{{ csrf_token }}">
+  <div class="offcanvas-header border-bottom">
+    <h2 class="offcanvas-title h3" id="assistant-title"><i class="ti ti-message-chatbot me-2" aria-hidden="true"></i>Ask</h2>
+    <button type="button" class="btn btn-sm ms-auto me-2" data-assistant-new><i class="ti ti-plus me-1" aria-hidden="true"></i>New</button>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+  <div class="assistant-load-status px-3 py-2 border-bottom" data-assistant-load-status role="status" hidden>
+    <span data-assistant-load-message>Loading conversation…</span>
+    <button type="button" class="btn btn-sm btn-link" data-assistant-retry hidden>Retry</button>
+  </div>
+  <div class="offcanvas-body assistant-log" data-assistant-log aria-live="polite">
+    <div class="assistant-empty text-secondary" data-assistant-empty>
+      <p class="mb-2">Find the evidence, the gap, and your next step.</p>
+      <div class="d-grid gap-2">
+        {% if current_role == "STUDENT" %}
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>What should our project improve before an exhibition?</button>
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>When is my next review and what must we upload?</button>
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>Explain my latest released review marks.</button>
+        {% elif current_role == "HEAD_PROJECTS" or current_role == "ADMIN" %}
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>Shortlist projects for an exhibition with evidence and gaps.</button>
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>Which projects merit a startup or incubation discussion?</button>
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>Which projects have evidence for a government proposal concept note?</button>
+        {% elif current_role == "MENTOR" %}
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>Which of my projects should we discuss for an exhibition?</button>
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>What evidence is missing for my projects' startup discussions?</button>
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>What needs my action this week?</button>
+        {% else %}
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>What do I need to do this week?</button>
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>Which of my evaluations can I submit now?</button>
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>Show outcome evidence and gaps for the projects I review.</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <form class="assistant-composer border-top p-3" data-assistant-form>
+    <div class="input-group">
+      <textarea class="form-control" name="text" rows="2" maxlength="2000" placeholder="Type a question" aria-label="Question" required></textarea>
+      <button class="btn btn-primary" aria-label="Send"><i class="ti ti-send" aria-hidden="true"></i></button>
+    </div>
+    <div class="assistant-composer-note small text-secondary mt-2">
+      <span>Uses records you can access.</span>
+      <span class="text-nowrap" data-assistant-remaining></span>
+    </div>
+  </form>
+</div>
+<script src="{% asset 'js/assistant.js' %}" defer></script>

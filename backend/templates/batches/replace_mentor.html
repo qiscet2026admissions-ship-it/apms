@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Replace Mentor{% endblock %}
+{% block pretitle %}{{ assignment.offering }}{% endblock %}
+{% block page_title %}Replace {{ assignment.faculty.user.full_name }}{% endblock %}
+{% block content %}
+<form method="post" class="card" style="max-width:36rem">{% csrf_token %}
+  <div class="card-body">
+    <p>{% if moving %}{{ moving }} Batch{{ moving|pluralize:"es" }} of {{ assignment.faculty.user.full_name }} move{{ moving|pluralize:"s," }} to the new Mentor, who sees the full project record.{% else %}{{ assignment.faculty.user.full_name }} has no Batches yet; the new Mentor takes their place in this Section.{% endif %}</p>
+    <label class="form-label" for="faculty">New Mentor</label>
+    {% include "includes/faculty_select.html" with name="faculty" select_id="faculty" label="New Mentor" choices=choices first=assignment.offering.branch.department.code unit="Section" placeholder="Choose a Mentor…" select_class="w-100" large=True %}
+  </div>
+  <div class="card-footer d-flex">
+    <a href="{{ back }}" class="btn">Cancel</a>
+    <button class="btn btn-primary ms-auto">{% if moving %}Move {{ moving }} Batch{{ moving|pluralize:"es" }}{% else %}Replace{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

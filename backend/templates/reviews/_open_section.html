@@ -1,0 +1,23 @@
+{% load apms %}  {% with row=focus_row %}
+  {% if row %}
+  <section class="border-top secgrid-open" id="sec-{{ row.offering.pk }}" style="padding: var(--tblr-card-spacer-y) var(--tblr-card-spacer-x)">
+    {% if panel %}{% include "reviews/_section_panel.html" %}
+    {% else %}
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <h3 class="h3 m-0">{{ row.offering }}</h3>{% if row.released_at %}{% status_badge "Released" %}<span class="small text-secondary">{{ row.released_at|date:"d M Y" }}</span>{% elif scheduled_detail.evaluation %}{% status_badge "Evaluation open" %}{% with e=scheduled_detail.evaluation %}{% if e.mine %}<a href="{{ e.url }}" class="small">Your Batches {{ e.mine }} · {{ e.submitted }} of {{ e.total }} submitted</a>{% elif may_progress %}<a href="{{ e.url }}" class="small">{{ e.submitted }} of {{ e.total }} evaluations submitted</a>{% else %}<span class="small text-secondary">{{ e.submitted }} of {{ e.total }} evaluations submitted</span>{% endif %}{% endwith %}{% else %}{% include "reviews/_sec_status.html" %}{% endif %}
+      {% if next_url %}<a href="{{ next_url }}" class="small ms-auto d-inline-flex align-items-center" style="min-height:1.5rem">Next Section to set up</a>{% endif %}
+      {% if summary.total > 1 %}<a href="?{{ querystring }}#sections-grid" class="small d-inline-flex align-items-center{% if not next_url %} ms-auto{% endif %}" style="min-height:1.5rem">Close</a>{% endif %}
+    </div>
+    <div class="small text-secondary mt-1">{{ row.batches }} Batch{{ row.batches|pluralize:"es" }}</div>
+    {% if scheduled_detail %}{% include "reviews/_scheduled_detail.html" %}{% endif %}
+    {% if not may_publish and row.state != "scheduled" %}{# Mentors and Reviewers: what they can act on, the rest as one quiet line #}
+      {% if "Batches are not finalised." in row.own_problems %}<div class="mt-2"><a href="{% url 'batches:board' row.offering.pk %}" class="btn btn-primary">Confirm the Batches</a> <span class="small text-secondary ms-2">Sessions and Reviewers come from the Head after that.</span></div>
+      {% else %}<div class="small text-secondary">Waiting for the Head to add sessions and Reviewers.</div>{% endif %}
+    {% elif row.own_problems %}<div class="small {% if row.state == "blocked" %}text-danger{% else %}text-secondary{% endif %}">{{ row.own_problems|join:" " }}</div>{% endif %}
+    {% if row_note %}<div class="alert alert-{{ row_note.level }} mt-2 mb-0" role="{% if row_note.level == 'danger' %}alert{% else %}status{% endif %}">{% for t in row_note.texts %}<div>{{ t }}</div>{% endfor %}</div>{% endif %}
+    {% endif %}
+  </section>
+  {% elif may_publish %}
+  <div class="border-top small text-secondary" style="padding: var(--tblr-card-spacer-y) var(--tblr-card-spacer-x)">Choose a Section to set it up or schedule it.</div>
+  {% endif %}
+  {% endwith %}

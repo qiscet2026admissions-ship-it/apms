@@ -1,0 +1,20 @@
+{% load apms %}
+{{ formset.management_form }}
+<table class="table table-sm table-vcenter mb-2 criteria-table" data-criteria data-rows="{{ formset.prefix }}">
+  <thead><tr><th>Criterion</th><th class="w-1">Max</th><th class="w-1"><span class="d-none d-sm-inline">Remove</span><span class="d-sm-none"><i class="ti ti-trash" aria-hidden="true"></i><span class="visually-hidden">Remove</span></span></th></tr></thead>
+  <tbody>
+  {% for f in formset %}
+    {% with n=forloop.counter|stringformat:"d" %}{% with name_l="Criterion "|add:n max_l="Criterion "|add:n|add:" maximum marks" rem_l="Remove criterion "|add:n %}<tr><td class="criteria-name">{{ f.name|labelled:name_l }}</td><td class="criteria-max"><span class="d-sm-none small text-secondary" aria-hidden="true">Max</span>{{ f.max_marks|labelled:max_l }}</td><td class="text-center criteria-remove"><label class="tap-box">{{ f.DELETE|labelled:rem_l }}<span class="d-sm-none small ms-1" aria-hidden="true">Remove</span></label></td></tr>{% endwith %}{% endwith %}
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <td><button type="button" class="btn btn-sm" data-add-row hidden><i class="ti ti-plus me-1"></i>Add criterion</button></td>
+      <td class="text-end text-nowrap fw-bold" data-section-total></td>
+      <td></td>
+    </tr>
+  </tfoot>
+</table>
+<template data-empty-row="{{ formset.prefix }}">
+  <tr><td class="criteria-name">{{ formset.empty_form.name|labelled:"New criterion" }}</td><td class="criteria-max"><span class="d-sm-none small text-secondary" aria-hidden="true">Max</span>{{ formset.empty_form.max_marks|labelled:"New criterion maximum marks" }}</td><td class="text-center criteria-remove"><label class="tap-box">{{ formset.empty_form.DELETE|labelled:"Remove new criterion" }}<span class="d-sm-none small ms-1" aria-hidden="true">Remove</span></label></td></tr>
+</template>

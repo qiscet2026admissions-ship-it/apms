@@ -1,0 +1,4 @@
+<a href="{{ a.link }}" class="list-group-item list-group-item-action d-flex align-items-center">
+  {% if a.level == "danger" %}<i class="ti ti-alert-octagon text-danger fs-3 me-3" aria-hidden="true"></i><span class="visually-hidden">Urgent: </span>{% elif a.level == "info" %}<i class="ti ti-info-circle text-info fs-3 me-3" aria-hidden="true"></i><span class="visually-hidden">For information: </span>{% elif a.level == "success" %}<i class="ti ti-circle-arrow-right text-teal fs-3 me-3" aria-hidden="true"></i><span class="visually-hidden">Ready: </span>{% else %}<i class="ti ti-alert-triangle text-warning fs-3 me-3" aria-hidden="true"></i><span class="visually-hidden">Needs action: </span>{% endif %}
+  <span class="flex-fill">{{ a.text }}</span><i class="ti ti-chevron-right text-secondary" aria-hidden="true"></i>
+</a>

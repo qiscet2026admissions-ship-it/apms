@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{% if mine_only and current_role == "REVIEWER" %}Assigned Batches{% elif mine_only %}My Batches{% else %}Projects{% endif %}{% endblock %}
+{% block page_title %}{% if mine_only and current_role == "REVIEWER" %}Assigned Batches{% elif mine_only %}My Batches{% else %}Projects{% endif %}{% endblock %}
+{% block page_actions %}
+  {% if mine_only %}<a href="?{{ query }}&show=section" class="btn">Show all Batches in my Sections</a>{% elif show == "section" %}<a href="?{{ query }}" class="btn">Show only my Batches</a>{% endif %}
+{% endblock %}
+{% block content %}
+<form method="get" class="card mb-3">
+  <div class="card-body">
+    <div class="row g-2 align-items-start">
+      <div class="col-12 col-lg-4">
+        <label class="form-label small" for="f-q">Search</label>
+        <div class="input-group">
+          <input id="f-q" class="form-control" name="q" value="{{ ctx.filters.q }}" placeholder="Search projects" aria-describedby="f-q-hint">
+          <button class="btn" aria-label="Search"><i class="ti ti-search" aria-hidden="true"></i></button>
+        </div>
+        <div class="form-hint" id="f-q-hint">Roll No, student, Batch, Mentor, Reviewer or problem</div>
+      </div>
+      {% if ctx.years|length > 1 %}
+      <div class="col-6 col-md col-lg"><label class="form-label small" for="f-ay">Academic Year</label>
+        <select id="f-ay" name="ay" class="form-select" onchange="this.form.sem.value='';this.form.submit()">
+          {% for y in ctx.years %}<option value="{{ y.pk }}"{% if y == ctx.year %} selected{% endif %}>{{ y.name }}{% if y.status == "ARCHIVED" %} (archived){% endif %}</option>{% endfor %}
+        </select></div>
+      {% endif %}
+      <div class="{% if ctx.years|length > 1 %}col-6{% else %}col-12{% endif %} col-md col-lg"><label class="form-label small" for="f-sem">Semester</label>
+        <select id="f-sem" name="sem" class="form-select" data-auto-submit>
+          {% for s in ctx.semesters %}<option value="{{ s.pk }}"{% if s == ctx.semester %} selected{% endif %}>{{ s.label }}</option>{% endfor %}
+        </select></div>
+      {% if ctx.year_levels|length > 1 %}<div class="col-4 col-md col-lg"><label class="form-label small" for="f-year">Year</label>
+        <select id="f-year" name="year" class="form-select" data-auto-submit><option value="">All</option>
+          {% for y in ctx.year_levels %}<option value="{{ y.pk }}"{% if y.pk == ctx.filters.year %} selected{% endif %}>{{ y.display_name }}</option>{% endfor %}
+        </select></div>{% endif %}
+      {% if ctx.branches|length > 1 %}<div class="col-4 col-md col-lg"><label class="form-label small" for="f-branch">Branch</label>
+        <select id="f-branch" name="branch" class="form-select" data-auto-submit><option value="">All</option>
+          {% for b in ctx.branches %}<option value="{{ b.pk }}"{% if b.pk == ctx.filters.branch %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
+        </select></div>{% endif %}
+      {% if ctx.sections|length > 1 %}<div class="col-4 col-md col-lg"><label class="form-label small" for="f-section">Section</label>
+        <select id="f-section" name="section" class="form-select" data-auto-submit><option value="">All</option>
+          {% for s in ctx.sections %}<option value="{{ s.pk }}"{% if s.pk == ctx.filters.section %} selected{% endif %}>{{ s.code }}</option>{% endfor %}
+        </select></div>{% endif %}
+      {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
+    </div>
+  </div>
+</form>
+{% if archived %}<div class="alert alert-secondary"><i class="ti ti-archive me-1" aria-hidden="true"></i>{{ ctx.year.name }} is archived. Its records are read-only.</div>{% endif %}
+{% if search_widened %}<p class="small text-secondary mb-2"><i class="ti ti-info-circle me-1" aria-hidden="true"></i>The search covers every Batch you can open, not only your own.</p>{% endif %}
+{% comment %}Rows are grouped by Section. Phones show Batch (with its problem and status) and Milestones; columns come back as the width allows.
+Status shows exceptions only; the column is left out when every project on the page is Active.
+The Mentor column is left out when the list holds only the viewer's own Batches.{% endcomment %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table project-list">
+      <thead><tr><th>Batch</th><th class="d-none d-md-table-cell">Problem</th>{% if not mine_only %}<th class="d-none d-lg-table-cell">Mentor</th>{% endif %}<th>Milestones</th><th class="d-none d-sm-table-cell">TRL</th>{% if show_status %}<th class="d-none d-md-table-cell">Status</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for p in projects %}
+        {% ifchanged p.batch.offering_id %}<tr><th colspan="6" scope="colgroup" class="bg-surface-secondary fw-medium text-body">{{ p.batch.offering }}</th></tr>{% endifchanged %}
+        <tr class="position-relative">
+          <td class="text-nowrap"><a href="{% url 'projects:detail' p.pk %}" class="stretched-link">Batch {{ p.batch.number }}</a>{% if not p.mine and current_role == "MENTOR" %} <span class="badge bg-secondary-lt">Read only</span>{% endif %}
+            <div class="d-md-none small text-secondary text-wrap">{{ p.title|default:"No problem defined yet" }}</div>
+            {% if p.status != "ACTIVE" %}<div class="d-md-none mt-1">{% status_badge p.get_status_display %}</div>{% endif %}</td>
+          <td class="wrap d-none d-md-table-cell">{{ p.title|default:"No problem defined yet" }}</td>
+          {% if not mine_only %}<td class="d-none d-lg-table-cell">{{ p.batch.mentor_assignment.faculty.user.full_name }}</td>{% endif %}
+          <td style="min-width:8.5rem"><div class="small mb-1 d-flex flex-wrap align-items-center column-gap-2">{{ p.progress.approved }} of {{ p.progress.total }}{% if p.progress.current.display == "Overdue" %} <span class="text-nowrap">{% status_badge "Overdue" %} <span class="text-secondary">M{{ p.progress.current.definition.sequence_no }}</span></span>{% endif %}</div>
+            <div class="progress progress-sm"><div class="progress-bar{% if p.progress.current.display == 'Overdue' %} bg-danger{% elif p.progress.total and p.progress.approved == p.progress.total %} is-complete{% endif %}" style="width:{{ p.progress.percent }}%"></div></div></td>
+          <td class="d-none d-sm-table-cell"><div class="small mb-1">TRL {{ p.current_trl }}</div>{% include "includes/trl_bar.html" with level=p.current_trl %}</td>
+          {% if show_status %}<td class="d-none d-md-table-cell">{% if p.status != "ACTIVE" %}{% status_badge p.get_status_display %}{% endif %}</td>{% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-center text-secondary py-4">{% if ctx.filters.q %}No project matches “{{ ctx.filters.q }}”.{% else %}No projects here. Projects appear when Batches are created.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}{% include "includes/pagination.html" %}{% elif projects %}<div class="card-footer small text-secondary">{{ total }} {% if mine_only %}Batch{{ total|pluralize:",es" }}{% else %}project{{ total|pluralize }}{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{{ e.record_label }}
+<div class="text-secondary">
+  {% if e.before %}<div><span class="fw-medium">Before:</span> {% for k, v in e.before %}{% if k %}{{ k }}: {% endif %}{{ v }}{% if not forloop.last %}; {% endif %}{% endfor %}</div>{% endif %}
+  {% if e.after %}<div>{% if e.before %}<span class="fw-medium">After:</span> {% endif %}{% for k, v in e.after %}{% if k %}{{ k }}: {% endif %}{{ v }}{% if not forloop.last %}; {% endif %}{% endfor %}</div>{% endif %}
+</div>

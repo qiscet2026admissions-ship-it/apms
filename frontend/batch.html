@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Batch Project · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="shared">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <div class="page-pretitle">Batch 4</div>
+          <h1 class="page-title">Smart Irrigation Scheduler</h1>
+        </div>
+        <div class="col-auto ms-auto"><span class="status">Active</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="row row-cards mb-3">
+        <div class="col-6 col-lg-3"><div class="card card-sm stat stat-blue"><div class="card-body">
+          <div class="stat-label">Milestone</div><div class="fw-bold stat-value mt-0">4 of 8</div>
+          <div class="progress progress-sm my-2"><div class="progress-bar" style="width:50%"></div></div>
+          <div class="small text-secondary">Current: M4 Proof of Concept</div>
+        </div></div></div>
+        <div class="col-6 col-lg-3"><div class="card card-sm stat stat-blue"><div class="card-body">
+          <div class="stat-label">TRL</div><div class="fw-bold stat-value mt-0">5 of 9</div>
+          <div class="trl-bar my-2"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span></div>
+          <div class="small text-secondary">Milestone / TRL status: <span class="status">Resolved</span></div>
+        </div></div></div>
+        <div class="col-6 col-lg-3"><div class="card card-sm stat stat-amber"><div class="card-body">
+          <div class="stat-label">Next Review</div><div class="fw-bold stat-value mt-0">Review 2</div>
+          <div class="small text-secondary">14 Oct · 10:00–12:00 · Lab 3</div>
+          <div class="small text-warning mt-1"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>1 document missing</div>
+        </div></div></div>
+        <div class="col-6 col-lg-3"><div class="card card-sm stat stat-neutral"><div class="card-body">
+          <div class="stat-label">Mentor</div><div class="fw-bold stat-value mt-0">Dr. A. Kumar</div>
+          <div class="stat-label mt-2">Reviewer (Review 2)</div><div class="fw-bold stat-value mt-0">Dr. P. Shah</div>
+        </div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <ul class="nav nav-tabs card-header-tabs flex-nowrap overflow-auto bg-transparent" role="tablist">
+            <li class="nav-item" role="presentation"><a href="#overview" id="tab-overview" class="nav-link text-nowrap active" data-bs-toggle="tab" role="tab" aria-controls="overview" aria-selected="true">Overview</a></li>
+            <li class="nav-item" role="presentation"><a href="#problem" id="tab-problem" class="nav-link text-nowrap" data-bs-toggle="tab" role="tab" aria-controls="problem" aria-selected="false" tabindex="-1">Problem</a></li>
+            <li class="nav-item" role="presentation"><a href="#milestones" id="tab-milestones" class="nav-link text-nowrap" data-bs-toggle="tab" role="tab" aria-controls="milestones" aria-selected="false" tabindex="-1">Milestones</a></li>
+            <li class="nav-item" role="presentation"><a href="#trl" id="tab-trl" class="nav-link text-nowrap" data-bs-toggle="tab" role="tab" aria-controls="trl" aria-selected="false" tabindex="-1">TRL</a></li>
+            <li class="nav-item" role="presentation"><a href="#progress" id="tab-progress" class="nav-link text-nowrap" data-bs-toggle="tab" role="tab" aria-controls="progress" aria-selected="false" tabindex="-1">Progress</a></li>
+            <li class="nav-item" role="presentation"><a href="#reviews" id="tab-reviews" class="nav-link text-nowrap" data-bs-toggle="tab" role="tab" aria-controls="reviews" aria-selected="false" tabindex="-1">Reviews &amp; Files</a></li>
+            <li class="nav-item" role="presentation" data-roles="mentor student head admin"><a href="#discussion" id="tab-discussion" class="nav-link text-nowrap" data-bs-toggle="tab" role="tab" aria-controls="discussion" aria-selected="false" tabindex="-1">Discussion</a></li>
+            <li class="nav-item" role="presentation"><a href="#results" id="tab-results" class="nav-link text-nowrap" data-bs-toggle="tab" role="tab" aria-controls="results" aria-selected="false" tabindex="-1">Results</a></li>
+            <li class="nav-item" role="presentation"><a href="#final" id="tab-final" class="nav-link text-nowrap" data-bs-toggle="tab" role="tab" aria-controls="final" aria-selected="false" tabindex="-1">Final Submission</a></li>
+          </ul>
+        </div>
+        <div class="card-body">
+          <div class="tab-content">
+
+            <!-- OVERVIEW -->
+            <div class="tab-pane active show" id="overview" role="tabpanel" aria-labelledby="tab-overview">
+              <div class="row g-4">
+                <div class="col-lg-7">
+                  <h2 class="h2">Problem</h2>
+                  <p class="text-secondary">Soil-moisture driven irrigation scheduling for the college garden using low-cost sensors and a web dashboard, reducing water use while keeping plant health.</p>
+                  <p class="mb-0"><a href="#problem"><i class="ti ti-file-text me-1"></i>View problem statement</a></p>
+                </div>
+                <div class="col-lg-5">
+                  <h2 class="h2">Members</h2>
+                  <div class="list-group">
+                    <div class="list-group-item d-flex align-items-center gap-2"><span class="avatar avatar-sm" aria-hidden="true">PN</span><div class="flex-fill">Priya N<div class="small text-secondary">22CS041</div></div><span class="badge bg-secondary-lt">Leader</span></div>
+                    <div class="list-group-item d-flex align-items-center gap-2"><span class="avatar avatar-sm" aria-hidden="true">AK</span><div class="flex-fill">Arjun K<div class="small text-secondary">22CS008</div></div></div>
+                    <div class="list-group-item d-flex align-items-center gap-2"><span class="avatar avatar-sm" aria-hidden="true">MT</span><div class="flex-fill">Meera T<div class="small text-secondary">22CS033</div></div></div>
+                    <div class="list-group-item d-flex align-items-center gap-2"><span class="avatar avatar-sm" aria-hidden="true">RD</span><div class="flex-fill">Rohan D<div class="small text-secondary">22CS047</div></div></div>
+                    <div class="list-group-item d-flex align-items-center gap-2"><span class="avatar avatar-sm" aria-hidden="true">SP</span><div class="flex-fill">Sneha P<div class="small text-secondary">22CS052</div></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PROBLEM -->
+            <div class="tab-pane" id="problem" role="tabpanel" aria-labelledby="tab-problem">
+              <div class="row g-4">
+                <div class="col-lg-7">
+                  <div class="mb-3"><label class="form-label" for="problem-title">Problem title</label><input class="form-control" id="problem-title" value="Smart Irrigation Scheduler" readonly></div>
+                  <div class="mb-3"><label class="form-label" for="problem-description">Problem description</label><textarea class="form-control lh-base" id="problem-description" rows="3" readonly>Soil-moisture driven irrigation scheduling for the college garden using low-cost sensors and a web dashboard, reducing water use while keeping plant health.</textarea></div>
+                  <div class="mb-3"><label class="form-label" for="problem-objectives">Objectives</label><textarea class="form-control lh-base" id="problem-objectives" rows="3" readonly>1. Collect soil-moisture and weather data every 15 minutes.
+2. Predict irrigation need and schedule valves automatically.
+3. Provide a dashboard with water-usage reports.</textarea></div>
+                  <div class="mb-3"><label class="form-label" for="problem-scope">Scope</label><textarea class="form-control lh-base" id="problem-scope" rows="2" readonly>College garden, 3 zones, 6 sensors.</textarea></div>
+                  <button class="btn" data-roles="student" data-bs-toggle="modal" data-bs-target="#propose-modal"><i class="ti ti-edit me-1"></i>Propose Change</button>
+                  <button class="btn" data-roles="mentor"><i class="ti ti-edit me-1"></i>Edit Problem Definition</button>
+                </div>
+                <div class="col-lg-5">
+                  <div class="alert alert-warning mb-4" data-roles="mentor student head admin">
+                    <div class="w-100">
+                      <div class="d-flex justify-content-between"><strong>Pending change proposal</strong><span class="status">Pending</span></div>
+                      <div class="small text-secondary mb-2">Proposed by Priya N · 2 Oct</div>
+                      <div class="small"><strong>Scope:</strong> <del>3 zones, 6 sensors</del> → 4 zones, 8 sensors (adds greenhouse)</div>
+                      <div class="small text-secondary mt-2">The current approved values remain active until the Mentor approves.</div>
+                      <div class="btn-list mt-3" data-roles="mentor">
+                        <button class="btn btn-success btn-sm"><i class="ti ti-check me-1"></i>Approve</button>
+                        <button class="btn btn-sm"><i class="ti ti-x me-1"></i>Reject</button>
+                      </div>
+                    </div>
+                  </div>
+                  <h2 class="h4">Change history</h2>
+                  <ul class="list-unstyled small text-secondary">
+                    <li class="mb-1"><i class="ti ti-history me-1"></i>20 Aug — Objectives updated (approved by Dr. A. Kumar)</li>
+                    <li><i class="ti ti-history me-1"></i>05 Aug — Initial definition created by Dr. A. Kumar</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- MILESTONES -->
+            <div class="tab-pane" id="milestones" role="tabpanel" aria-labelledby="tab-milestones">
+              <p class="small text-secondary mb-3">Milestones are approved in order. Only the Mentor changes status.</p>
+              <div class="list-group milestone-list">
+                <div class="list-group-item"><span class="milestone-icon done"><i class="ti ti-check"></i></span>
+                  <div class="flex-fill d-md-flex align-items-center gap-3"><div class="flex-fill"><strong>M1</strong> Problem Selection<div class="small text-secondary">Deadline 10 Aug · Approved 08 Aug</div></div>
+                    <div class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 mt-2 mt-md-0"><span class="status">Approved</span></div></div></div>
+                <div class="list-group-item"><span class="milestone-icon done"><i class="ti ti-check"></i></span>
+                  <div class="flex-fill d-md-flex align-items-center gap-3"><div class="flex-fill"><strong>M2</strong> Literature Survey / Existing-System Study<div class="small text-secondary">Deadline 24 Aug · Approved 22 Aug</div></div>
+                    <div class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 mt-2 mt-md-0"><span class="status">Approved</span></div></div></div>
+                <div class="list-group-item"><span class="milestone-icon done"><i class="ti ti-check"></i></span>
+                  <div class="flex-fill d-md-flex align-items-center gap-3"><div class="flex-fill"><strong>M3</strong> Proposed Methodology / System Design<div class="small text-secondary">Deadline 07 Sep · Approved 09 Sep (late)</div></div>
+                    <div class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 mt-2 mt-md-0"><span class="status">Approved</span>
+                      <button class="btn btn-sm btn-ghost-secondary" data-roles="mentor" title="Return to Pending"><i class="ti ti-arrow-back-up me-1"></i>Revoke</button></div></div></div>
+                <div class="list-group-item bg-blue-lt"><span class="milestone-icon current"><i class="ti ti-circle-dashed"></i></span>
+                  <div class="flex-fill d-md-flex align-items-center gap-3"><div class="flex-fill"><strong>M4</strong> Proof of Concept / Initial Implementation
+                    <div class="small text-secondary">Deadline 05 Oct · Student note: "Sensor readings streaming to dashboard; valve control pending."</div></div>
+                    <div class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 mt-2 mt-md-0"><span class="status">Pending</span>
+                      <button class="btn btn-sm btn-success" data-roles="mentor"><i class="ti ti-check me-1"></i>Approve Milestone</button>
+                      <button class="btn btn-sm" data-roles="student" data-bs-toggle="modal" data-bs-target="#note-modal"><i class="ti ti-edit me-1"></i>Add Note</button></div></div>
+                </div>
+                <div class="list-group-item text-secondary"><span class="milestone-icon"><i class="ti ti-clock"></i></span>
+                  <div class="flex-fill d-md-flex align-items-center gap-3"><div class="flex-fill"><strong>M5</strong> Full Implementation / Prototype Development<div class="small">Deadline 26 Oct</div></div>
+                    <div class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 mt-2 mt-md-0"><span class="status">Not open</span></div></div></div>
+                <div class="list-group-item text-secondary"><span class="milestone-icon"><i class="ti ti-clock"></i></span>
+                  <div class="flex-fill d-md-flex align-items-center gap-3"><div class="flex-fill"><strong>M6</strong> Testing and Validation<div class="small">Deadline 09 Nov</div></div>
+                    <div class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 mt-2 mt-md-0"><span class="status">Not open</span></div></div></div>
+                <div class="list-group-item text-secondary"><span class="milestone-icon"><i class="ti ti-clock"></i></span>
+                  <div class="flex-fill d-md-flex align-items-center gap-3"><div class="flex-fill"><strong>M7</strong> Final Documentation and Submission Preparation<div class="small">Deadline 23 Nov</div></div>
+                    <div class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 mt-2 mt-md-0"><span class="status">Not open</span></div></div></div>
+                <div class="list-group-item text-secondary"><span class="milestone-icon"><i class="ti ti-clock"></i></span>
+                  <div class="flex-fill d-md-flex align-items-center gap-3"><div class="flex-fill"><strong>M8</strong> Final Project Submission<div class="small">Completed by final-submission approval</div></div>
+                    <div class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 mt-2 mt-md-0"><span class="status">Not open</span></div></div></div>
+              </div>
+            </div>
+
+            <!-- TRL -->
+            <div class="tab-pane" id="trl" role="tabpanel" aria-labelledby="tab-trl">
+              <div class="row g-4">
+                <div class="col-lg-7">
+                  <h2 class="h2">TRL 5 · Validated in relevant environment</h2>
+                  <p class="text-secondary small">TRL is independent of milestones. The Mentor may increase, decrease or skip levels. Only the current value is stored.</p>
+                  <form class="row g-2 align-items-end" data-roles="mentor" onsubmit="return false">
+                    <div class="col-auto"><label class="form-label" for="trl-select">Set TRL</label>
+                      <select class="form-select" id="trl-select"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
+                    <div class="col-auto"><button class="btn btn-primary">Update TRL</button></div>
+                  </form>
+                  <div class="mt-3" data-roles="reviewer">
+                    <a href="issues.html?as=reviewer" class="btn btn-ghost-danger border-danger"><i class="ti ti-alert-triangle me-1"></i>Challenge Milestone / TRL</a>
+                  </div>
+                </div>
+                <div class="col-lg-5">
+                  <h3 class="h4">TRL scale (college definitions)</h3>
+                  <table class="table table-sm">
+                    <thead class="visually-hidden"><tr><th>Level</th><th>Definition</th></tr></thead>
+                    <tbody class="small">
+                      <tr><td>1</td><td>Basic principles observed</td></tr>
+                      <tr><td>2</td><td>Technology concept formulated</td></tr>
+                      <tr><td>3</td><td>Experimental proof of concept</td></tr>
+                      <tr><td>4</td><td>Validated in lab</td></tr>
+                      <tr class="table-active"><td>5</td><td>Validated in relevant environment</td></tr>
+                      <tr><td>6</td><td>Demonstrated in relevant environment</td></tr>
+                      <tr><td>7</td><td>Prototype demonstrated in operational environment</td></tr>
+                      <tr><td>8</td><td>System complete and qualified</td></tr>
+                      <tr><td>9</td><td>Actual system proven in operation</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- PROGRESS -->
+            <div class="tab-pane" id="progress" role="tabpanel" aria-labelledby="tab-progress">
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="h2 mb-0">Progress Log</h2>
+                <button class="btn btn-primary" data-roles="mentor" data-bs-toggle="modal" data-bs-target="#progress-modal"><i class="ti ti-plus me-1"></i>Add Progress Entry</button>
+              </div>
+              <div class="list-group">
+                <div class="list-group-item py-3">
+                  <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                    <div><h3 class="h3 mb-0">03 Oct 2026 · Project hour</h3><div class="small text-secondary">Recorded by Dr. A. Kumar</div></div>
+                    <button class="btn btn-sm btn-ghost-secondary" data-roles="mentor"><i class="ti ti-edit me-1"></i>Edit</button>
+                  </div>
+                  <div class="row g-3 small">
+                    <div class="col-md-3"><div class="text-secondary">Work completed</div>Sensor data pipeline working end-to-end.</div>
+                    <div class="col-md-3"><div class="text-secondary">Pending work</div>Valve control relay integration.</div>
+                    <div class="col-md-3"><div class="text-secondary">Issues / blockers</div>Relay module delivery delayed.</div>
+                    <div class="col-md-3"><div class="text-secondary">Next action</div>Simulate valve with LED; prepare Review 2 slides.</div>
+                  </div>
+                  <div class="small border-top mt-3 pt-3">
+                    <div class="d-flex gap-2 mb-2"><span class="avatar avatar-xs" aria-hidden="true">PN</span><div><strong>Priya N</strong> <span class="text-secondary">· 03 Oct 16:10</span><div>We can borrow a relay from the IoT lab meanwhile.</div></div></div>
+                    <div class="d-flex gap-2 mb-2"><span class="avatar avatar-xs" aria-hidden="true">AK</span><div><strong>Dr. A. Kumar</strong> <span class="text-secondary">· 03 Oct 16:25</span><div>Good — confirm with the lab in-charge.</div></div></div>
+                    <form class="d-flex gap-2 mt-2" data-roles="mentor student" onsubmit="return false"><input class="form-control form-control-sm" placeholder="Add a comment…" aria-label="Comment"><button class="btn btn-sm">Comment</button></form>
+                    <div class="text-secondary" data-roles="head reviewer"><i class="ti ti-eye me-1"></i>You can view comments but cannot reply.</div>
+                  </div>
+                </div>
+                <div class="list-group-item py-3">
+                  <div class="mb-3"><h3 class="h3 mb-0">26 Sep 2026 · Project hour</h3><div class="small text-secondary">Recorded by Dr. A. Kumar</div></div>
+                  <div class="row g-3 small">
+                    <div class="col-md-3"><div class="text-secondary">Work completed</div>Sensor calibration done.</div>
+                    <div class="col-md-3"><div class="text-secondary">Pending work</div>Dashboard charts.</div>
+                    <div class="col-md-3"><div class="text-secondary">Issues / blockers</div>None.</div>
+                    <div class="col-md-3"><div class="text-secondary">Next action</div>Stream data to server.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- REVIEWS & FILES -->
+            <div class="tab-pane" id="reviews" role="tabpanel" aria-labelledby="tab-reviews">
+              <h2 class="h2">Review 2 · 14 Oct 10:00–12:00 · Lab 3 <span class="status">Scheduled</span></h2>
+              <div class="alert alert-warning"><i class="ti ti-alert-triangle me-1"></i>1 required document missing: <strong>Demo Video</strong>. Evaluation can still proceed.</div>
+              <div class="table-responsive">
+                <table class="table table-vcenter card-table table-stack-lg">
+                  <thead><tr><th class="text-wrap">Required document</th><th>Version</th><th>Uploaded</th><th>Status</th><th class="position-relative"><span class="visually-hidden">Actions</span></th></tr></thead>
+                  <tbody>
+                    <tr><td>Presentation Slides</td><td>v3<div class="small text-secondary">review2-slides.pptx</div></td><td>Priya N<div class="small text-secondary">04 Oct 09:12</div></td><td><span class="status">Submitted</span></td>
+                      <td class="text-end"><div class="btn-list flex-nowrap justify-content-end"><button type="button" class="btn btn-sm" title="Download" aria-label="Download review2-slides.pptx"><i class="ti ti-download"></i></button><button type="button" class="btn btn-sm" title="Version history" aria-label="Version history: Presentation Slides"><i class="ti ti-history"></i></button><button class="btn btn-sm" data-roles="student"><i class="ti ti-upload me-1"></i>Replace</button></div></td></tr>
+                    <tr><td>Design Document</td><td>v1<div class="small text-secondary">design.pdf</div></td><td>Meera T<div class="small text-secondary">01 Oct 18:40</div></td><td><span class="status">Submitted</span></td>
+                      <td class="text-end"><div class="btn-list flex-nowrap justify-content-end"><button type="button" class="btn btn-sm" title="Download" aria-label="Download design.pdf"><i class="ti ti-download"></i></button><button type="button" class="btn btn-sm" title="Version history" aria-label="Version history: Design Document"><i class="ti ti-history"></i></button><button class="btn btn-sm" data-roles="student"><i class="ti ti-upload me-1"></i>Replace</button></div></td></tr>
+                    <tr><td>Demo Video</td><td>—</td><td>—</td><td><span class="status">Pending</span></td>
+                      <td class="text-end"><button class="btn btn-sm btn-primary" data-roles="student"><i class="ti ti-upload me-1"></i>Upload</button></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <h2 class="h2 mt-4">Review 1 · 02 Sep <span class="status">Released</span></h2>
+              <p class="text-secondary small">Slides v2, Problem Statement v1 — evaluations linked to the file versions present at submission.</p>
+            </div>
+
+            <!-- DISCUSSION -->
+            <div class="tab-pane" id="discussion" role="tabpanel" aria-labelledby="tab-discussion">
+              <div class="alert alert-info"><i class="ti ti-info-circle me-1"></i>Only Batch members and the Mentor can post. Messages cannot be edited or deleted once posted.</div>
+              <div class="d-flex flex-column gap-3 mb-3">
+                <div class="d-flex gap-2"><span class="avatar avatar-sm" aria-hidden="true">AK</span><div class="flex-fill bg-surface-secondary rounded px-3 py-2"><div class="small text-secondary">Dr. A. Kumar · 01 Oct 11:02</div>Please upload Review 2 slides by Friday so I can give feedback.</div></div>
+                <div class="d-flex gap-2"><span class="avatar avatar-sm" aria-hidden="true">PN</span><div class="flex-fill bg-surface-secondary rounded px-3 py-2"><div class="small text-secondary">Priya N · 01 Oct 12:30</div>Sure sir, draft will be up by Thursday evening.</div></div>
+              </div>
+              <form class="d-flex gap-2" data-roles="mentor student" onsubmit="return false">
+                <textarea class="form-control" rows="2" placeholder="Write a message…" aria-label="Message"></textarea>
+                <button class="btn btn-primary align-self-end" aria-label="Send message" title="Send"><i class="ti ti-send"></i></button>
+              </form>
+            </div>
+
+            <!-- RESULTS -->
+            <div class="tab-pane" id="results" role="tabpanel" aria-labelledby="tab-results">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h2 mb-0">Review 1 <span class="status">Released</span></h2>
+                <button class="btn btn-sm" onclick="window.print()"><i class="ti ti-printer me-1"></i>Download PDF</button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-vcenter card-table table-stack">
+                  <thead><tr><th>Student</th>
+                    <th class="text-end" data-roles="student mentor head admin">Mentor (4)</th>
+                    <th class="text-end">Reviewer (6)</th>
+                    <th class="text-end" data-roles="student mentor head admin">Review 1 (10)</th></tr></thead>
+                  <tbody>
+                    <tr><td>Priya N</td><td class="text-end" data-roles="student mentor head admin">3.60</td><td class="text-end">5.36</td><td class="text-end fw-bold" data-roles="student mentor head admin">8.96</td></tr>
+                    <tr><td>Arjun K</td><td class="text-end" data-roles="student mentor head admin">3.25</td><td class="text-end">4.92</td><td class="text-end fw-bold" data-roles="student mentor head admin">8.17</td></tr>
+                    <tr><td>Meera T</td><td class="text-end" data-roles="student mentor head admin">3.47</td><td class="text-end">5.20</td><td class="text-end fw-bold" data-roles="student mentor head admin">8.67</td></tr>
+                    <tr><td>Rohan D <span class="status">AB</span></td><td class="text-end" data-roles="student mentor head admin">2.24</td><td class="text-end">3.36</td><td class="text-end fw-bold" data-roles="student mentor head admin">5.60</td></tr>
+                    <tr><td>Sneha P</td><td class="text-end" data-roles="student mentor head admin">3.33</td><td class="text-end">5.08</td><td class="text-end fw-bold" data-roles="student mentor head admin">8.41</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="small text-secondary mt-2" data-roles="reviewer"><i class="ti ti-lock me-1"></i>Mentor marks are not visible to Reviewers.</p>
+              <p class="small text-secondary mt-2">Each evaluator's Total (out of 30) = M1 Individual × 0.4 + M2 Group × 0.6. Mentor score = (Total / 30) × 4; Reviewer score = (Total / 30) × 6. AB = absent: M1 not awarded; group marks still apply.</p>
+              <h2 class="h2 mt-4">Review 2 <span class="status">Pending</span></h2>
+              <p class="text-secondary">Results will appear here after the Head of Projects releases Section II.</p>
+              <h2 class="h2 mt-4">Review 3 <span class="status">Not open</span></h2>
+              <p class="text-secondary">Final review: evaluated by the Reviewer only using the same rubric; score = (Total / 30) × 80. There is no Mentor evaluation.</p>
+            </div>
+
+            <!-- FINAL SUBMISSION -->
+            <div class="tab-pane" id="final" role="tabpanel" aria-labelledby="tab-final">
+              <div class="alert alert-secondary readonly-banner">
+                <i class="ti ti-lock me-1"></i>Final submission opens after the final review (Review 3) results are released. Deadline: 30 Nov 2026.
+              </div>
+              <h2 class="h2">Final-submission checklist (Semester I)</h2>
+              <ul class="list-group mb-3">
+                <li class="list-group-item d-flex justify-content-between">Final Project Report (PDF) <span class="status">Not open</span></li>
+                <li class="list-group-item d-flex justify-content-between">Source Code (ZIP) <span class="status">Not open</span></li>
+                <li class="list-group-item d-flex justify-content-between">Final Presentation <span class="status">Not open</span></li>
+              </ul>
+              <div class="btn-list">
+                <button class="btn btn-primary" data-roles="student" disabled><i class="ti ti-upload me-1"></i>Submit Final Files</button>
+                <button class="btn btn-success" data-roles="mentor" disabled><i class="ti ti-check me-1"></i>Approve &amp; Complete Project</button>
+                <button class="btn" data-roles="mentor" disabled><i class="ti ti-arrow-back-up me-1"></i>Send Back for Changes</button>
+              </div>
+              <p class="small text-secondary mt-2" data-roles="mentor">Approval locks final files, milestones, TRL and project definition, and freezes final rankings. It is blocked while a Milestone/TRL issue is unresolved.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modals -->
+<div class="modal fade" id="progress-modal" tabindex="-1" aria-labelledby="progress-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h2 class="h5 modal-title" id="progress-modal-title">Add Project-Hour Progress — Batch 4</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label required" for="pm-done">Work completed</label><textarea class="form-control" id="pm-done" rows="3" required></textarea></div>
+        <div class="col-md-6"><label class="form-label required" for="pm-pending">Pending work</label><textarea class="form-control" id="pm-pending" rows="3" required></textarea></div>
+        <div class="col-md-6"><label class="form-label required" for="pm-issues">Issues / blockers</label><textarea class="form-control" id="pm-issues" rows="3" required></textarea></div>
+        <div class="col-md-6"><label class="form-label required" for="pm-next">Next action</label><textarea class="form-control" id="pm-next" rows="3" required></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" data-bs-dismiss="modal">Save Entry</button></div>
+  </div></div>
+</div>
+<div class="modal fade" id="propose-modal" tabindex="-1" aria-labelledby="propose-modal-title" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h2 class="h5 modal-title" id="propose-modal-title">Propose Project Change</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <div class="mb-3"><label class="form-label" for="propose-field">Field</label><select class="form-select" id="propose-field"><option>Title</option><option>Objectives</option><option>Scope</option></select></div>
+      <div class="mb-3"><label class="form-label" for="propose-value">Proposed value</label><textarea class="form-control" id="propose-value" rows="3"></textarea></div>
+      <div class="small text-secondary">The change becomes official only after Mentor approval.</div>
+    </div>
+    <div class="modal-footer"><button class="btn" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" data-bs-dismiss="modal">Submit Proposal</button></div>
+  </div></div>
+</div>
+<div class="modal fade" id="note-modal" tabindex="-1" aria-labelledby="note-modal-title" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h2 class="h5 modal-title" id="note-modal-title">M4 Note</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body"><textarea class="form-control" rows="3" placeholder="Optional short note for your Mentor" aria-label="Note for your Mentor"></textarea></div>
+    <div class="modal-footer"><button class="btn" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" data-bs-dismiss="modal">Save Note</button></div>
+  </div></div>
+</div>
+
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

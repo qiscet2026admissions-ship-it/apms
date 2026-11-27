@@ -1,0 +1,6 @@
+{% load apms %}<div class="mb-3">
+  <label class="form-label{% if field.field.required and not no_marks %} required{% endif %}" for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field|widget }}
+  {% if field.errors %}<div id="{{ field.auto_id }}_error">{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>{% endif %}
+  {% if field.help_text %}<small id="{{ field.auto_id }}_helptext" class="form-hint">{{ field.help_text|safe }}</small>{% endif %}
+</div>

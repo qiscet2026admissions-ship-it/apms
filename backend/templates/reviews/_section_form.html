@@ -1,0 +1,13 @@
+<form method="post" class="border border-primary rounded p-3 mb-3" id="{% if section %}section-{{ section.pk }}{% else %}rubric-{{ rubric.pk }}-add{% endif %}" data-section-form data-other-weight="{{ other_weight|default:0 }}">{% csrf_token %}
+  <input type="hidden" name="action" value="section"><input type="hidden" name="rubric" value="{{ rubric.pk }}">
+  {% if section %}<input type="hidden" name="section" value="{{ section.pk }}">{% endif %}
+  <div class="row g-2 mb-2">
+    <div class="col-4 col-md-auto">{% include "includes/field.html" with field=form.code %}</div>
+    <div class="col-8 col-md">{% include "includes/field.html" with field=form.name %}</div>
+    <div class="col-6 col-md-auto">{% include "includes/field.html" with field=form.kind %}</div>
+    <div class="col-6 col-md-auto">{% include "includes/field.html" with field=form.weight_pct %}<div class="small mt-n2 mb-2" data-weight-total></div></div>
+  </div>
+  {% include "reviews/_criteria_rows.html" with formset=criteria %}
+  <div class="btn-list"><button class="btn btn-primary btn-sm">Save part</button><a href="{% url 'reviews:detail' rubric.review_id %}?tab=setup#{% if section %}section-{{ section.pk }}{% else %}rubric-{{ rubric.pk }}{% endif %}" class="btn btn-sm">Cancel</a></div>
+  <div class="small text-secondary mt-1">Empty rows are skipped.</div>
+</form>

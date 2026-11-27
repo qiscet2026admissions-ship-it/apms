@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{{ year.name }}{% endblock %}
+{% block pretitle %}Academic Year{% endblock %}
+{% block page_title %}{{ year.name }} <span class="ms-2">{% status_badge year.get_status_display %}</span>{% endblock %}
+{% block page_actions %}
+  {% if may_activate %}
+    {% with sem1=semesters.0 %}
+    <form method="post" action="{% url 'years:activate' year.pk %}" onsubmit="return confirm('Activate {{ year.name }} and start Semester I?')">{% csrf_token %}
+      <button class="btn btn-primary"{% if sem1.readiness or active_year %} disabled{% endif %}><i class="ti ti-player-play me-1" aria-hidden="true"></i>Activate</button>
+    </form>
+    {% endwith %}
+  {% endif %}
+  {% if may_discard %}
+    <form method="post" action="{% url 'years:action' year.pk %}" onsubmit="return confirm('Discard the Draft {{ year.name }}? Its milestones, checklist, reviews and rubrics are deleted. This cannot be undone.')">{% csrf_token %}
+      <input type="hidden" name="action" value="discard"><button class="btn btn-outline-danger"><i class="ti ti-trash me-1" aria-hidden="true"></i>Discard Draft</button></form>
+  {% endif %}
+  {% if may_unarchive %}
+    <form method="post" action="{% url 'years:action' year.pk %}" onsubmit="return confirm('Make {{ year.name }} active again? Its records stay read-only.')">{% csrf_token %}
+      <input type="hidden" name="action" value="unarchive"><button class="btn"><i class="ti ti-archive-off me-1" aria-hidden="true"></i>Unarchive</button></form>
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if may_activate and active_year %}
+  <div class="alert alert-warning"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Archive {{ active_year.name }} before activating {{ year.name }}.</div>
+{% endif %}
+{% if year.status == "ARCHIVED" %}
+  <div class="alert alert-secondary readonly-banner"><i class="ti ti-lock me-1" aria-hidden="true"></i>Archived {{ year.archived_at|date:"d M Y" }}. All records are read-only.</div>
+{% endif %}
+<div class="row row-cards">
+  {% for x in semesters %}
+  <div class="col-md-6">
+    <div class="card h-100" id="sem-{{ x.s.pk }}">
+      <div class="card-header">
+        <h2 class="card-title">{{ x.s.label }} · Project {{ x.s.project_no }}</h2>
+        <div class="card-actions">{% status_badge x.s.get_status_display %}</div>
+      </div>
+      <div class="card-body">
+        {% if x.s.status == "CONFIGURATION" %}
+          {% if x.readiness %}
+            <div class="fw-bold mb-2">{% if x.s.semester_no == 2 %}Still to set up{% else %}Needed before activation{% endif %}</div>
+            <ul class="list-unstyled mb-2">{% for p in x.readiness %}<li class="mb-1"><i class="ti ti-circle-dashed text-warning me-1" aria-hidden="true"></i>{{ p }}</li>{% endfor %}</ul>
+          {% else %}<div class="text-teal mb-2"><i class="ti ti-circle-arrow-right me-1" aria-hidden="true"></i>Ready</div>{% endif %}
+          {% if x.s.semester_no == 2 %}<div class="small text-secondary mb-1">Semester II can start before this is finished; settings stay editable.</div>{% endif %}
+          {% if x.s.semester_no == 2 %}<div class="small text-secondary">{{ x.students }} Active student{{ x.students|pluralize }} in even semesters. Promote students before forming Semester II Batches.</div>{% endif %}
+        {% elif x.s.status == "ACTIVE" %}
+          <div class="text-secondary small mb-2">Active since {{ x.s.activated_at|date:"d M Y" }}</div>
+          {% if x.setup %}
+            <div class="fw-bold mb-2">Still to set up</div>
+            <ul class="list-unstyled mb-2">{% for p in x.setup %}<li class="mb-1"><i class="ti ti-circle-dashed text-warning me-1" aria-hidden="true"></i>{{ p }}</li>{% endfor %}</ul>
+          {% endif %}
+          {% if x.completion %}
+            <div class="fw-bold mb-2">Needed before completion</div>
+            <ul class="list-unstyled mb-0">{% for p in x.completion %}<li class="mb-1"><i class="ti ti-circle-dashed text-warning me-1" aria-hidden="true"></i>{% if p.releases %}Results not released: {% for r in p.releases %}<span class="text-nowrap"><a href="{{ r.url }}">{{ r.link }}</a> ({{ r.where }})</span>{% if not forloop.last %} · {% endif %}{% endfor %}{% elif p.url %}{{ p.lead }}<a href="{{ p.url }}">{{ p.link }}</a>{{ p.rest }}{% else %}{{ p.text }}{% endif %}</li>{% endfor %}</ul>
+          {% else %}<div class="text-success"><i class="ti ti-circle-check me-1" aria-hidden="true"></i>Every project is complete and every result is released.</div>{% endif %}
+        {% else %}
+          <div class="text-secondary">{% if x.s.completed_at %}Completed {{ x.s.completed_at|date:"d M Y" }}{% endif %}{% if x.s.status == "READ_ONLY" %} · read-only{% endif %}</div>
+        {% endif %}
+      </div>
+      {% comment %}Set-up links on the left, the semester's next step at the right; wrapped on a narrow card, the next
+      step starts its own line at the left (space-between, no ms-auto).{% endcomment %}
+      <div class="card-footer mt-auto d-flex flex-wrap justify-content-between gap-2">
+        <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'years:semester' x.s.pk 'milestones' %}" class="btn btn-sm"><i class="ti ti-settings me-1" aria-hidden="true"></i>Set Up {{ x.s.label }}</a>
+        {% if x.s.semester_no == 2 and x.s.status in "CONFIGURATION ACTIVE" and x.empty and may_manage %}
+          <form method="post" action="{% url 'years:action' year.pk %}">{% csrf_token %}<input type="hidden" name="action" value="copy_settings">
+            <button class="btn btn-sm"><i class="ti ti-copy me-1" aria-hidden="true"></i>Copy settings from Semester I</button></form>
+        {% endif %}
+        </div>
+        {% if x.s.semester_no == 1 and x.s.status == "ACTIVE" and may_complete.1 %}
+          {% with two=semesters.1 %}
+          <form method="post" action="{% url 'years:action' year.pk %}" onsubmit="return confirm('Complete Semester I and start Semester II? Semester I becomes read-only.')">{% csrf_token %}
+            <input type="hidden" name="action" value="start_two">
+            <button class="btn btn-sm btn-primary"{% if x.completion %} disabled{% endif %}><i class="ti ti-arrow-right me-1" aria-hidden="true"></i>Complete Semester I &amp; Start Semester II</button></form>
+          {% endwith %}
+        {% endif %}
+        {% if x.s.semester_no == 2 and x.s.status == "ACTIVE" and may_complete.2 %}
+          <form method="post" action="{% url 'years:action' year.pk %}" onsubmit="return confirm('Complete Semester II?')">{% csrf_token %}
+            <input type="hidden" name="action" value="complete_two">
+            <button class="btn btn-sm btn-primary"{% if x.completion %} disabled{% endif %}><i class="ti ti-circle-check me-1" aria-hidden="true"></i>Complete Semester II</button></form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% comment %}The Archive card appears only when archiving is possible; the cards above say what is outstanding.{% endcomment %}
+{% if may_archive and not archive_problems %}
+<div class="card mt-3">
+  <div class="card-header"><h2 class="card-title">Archive {{ year.name }}</h2></div>
+  <div class="card-body"><div class="text-teal"><i class="ti ti-circle-arrow-right me-1" aria-hidden="true"></i>Ready to archive. All its records become read-only.</div></div>
+  <div class="card-footer">
+    <form method="post" action="{% url 'years:action' year.pk %}" onsubmit="return confirm('Archive {{ year.name }}? All its records become read-only.')">{% csrf_token %}
+      <input type="hidden" name="action" value="archive">
+      <button class="btn btn-dark"><i class="ti ti-archive me-1" aria-hidden="true"></i>Archive Academic Year</button></form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

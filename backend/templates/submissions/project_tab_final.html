@@ -1,0 +1,56 @@
+{% load apms %}
+{% if final_opens_after %}
+  <div class="alert alert-secondary readonly-banner"><i class="ti ti-lock me-1"></i>Final submission opens when {{ final_opens_after }} results are released.
+    {% if final_deadline %}Deadline: {{ final_deadline|date:"d M Y" }}.{% endif %}</div>
+{% else %}
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <span>Status {% status_badge final.get_status_display %}</span>
+    {% if final.is_late %}{% status_badge "Late" %}{% endif %}
+    <span class="text-secondary small ms-auto">Deadline {{ final_deadline|date:"d M Y"|default:"not set" }}{% if final.submitted_at %} · submitted {{ final.submitted_at|date:"d M Y H:i" }} by {{ final.submitted_by.full_name }}{% endif %}</span>
+  </div>
+  {% if final.status == "RETURNED" and final.mentor_comment %}
+    <div class="alert alert-warning"><div class="fw-bold">Changes requested by your Mentor</div>{{ final.mentor_comment|linebreaksbr }}</div>
+  {% endif %}
+  {% if final.status == "APPROVED" %}
+    <div class="alert alert-success"><i class="ti ti-circle-check me-1"></i>Approved by {{ final.approved_by.user.full_name }} on {{ final.approved_at|date:"d M Y" }}. The project is complete; its files, milestones, TRL and problem definition are locked and its ranking is fixed.</div>
+  {% endif %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table final-table">
+      <thead><tr><th>Item</th><th>File</th>{% if may_upload %}<th><span class="visually-hidden">Upload</span></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for item, f in final_items %}
+        <tr>
+          <td>{{ item.item_name }}{% if not item.required %} <span class="text-secondary small">(optional)</span>{% endif %}</td>
+          <td>{% if f %}<a href="{% url 'files:download' f.file_id %}">{{ f.file.original_file_name }}</a> <span class="small text-secondary">· {{ f.file.uploaded_at|date:"d M H:i" }}</span>{% else %}{% status_badge "Pending" %}{% endif %}</td>
+          {% if may_upload %}<td class="text-end final-upload">
+            <form method="post" enctype="multipart/form-data" class="d-flex gap-2 justify-content-end">{% csrf_token %}
+              <input type="hidden" name="action" value="upload"><input type="hidden" name="item" value="{{ item.pk }}">
+              <input type="file" name="file" class="form-control form-control-sm" style="max-width:15rem" aria-label="File for {{ item.item_name }}" required>
+              <button class="btn btn-sm btn-primary">{% if f %}Replace{% else %}Upload{% endif %}</button></form></td>{% endif %}
+        </tr>
+      {% empty %}<tr><td colspan="{% if may_upload %}3{% else %}2{% endif %}" class="text-secondary">The semester has no checklist items.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if may_upload %}
+    <form method="post" class="mt-3 d-flex align-items-center gap-2">{% csrf_token %}<input type="hidden" name="action" value="submit">
+      <button class="btn btn-primary"{% if final_missing %} disabled{% endif %}><i class="ti ti-send me-1"></i>{% if final.status == "RETURNED" %}Resubmit{% else %}Submit to Mentor{% endif %}</button>
+      {% if final_missing %}<span class="small text-secondary">Still needed: {{ final_missing|join:", " }}</span>{% endif %}
+    </form>
+  {% endif %}
+  {% if may_review %}
+    <div class="row g-3 mt-2">
+      <div class="col-md-6">
+        <form method="post" onsubmit="return confirm('Approve the final submission? The project will be completed and locked, and its ranking fixed.')">{% csrf_token %}
+          <input type="hidden" name="action" value="approve"><button class="btn btn-success"{% if approval_problems %} disabled{% endif %}><i class="ti ti-check me-1"></i>Approve and Complete Project</button></form>
+        {% if approval_problems %}<ul class="small text-danger mt-2 mb-0">{% for p in approval_problems %}<li>{{ p }}</li>{% endfor %}</ul>
+          <a href="?tab=milestones" class="btn btn-sm mt-2"><i class="ti ti-flag me-1"></i>Open Milestones</a>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="send_back">
+          <textarea class="form-control mb-2" name="comment" rows="2" placeholder="What should the students change?" aria-label="Changes needed" required></textarea>
+          <button class="btn"><i class="ti ti-arrow-back-up me-1"></i>Send Back for Changes</button></form>
+      </div>
+    </div>
+  {% endif %}
+{% endif %}

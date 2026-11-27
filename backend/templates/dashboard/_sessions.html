@@ -1,0 +1,18 @@
+{% load dashviz permissions %}{% comment %}Review sessions in the next two weeks; with none, one line instead of an empty card.
+A session's Batches print as ranges ("Batches 1–12").{% endcomment %}
+{% if sessions %}
+<div class="card mb-3">
+  <div class="card-header"><h2 class="card-title">Upcoming Review Sessions</h2></div>
+  {% can_do "review.view_config" as may_schedule %}
+  <div class="list-group list-group-flush">
+    {% for s in sessions %}{% with batches=s.batches.all %}
+      <{% if may_schedule %}a class="list-group-item list-group-item-action" href="{% url 'reviews:sessions' %}?review={{ s.review_id }}&section={{ s.offering_id }}"{% else %}div class="list-group-item"{% endif %}>
+        <div class="d-flex flex-wrap column-gap-2"><strong>{{ s.review.name }}</strong><span class="text-secondary">{{ s.offering }}</span></div>
+        <div class="small text-secondary">{{ s.date|date:"D d M" }}, {{ s.start_time|time:"H:i" }}–{{ s.end_time|time:"H:i" }} · {{ s.venue.name }} · <span class="text-nowrap">Batch{{ batches|length|pluralize:"es" }} {{ batches|number_ranges }}</span></div>
+      </{% if may_schedule %}a{% else %}div{% endif %}>
+    {% endwith %}{% endfor %}
+  </div>
+</div>
+{% else %}
+<p class="small text-secondary mb-3">No review sessions in the next two weeks.</p>
+{% endif %}

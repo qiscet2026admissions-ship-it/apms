@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Import Users{% endblock %}
+{% block page_title %}Import Users{% endblock %}
+{% block content %}
+<div class="row row-cards">
+  <div class="col-lg-6">
+    <div class="card">
+      <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+        <div class="card-body">
+          {% include "includes/form_errors.html" %}
+          {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+        </div>
+        <div class="card-footer text-end"><button class="btn btn-primary"><i class="ti ti-upload me-1"></i>Import</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Columns</h2></div>
+      <div class="card-body small">
+        <p><strong>Students:</strong> roll_number, full_name, branch (code), year (1–4), semester (1 or 2 within the year), section (I, II…), email, phone
+          <a href="{% url 'academics:import_template' 'students' %}" class="ms-1"><i class="ti ti-download"></i> template</a></p>
+        <p><strong>Faculty:</strong> employee_id, full_name, department (code), roles (Mentor; Reviewer — blank means both), email, phone
+          <a href="{% url 'academics:import_template' 'faculty' %}" class="ms-1"><i class="ti ti-download"></i> template</a></p>
+        <p class="text-secondary mb-0">If any row has a problem, nothing is imported. Fix the rows listed and upload again.</p>
+      </div>
+    </div>
+  </div>
+  {% if result.errors %}
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title text-danger"><i class="ti ti-alert-triangle me-1"></i>{{ result.errors|length }} row{{ result.errors|length|pluralize }} need fixing — nothing was imported</h2></div>
+        <div class="table-responsive"><table class="table table-vcenter card-table">
+          <thead><tr><th class="w-1">Row</th><th>Problem</th></tr></thead>
+          <tbody>{% for row, message in result.errors %}<tr><td>{{ row }}</td><td class="wrap">{{ message }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

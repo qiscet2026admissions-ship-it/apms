@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ label }}{% endblock %}
+{% block pretitle %}Academic Master Data{% endblock %}
+{% block page_title %}{% if instance %}Edit {{ label }}{% else %}Add {{ label }}{% endif %}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:36rem">
+  <form method="post" novalidate>{% csrf_token %}
+    <div class="card-body">
+      {% include "includes/form_errors.html" %}
+      {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+    </div>
+    <div class="card-footer d-flex">
+      <a href="{% url 'academics:master_data' %}" class="btn">Cancel</a>
+      <button class="btn btn-primary ms-auto">Save</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block pretitle %}{% if semester and not semester.status == "ACTIVE" or semester and not semester.academic_year.status == "ACTIVE" %}{{ semester.academic_year.name }} · {{ semester.label }}{% endif %}{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block page_actions %}{% endblock %}
+{% block content %}
+{% if not semester %}<div class="card card-body text-secondary">No academic year has started yet.</div>{% else %}
+<div class="card mb-3">
+<div class="card-header d-block"><h2 class="card-title mb-1"><i class="ti ti-report-analytics me-2" aria-hidden="true"></i>Projects and reviews</h2>
+  <p class="text-secondary small mb-0">Batches, Mentors, review results and progress logs for the semester and scope chosen here.</p></div>
+<details class="filter-fold border-bottom" data-filter-fold><summary class="filter-fold-bar"><span class="btn btn-sm"><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i>Filters <span class="badge bg-primary-lt ms-1" data-filter-count></span></span><span class="filter-chips" data-filter-chips></span></summary>
+<form method="get" class="card-body pt-2">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4"><label class="form-label small" for="r-sem">Semester</label>
+      <select id="r-sem" name="semester" class="form-select" data-auto-submit>
+        {% for s in semesters %}<option value="{{ s.pk }}"{% if s.pk == semester.pk %} selected{% endif %}>{{ s.academic_year.name }} · {{ s.label }}{% if s.academic_year.status == "ARCHIVED" %} (archived){% endif %}</option>{% endfor %}
+      </select></div>
+    <div class="col-4 col-md-2"><label class="form-label small" for="r-year">Year</label>
+      <select id="r-year" name="year" class="form-select" data-auto-submit><option value="">All</option>
+        {% for y in year_levels %}<option value="{{ y.pk }}"{% if y.pk == scope.year %} selected{% endif %}>{{ y.display_name }}</option>{% endfor %}</select></div>
+    <div class="col-4 col-md-2"><label class="form-label small" for="r-branch">Branch</label>
+      <select id="r-branch" name="branch" class="form-select" data-auto-submit><option value="">All</option>
+        {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == scope.branch %} selected{% endif %}>{{ b.code }}</option>{% endfor %}</select></div>
+    <div class="col-4 col-md-2"><label class="form-label small" for="r-section">Section</label>
+      <select id="r-section" name="section" class="form-select" data-auto-submit><option value="">All</option>
+        {% for s in sections %}<option value="{{ s.pk }}"{% if s.pk == scope.section %} selected{% endif %}>{{ s.code }}</option>{% endfor %}</select></div>
+    <div class="col-auto"><button class="btn" data-auto-submit-button>Show</button></div>
+  </div>
+</form>
+</details>
+<div class="table-responsive position-relative">
+<table class="table table-vcenter card-table mb-0">
+  <thead><tr><th scope="col">Report</th><th scope="col" class="text-end">Download</th></tr></thead>
+  <tbody>
+    <tr><th scope="row" class="fw-normal text-wrap"><div class="fw-medium">Projects</div><div class="small text-secondary">Problem, Mentor, members, Venue, milestones, TRL, final submission and status of every Batch.</div></th>
+      <td class="text-end text-nowrap report-links"><a href="{% url 'reports:projects' semester.pk %}?{{ scope_query }}&format=xlsx">Excel<span class="visually-hidden"> for Projects</span></a>
+        <span class="text-secondary mx-1" aria-hidden="true">·</span>
+        <a href="{% url 'reports:projects' semester.pk %}?{{ scope_query }}" target="_blank">Print/PDF<span class="visually-hidden"> for Projects</span></a></td></tr>
+    <tr><th scope="row" class="fw-normal text-wrap"><div class="fw-medium">Mentors</div><div class="small text-secondary">Every Mentor by Section, with their Batches, number of students and contact details.</div></th>
+      <td class="text-end text-nowrap report-links"><a href="{% url 'reports:mentors' semester.pk %}?{{ scope_query }}&format=xlsx">Excel<span class="visually-hidden"> for Mentors</span></a>
+        <span class="text-secondary mx-1" aria-hidden="true">·</span>
+        <a href="{% url 'reports:mentors' semester.pk %}?{{ scope_query }}" target="_blank">Print/PDF<span class="visually-hidden"> for Mentors</span></a></td></tr>
+    {% for r in reviews %}
+    <tr><th scope="row" class="fw-normal text-wrap"><div class="fw-medium">{{ r.name }} results</div>{% if forloop.first %}<div class="small text-secondary">Mentor, Reviewer and total marks per student, with release status.</div>{% endif %}</th>
+      <td class="text-end text-nowrap report-links"><a href="{% url 'reports:review' r.pk %}?{{ scope_query }}&format=xlsx">Excel<span class="visually-hidden"> for {{ r.name }}</span></a>
+        <span class="text-secondary mx-1" aria-hidden="true">·</span>
+        <a href="{% url 'reports:review' r.pk %}?{{ scope_query }}" target="_blank">Print/PDF<span class="visually-hidden"> for {{ r.name }}</span></a></td></tr>
+    {% endfor %}
+    <tr><th scope="row" class="fw-normal text-wrap"><div class="fw-medium">Progress logs</div><div class="small text-secondary">Every project-hour entry with its four fields and number of comments.</div></th>
+      <td class="text-end text-nowrap report-links"><a href="{% url 'reports:progress' semester.pk %}?{{ scope_query }}&format=xlsx">Excel<span class="visually-hidden"> for Progress logs</span></a>
+        <span class="text-secondary mx-1" aria-hidden="true">·</span>
+        <a href="{% url 'reports:progress' semester.pk %}?{{ scope_query }}" target="_blank">Print/PDF<span class="visually-hidden"> for Progress logs</span></a></td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="row row-cards">
+  {% if may_users %}
+  <div class="col-12"><div class="card"><div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="me-auto"><h2 class="card-title mb-1"><i class="ti ti-users me-2" aria-hidden="true"></i>Users</h2>
+      <p class="text-secondary small mb-0">Student and faculty records with status.</p></div>
+    <div class="btn-list"><a class="btn btn-sm" href="{% url 'reports:users' 'students' %}?format=xlsx"><i class="ti ti-file-spreadsheet me-1"></i>Students (Excel)</a>
+      <a class="btn btn-sm" href="{% url 'reports:users' 'faculty' %}?format=xlsx"><i class="ti ti-file-spreadsheet me-1"></i>Faculty (Excel)</a></div>
+  </div></div></div>
+  {% endif %}
+  {% if may_achievements %}
+  <div class="col-12" id="achievements"><div class="card">
+    <div class="card-header d-block"><h2 class="card-title mb-1"><i class="ti ti-award me-2" aria-hidden="true"></i>Achievements</h2>
+      <p class="text-secondary small mb-0">Student and Batch achievements. Every report counts verified ones, except Verification status, which lists those waiting or rejected. These filters apply to every report below; Year of study, Branch and Section mean where the students were in that academic year.</p></div>
+    <details class="filter-fold border-bottom" data-filter-fold><summary class="filter-fold-bar"><span class="btn btn-sm"><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i>Filters <span class="badge bg-primary-lt ms-1" data-filter-count></span></span><span class="filter-chips" data-filter-chips></span></summary>
+    <form method="get" class="card-body pt-2">
+      <input type="hidden" name="semester" value="{{ semester.pk }}">
+      <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-2"><label class="form-label small" for="a-year">Academic year</label>
+        <select id="a-year" name="a_year" class="form-select" data-auto-submit><option value="">All</option>
+          {% for y in ach_years %}<option value="{{ y.pk }}"{% if ach.year == y.pk|stringformat:"s" %} selected{% endif %}>{{ y.name }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="a-study-year">Year of study</label>
+        <select id="a-study-year" name="a_study_year" class="form-select" data-auto-submit><option value="">All</option>
+          {% for y in ach_study_years %}<option value="{{ y.pk }}"{% if ach.study_year == y.pk|stringformat:"s" %} selected{% endif %}>{{ y.display_name }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="a-branch">Branch</label>
+        <select id="a-branch" name="a_branch" class="form-select" data-auto-submit><option value="">All</option>
+          {% for b in ach_branches %}<option value="{{ b.pk }}"{% if ach.branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.code }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="a-section">Section</label>
+        <select id="a-section" name="a_section" class="form-select" data-auto-submit><option value="">All</option>
+          {% for s in ach_sections %}<option value="{{ s.pk }}"{% if ach.section == s.pk|stringformat:"s" %} selected{% endif %}>{{ s.display_name }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="a-kind">Kind</label>
+        <select id="a-kind" name="a_kind" class="form-select" data-auto-submit><option value="">All</option>
+          {% for value, label in ach_kinds %}<option value="{{ value }}"{% if ach.kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="a-level">Level</label>
+        <select id="a-level" name="a_level" class="form-select" data-auto-submit><option value="">All</option>
+          {% for value, label in ach_levels %}<option value="{{ value }}"{% if ach.level == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-auto"><button class="btn" data-auto-submit-button>Show</button></div>
+      </div>
+    </form>
+    </details>
+    <div class="table-responsive position-relative">
+    <table class="table table-vcenter card-table mb-0">
+      <thead><tr><th scope="col">Report</th><th scope="col" class="text-end">Download</th></tr></thead>
+      <tbody>{% for slug, label in ach_reports %}<tr><th scope="row" class="fw-normal text-wrap"><div class="fw-medium">{{ label }}</div></th>
+        <td class="text-end text-nowrap report-links"><a href="{% url 'achievements:report' slug %}?{{ ach_query }}&format=xlsx">Excel<span class="visually-hidden"> for {{ label }}</span></a>
+          <span class="text-secondary mx-1" aria-hidden="true">·</span>
+          <a href="{% url 'achievements:report' slug %}?{{ ach_query }}" target="_blank">Print/PDF<span class="visually-hidden"> for {{ label }}</span></a></td></tr>{% endfor %}</tbody>
+    </table>
+    </div>
+  </div></div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

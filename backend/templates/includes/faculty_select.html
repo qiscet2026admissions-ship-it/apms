@@ -1,0 +1,4 @@
+{% load apms %}<select name="{{ name }}"{% if select_id %} id="{{ select_id }}"{% endif %} class="form-select{% if not large %} form-select-sm{% endif %} {{ select_class|default:'w-auto' }}" aria-label="{{ label }}"{% if not optional %} required{% endif %}>
+  <option value="">{{ placeholder|default:"Choose…" }}</option>
+  {% for dept, people in choices|by_department:first %}<optgroup label="{{ dept }}">{% for f in people %}{% if f.pk != exclude %}<option value="{{ f.pk }}"{% if f.pk == selected %} selected{% endif %}>{{ f.user.full_name }} · {{ f.employee_id }}{% if unit %} · {{ f.load }} {{ unit }}{{ f.load|pluralize }}{% endif %}</option>{% endif %}{% endfor %}</optgroup>{% endfor %}
+</select>

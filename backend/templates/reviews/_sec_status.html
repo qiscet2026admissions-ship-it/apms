@@ -1,0 +1,7 @@
+{% load apms %}{% if row.state == "scheduled" %}{% status_badge "Scheduled" %}
+            {% elif row.yours %}{% status_badge "Needs your confirmation" %}
+            {% elif not may_publish %}{% status_badge "Not scheduled yet" %}
+            {% elif row.state == "blocked" %}{% status_badge "Blocked" %}
+            {% elif row.state == "setup" %}{% status_badge "Needs set-up" %}
+            {% elif row.state == "waiting" %}{% status_badge "Waiting" %}<div class="small text-secondary">Finish the set-up first</div>
+            {% else %}{% status_badge "Ready" %}{% endif %}

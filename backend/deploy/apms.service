@@ -1,0 +1,20 @@
+# /etc/systemd/system/apms.service
+[Unit]
+Description=Academic Project Management System
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=apms
+Group=apms
+WorkingDirectory=/opt/apms/backend
+EnvironmentFile=/etc/apms/apms.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
+RuntimeDirectory=apms
+ExecStart=/opt/apms/backend/.venv/bin/gunicorn -c deploy/gunicorn.conf.py config.wsgi
+Restart=on-failure
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

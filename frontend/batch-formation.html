@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Form Batches · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="shared">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">Form Batches <span class="ms-2"><span class="status" id="formation-status">In Progress</span></span></h1>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-body">
+    <div class="container-xl">
+      <div id="bf-alerts" aria-live="polite"></div>
+      <div class="row row-cards">
+        <!-- Available students -->
+        <div class="col-lg-4">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Available Students <span class="badge bg-blue-lt ms-1" id="avail-count"></span></h2>
+            </div>
+            <div class="card-body border-bottom py-2">
+              <label class="visually-hidden" for="student-search">Search students</label>
+              <input type="search" class="form-control form-control-sm" id="student-search" placeholder="Search roll no or name">
+            </div>
+            <div class="list-group list-group-flush board-col" id="available"></div>
+            <div class="card-footer small text-secondary">Only Active students are listed.<span data-roles="mentor"> Select students to group them into a new Batch.</span></div>
+          </div>
+        </div>
+
+        <!-- My batches -->
+        <div class="col-lg-4">
+          <div class="card mb-3" data-roles="mentor">
+            <div class="card-header"><h2 class="card-title">Create Batch</h2></div>
+            <div class="card-body">
+              <div class="row g-2">
+                <div class="col-5"><label class="form-label" for="new-batch-no">Batch No.</label><input type="number" min="1" class="form-control" id="new-batch-no"></div>
+                <div class="col-7"><label class="form-label" for="new-leader">Batch Leader</label><select class="form-select" id="new-leader"><option value="">Select students first</option></select></div>
+              </div>
+              <div class="small text-secondary mt-2" aria-live="polite">Selected: <span id="selected-count">0</span> (2–6 required)</div>
+              <button type="button" class="btn btn-primary w-100 mt-2" id="create-batch"><i class="ti ti-plus me-1"></i>Create Batch</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2 class="card-title"><span data-roles="mentor">My Batches</span><span data-roles="head">Mentor Batches</span></h2><div class="card-actions small text-secondary">Dr. A. Kumar</div></div>
+            <div class="list-group list-group-flush board-col" id="my-batches"></div>
+          </div>
+        </div>
+
+        <!-- Other mentors + finalisation -->
+        <div class="col-lg-4">
+          <div class="card mb-3">
+            <div class="card-header"><h2 class="card-title">Confirm Batches</h2></div>
+            <div class="card-body">
+              <div class="row text-center mb-3">
+                <div class="col"><div class="h2 mb-0" id="eligible-n"></div><div class="small text-secondary">Eligible</div></div>
+                <div class="col"><div class="h2 mb-0 text-success" id="assigned-n"></div><div class="small text-secondary">Assigned</div></div>
+                <div class="col"><div class="h2 mb-0 text-danger" id="unassigned-n"></div><div class="small text-secondary">Unassigned</div></div>
+              </div>
+              <div class="fw-bold small mb-1">Mentors</div>
+              <ul class="list-unstyled small mb-3" id="confirmations"></ul>
+              <div data-roles="mentor">
+                <button type="button" class="btn btn-outline-primary w-100" id="confirm-formation" aria-describedby="confirm-reason"><i class="ti ti-circle-check me-1"></i>Confirm Batches</button>
+                <div class="small text-secondary mt-1" id="confirm-reason" aria-live="polite"></div>
+              </div>
+              <div class="small text-secondary mt-2">Every eligible student must be in exactly one Batch, and every Section Mentor must confirm. Composition locks permanently when Review 1 begins.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Other Mentor Batches</h2><div class="card-actions"><span class="status">Read Only</span></div></div>
+            <div class="list-group list-group-flush board-col" id="other-batches"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/batch-formation.js"></script>
+</body>
+</html>

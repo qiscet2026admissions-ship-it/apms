@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Milestone/TRL Issues · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="shared">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="page-pretitle">Review 2</div>
+      <h1 class="page-title">Milestone / TRL Issues</h1>
+    </div>
+  </div>
+
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="row row-cards">
+        <!-- Issue list -->
+        <div class="col-lg-4">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Issues</h2></div>
+            <div class="list-group list-group-flush">
+              <button type="button" class="list-group-item list-group-item-action active" aria-current="true">
+                <span class="d-flex justify-content-between"><strong>IV CSE II · Batch 5</strong><span class="status">Unresolved</span></span>
+                <span class="d-block small text-secondary">Campus Energy Dashboard · raised 08 Oct</span>
+              </button>
+              <button type="button" class="list-group-item list-group-item-action" data-roles="head admin">
+                <span class="d-flex justify-content-between"><strong>IV ECE I · Batch 2</strong><span class="status">Unresolved</span></span>
+                <span class="d-block small text-secondary">Smart Parking · raised 09 Oct</span>
+              </button>
+              <button type="button" class="list-group-item list-group-item-action" data-roles="head admin mentor">
+                <span class="d-flex justify-content-between"><strong>IV CSE II · Batch 4</strong><span class="status">Resolved</span></span>
+                <span class="d-block small text-secondary">Review 1 · agreed M2 / TRL 3</span>
+              </button>
+            </div>
+          </div>
+          <!-- Reviewer: raise a new challenge (BR-195/196) -->
+          <div class="card mt-3" data-roles="reviewer">
+            <div class="card-header"><h2 class="card-title">Raise new challenge</h2></div>
+            <div class="card-body">
+              <div class="mb-2"><label class="form-label" for="challenge-batch">Batch</label><select class="form-select" id="challenge-batch"><option>IV CSE I · Batch 1</option><option>IV CSE I · Batch 2</option><option>IV CSE I · Batch 3</option><option>IV CSE I · Batch 4</option></select></div>
+              <div class="small text-secondary mb-2">Current Mentor values: <strong>M3</strong> · <strong>TRL 4</strong></div>
+              <div class="row g-2 mb-2">
+                <div class="col"><label class="form-label" for="challenge-milestone">Proposed Milestone</label><select class="form-select" id="challenge-milestone"><option>M1</option><option selected>M2</option><option>M3</option><option>M4</option></select></div>
+                <div class="col"><label class="form-label" for="challenge-trl">Proposed TRL</label><select class="form-select" id="challenge-trl"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
+              </div>
+              <button class="btn btn-danger w-100"><i class="ti ti-alert-triangle me-1"></i>Raise Issue</button>
+              <div class="small text-secondary mt-2">Milestone and TRL contribute 0 to ranking while unresolved, and the Section's result release is blocked.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Issue detail -->
+        <div class="col-lg-8">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">IV CSE II · Batch 5 — Campus Energy Dashboard</h2>
+                <div class="card-subtitle">Mentor: Dr. A. Kumar · Reviewer: Dr. P. Shah · Review 2</div>
+              </div>
+              <div class="card-actions"><span class="status">Unresolved</span></div>
+            </div>
+
+            <!-- Students only see the Unresolved indicator (BR-205/206) -->
+            <div class="card-body" data-roles="student">
+              <div class="empty">
+                <div class="empty-icon"><i class="ti ti-alert-triangle fs-1 text-danger"></i></div>
+                <p class="empty-title">Milestone / TRL status is under review</p>
+                <p class="empty-subtitle text-secondary">Your Mentor and Reviewer are agreeing on the final values. You will see them once resolved.</p>
+              </div>
+            </div>
+
+            <div class="card-body" data-roles="mentor reviewer head admin">
+              <div class="datagrid mb-3" style="--tblr-datagrid-item-width: 10rem">
+                <div class="datagrid-item">
+                  <div class="datagrid-title">Mentor's original values</div>
+                  <div class="datagrid-content h3 mb-0">M4 · TRL 6</div>
+                </div>
+                <div class="datagrid-item">
+                  <div class="datagrid-title">Reviewer proposal</div>
+                  <div class="datagrid-content h3 mb-0">M3 · TRL 4</div>
+                  <div class="small text-secondary">Dr. P. Shah · 09 Oct 10:15</div>
+                </div>
+                <div class="datagrid-item">
+                  <div class="datagrid-title">Mentor counter-proposal</div>
+                  <div class="datagrid-content h3 mb-0">M4 · TRL 5</div>
+                  <div class="small text-secondary">Dr. A. Kumar · 09 Oct 16:40</div>
+                </div>
+              </div>
+
+              <div class="alert alert-danger">
+                <i class="ti ti-alert-triangle me-1"></i>Proposals do not match. While unresolved, Milestone and TRL ranking contribution = 0, and Section II result release, final project approval and ranking freeze are blocked.
+              </div>
+
+              <ol class="list-unstyled small text-secondary mb-4">
+                <li class="mb-1"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>08 Oct — Dr. P. Shah raised the issue: proposed M3 / TRL 4.</li>
+                <li class="mb-1"><i class="ti ti-switch-horizontal me-1" aria-hidden="true"></i>09 Oct — Dr. A. Kumar countered: M4 / TRL 5.</li>
+                <li><i class="ti ti-bell me-1" aria-hidden="true"></i>Resolve by 12 Oct. An automatic reminder goes out on 11 Oct.</li>
+              </ol>
+
+              <!-- Mentor / Reviewer response -->
+              <form class="row g-2 align-items-end" data-roles="mentor reviewer" onsubmit="return false">
+                <div class="col-sm-4"><label class="form-label" for="response-milestone">Your Milestone</label><select class="form-select" id="response-milestone"><option>M2</option><option>M3</option><option selected>M4</option></select></div>
+                <div class="col-sm-4"><label class="form-label" for="response-trl">Your TRL</label><select class="form-select" id="response-trl"><option>3</option><option>4</option><option selected>5</option><option>6</option></select></div>
+                <div class="col-sm-4 d-grid"><button class="btn">Update Proposal</button></div>
+                <div class="col-12 btn-list mt-2">
+                  <button class="btn btn-success" data-roles="mentor"><i class="ti ti-check me-1"></i>Accept Reviewer values (M3 · TRL 4)</button>
+                  <button class="btn btn-success" data-roles="reviewer"><i class="ti ti-check me-1"></i>Accept Mentor values (M4 · TRL 5)</button>
+                </div>
+                <div class="col-12 small text-secondary">The issue resolves automatically when both proposals match. The agreed pair is then locked for this review.</div>
+              </form>
+
+              <!-- Head: cannot choose the value, only deadline and reminder (BR-209..212) -->
+              <div class="border-top pt-3" data-roles="head admin">
+                <div class="row g-2 align-items-end">
+                  <div class="col-sm-5"><label class="form-label" for="resolve-by">Resolve by</label><input type="date" class="form-control" id="resolve-by" value="2026-10-12"></div>
+                  <div class="col-sm-3 d-grid"><button class="btn">Extend Deadline</button></div>
+                  <div class="col-sm-4 d-grid"><button class="btn"><i class="ti ti-bell me-1"></i>Send Reminder</button></div>
+                </div>
+                <div class="small text-secondary mt-2">The Head of Projects cannot choose the Milestone/TRL values. Mentor and Reviewer must agree.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{% for item in result_items %}
+  <section class="mb-4">
+    {% include "results/_released_item.html" with heading=True %}
+  </section>
+{% empty %}
+  <p class="text-secondary">No results are released yet.</p>
+{% endfor %}
+{% if result_items and pending_reviews %}<p class="small text-secondary mb-2">Not released yet: {% for r in pending_reviews %}{{ r.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{% if not include_mentor %}<p class="small text-secondary mb-0"><i class="ti ti-lock me-1" aria-hidden="true"></i>Mentor marks are not shown to Reviewers.</p>{% endif %}

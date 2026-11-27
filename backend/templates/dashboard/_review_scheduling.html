@@ -1,0 +1,24 @@
+{% load apms dashviz %}{% comment %}Head: per open review, its Sections as scheduled / ready / needing sessions or Reviewers / blocked
+(viz.review_scheduling). One legend for every row; each row prints its non-zero counts and links to the review's Sections tab.{% endcomment %}
+{% if scheduling %}
+<div class="card mb-3 viz" id="scheduling">
+  <div class="card-header"><h2 class="card-title">Review Scheduling</h2></div>
+  <div class="viz-review-legend">
+    <ul class="viz-legend mt-0" aria-hidden="true">{% for k in scheduling_summary.legend %}<li><span class="viz-key viz-{{ k.tone }}"></span>{{ k.text }}</li>{% endfor %}</ul>
+    {% if scheduling_summary.reasons %}<div class="small text-secondary mt-1">Blocked: {{ scheduling_summary.reasons }}</div>{% endif %}
+  </div>
+  {% for r in scheduling %}
+  <div class="viz-review">
+    <div class="viz-review-head">
+      <span class="viz-review-name"><a href="{{ r.link }}" class="fw-medium">{{ r.review.name }}</a>{% if not r.partly_scheduled %} {% status_badge r.review.get_status_display %}{% endif %}</span>
+      {% if r.setup_link %}<a class="viz-fixes" href="{{ r.setup_link }}">{{ r.setup_text }}</a>{% endif %}
+    </div>
+    <div class="viz-bar{% if not r.total %} viz-bar-empty{% endif %}" role="img" aria-label="{{ r.aria }}">
+      {% for s in r.segments %}{% if s.value %}<span class="viz-{{ s.tone }}" style="flex-grow:{{ s.value }}" title="{{ s.text }}: {{ s.value|thousands }}"></span>{% endif %}{% endfor %}
+    </div>
+    <div class="viz-review-counts" aria-hidden="true">{% for s in r.segments %}{% if s.value %}<span><strong>{{ s.value|thousands }}</strong> {{ s.words }}</span>{% endif %}{% endfor %}</div>
+    {% if r.show_reason %}<div class="small text-secondary mt-1">Blocked: {{ r.reasons }}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

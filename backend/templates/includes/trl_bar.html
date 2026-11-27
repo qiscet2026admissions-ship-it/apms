@@ -1,0 +1,3 @@
+<div class="trl-bar{% if muted %} trl-locked{% endif %}" role="img" aria-label="TRL {{ level }} of 9">
+  {% for n in "123456789" %}<span{% if forloop.counter <= level %} class="on"{% endif %}></span>{% endfor %}
+</div>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Sign in · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body class="d-flex flex-column login-bg">
+  <main class="page page-center">
+    <div class="container container-tight py-4">
+      <div class="text-center mb-4">
+        <span class="avatar avatar-lg bg-primary text-white mb-2" aria-hidden="true"><i class="ti ti-school fs-1"></i></span>
+        <h1 class="h2 mb-0">Academic Project Management System</h1>
+      </div>
+      <div class="card card-md">
+        <div class="card-body">
+          <h2 class="h3 text-center mb-4">Sign in</h2>
+          <form id="login-form" novalidate>
+            <div class="mb-3">
+              <label class="form-label required" for="login-id">Login ID</label>
+              <input type="text" id="login-id" class="form-control" autocomplete="username" aria-describedby="login-id-hint login-id-error" required>
+              <div class="invalid-feedback" id="login-id-error">Enter your Login ID.</div>
+              <small class="form-hint" id="login-id-hint">Students: Roll Number. Faculty and Admin: Employee ID.</small>
+            </div>
+            <div class="mb-3">
+              <label class="form-label required" for="password">Password</label>
+              <input type="password" id="password" class="form-control" autocomplete="current-password" aria-describedby="password-error" required>
+              <div class="invalid-feedback" id="password-error">Enter your password.</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="demo-role">Sign in as</label>
+              <select id="demo-role" class="form-select">
+                <option value="admin">Admin</option>
+                <option value="head">Head of Projects</option>
+                <option value="mentor" selected>Faculty (Mentor | Reviewer)</option>
+                <option value="student">Student</option>
+                <option value="first">Student — first login (forced password change)</option>
+              </select>
+            </div>
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary w-100"><i class="ti ti-login me-1"></i>Sign in</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="text-center text-secondary mt-3">Forgot your password? Contact the Admin office to reset it.</div>
+    </div>
+  </main>
+  <script>
+    document.getElementById('login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var missing = ['login-id', 'password'].filter(function (id) {
+        var f = document.getElementById(id), bad = !f.value.trim();
+        f.classList.toggle('is-invalid', bad);
+        f.setAttribute('aria-invalid', bad);
+        return bad;
+      });
+      if (missing.length) { document.getElementById(missing[0]).focus(); return; }
+      var r = document.getElementById('demo-role').value;
+      var home = { admin: 'admin-dashboard.html', head: 'head-dashboard.html', mentor: 'faculty-dashboard.html', student: 'student-dashboard.html', first: 'change-password.html?first=1' };
+      try { localStorage.setItem('apm.role', r === 'first' ? 'student' : r); } catch (err) {}
+      location.href = home[r];
+    });
+  </script>
+</body>
+</html>

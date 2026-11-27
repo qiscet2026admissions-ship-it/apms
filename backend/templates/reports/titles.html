@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Project Titles{% endblock %}
+{% block pretitle %}{% if semester and not semester.status == "ACTIVE" or semester and not semester.academic_year.status == "ACTIVE" %}{{ semester.academic_year.name }} · {{ semester.label }}{% endif %}{% endblock %}
+{% block page_title %}Project Titles{% endblock %}
+{% block page_actions %}{% endblock %}
+{% block content %}
+{% if not semester %}<div class="card card-body text-secondary">No Batches match these filters.</div>{% else %}
+{% if defaulted %}<p class="text-secondary small">Showing your own Section. Choose All in Year, Branch and Section to see every Batch.</p>{% endif %}
+<details class="filter-fold card mb-3" data-filter-fold><summary class="filter-fold-bar"><span class="btn btn-sm"><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i>Filters <span class="badge bg-primary-lt ms-1" data-filter-count></span></span><span class="filter-chips" data-filter-chips></span></summary>
+<form method="get" class="card-body pt-2 border-top">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4"><label class="form-label small" for="t-sem">Semester</label>
+      <select id="t-sem" name="semester" class="form-select" data-auto-submit>
+        {% for s in semesters %}<option value="{{ s.pk }}"{% if s.pk == semester.pk %} selected{% endif %}>{{ s.academic_year.name }} · {{ s.label }}{% if s.academic_year.status == "ARCHIVED" %} (archived){% endif %}</option>{% endfor %}
+      </select></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="t-year">Year</label>
+      <select id="t-year" name="year" class="form-select" data-auto-submit><option value="">All</option>
+        {% for y in year_levels %}<option value="{{ y.pk }}"{% if y.pk == chosen.year %} selected{% endif %}>{{ y.display_name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="t-branch">Branch</label>
+      <select id="t-branch" name="branch" class="form-select" data-auto-submit><option value="">All</option>
+        {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == chosen.branch %} selected{% endif %}>{{ b.code }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="t-section">Section</label>
+      <select id="t-section" name="section" class="form-select" data-auto-submit><option value="">All</option>
+        {% for s in sections %}<option value="{{ s.pk }}"{% if s.pk == chosen.section %} selected{% endif %}>{{ s.code }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="t-venue">Venue</label>
+      <select id="t-venue" name="venue" class="form-select" data-auto-submit><option value="">All</option>
+        {% for v in venues %}<option value="{{ v.pk }}"{% if v.pk == chosen.venue %} selected{% endif %}>{{ v.name }}{% if not v.active %} (inactive){% endif %}</option>{% endfor %}
+        <option value="none"{% if chosen.venue == "none" %} selected{% endif %}>Not set</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="t-batch">Batch</label>
+      <input id="t-batch" name="batch" type="number" min="1" class="form-control" value="{{ chosen.batch|default_if_none:'' }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="t-trl">TRL</label>
+      <select id="t-trl" name="trl" class="form-select" data-auto-submit><option value="">All</option>
+        {% for t in trl_levels %}<option value="{{ t }}"{% if t == chosen.trl %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><label class="form-label small" for="t-domain">Domain</label>
+      <select id="t-domain" name="domain" class="form-select" data-auto-submit><option value="">All</option>
+        {% for d in domains %}<option value="{{ d.pk }}"{% if d.pk == chosen.domain %} selected{% endif %}>{{ d.name }}{% if not d.active %} (inactive){% endif %}</option>{% endfor %}<option value="none"{% if chosen.domain == "none" %} selected{% endif %}>Not set</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="t-type">Type</label>
+      <select id="t-type" name="type" class="form-select" data-auto-submit><option value="">All</option>
+        {% for value, label in project_types %}<option value="{{ value }}"{% if value == chosen.type %} selected{% endif %}>{{ label }}</option>{% endfor %}<option value="none"{% if chosen.type == "none" %} selected{% endif %}>Not set</option></select></div>
+    <div class="col-12 col-md-3"><label class="form-label small" for="t-mentor">Mentor</label>
+      <select id="t-mentor" name="mentor" class="form-select" data-auto-submit><option value="">All</option>
+        {% for m in mentors %}<option value="{{ m.pk }}"{% if m.pk == chosen.mentor %} selected{% endif %}>{{ m.user.full_name }} · {{ m.department.code }}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-6"><label class="form-label small" for="t-q">Title contains</label>
+      <div class="input-group"><input id="t-q" name="q" type="search" class="form-control" value="{{ chosen.q|default:'' }}">
+        <button class="btn">Search</button></div></div>
+  </div>
+</form>
+</details>
+<div class="card">
+  <div class="card-header flex-wrap gap-2"><h2 class="card-title">{{ count|thousands }} Batch{{ count|pluralize:"es" }}</h2>
+    <div class="card-actions btn-list">
+      <a class="btn btn-sm" href="?{{ query }}&format=print" target="_blank"><i class="ti ti-printer me-1"></i>Print / PDF</a>
+      <a class="btn btn-sm" href="?{{ query }}&format=xlsx"><i class="ti ti-file-spreadsheet me-1"></i>Excel</a></div></div>
+  {% if rows %}
+  <div class="table-responsive">
+    {% comment %}Rows are grouped under a Year · Branch · Section header row (data-group carries the three values). Batch comes
+first, next to its title, not a page width away. Phones fold Mentor and Venue into a line under the title.{% endcomment %}
+    <table class="table table-vcenter card-table">
+      <thead><tr><th class="w-1">Batch</th><th>Title</th><th class="d-none d-md-table-cell">Domain</th><th class="w-1" title="Technology readiness level, 1 to 9">TRL</th><th class="d-none d-md-table-cell">Mentor</th><th class="d-none d-md-table-cell">Venue</th></tr></thead>
+      <tbody>{% for year, branch, section, batch, venue, title, domain, type, technologies, trl, mentor in rows %}
+        {% ifchanged year branch section %}<tr data-group="{{ year }}|{{ branch }}|{{ section }}"><th colspan="6" scope="colgroup" class="bg-surface-secondary fw-medium text-body">{{ year }} · {{ branch }} · Section {{ section }}</th></tr>{% endifchanged %}
+        <tr>
+        <td class="text-nowrap">{{ batch }}</td><td class="text-wrap" style="min-width:12rem">{{ title }}<div class="small text-secondary d-md-none">Mentor {{ mentor }}{% if venue != not_set %} · {{ venue }}{% endif %}{% if domain != not_set %} · {{ domain }}{% endif %}</div></td><td class="d-none d-md-table-cell{% if domain == not_set %} text-secondary{% endif %}">{{ domain }}</td><td class="tabular">{{ trl }}</td><td class="d-none d-md-table-cell">{{ mentor }}</td><td class="d-none d-md-table-cell{% if venue == not_set %} text-secondary{% endif %}">{{ venue }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% include "includes/pagination.html" %}
+  {% else %}<div class="card-body text-secondary">No Batches match these filters.</div>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,5 @@
+{% load apms %}
+<div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2">
+  <span class="flex-fill">{% if n.blocked %}<i class="ti ti-ban text-danger me-1" aria-hidden="true"></i>{% endif %}<strong>{{ n.count|thousands }} Section{{ n.count|pluralize }}</strong>{% if n.merged %} {% else %} · {% endif %}{% if n.named %}{{ n.text|slice:":-1" }}: {% for name, url in n.named %}<a href="{{ url }}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{{ n.text }}{% endif %}</span>
+  <span class="btn-list">{% for url, label in n.links %}<a href="{{ url }}" class="btn btn-sm">{{ label }}</a>{% endfor %}</span>
+</div>

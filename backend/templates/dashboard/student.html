@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}{{ greeting }}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block content %}
+{% if not member %}
+<div class="card mb-3"><div class="empty">
+  <div class="empty-icon"><i class="ti ti-users-group fs-1"></i></div>
+  <p class="empty-title">You are not in a Batch yet</p>
+  <p class="empty-subtitle text-secondary">Your Mentor adds you to a Batch. Your project shows here after that.</p>
+</div></div>
+{% else %}
+<div class="row row-cards">
+  <div class="col-lg-8">
+    <div class="card card-primary mb-3">
+      {# Phones: Open Project sits below the title; from sm it moves to the right of it. #}
+      <div class="card-header flex-column flex-sm-row align-items-start align-items-sm-center">
+        <div>
+          <h2 class="card-title">Batch {{ batch.number }}{% if project.title %} · {{ project.title }}{% endif %}</h2>
+          <div class="small text-secondary">{{ batch.offering }} · <span class="text-nowrap">Mentor {{ batch.mentor_assignment.faculty.user.full_name }}</span></div>
+        </div>
+        {% if project %}<div class="card-actions ms-0 ms-sm-auto mt-2 mt-sm-0"><a class="btn btn-primary" href="{% url 'projects:detail' project.pk %}">Open Project</a></div>{% endif %}
+      </div>
+      {% if summary %}
+      <div class="card-body">
+        <div class="row g-4">
+          <div class="col-md-7">
+            {% if track %}
+            <div class="small mb-2">Milestones</div>
+            <ol class="viz-track viz" role="img" aria-label="{{ track.aria }}">
+              {% for t in track.steps %}<li class="is-{{ t.state }}" title="{{ t.label }} · {{ t.name }}: {{ t.display }}"><span class="viz-track-mark"></span><span class="viz-track-label" aria-hidden="true">{{ t.label }}</span></li>{% endfor %}
+            </ol>
+            {% if track.current %}
+              <div class="mt-2">{% status_badge track.current.display %} M{{ track.current.definition.sequence_no }} · {{ track.current.definition.name }}</div>
+              <div class="small text-secondary">Due {{ track.current.effective_deadline|date:"d M Y" }}</div>
+            {% else %}<div class="mt-2 text-success">All milestones approved.</div>{% endif %}
+            {% endif %}
+          </div>
+          <div class="col-md-5">
+            <div class="small mb-1">TRL {{ project.current_trl }} of 9</div>{% include "includes/trl_bar.html" with level=project.current_trl %}
+            {% if final %}<div class="mt-3 small">Final submission: {% status_badge final.get_status_display %}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><h2 class="card-title">Reviews</h2></div>
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+          {% comment %}Phones: one column; the session, Reviewer, documents and marks stack under the review name. Documents show as one icon
+          each (uploaded or missing) with a count; released marks as a bar against the review's maximum. From sm, Documents and Marks
+          have their own columns; Session returns from md and Reviewer from lg. The header row starts at sm, with the columns.{% endcomment %}
+          <thead><tr class="d-none d-sm-table-row"><th>Review</th><th class="d-none d-md-table-cell">Session</th><th class="d-none d-lg-table-cell">Reviewer</th><th class="d-none d-sm-table-cell">Documents</th><th class="text-end d-none d-sm-table-cell">Marks</th></tr></thead>
+          <tbody>
+          {% for r in reviews %}
+            <tr>
+              <td>{{ r.review.name }}
+                <div class="d-md-none small text-secondary">{% if r.session %}{{ r.session.date|date:"D d M" }}, {{ r.session.start_time|time:"H:i" }} · {{ r.session.venue.name }}{% else %}Not scheduled{% endif %}{% if r.reviewer %} · Reviewer {{ r.reviewer.user.full_name }}{% endif %}</div>
+                <div class="d-sm-none small">{% if r.released %}{% include "dashboard/_marks.html" %}{% elif r.documents.total %}{% include "dashboard/_docs.html" %}{% else %}<span class="text-secondary">Marks not released</span>{% endif %}</div></td>
+              <td class="d-none d-md-table-cell">{% if r.session %}{{ r.session.date|date:"D d M" }}, {{ r.session.start_time|time:"H:i" }}<div class="small text-secondary">{{ r.session.venue.name }}</div>{% else %}<span class="text-secondary">Not scheduled</span>{% endif %}
+                {% if r.reviewer %}<div class="d-lg-none small text-secondary">Reviewer {{ r.reviewer.user.full_name }}</div>{% endif %}</td>
+              <td class="d-none d-lg-table-cell">{{ r.reviewer.user.full_name|default:"Not assigned" }}</td>
+              <td class="d-none d-sm-table-cell">{% if r.released %}<span class="text-secondary small">—</span>{% elif r.documents.total %}{% include "dashboard/_docs.html" %}{% else %}<span class="small text-secondary">None required</span>{% endif %}</td>
+              <td class="text-end d-none d-sm-table-cell">{% if r.released %}{% include "dashboard/_marks.html" %}{% else %}<span class="text-secondary small">Not released</span>{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-secondary py-3">No reviews scheduled yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if log %}
+    <div class="card mb-3">
+      <div class="card-header"><h2 class="card-title">Latest Progress Entry</h2>
+        <div class="card-actions"><a href="{% url 'projects:detail' project.pk %}?tab=progress">All entries</a></div></div>
+      <div class="card-body">
+        <div class="small text-secondary mb-2">{{ log.mentor.user.full_name }} · {{ log.created_at|date:"d M Y" }}</div>
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Work completed</dt><dd class="col-sm-8">{{ log.work_completed|linebreaksbr }}</dd>
+          <dt class="col-sm-4">Pending work</dt><dd class="col-sm-8">{{ log.pending_work|linebreaksbr }}</dd>
+          <dt class="col-sm-4">Next action</dt><dd class="col-sm-8 mb-0">{{ log.next_action|linebreaksbr }}</dd>
+        </dl>
+      </div>
+    </div>
+    {% endif %}
+    {% include "dashboard/_achievements.html" %}
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header"><h2 class="card-title">Batch Members</h2><span class="ms-2 small text-secondary">{{ members|length }}</span></div>
+      <div class="card-body viz">
+        <ul class="viz-avatars">
+          {% for m in members %}<li><span class="viz-avatar{% if m.leader %} is-leader{% endif %}" title="{{ m.name }} · {{ m.roll }}{% if m.leader %} · Leader{% endif %}" aria-hidden="true">{{ m.initials }}{% if m.leader %}<span class="viz-avatar-badge"><i class="ti ti-star" aria-hidden="true"></i></span>{% endif %}</span><span class="visually-hidden">{{ m.name }}, {{ m.roll }}{% if m.leader %}, Leader{% endif %}</span></li>{% endfor %}
+        </ul>
+        <details class="viz-members">
+          <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i> Names and roll numbers</summary>
+          <ul class="list-unstyled small mt-2 mb-0">
+            {% for m in members %}<li class="py-1">{{ m.name }}{% if m.leader %} <span class="badge bg-secondary-lt">Leader</span>{% endif %} <span class="text-secondary">· {{ m.roll }}</span></li>{% endfor %}
+          </ul>
+        </details>
+      </div>
+    </div>
+{% endif %}
+{% if not member %}<div class="row row-cards"><div class="col-lg-6">{% endif %}
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Notifications</h2>
+        <div class="card-actions"><a href="{% url 'notifications:list' %}">All</a></div></div>
+      <div class="list-group list-group-flush">
+        {% for n in notifications %}
+        <a href="{% url 'notifications:open' n.pk %}" class="list-group-item list-group-item-action">
+          <div class="{% if not n.read_at %}fw-bold{% endif %}">{{ n.title }}</div>
+          <div class="small text-secondary">{{ n.created_at|date:"d M H:i" }}</div>
+        </a>
+        {% empty %}
+        <div class="list-group-item text-secondary">No notifications.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

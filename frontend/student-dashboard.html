@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Student Dashboard · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="student">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <h1 class="page-title">Batch 4 · Smart Irrigation Scheduler</h1>
+      <div class="page-subtitle">Mentor: Dr. A. Kumar</div>
+    </div>
+  </div>
+
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="row row-cards">
+        <div class="col-sm-6 col-lg-3"><a href="batch.html#milestones" class="card card-link card-sm stat stat-blue"><div class="card-body">
+          <div class="stat-label">Current Milestone</div><div class="fw-bold mb-2">M4 · Proof of Concept</div>
+          <div class="progress progress-sm"><div class="progress-bar" style="width:50%"></div></div><div class="small text-secondary mt-1">4 of 8 · due 05 Oct</div>
+        </div></a></div>
+        <div class="col-sm-6 col-lg-3"><a href="batch.html#trl" class="card card-link card-sm stat stat-blue"><div class="card-body">
+          <div class="stat-label">Current TRL</div><div class="fw-bold mb-2">TRL 5</div>
+          <div class="trl-bar"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span></div><div class="small text-secondary mt-1">5 of 9</div>
+        </div></a></div>
+        <div class="col-sm-6 col-lg-3"><a href="batch.html#reviews" class="card card-link card-sm stat stat-amber"><div class="card-body">
+          <div class="stat-label">Next Review</div><div class="fw-bold">Review 2</div>
+          <div class="small">14 Oct · 10:00–12:00 · Lab 3</div><div class="small text-warning mt-1"><i class="ti ti-alert-triangle"></i> 1 document missing</div>
+        </div></a></div>
+        <div class="col-sm-6 col-lg-3"><a href="rankings.html" class="card card-link card-sm stat stat-blue"><div class="card-body">
+          <div class="stat-label">Current Rank (Review 1)</div><div class="h1 mb-0 stat-value">#7</div><div class="small text-secondary">Score 8.96 / 10 · Batch rank #3</div>
+        </div></a></div>
+
+        <div class="col-lg-8">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Latest Progress Entry</h2><div class="card-actions"><a href="batch.html#progress" class="btn btn-sm">All entries</a></div></div>
+            <div class="card-body">
+              <div class="small text-secondary mb-2">03 Oct 2026 · Dr. A. Kumar</div>
+              <div class="row g-3 small">
+                <div class="col-sm-6"><strong>Work completed</strong><div>Sensor data pipeline working end-to-end.</div></div>
+                <div class="col-sm-6"><strong>Pending work</strong><div>Valve control relay integration.</div></div>
+                <div class="col-sm-6"><strong>Issues / blockers</strong><div>Relay module delivery delayed.</div></div>
+                <div class="col-sm-6"><strong>Next action</strong><div>Simulate valve with LED; prepare Review 2 slides.</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card mt-3">
+            <div class="card-header"><h2 class="card-title">Released Results</h2></div>
+            <div class="table-responsive">
+              <table class="table table-vcenter card-table table-stack-lg">
+                <thead><tr><th>Review</th><th class="text-end">Mentor</th><th class="text-end">Reviewer</th><th class="text-end">Total</th></tr></thead>
+                <tbody>
+                  <tr><td>Review 1 <span class="status ms-1">Released</span><div class="small"><a href="batch.html#results">Rubric-wise marks</a></div></td><td class="text-end">3.60 / 4</td><td class="text-end">5.36 / 6</td><td class="text-end fw-bold">8.96 / 10</td></tr>
+                  <tr><td>Review 2 <span class="status ms-1">Pending</span></td><td class="text-end text-secondary">— / 4</td><td class="text-end text-secondary">— / 6</td><td class="text-end text-secondary">— / 10</td></tr>
+                  <tr><td>Review 3 <span class="status ms-1">Not open</span></td><td class="text-end text-secondary">Not evaluated</td><td class="text-end text-secondary">— / 80</td><td class="text-end text-secondary">— / 80</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card mt-3">
+            <div class="card-header"><h2 class="card-title">Final Submission</h2></div>
+            <div class="card-body small"><div class="fw-bold">Not yet open</div><div class="text-secondary">Opens after Review 3 results are released · Due 30 Nov</div></div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Announcements</h2><div class="card-actions"><a href="announcements.html" class="btn btn-sm" aria-label="All announcements">All</a></div></div>
+            <div class="list-group list-group-flush small" data-announcements></div>
+          </div>
+          <div class="card mt-3">
+            <div class="card-header"><h2 class="card-title">Batch Members</h2></div>
+            <div class="list-group list-group-flush small">
+              <div class="list-group-item d-flex gap-2 align-items-center"><span class="avatar avatar-xs" aria-hidden="true">PN</span>Priya N (you) <span class="badge bg-secondary-lt ms-auto">Leader</span></div>
+              <div class="list-group-item d-flex gap-2 align-items-center"><span class="avatar avatar-xs" aria-hidden="true">AK</span>Arjun K</div>
+              <div class="list-group-item d-flex gap-2 align-items-center"><span class="avatar avatar-xs" aria-hidden="true">MT</span>Meera T</div>
+              <div class="list-group-item d-flex gap-2 align-items-center"><span class="avatar avatar-xs" aria-hidden="true">RD</span>Rohan D</div>
+              <div class="list-group-item d-flex gap-2 align-items-center"><span class="avatar avatar-xs" aria-hidden="true">SP</span>Sneha P</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/announcements.js"></script>
+</body>
+</html>

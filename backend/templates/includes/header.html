@@ -1,0 +1,85 @@
+<header class="navbar navbar-expand-md d-print-none">
+  <div class="container-xl header-bar">
+    <div class="me-auto py-1 text-secondary">
+      <i class="ti ti-calendar-event me-1" aria-hidden="true"></i>{% if academic_context %}{{ academic_context }}{% else %}No active academic year{% endif %}
+    </div>
+    {% if user.is_authenticated %}
+    {% if current_role and current_role != "STUDENT" %}
+    <form method="get" action="{% url 'projects:list' %}" class="header-search-form me-3" role="search">
+      <div class="input-icon">
+        <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>
+        <input type="search" name="q" class="form-control form-control-sm header-search" placeholder="Search students, Batches, Mentors" aria-label="Search projects">
+      </div>
+    </form>
+    {% endif %}
+    <div class="navbar-nav flex-row order-md-last align-items-center gap-2">
+      {% if updates_available %}
+      <div class="nav-item">
+        <button type="button" class="nav-link px-2 btn btn-link" data-updates-open title="Your updates" aria-label="Your updates" aria-haspopup="dialog" aria-controls="startup-updates">
+          <i class="ti ti-calendar-event fs-2" aria-hidden="true"></i>
+        </button>
+      </div>
+      {% endif %}
+      {% if current_role_label and not switchable_roles %}<span class="role-chip d-none d-md-inline-flex" title="You are working as {{ current_role_label }}"><i class="ti ti-{{ role_icon }}" aria-hidden="true"></i><span>{{ current_role_label }}</span></span>{% endif %}
+      {% if switchable_roles %}
+        <form method="post" action="{% url 'accounts:switch_role' %}" class="nav-item d-none d-md-flex">
+          {% csrf_token %}
+          <select name="role" class="form-select form-select-sm role-select" data-auto-submit aria-label="Role">
+            {% for code, label in switchable_roles %}
+              <option value="{{ code }}"{% if code == current_role %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      {% endif %}
+      {% if assistant_on %}
+      <div class="nav-item">
+        <button type="button" class="nav-link px-2 btn btn-link" data-bs-toggle="offcanvas" data-bs-target="#assistant" aria-controls="assistant" title="Ask a question" aria-label="Ask a question">
+          <i class="ti ti-message-chatbot fs-2" aria-hidden="true"></i>
+        </button>
+      </div>
+      {% endif %}
+      <div class="nav-item">
+        <a href="{% url 'announcements:list' %}" class="nav-link px-2 position-relative" title="Announcements" aria-label="Announcements{% if unread_announcements %}, {{ unread_announcements }} unread{% endif %}">
+          <i class="ti ti-speakerphone fs-2" aria-hidden="true"></i>
+          {% if unread_announcements %}<span class="badge bg-blue badge-notification badge-blink" aria-hidden="true"></span>{% endif %}
+        </a>
+      </div>
+      <div class="nav-item me-2">
+        <a href="{% url 'notifications:list' %}" class="nav-link px-2 position-relative" title="Notifications" aria-label="Notifications{% if unread_notifications %}, {{ unread_notifications }} unread{% endif %}">
+          <i class="ti ti-bell fs-2" aria-hidden="true"></i>
+          {% if unread_notifications %}<span class="badge bg-primary text-white badge-notification badge-pill" aria-hidden="true">{{ unread_notifications }}</span>{% endif %}
+        </a>
+      </div>
+      <div class="nav-item dropdown">
+        {# Name comes from content so the visible name and role stay in it at xl (WCAG 2.5.3); below xl it is "User menu". #}
+        <a href="#" class="nav-link user-menu-toggle d-flex lh-1 text-reset p-0" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+          <span class="avatar avatar-sm role-avatar"><i class="ti ti-{{ role_icon|default:'user' }}" aria-hidden="true"></i></span>
+          <div class="d-none d-xl-block ps-2">
+            <div>{{ user.full_name }}</div>
+          </div>
+          <span class="visually-hidden">User menu</span>
+        </a>
+        <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+          {% if switchable_roles %}
+          <div class="d-md-none">
+            <h6 class="dropdown-header">Switch role</h6>
+            <form method="post" action="{% url 'accounts:switch_role' %}">{% csrf_token %}
+              {% for code, label in switchable_roles %}
+                <button name="role" value="{{ code }}" class="dropdown-item{% if code == current_role %} active{% endif %}"><i class="ti ti-switch-horizontal me-2" aria-hidden="true"></i>{{ label }}</button>
+              {% endfor %}
+            </form>
+            <div class="dropdown-divider"></div>
+          </div>
+          {% endif %}
+          <a href="{% url 'accounts:profile' %}" class="dropdown-item"><i class="ti ti-user-circle me-2" aria-hidden="true"></i>Profile</a>
+          <a href="{% url 'accounts:password_change' %}" class="dropdown-item"><i class="ti ti-key me-2" aria-hidden="true"></i>Change password</a>
+          <div class="dropdown-divider"></div>
+          <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+            <button class="dropdown-item"><i class="ti ti-logout me-2" aria-hidden="true"></i>Sign out</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</header>

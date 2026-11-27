@@ -1,0 +1,61 @@
+{% load apms %}
+{% comment %}Each review is a section of the tab (no card inside the tab's card): heading, session line, then one row per document.
+Uploaders (students) see no review status badge; the rows already say what is still needed.{% endcomment %}
+{% for item in reviews %}
+  <section class="{% if not forloop.last %}mb-4{% endif %}">
+    <div class="d-flex flex-wrap align-items-baseline column-gap-2 mb-1">
+      <h3 class="m-0">{{ item.review.name }}</h3>
+      {% if not may_upload %}{% if item.released %}{% status_badge "Released" %}{% else %}{% status_badge item.review.get_status_display %}{% endif %}{% endif %}
+    </div>
+    <div class="small text-secondary mb-2">
+      {% if item.session %}{% if item.session.is_scheduled %}{{ item.session.date|date:"D d M Y" }} · {{ item.session.start_time|time:"H:i" }}–{{ item.session.end_time|time:"H:i" }} · {{ item.session.venue }}{% else %}Session cancelled{% endif %}{% else %}Not scheduled{% endif %}{% if item.reviewer %} · Reviewer {{ item.reviewer.user.full_name }}{% endif %}
+      {% if item.missing and not item.released %}<div>{{ item.missing|length }} required document{{ item.missing|length|pluralize }} not uploaded yet. Evaluation can still go ahead.</div>{% endif %}
+    </div>
+    <ul class="list-group list-group-flush list-bleed" data-review-docs>
+      {% for d in item.docs %}
+        <li class="list-group-item d-flex flex-wrap align-items-center column-gap-3 row-gap-2">
+          <div class="flex-fill min-w-0">
+            <div class="fw-medium">{{ d.doc.name }}</div>
+            <div class="small text-secondary">
+              {% if d.current %}
+                <a href="{% url 'files:download' d.current.file_id %}" class="text-break">v{{ d.current.version_no }} · {{ d.current.file.original_file_name }}</a>
+                · {{ d.current.uploaded_by.full_name }} · {{ d.current.uploaded_at|date:"d M H:i" }}
+              {% elif not d.doc.required %}<span class="badge bg-secondary-lt">Optional</span> Not uploaded{% endif %}
+            </div>
+            {% if d.history %}
+              <details class="disclosure small mt-1">
+                <summary class="text-secondary"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Earlier versions</summary>
+                {% for v in d.history %}<div class="ps-3"><a href="{% url 'files:download' v.file_id %}">v{{ v.version_no }} · {{ v.file.original_file_name }}</a> · {{ v.uploaded_at|date:"d M H:i" }}</div>{% endfor %}
+              </details>
+            {% endif %}
+          </div>
+          {% if may_upload %}
+            {% comment %}Phones: file input and button each take the full width; from md they sit beside the document.{% endcomment %}
+            <form method="post" enctype="multipart/form-data" class="review-upload d-flex flex-column flex-md-row gap-2">{% csrf_token %}
+              <input type="hidden" name="action" value="upload"><input type="hidden" name="review" value="{{ item.review.pk }}"><input type="hidden" name="document" value="{{ d.doc.pk }}">
+              <input type="file" name="file" class="form-control" aria-label="File for {{ d.doc.name }}" required>
+              <button class="btn" data-upload-btn hidden>{% if d.current %}Replace{% else %}Upload{% endif %}</button>
+            </form>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li class="list-group-item text-secondary">This review asks for no documents.</li>
+      {% endfor %}
+    </ul>
+    {% for r in result_items %}{% if r.review.pk == item.review.pk %}{# released marks sit under their own review #}
+    <div class="mt-3">{% include "results/_released_item.html" with item=r %}</div>
+    {% endif %}{% endfor %}
+  </section>
+{% empty %}
+  <p class="text-secondary">No review is scheduled yet.</p>
+{% endfor %}
+{% if result_items and not include_mentor %}<p class="small text-secondary mt-3 mb-0"><i class="ti ti-lock me-1" aria-hidden="true"></i>Mentor marks are not shown to Reviewers.</p>{% endif %}
+{% if reviews and may_upload %}<p class="small text-secondary mt-3 mb-0">You can replace a file at any time; evaluations keep the exact version they assessed.</p>{% endif %}
+{% if reviews and may_upload %}<noscript><style>[data-upload-btn][hidden] { display: inline-block; }</style></noscript>
+<script>
+document.addEventListener('change', function (e) {  // the button appears once a file is chosen
+  if (!e.target.matches('.review-upload input[type=file]')) return;
+  var b = e.target.closest('form').querySelector('[data-upload-btn]');
+  if (b) b.hidden = !e.target.files.length;
+});
+</script>{% endif %}

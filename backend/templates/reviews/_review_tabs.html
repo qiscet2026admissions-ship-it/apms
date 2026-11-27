@@ -1,0 +1,3 @@
+{% with last_review=reviews|last %}<div class="btn-group flex-wrap d-flex d-sm-inline-flex">
+  {% for r in reviews %}<a href="?review={{ r.pk }}" class="btn flex-fill{% if r.pk == review.pk %} btn-primary{% endif %}"{% if r.pk == review.pk %} aria-current="page"{% endif %}>{% if reviews.0.semester_id != last_review.semester_id %}{{ r.semester.label }} · {% endif %}{{ r.name }}</a>{% endfor %}
+</div>{% endwith %}

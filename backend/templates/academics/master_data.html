@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Academic Master Data{% endblock %}
+{% block page_title %}Academic Master Data{% endblock %}
+{% block content %}
+{% comment %}Status shows exceptions only: an Inactive badge follows the name; there is no Status column.
+A Branch's Department shows under its name only where its code differs from the Branch code.{% endcomment %}
+<div class="row row-cards">
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">{% if branches_same %}Departments and Branches{% else %}Departments{% endif %}</h2>
+        {% if may_manage %}<div class="card-actions"><a href="{% url 'academics:master_add' 'department' %}" class="btn btn-sm"><i class="ti ti-plus me-1"></i>{% if branches_same %}Add Department{% else %}Add{% endif %}</a>{% if branches_same %} <a href="{% url 'academics:master_add' 'branch' %}" class="btn btn-sm ms-1"><i class="ti ti-plus me-1"></i>Add Branch</a>{% endif %}</div>{% endif %}</div>
+      <div class="table-responsive"><table class="table table-vcenter card-table">
+        <thead><tr><th>Code</th><th>Name</th><th class="w-1"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+        {% for d in departments %}
+          <tr><td>{{ d.code }}</td><td class="text-wrap">{{ d.name }}{% if not d.active %} <span class="text-nowrap">{% status_badge "Inactive" %}</span>{% endif %}</td>
+            <td class="text-end">{% if may_manage %}{% include "academics/_master_actions.html" with kind="department" obj=d %}{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-secondary">No departments yet</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+  </div>
+
+  {% if not branches_same %}
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Branches</h2>
+        {% if may_manage %}<div class="card-actions"><a href="{% url 'academics:master_add' 'branch' %}" class="btn btn-sm"><i class="ti ti-plus me-1"></i>Add</a></div>{% endif %}</div>
+      <div class="table-responsive"><table class="table table-vcenter card-table">
+        <thead><tr><th>Code</th><th>Name</th><th class="w-1"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+        {% for b in branches %}
+          <tr><td>{{ b.code }}</td><td class="text-wrap">{{ b.name }}{% if not b.active %} <span class="text-nowrap">{% status_badge "Inactive" %}</span>{% endif %}{% if b.department.code != b.code %}<div class="small text-secondary">Department {{ b.department.code }}</div>{% endif %}</td>
+            <td class="text-end">{% if may_manage %}{% include "academics/_master_actions.html" with kind="branch" obj=b %}{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-secondary">No branches yet</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Years</h2>
+        {% if may_manage %}<div class="card-actions"><a href="{% url 'academics:master_add' 'year' %}" class="btn btn-sm"><i class="ti ti-plus me-1"></i>Add</a></div>{% endif %}</div>
+      <div class="table-responsive"><table class="table table-vcenter card-table">
+        <thead><tr><th>Year</th><th class="w-1"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+        {% for y in years %}
+          <tr><td>{{ y.display_name }}</td>
+            <td class="text-end">{% if may_manage %}<a href="{% url 'academics:master_edit' 'year' y.pk %}" class="btn btn-sm">Edit</a>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody></table></div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Sections</h2>
+        {% if may_manage %}<div class="card-actions"><a href="{% url 'academics:master_add' 'section' %}" class="btn btn-sm"><i class="ti ti-plus me-1"></i>Add</a></div>{% endif %}</div>
+      <div class="table-responsive"><table class="table table-vcenter card-table">
+        <thead><tr><th>Code</th><th>Name</th><th class="w-1"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+        {% for s in sections %}
+          <tr><td>{{ s.code }}</td><td class="text-wrap">{{ s.display_name }}{% if not s.active %} <span class="text-nowrap">{% status_badge "Inactive" %}</span>{% endif %}</td>
+            <td class="text-end">{% if may_manage %}{% include "academics/_master_actions.html" with kind="section" obj=s %}{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-secondary">No sections yet</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Venues</h2>
+        {% if may_manage %}<div class="card-actions"><a href="{% url 'academics:master_add' 'venue' %}" class="btn btn-sm"><i class="ti ti-plus me-1"></i>Add</a></div>{% endif %}</div>
+      <div class="table-responsive"><table class="table table-vcenter card-table">
+        <thead><tr><th>Name</th><th class="w-1 text-end">Seats</th><th class="w-1"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+        {% for v in venues %}
+          <tr><td class="text-wrap">{{ v.name }}{% if not v.active %} <span class="text-nowrap">{% status_badge "Inactive" %}</span>{% endif %}</td>
+            <td class="text-end tabular">{{ v.capacity|default:"—" }}</td>
+            <td class="text-end">{% if may_manage %}{% include "academics/_master_actions.html" with kind="venue" obj=v deletable=True %}{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-secondary">No venues yet</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Project domains</h2>
+        {% if may_manage %}<div class="card-actions"><a href="{% url 'academics:master_add' 'domain' %}" class="btn btn-sm"><i class="ti ti-plus me-1"></i>Add</a></div>{% endif %}</div>
+      <div class="table-responsive"><table class="table table-vcenter card-table">
+        <thead><tr><th>Code</th><th>Name</th><th class="w-1"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+        {% for d in domains %}
+          <tr><td>{{ d.code }}</td><td class="text-wrap">{{ d.name }}{% if not d.active %} <span class="text-nowrap">{% status_badge "Inactive" %}</span>{% endif %}</td>
+            <td class="text-end">{% if may_manage %}{% include "academics/_master_actions.html" with kind="domain" obj=d deletable=True %}{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-secondary">No project domains yet</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

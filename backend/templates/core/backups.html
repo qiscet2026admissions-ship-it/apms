@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Backups{% endblock %}
+{% block page_title %}Backups{% endblock %}
+{% block page_actions %}
+  <form method="post" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}
+    <button class="btn btn-primary"><i class="ti ti-database-export me-1" aria-hidden="true"></i>Create Backup</button></form>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>File</th><th class="d-none d-md-table-cell">Created</th><th class="text-end d-none d-md-table-cell">Size</th><th><span class="visually-hidden">Download</span></th></tr></thead>
+      <tbody>
+      {% for b in items %}
+        <tr><td class="text-wrap text-break"><code>{{ b.name }}</code>
+            <div class="small text-secondary d-md-none">{{ b.when|date:"d M Y H:i" }} · {{ b.size|filesizeformat }}</div></td>
+          <td class="text-nowrap d-none d-md-table-cell">{{ b.when|date:"d M Y H:i" }}</td>
+          <td class="text-end text-nowrap d-none d-md-table-cell">{{ b.size|filesizeformat }}</td>
+          <td class="text-end w-1"><a href="?download={{ b.name }}" class="btn btn-sm"><i class="ti ti-download me-1" aria-hidden="true"></i>Download<span class="visually-hidden"> {{ b.name }}</span></a></td></tr>
+      {% empty %}<tr><td colspan="4" class="text-center text-secondary py-4">No backups yet</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer small text-secondary">Each backup holds the whole database and every uploaded file. Copy it to a disk kept away from the server.</div>
+</div>
+{% endblock %}

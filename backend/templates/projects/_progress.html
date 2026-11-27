@@ -1,0 +1,72 @@
+{% comment %}Plain rows inside the tab card: the add form folds open in place and each entry is one list-group row (no nested cards).{% endcomment %}
+{% if may.add_progress %}
+  <details class="disclosure mb-3"{% if not logs %} open{% endif %}>
+    <summary class="py-2 fw-medium"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Add project-hour entry</summary>
+    <form method="post" class="pt-2 pb-3{% if logs %} border-bottom{% endif %}">{% csrf_token %}<input type="hidden" name="action" value="add_progress">
+      <p class="small text-secondary mt-0 mb-3">Record each project-hour meeting with the Batch: what is done, what is pending and the next step. Students see the entries and can comment.</p>
+      {% include "projects/_progress_fields.html" with log=None %}
+      <button class="btn btn-primary mt-3">Save Entry</button>
+    </form>
+  </details>
+{% endif %}
+
+{% if logs %}<div class="list-bleed list-group list-group-flush progress-entries">{% endif %}
+{% for log in logs %}
+  <div class="list-group-item py-3">
+    <div class="d-flex align-items-start gap-2 mb-2">
+      <div class="flex-fill min-w-0"><h3 class="h4 mb-0">{{ log.created_at|date:"d M Y" }} · Project hour</h3>
+        <div class="small text-secondary">Recorded by {{ log.mentor.user.full_name }}{% if log.was_edited %} · edited {{ log.updated_at|date:"d M H:i" }}{% endif %}</div></div>
+      {% if may.edit_progress and editing_log != log.pk %}<a href="?tab=progress&edit={{ log.pk }}" class="btn btn-sm btn-ghost-secondary"><i class="ti ti-edit me-1" aria-hidden="true"></i>Edit</a>{% endif %}
+    </div>
+    <div>
+      {% if may.edit_progress and editing_log == log.pk %}
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="edit_progress"><input type="hidden" name="log" value="{{ log.pk }}">
+          {% include "projects/_progress_fields.html" %}
+          <div class="btn-list mt-3"><button class="btn btn-primary">Save</button><a href="?tab=progress" class="btn">Cancel</a></div>
+        </form>
+      {% else %}
+        <div class="row g-3 small">
+          <div class="col-md-3"><div class="text-secondary">Work completed</div>{{ log.work_completed|linebreaksbr }}</div>
+          <div class="col-md-3"><div class="text-secondary">Pending work</div>{{ log.pending_work|linebreaksbr }}</div>
+          <div class="col-md-3"><div class="text-secondary">Issues / blockers</div>{% if log.issues_blockers %}{{ log.issues_blockers|linebreaksbr }}{% else %}<span class="text-secondary">None noted</span>{% endif %}</div>
+          <div class="col-md-3"><div class="text-secondary">Next action</div>{{ log.next_action|linebreaksbr }}</div>
+        </div>
+      {% endif %}
+      <hr class="my-3">
+      <div class="small">
+        {% for c in log.comments.all %}
+          <div class="d-flex gap-2 mb-2">
+            <span class="avatar avatar-xs"><i class="ti ti-user"></i></span>
+            <div class="flex-fill">
+              <strong>{{ c.author.full_name }}</strong> <span class="text-secondary">· {{ c.created_at|date:"d M H:i" }}{% if c.was_edited %} · edited{% endif %}</span>
+              {% if editing_comment == c.pk and c.author_id == user.pk %}
+                <form method="post" class="d-flex gap-2 mt-1">{% csrf_token %}<input type="hidden" name="comment" value="{{ c.pk }}">
+                  <input class="form-control form-control-sm" name="text" value="{{ c.text }}" aria-label="Comment">
+                  <button class="btn btn-sm btn-primary" name="action" value="edit_comment">Save</button>
+                  <a href="?tab=progress" class="btn btn-sm">Cancel</a></form>
+              {% else %}
+                <div>{{ c.text|linebreaksbr }}</div>
+                {% if c.author_id == user.pk and may.comment %}
+                  <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="comment" value="{{ c.pk }}">
+                    <a href="?tab=progress&edit_comment={{ c.pk }}" class="small me-2">Edit</a>
+                    <button class="btn btn-link btn-sm p-0 small text-danger" name="action" value="delete_comment" onclick="return confirm('Delete this comment?')">Delete</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+        {% if may.comment %}
+          <form method="post" class="d-flex gap-2 mt-2">{% csrf_token %}<input type="hidden" name="action" value="comment"><input type="hidden" name="log" value="{{ log.pk }}">
+            <input class="form-control form-control-sm" name="text" placeholder="Add a comment…" aria-label="Comment">
+            <button class="btn btn-sm">Comment</button></form>
+        {% elif not log.comments.all %}
+          <div class="text-secondary">No comments.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% if forloop.last %}</div>{% endif %}
+{% empty %}
+  <div class="text-secondary">No project-hour entries yet.{% if not may.add_progress %} Your Mentor records one after each project-hour meeting.{% endif %}</div>
+{% endfor %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Ask Settings{% endblock %}
+{% block page_title %}Ask Settings{% endblock %}
+{% block content %}
+<div class="row row-cards">
+  <div class="col-lg-4">
+    <form method="post" class="card">{% csrf_token %}
+      <div class="card-header"><h2 class="card-title">Settings</h2></div>
+      <div class="card-body">
+        {% include "includes/form_errors.html" %}
+        <label class="form-check form-switch mb-3">
+          <input class="form-check-input" type="checkbox" name="enabled"{% if form.enabled.value %} checked{% endif %}>
+          <span class="form-check-label">{{ form.enabled.label }}</span>
+        </label>
+        {% include "includes/field.html" with field=form.student_daily_limit %}
+        {% include "includes/field.html" with field=form.faculty_daily_limit %}
+      </div>
+      <div class="card-footer text-end"><button class="btn btn-primary">Save</button></div>
+    </form>
+  </div>
+  <div class="col-lg-8">
+    <div class="row row-cards mb-3">
+      <div class="col-6 col-md-3"><div class="card card-sm"><div class="card-body"><div class="subheader">Answers, 7 days</div><div class="h2 mb-0">{{ usage.total|floatformat:"g" }}</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card card-sm"><div class="card-body"><div class="subheader">People</div><div class="h2 mb-0">{{ usage.people|floatformat:"g" }}</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card card-sm"><div class="card-body"><div class="subheader">Helpful / not</div><div class="h2 mb-0">{{ usage.helpful|floatformat:"g" }} / {{ usage.unhelpful|floatformat:"g" }}</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card card-sm"><div class="card-body"><div class="subheader">Failed</div><div class="h2 mb-0{% if usage.failed %} text-danger{% endif %}">{{ usage.failed|floatformat:"g" }}</div></div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Answers marked not helpful</h2></div>
+      <div class="list-group list-group-flush">
+        {% for x in unhelpful %}
+          <div class="list-group-item">
+            <div class="small text-secondary">{{ x.answer.created_at|date:"d M H:i" }} · {{ x.answer.conversation.user.full_name }} · {{ x.answer.tools_used|length }} lookup{{ x.answer.tools_used|length|pluralize }}</div>
+            <div class="fw-bold">{{ x.question.content }}</div>
+            <div class="text-secondary small" style="white-space:pre-wrap">{{ x.answer.content|truncatechars:400 }}</div>
+          </div>
+        {% empty %}
+          <div class="list-group-item text-secondary">None in the last 7 days.</div>
+        {% endfor %}
+      </div>
+      <div class="card-footer small text-secondary">Tokens used in 7 days: {{ usage.tokens|default:0|floatformat:"g" }}. Conversations are deleted after 30 days; the audit log keeps each question.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Audit Log{% endblock %}
+{% block page_title %}Audit Log{% endblock %}
+{% block page_actions %}<a href="?{{ querystring }}&format=xlsx" class="btn"><i class="ti ti-file-spreadsheet me-1"></i>Export Excel</a>{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body border-bottom py-3">
+  <form method="get" class="row g-2">
+    <div class="col-12 col-lg"><input class="form-control" name="q" value="{{ filters.q }}" placeholder="User name or Login ID" aria-label="Search by user name or Login ID"></div>
+    <div class="col-12 col-md-auto"><select name="action" class="form-select" aria-label="Area"><option value="">All areas</option>{% for m in modules %}<option value="{{ m }}"{% if filters.action == m %} selected{% endif %}>{{ m|action_label }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-auto"><input type="date" name="from" value="{{ filters.from }}" class="form-control" aria-label="From"></div>
+    <div class="col-6 col-md-auto"><input type="date" name="to" value="{{ filters.to }}" class="form-control" aria-label="To"></div>
+    <div class="col-12 col-md-auto"><button class="btn w-100">Filter</button></div>
+  </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr class="d-none d-md-table-row"><th class="d-none d-md-table-cell">When</th><th class="d-none d-md-table-cell">User</th><th class="d-none d-md-table-cell">Action</th><th>Record and details</th></tr></thead>
+      <tbody>
+      {% for run in runs %}{% with e=run.first n=run.items|length %}
+        <tr><td class="text-nowrap d-none d-md-table-cell">{{ e.created_at|date:"d M Y H:i" }}{% if n > 1 %}{% with t=run.last.created_at|date:"H:i" %}{% if t != e.created_at|date:"H:i" %}<div class="small text-secondary">from {{ t }}</div>{% endif %}{% endwith %}{% endif %}</td><td class="d-none d-md-table-cell">{% if run.user_count > 1 %}{{ run.user_count }} users{% else %}{{ e.user.full_name|default:"System" }}{% endif %}</td>
+          <td class="d-none d-md-table-cell" title="{{ e.action_code }}">{{ e.action_code|action_label }}{% if n > 1 %} <span class="text-secondary text-nowrap">× {{ n }}</span>{% endif %}</td>
+          <td class="wrap small">
+          <div class="d-md-none mb-1"><div class="text-secondary">{{ e.created_at|date:"d M Y H:i" }} · {% if run.user_count > 1 %}{{ run.user_count }} users{% else %}{{ e.user.full_name|default:"System" }}{% endif %}</div><div class="fw-medium">{{ e.action_code|action_label }}{% if n > 1 %} × {{ n }}{% endif %}</div></div>
+          {% if n == 1 %}{% include "audit/_entry.html" %}{% else %}
+          <details><summary class="text-secondary" style="cursor:pointer">{{ n }} records</summary>
+            <ul class="list-unstyled mb-0 mt-1">{% for item in run.items %}<li class="py-1{% if not forloop.first %} border-top{% endif %}">{% include "audit/_entry.html" with e=item %}</li>{% endfor %}</ul>
+          </details>{% endif %}
+          </td></tr>
+      {% endwith %}
+      {% empty %}<tr><td colspan="4" class="text-center text-secondary py-4">No entries</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pagination.html" %}
+</div>
+{% endblock %}

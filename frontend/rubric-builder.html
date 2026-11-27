@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Set Up Rubric · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="head">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <div class="page-pretitle">Review 2</div>
+          <h1 class="page-title">Set Up Rubric</h1>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto"><div class="btn-list"><button type="button" class="btn btn-primary"><i class="ti ti-device-floppy me-1"></i>Save Rubric</button><button type="button" class="btn"><i class="ti ti-copy me-1"></i>Copy from previous review</button></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="row row-cards">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Criteria</h2></div>
+            <div class="card-body border-bottom">
+              <div class="form-label" id="rstruct-label">Rubric structure</div>
+              <div class="form-selectgroup" role="radiogroup" aria-labelledby="rstruct-label">
+                <label class="form-selectgroup-item"><input type="radio" name="rstruct" class="form-selectgroup-input btn-check" checked><span class="form-selectgroup-label">One common rubric for Mentor and Reviewer</span></label>
+                <label class="form-selectgroup-item"><input type="radio" name="rstruct" class="form-selectgroup-input btn-check"><span class="form-selectgroup-label">Separate Mentor and Reviewer rubrics</span></label>
+              </div>
+              <div class="small text-secondary mt-2">Also used for Review 1. Review 3 uses it temporarily (Reviewer only, /80).</div>
+            </div>
+            <div class="card-body border-bottom">
+              <div class="d-flex align-items-center gap-2 mb-2"><strong>M1 — Individual Evaluation</strong>
+                <div class="input-group input-group-sm ms-auto" style="width:9rem"><label class="input-group-text" for="w-ind">Weight</label><input class="form-control text-end rw" id="w-ind" inputmode="numeric" aria-describedby="w-err" value="40"><span class="input-group-text">%</span></div></div>
+              <div class="row g-2 py-2 mb-2 border-bottom small fw-medium text-secondary d-none d-sm-flex"><div class="col">Criterion</div><div class="col-auto text-end" style="width:4.5rem">Max</div><div class="col-auto" style="width:3.25rem"><span class="visually-hidden">Actions</span></div></div>
+              <ul class="list-unstyled mb-0">
+              <li class="row g-2 align-items-center mb-2"><div class="col-12 col-sm"><input class="form-control form-control-sm" aria-label="M1 criterion name" value="Operational Knowledge"></div><div class="col-auto ms-auto d-flex align-items-center gap-2"><span class="small text-secondary d-sm-none" aria-hidden="true">Max</span><input class="form-control form-control-sm text-end" aria-label="Operational Knowledge maximum marks" inputmode="numeric" value="5" style="width:4rem"></div><div class="col-auto" style="width:3.25rem"><button type="button" class="btn btn-sm btn-ghost-danger btn-icon" aria-label="Delete Operational Knowledge"><i class="ti ti-trash"></i></button></div></li>
+              <li class="row g-2 align-items-center mb-2"><div class="col-12 col-sm"><input class="form-control form-control-sm" aria-label="M1 criterion name" value="System Monitoring &amp; Analysis"></div><div class="col-auto ms-auto d-flex align-items-center gap-2"><span class="small text-secondary d-sm-none" aria-hidden="true">Max</span><input class="form-control form-control-sm text-end" aria-label="System Monitoring &amp; Analysis maximum marks" inputmode="numeric" value="10" style="width:4rem"></div><div class="col-auto" style="width:3.25rem"><button type="button" class="btn btn-sm btn-ghost-danger btn-icon" aria-label="Delete System Monitoring &amp; Analysis"><i class="ti ti-trash"></i></button></div></li>
+              <li class="row g-2 align-items-center mb-2"><div class="col-12 col-sm"><input class="form-control form-control-sm" aria-label="M1 criterion name" value="Individual Contribution"></div><div class="col-auto ms-auto d-flex align-items-center gap-2"><span class="small text-secondary d-sm-none" aria-hidden="true">Max</span><input class="form-control form-control-sm text-end" aria-label="Individual Contribution maximum marks" inputmode="numeric" value="10" style="width:4rem"></div><div class="col-auto" style="width:3.25rem"><button type="button" class="btn btn-sm btn-ghost-danger btn-icon" aria-label="Delete Individual Contribution"><i class="ti ti-trash"></i></button></div></li>
+              <li class="row g-2 align-items-center mb-2"><div class="col-12 col-sm"><input class="form-control form-control-sm" aria-label="M1 criterion name" value="Presentation"></div><div class="col-auto ms-auto d-flex align-items-center gap-2"><span class="small text-secondary d-sm-none" aria-hidden="true">Max</span><input class="form-control form-control-sm text-end" aria-label="M1 Presentation maximum marks" inputmode="numeric" value="5" style="width:4rem"></div><div class="col-auto" style="width:3.25rem"><button type="button" class="btn btn-sm btn-ghost-danger btn-icon" aria-label="Delete M1 Presentation"><i class="ti ti-trash"></i></button></div></li>
+              </ul>
+              <div class="row g-2 border-top pt-2 mb-2 fw-bold"><div class="col">M1 total</div><div class="col-auto text-end" style="width:4.5rem">30</div><div class="col-auto" style="width:3.25rem"></div></div>
+              <button type="button" class="btn btn-sm"><i class="ti ti-plus me-1"></i>Add Criterion</button>
+            </div>
+            <div class="card-body border-bottom">
+              <div class="d-flex align-items-center gap-2 mb-2"><strong>M2 — Group Evaluation</strong>
+                <div class="input-group input-group-sm ms-auto" style="width:9rem"><label class="input-group-text" for="w-grp">Weight</label><input class="form-control text-end rw" id="w-grp" inputmode="numeric" aria-describedby="w-err" value="60"><span class="input-group-text">%</span></div></div>
+              <div class="row g-2 py-2 mb-2 border-bottom small fw-medium text-secondary d-none d-sm-flex"><div class="col">Criterion</div><div class="col-auto text-end" style="width:4.5rem">Max</div><div class="col-auto" style="width:3.25rem"><span class="visually-hidden">Actions</span></div></div>
+              <ul class="list-unstyled mb-0">
+              <li class="row g-2 align-items-center mb-2"><div class="col-12 col-sm"><input class="form-control form-control-sm" aria-label="M2 criterion name" value="Operational Performance"></div><div class="col-auto ms-auto d-flex align-items-center gap-2"><span class="small text-secondary d-sm-none" aria-hidden="true">Max</span><input class="form-control form-control-sm text-end" aria-label="Operational Performance maximum marks" inputmode="numeric" value="5" style="width:4rem"></div><div class="col-auto" style="width:3.25rem"><button type="button" class="btn btn-sm btn-ghost-danger btn-icon" aria-label="Delete Operational Performance"><i class="ti ti-trash"></i></button></div></li>
+              <li class="row g-2 align-items-center mb-2"><div class="col-12 col-sm"><input class="form-control form-control-sm" aria-label="M2 criterion name" value="Performance Monitoring &amp; Evaluation"></div><div class="col-auto ms-auto d-flex align-items-center gap-2"><span class="small text-secondary d-sm-none" aria-hidden="true">Max</span><input class="form-control form-control-sm text-end" aria-label="Performance Monitoring &amp; Evaluation maximum marks" inputmode="numeric" value="10" style="width:4rem"></div><div class="col-auto" style="width:3.25rem"><button type="button" class="btn btn-sm btn-ghost-danger btn-icon" aria-label="Delete Performance Monitoring &amp; Evaluation"><i class="ti ti-trash"></i></button></div></li>
+              <li class="row g-2 align-items-center mb-2"><div class="col-12 col-sm"><input class="form-control form-control-sm" aria-label="M2 criterion name" value="Deployment Documentation"></div><div class="col-auto ms-auto d-flex align-items-center gap-2"><span class="small text-secondary d-sm-none" aria-hidden="true">Max</span><input class="form-control form-control-sm text-end" aria-label="Deployment Documentation maximum marks" inputmode="numeric" value="10" style="width:4rem"></div><div class="col-auto" style="width:3.25rem"><button type="button" class="btn btn-sm btn-ghost-danger btn-icon" aria-label="Delete Deployment Documentation"><i class="ti ti-trash"></i></button></div></li>
+              <li class="row g-2 align-items-center mb-2"><div class="col-12 col-sm"><input class="form-control form-control-sm" aria-label="M2 criterion name" value="Presentation"></div><div class="col-auto ms-auto d-flex align-items-center gap-2"><span class="small text-secondary d-sm-none" aria-hidden="true">Max</span><input class="form-control form-control-sm text-end" aria-label="M2 Presentation maximum marks" inputmode="numeric" value="5" style="width:4rem"></div><div class="col-auto" style="width:3.25rem"><button type="button" class="btn btn-sm btn-ghost-danger btn-icon" aria-label="Delete M2 Presentation"><i class="ti ti-trash"></i></button></div></li>
+              </ul>
+              <div class="row g-2 border-top pt-2 mb-2 fw-bold"><div class="col">M2 total</div><div class="col-auto text-end" style="width:4.5rem">30</div><div class="col-auto" style="width:3.25rem"></div></div>
+              <button type="button" class="btn btn-sm"><i class="ti ti-plus me-1"></i>Add Criterion</button>
+            </div>
+            <div class="card-body">
+              <div class="row g-2 align-items-end">
+                <div class="col-auto"><label class="form-label" for="rb-mentor-max">Mentor score out of</label><input class="form-control form-control-sm text-end" id="rb-mentor-max" inputmode="numeric" value="4" style="width:5rem"></div>
+                <div class="col-auto"><label class="form-label" for="rb-reviewer-max">Reviewer score out of</label><input class="form-control form-control-sm text-end" id="rb-reviewer-max" inputmode="numeric" value="6" style="width:5rem"></div>
+              </div>
+              <div class="mt-2 small"><strong>Total</strong> (out of 30) = SUM(M1) × <span id="f-ind">0.4</span> + SUM(M2) × <span id="f-grp">0.6</span> &nbsp;·&nbsp; <strong>Mentor score</strong> = (Total / 30) × 4 &nbsp;·&nbsp; <strong>Reviewer score</strong> = (Total / 30) × 6</div>
+              <div class="small text-danger" id="w-err" aria-live="polite"></div>
+              <div class="small text-secondary mt-1">Absent (AB) student: M1 is not awarded, so Total = SUM(M2) × 0.6 (Mentor max 2.4, Reviewer max 3.6).</div>
+            </div>
+            <div class="card-footer small text-secondary">Marks are whole numbers from 0 to the maximum. A maximum of 0 is allowed. Negative, decimal and N/A marks are not supported.</div>
+          </div>
+        </div>
+      </div>
+      <script>
+        document.addEventListener('input', function (e) {
+          if (!e.target.classList.contains('rw')) return;
+          var i = parseInt(document.getElementById('w-ind').value, 10) || 0, g = parseInt(document.getElementById('w-grp').value, 10) || 0;
+          document.getElementById('f-ind').textContent = i / 100; document.getElementById('f-grp').textContent = g / 100;
+          var ok = i + g === 100;
+          document.getElementById('w-err').textContent = ok ? '' : 'Section weights must total 100%.';
+          document.querySelectorAll('.rw').forEach(function (w) { w.setAttribute('aria-invalid', String(!ok)); });
+        });
+      </script>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

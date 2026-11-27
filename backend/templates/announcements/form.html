@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{% if a %}Edit announcement{% else %}New Announcement{% endif %}{% endblock %}
+{% block pretitle %}<a href="{% url 'announcements:list' %}">Announcements</a>{% endblock %}
+{% block page_title %}{% if a %}Edit announcement{% else %}New Announcement{% endif %}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:52rem">{% csrf_token %}
+  <div class="card-body">
+    <div class="mb-3"><label class="form-label required" for="title">Title</label>
+      <input class="form-control" id="title" name="title" maxlength="300" required value="{% if post %}{{ post.title }}{% else %}{{ a.title }}{% endif %}"></div>
+    <div class="mb-3"><label class="form-label required" for="message">Message</label>
+      <textarea class="form-control" id="message" name="message" rows="6" required>{% if post %}{{ post.message }}{% else %}{{ a.message }}{% endif %}</textarea></div>
+    <fieldset class="mb-3" data-audience>
+      <legend class="form-label required">Audience</legend>
+      {% for heading, options in groups %}{% if options %}
+        {% if heading %}<fieldset class="mt-2"><legend class="small text-secondary mb-1">{{ heading }}</legend>{% endif %}
+        {% if heading %}<div class="row row-cols-2 row-cols-sm-5 g-0">{% endif %}
+        {% for value, label, checked in options %}
+          {% if heading %}<div class="col">{% endif %}<label class="form-check form-check-inline py-1"><input class="form-check-input" type="checkbox" name="target" value="{{ value }}"{% if checked %} checked{% endif %}><span class="form-check-label">{{ label }}</span></label>{% if heading %}</div>{% endif %}
+        {% endfor %}
+        {% if heading %}</div>{% endif %}
+        {% if heading %}</fieldset>{% endif %}
+      {% endif %}{% endfor %}
+      {% if section_years %}
+      <fieldset class="mt-2"><legend class="small text-secondary mb-1">Sections in the running semester</legend>
+        {% for y in section_years %}
+        <details class="border rounded mb-2"{% if y.chosen %} open{% endif %}>
+          <summary class="px-3 py-2">{{ y.year }} <span class="small text-secondary ms-1" data-count>{% if y.chosen %}{{ y.chosen }} chosen{% endif %}</span></summary>
+          <div class="px-3 pb-2">
+            <label class="form-check py-1 mb-2"><input class="form-check-input" type="checkbox" data-select-all><span class="form-check-label">All Sections in {{ y.year }}</span></label>
+            {% for b in y.branches %}
+            <fieldset class="mb-2" data-group>
+              <legend class="visually-hidden">{{ y.year }} · {{ b.branch.code }}</legend>
+              <div class="d-flex flex-wrap align-items-center gap-1">
+                <label class="form-check form-check-inline py-1 fw-medium me-3" style="min-width:6rem"><input class="form-check-input" type="checkbox" data-select-all><span class="form-check-label">All {{ b.branch.code }}</span></label>
+                {% for value, label, checked in b.options %}
+                  <label class="form-check form-check-inline py-1"><input class="form-check-input" type="checkbox" name="target" value="{{ value }}" aria-label="{{ y.year }} · {{ b.branch.code }} · {{ label }}"{% if checked %} checked{% endif %}><span class="form-check-label" aria-hidden="true">{{ label }}</span></label>
+                {% endfor %}
+              </div>
+            </fieldset>
+            {% endfor %}
+          </div>
+        </details>
+        {% endfor %}
+      </fieldset>
+      {% endif %}
+    </fieldset>
+    <div class="mb-3"><label class="form-label" for="files">Attachments</label><input type="file" class="form-control" id="files" name="files" multiple></div>
+    {% if a and a.attachments.all %}<div class="mb-3"><div class="form-label">Current attachments</div>
+      {% for f in a.attachments.all %}<label class="form-check"><input class="form-check-input" type="checkbox" name="remove" value="{{ f.pk }}"><span class="form-check-label">Remove {{ f.original_file_name }}</span></label>{% endfor %}</div>{% endif %}
+    <div class="small text-secondary">Readers cannot reply. The audience is notified when it is first posted.</div>
+  </div>
+  <div class="card-footer d-flex"><a href="{% url 'announcements:list' %}" class="btn">Cancel</a><button class="btn btn-primary ms-auto">{% if a %}Save changes{% else %}Post announcement{% endif %}</button></div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+  // "All …" boxes tick or clear the Sections under them; they are never submitted (no name).
+  (function () {
+    var root = document.querySelector('[data-audience]');
+    if (!root) return;
+    function boxes(scope) { return scope.querySelectorAll('input[name="target"]'); }
+    function sync(details) {
+      details.querySelectorAll('[data-group]').forEach(function (g) {
+        var all = Array.prototype.every.call(boxes(g), function (b) { return b.checked; });
+        g.querySelector('[data-select-all]').checked = all;
+      });
+      var list = boxes(details), n = Array.prototype.filter.call(list, function (b) { return b.checked; }).length;
+      details.querySelector(':scope > div > label [data-select-all]').checked = n === list.length;
+      details.querySelector('[data-count]').textContent = n ? n + ' chosen' : '';
+    }
+    root.querySelectorAll('details').forEach(function (details) {
+      details.addEventListener('change', function (e) {
+        if (e.target.hasAttribute('data-select-all')) {
+          var scope = e.target.closest('[data-group]') || details;
+          boxes(scope).forEach(function (b) { b.checked = e.target.checked; });
+        }
+        sync(details);
+      });
+      sync(details);
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Rankings{% endblock %}
+{% block pretitle %}{% if not semester_is_current %}{{ semester.academic_year.name }} · {{ semester.label }}{% endif %}{% endblock %}
+{% block page_title %}Rankings{% endblock %}
+{% block page_actions %}
+  <div class="btn-list">
+    {% if semesters|length > 2 %}
+      <form method="get"><select name="semester" class="form-select form-select-sm" aria-label="Semester" data-auto-submit>
+        {% for s in semesters %}<option value="{{ s.pk }}"{% if s.pk == semester.pk %} selected{% endif %}>{{ s.academic_year.name }} · {{ s.label }}{% if s.academic_year.status == "ARCHIVED" %} (archived){% endif %}</option>{% endfor %}
+      </select></form>
+    {% elif semesters|length > 1 %}<div class="btn-group flex-fill" role="group" aria-label="Semester">{% for s in semesters %}<a href="?semester={{ s.pk }}" class="btn btn-sm flex-fill{% if s.pk == semester.pk %} btn-primary{% endif %}"{% if s.pk == semester.pk %} aria-current="page"{% endif %}>{{ s.label }}</a>{% endfor %}</div>{% endif %}
+    {% if may_export and rows %}<div class="btn-group flex-fill" role="group" aria-label="Export">
+      <a href="?{{ paging }}&export=xlsx" class="btn btn-sm flex-fill"><i class="ti ti-file-spreadsheet me-1"></i>Export Excel</a>
+      <a href="?{{ paging }}&export=print" class="btn btn-sm flex-fill" target="_blank"><i class="ti ti-printer me-1"></i>Print / PDF</a></div>{% endif %}
+  </div>
+{% endblock %}
+{% block content %}
+{% if problems %}<div class="alert alert-warning">{% for p in problems %}<div>{{ p }}</div>{% endfor %}</div>{% endif %}
+{% if not_available %}<div class="alert alert-info">Rankings are not available yet.</div>
+{% elif unranked %}<div class="alert alert-info">You are not in this ranking yet. Students are ranked once their Section's {% if stage == "final" %}review{% else %}Review {{ stage }}{% endif %} results are released.</div>{% endif %}
+<form method="get" class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center gap-2">
+  <input type="hidden" name="semester" value="{{ semester.pk }}">
+  <div class="btn-group" role="group" aria-label="Rank">
+    <input type="radio" class="btn-check" name="kind" id="k-s" value="student"{% if kind == "student" %} checked{% endif %} onchange="this.form.submit()"><label class="btn btn-sm{% if kind == "student" %} btn-primary{% endif %}" for="k-s">Students</label>
+    <input type="radio" class="btn-check" name="kind" id="k-b" value="batch"{% if kind == "batch" %} checked{% endif %} onchange="this.form.submit()"><label class="btn btn-sm{% if kind == "batch" %} btn-primary{% endif %}" for="k-b">Batches</label>
+  </div>
+  <div class="btn-group flex-wrap" role="group" aria-label="Stage">
+    {% for r in ranking.reviews %}<input type="radio" class="btn-check" name="stage" id="st{{ r.number }}" value="{{ r.number }}"{% if stage == r.number|stringformat:"s" %} checked{% endif %} onchange="this.form.submit()"><label class="btn btn-sm{% if stage == r.number|stringformat:"s" %} btn-primary{% endif %}" for="st{{ r.number }}">{{ r.name }}</label>{% endfor %}
+    <input type="radio" class="btn-check" name="stage" id="st-final" value="final"{% if stage == "final" %} checked{% endif %} onchange="this.form.submit()"><label class="btn btn-sm{% if stage == "final" %} btn-primary{% endif %}" for="st-final">Final</label>
+  </div>
+  <details class="filter-fold filter-fold-inline w-100" data-filter-fold><summary class="filter-fold-bar"><span class="btn btn-sm"><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i>Filters <span class="badge bg-primary-lt ms-1" data-filter-count></span></span><span class="filter-chips" data-filter-chips></span></summary><div class="d-flex flex-wrap align-items-center gap-2 pt-1">
+  {% if years|length > 1 %}<select name="year" class="form-select form-select-sm w-auto" data-auto-submit aria-label="Year"><option value="">All Years</option>{% for y in years %}<option value="{{ y.pk }}"{% if filters.year == y.pk|stringformat:"s" %} selected{% endif %}>{{ y }}</option>{% endfor %}</select>{% endif %}
+  {% if branches|length > 1 %}<select name="branch" class="form-select form-select-sm w-auto" data-auto-submit aria-label="Branch"><option value="">All Branches</option>{% for b in branches %}<option value="{{ b.pk }}"{% if filters.branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.code }}</option>{% endfor %}</select>{% endif %}
+  {% if sections|length > 1 %}<select name="section" class="form-select form-select-sm w-auto" data-auto-submit aria-label="Section"><option value="">All Sections</option>{% for s in sections %}<option value="{{ s.pk }}"{% if filters.section == s.pk|stringformat:"s" %} selected{% endif %}>Section {{ s.code }}</option>{% endfor %}</select>{% endif %}
+  <input type="search" class="form-control form-control-sm flex-fill" style="min-width:12rem;max-width:22rem" name="q" value="{{ filters.q }}" placeholder="Roll number, name or Batch" aria-label="Search">
+  </div></details>
+</div></form>
+
+<div class="card">
+  <div class="card-header d-flex flex-wrap align-items-center gap-2">
+    {% if my_row %}<span>Your rank: <strong>{{ my_row.rank }}</strong> · {{ my_row.score|floatformat:score_places }}</span><a href="?{{ paging }}&page={{ my_page }}#me" class="small">Show my row</a>{% endif %}
+    <span class="text-secondary small{% if my_row %} ms-auto{% endif %}">{% if kind == "student" %}{{ ranking.included_students|thousands }} of {{ ranking.total_students|thousands }} students{% else %}{{ ranking.included_batches|thousands }} of {{ ranking.total_batches|thousands }} Batches{% endif %} ranked · only Sections with released results take part{% if page_section %} ·{% endif %}</span>{% if page_section %}<span class="small text-secondary">Every row on this page: {{ page_section }}</span>{% endif %}</div>
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table table-hover rank-table">
+      <thead><tr><th class="w-1">Rank</th>
+        <th>{% if kind == "student" %}Student{% else %}Batch{% endif %}</th>
+        {% if kind == "student" %}<th class="d-none d-md-table-cell">Batch</th>{% endif %}
+        <th class="d-none d-lg-table-cell">Mentor</th>
+        {% if stage == "final" %}{% for r in score_reviews %}<th class="text-end d-none d-lg-table-cell">{{ r.name }}{% if r.total_marks %} <span class="fw-normal text-secondary text-nowrap">out of {{ r.total_marks|floatformat:"-2" }}</span>{% endif %}</th>{% endfor %}<th class="d-none d-md-table-cell">TRL</th>{% if show_milestones %}<th class="d-none d-lg-table-cell">Milestones</th>{% endif %}{% endif %}
+        <th class="text-end">Score</th></tr></thead>
+      <tbody>
+      {% for r in page %}
+        <tr{% if kind == "student" and r.student.user_id == user.pk %} id="me" class="rank-me" aria-current="true"{% endif %}>
+          <td class="fw-bold text-nowrap" data-rank>{{ r.rank }}{% if r.rank <= 3 %} <i class="ti ti-medal rank-{{ r.rank }}" role="img" aria-label="Rank {{ r.rank }}"></i>{% endif %}</td>
+          {% if kind == "student" %}
+            <td><div>{{ r.student.user.full_name }}{% if r.student.user_id == user.pk %} <span class="badge bg-primary-lt">You</span>{% endif %}</div><div class="small text-secondary" data-roll>{{ r.student.roll_number }}<span class="d-md-none"> · Batch {{ r.batch.number }}</span></div></td>
+            <td class="d-none d-md-table-cell">{% if r.batch.pk in openable %}<a href="{% url 'projects:detail' r.batch.project.pk %}">Batch {{ r.batch.number }}</a>{% else %}Batch {{ r.batch.number }}{% endif %}{% if not one_section %}<div class="small text-secondary">{{ r.batch.offering }}</div>{% endif %}</td>
+          {% else %}
+            <td class="wrap"><div>{% if r.batch.pk in openable %}<a href="{% url 'projects:detail' r.batch.project.pk %}">Batch {{ r.batch.number }}</a>{% else %}Batch {{ r.batch.number }}{% endif %}{% if r.batch.project.title %} · {{ r.batch.project.title }}{% endif %}</div>{% if not one_section %}<div class="small text-secondary">{{ r.batch.offering }}</div>{% endif %}</td>
+          {% endif %}
+          <td class="d-none d-lg-table-cell">{{ r.batch.mentor_assignment.faculty.user.full_name }}</td>
+          {% if stage == "final" %}
+            {% for rv in score_reviews %}<td class="text-end d-none d-lg-table-cell tabular">{% for n, s in r.review_scores.items %}{% if n == rv.number %}{{ s|floatformat:review_places }}{% endif %}{% endfor %}</td>{% endfor %}
+            <td class="d-none d-md-table-cell">{% if r.challenged %}{% status_badge "Unresolved" %}{% else %}{{ r.trl }}{% endif %}</td>
+            {% if show_milestones %}<td class="d-none d-lg-table-cell">{% if r.challenged %}<span class="text-secondary">Not counted</span>{% else %}{{ r.milestones }}{% endif %}</td>{% endif %}
+          {% endif %}
+          <td class="text-end fw-bold tabular">{{ r.score|floatformat:score_places }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="12" class="text-center text-secondary py-4">{% if filters.q or filters.year or filters.branch or filters.section %}No one matches these filters.{% else %}No released results yet.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.paginator.num_pages > 1 %}
+  <div class="card-footer d-flex flex-wrap align-items-center gap-2">
+    <span class="small text-secondary">{{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count|thousands }}</span>
+    <ul class="pagination m-0 ms-auto">
+      <li class="page-item{% if not page.has_previous %} disabled{% endif %}"><a class="page-link" href="{% if page.has_previous %}?{{ paging }}&page={{ page.previous_page_number }}{% else %}#{% endif %}" aria-label="Previous page"><i class="ti ti-chevron-left" aria-hidden="true"></i></a></li>
+      {% for n in page.paginator.page_range %}<li class="page-item{% if n == page.number %} active{% endif %}"><a class="page-link" href="?{{ paging }}&page={{ n }}"{% if n == page.number %} aria-current="page"{% endif %}>{{ n }}</a></li>{% endfor %}
+      <li class="page-item{% if not page.has_next %} disabled{% endif %}"><a class="page-link" href="{% if page.has_next %}?{{ paging }}&page={{ page.next_page_number }}{% else %}#{% endif %}" aria-label="Next page"><i class="ti ti-chevron-right" aria-hidden="true"></i></a></li>
+    </ul>
+  </div>
+  {% endif %}
+  <div class="card-footer small text-secondary">Ranks use unrounded scores; exactly equal scores share a rank (1, 1, 2 …). Filters and search do not change anyone's rank.{% if formula %}<div class="mt-1"><strong>Formula:</strong> {{ formula }}</div>{% endif %}</div>
+</div>
+{% endblock %}

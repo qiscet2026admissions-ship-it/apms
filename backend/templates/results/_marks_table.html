@@ -1,0 +1,15 @@
+<div class="table-responsive">
+  <table class="table table-sm table-vcenter mb-1">
+    <thead><tr><th>Criterion</th>{% for kind, ev in evaluations.items %}<th class="text-end">{% if kind == "MENTOR" %}Mentor{% else %}Reviewer{% endif %}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for line in row.criteria %}
+      <tr><td>{{ line.section.code }} · {{ line.criterion.name }} <span class="text-secondary">/ {{ line.criterion.max_marks }}</span></td>
+        {% for value in line.cells %}<td class="text-end">{{ value|default_if_none:"—" }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><th>Score</th>{% for kind, ev in evaluations.items %}{% for k, s in row.scores.items %}{% if k == kind %}<th class="text-end">{{ s.scaled|floatformat:"-2" }} / {{ ev.scale_max|floatformat:"-2" }}{% if s.absent %} <span class="badge bg-purple-lt">AB</span>{% endif %}</th>{% endif %}{% endfor %}{% endfor %}</tr>
+      {% if evaluations|length > 1 %}<tr><th colspan="{{ evaluations|length|add:1 }}" class="text-end">{{ review.name }}: {{ row.total|floatformat:"-2" }} / {{ review.total_marks|floatformat:"-2" }}</th></tr>{% endif %}
+    </tfoot>
+  </table>
+</div>

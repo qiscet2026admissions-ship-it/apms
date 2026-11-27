@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Profile · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="shared">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">My Profile</h1>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="card" style="max-width:40rem">
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-3 mb-4"><span class="avatar avatar-xl" id="pf-avatar" aria-hidden="true">AK</span><div><button class="btn btn-sm"><i class="ti ti-upload me-1"></i>Change photo</button></div></div>
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label" for="pf-login">Login ID</label><input class="form-control" id="pf-login" value="EMP1088" aria-describedby="pf-login-hint" readonly><small class="form-hint" id="pf-login-hint">Cannot be changed.</small></div>
+            <div class="col-md-6"><label class="form-label" for="pf-name">Full name</label><input class="form-control" id="pf-name" value="Dr. A. Kumar" autocomplete="name"></div>
+            <div class="col-md-6"><label class="form-label" for="pf-email">Email</label><input type="email" class="form-control" id="pf-email" value="akumar@college.local" autocomplete="email"></div>
+            <div class="col-md-6"><label class="form-label" for="pf-phone">Phone</label><input type="tel" class="form-control" id="pf-phone" value="98450 00000" autocomplete="tel"></div>
+          </div>
+        </div>
+        <div class="card-footer text-end"><button class="btn btn-primary">Save</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+  // Profile details follow the signed-in role.
+  (function () {
+    var PROFILES = {
+      admin:    { initials: 'AO', login: 'ADM001',  name: 'Admin Office', email: 'office@college.local', phone: '98450 00010' },
+      head:     { initials: 'SR', login: 'EMP1001', name: 'Dr. S. Rao',   email: 'srao@college.local',   phone: '98450 00001' },
+      mentor:   { initials: 'AK', login: 'EMP1088', name: 'Dr. A. Kumar', email: 'akumar@college.local', phone: '98450 00000' },
+      reviewer: { initials: 'AK', login: 'EMP1088', name: 'Dr. A. Kumar', email: 'akumar@college.local', phone: '98450 00000' },
+      student:  { initials: 'PN', login: '22CS041', name: 'Priya N',      email: '22cs041@college.local', phone: '98860 00041' }
+    };
+    document.addEventListener('DOMContentLoaded', function () {
+      var p = PROFILES[APM.role()] || PROFILES.mentor;
+      document.getElementById('pf-avatar').textContent = p.initials;
+      document.getElementById('pf-login').value = p.login;
+      document.getElementById('pf-name').value = p.name;
+      document.getElementById('pf-email').value = p.email;
+      document.getElementById('pf-phone').value = p.phone;
+    });
+  })();
+</script>
+</body>
+</html>

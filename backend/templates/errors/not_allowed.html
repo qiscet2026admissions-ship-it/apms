@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Not allowed{% endblock %}
+{% block page_title %}Not allowed{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="empty">
+    <div class="empty-icon"><i class="ti ti-lock fs-1"></i></div>
+    <p class="empty-title">{{ reason }}</p>
+    <div class="empty-action">
+      <a href="{% url 'dashboard:home' %}" class="btn btn-primary"><i class="ti ti-arrow-left me-1"></i>Back to Dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

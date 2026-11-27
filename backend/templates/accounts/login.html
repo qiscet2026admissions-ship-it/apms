@@ -1,0 +1,17 @@
+{% extends "base_auth.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include "includes/form_errors.html" %}
+  {% include "includes/field.html" with field=form.username no_marks=True %}
+  {% include "includes/field.html" with field=form.password no_marks=True %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="form-footer">
+    <button type="submit" class="btn btn-primary w-100">Sign in</button>
+  </div>
+</form>
+{% endblock %}
+{% block below %}
+<div class="text-center text-secondary mt-3">Forgot password? Ask Admin.</div>
+{% endblock %}

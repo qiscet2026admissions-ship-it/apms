@@ -1,0 +1,24 @@
+<div class="d-flex flex-column gap-3 mb-3">
+  {% for p in posts %}
+    <div class="d-flex gap-2{% if p.author_id == user.pk %} flex-row-reverse{% endif %}">
+      <span class="avatar avatar-sm"><i class="ti ti-user"></i></span>
+      <div class="card card-sm{% if p.author_id == user.pk %} bg-surface-secondary{% endif %}" style="max-width:40rem">
+        <div class="card-body py-2">
+          <div class="small text-secondary">{{ p.author.full_name }} · {{ p.created_at|date:"d M Y H:i" }}</div>
+          {{ p.text|linebreaksbr }}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="text-secondary">No messages yet.</div>
+  {% endfor %}
+</div>
+{% if may.post %}
+  <form method="post" class="d-flex gap-2">{% csrf_token %}<input type="hidden" name="action" value="post">
+    <textarea class="form-control" rows="2" name="text" placeholder="Write a message…" aria-label="Message" required></textarea>
+    <button class="btn btn-primary align-self-end"><i class="ti ti-send"></i><span class="visually-hidden">Send</span></button>
+  </form>
+  <div class="small text-secondary mt-2">Messages cannot be edited or deleted once sent.</div>
+{% elif project.is_completed %}
+  <div class="small text-secondary">This project is completed, so the discussion is read-only.</div>
+{% endif %}

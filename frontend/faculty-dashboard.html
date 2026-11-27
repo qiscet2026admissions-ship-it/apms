@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Faculty Dashboard · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="mentor|reviewer">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">Faculty Dashboard</h1>
+          <div class="page-subtitle">Dr. A. Kumar · Mentor and Reviewer</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-body">
+    <div class="container-xl">
+      <!-- One combined dashboard for Mentor + Reviewer (BR-22) -->
+      <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item" role="presentation"><a href="#mentor" id="tab-mentor" class="nav-link active" data-bs-toggle="tab" role="tab" aria-controls="mentor" aria-selected="true"><i class="ti ti-user-check me-2"></i>As Mentor</a></li>
+        <li class="nav-item" role="presentation"><a href="#reviewer" id="tab-reviewer" class="nav-link" data-bs-toggle="tab" role="tab" aria-controls="reviewer" aria-selected="false" tabindex="-1"><i class="ti ti-eye me-2"></i>As Reviewer</a></li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- ============ MENTOR ============ -->
+        <div class="tab-pane active show" id="mentor" role="tabpanel" aria-labelledby="tab-mentor">
+          <div class="row row-cards mb-3">
+            <div class="col-6 col-lg-2"><div class="card card-sm stat stat-red"><div class="card-body"><div class="stat-label">Unresolved Issues</div><div class="h2 mb-0 stat-value">1</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card card-sm stat stat-amber"><div class="card-body"><div class="stat-label">Pending Milestones</div><div class="h2 mb-0 stat-value">1</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card card-sm stat stat-amber"><div class="card-body"><div class="stat-label">Pending Evaluations</div><div class="h2 mb-0 stat-value">2</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card card-sm stat stat-blue"><div class="card-body"><div class="stat-label">Upcoming Reviews</div><div class="h2 mb-0 stat-value">1</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card card-sm stat stat-blue"><div class="card-body"><div class="stat-label">Own Batches</div><div class="h2 mb-0 stat-value">2</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card card-sm stat stat-blue"><div class="card-body"><div class="stat-label">Assigned Sections</div><div class="h2 mb-0 stat-value">1</div></div></div></div>
+          </div>
+
+          <div class="row row-cards">
+            <div class="col-md-6">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Batch 4 · Smart Irrigation Scheduler</h2>
+                    <div class="card-subtitle">IV Year CSE Section II · 5 students · Leader: Priya N</div>
+                  </div>
+                  <div class="card-actions"><span class="status">Active</span></div>
+                </div>
+                <div class="card-body">
+                  <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1"><span>Milestone: M4 Proof of Concept</span><span>4 / 8</span></div>
+                    <div class="progress progress-sm"><div class="progress-bar" style="width:50%"></div></div>
+                  </div>
+                  <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1"><span>TRL</span><span>5 / 9</span></div>
+                    <div class="trl-bar"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span></div>
+                  </div>
+                  <div class="small text-secondary"><i class="ti ti-calendar-event me-1"></i>Next: Review 2 · 14 Oct 10:00 · Lab 3 · Reviewer Dr. P. Shah</div>
+                </div>
+                <div class="card-footer">
+                  <div class="btn-list">
+                    <a href="batch.html#overview" class="btn btn-primary btn-sm">Open Batch</a>
+                    <a href="batch.html#milestones" class="btn btn-sm">Update Milestone</a>
+                    <a href="evaluation.html" class="btn btn-sm">Evaluate Review 2</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Batch 5 · Campus Energy Dashboard</h2>
+                    <div class="card-subtitle">IV Year CSE Section II · 4 students · Leader: Rahul S</div>
+                  </div>
+                  <div class="card-actions"><span class="status">Unresolved</span></div>
+                </div>
+                <div class="card-body">
+                  <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1"><span>Milestone: M4 Proof of Concept</span><span>4 / 8</span></div>
+                    <div class="progress progress-sm"><div class="progress-bar" style="width:50%"></div></div>
+                  </div>
+                  <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1"><span>TRL (challenged by Reviewer)</span><span>6 / 9</span></div>
+                    <div class="trl-bar trl-unresolved"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                  </div>
+                  <div class="small text-danger"><i class="ti ti-alert-triangle me-1"></i>Resolve by 12 Oct · blocks Section II result release</div>
+                </div>
+                <div class="card-footer">
+                  <div class="btn-list">
+                    <a href="issues.html" class="btn btn-danger btn-sm">Respond to Challenge</a>
+                    <a href="batch.html" class="btn btn-sm">Open Batch</a>
+                    <a href="evaluation.html" class="btn btn-sm">Evaluate Review 2</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <div class="card">
+                <div class="card-header"><div><h2 class="card-title">Same-Section Batches</h2><div class="card-subtitle">Mentor: Dr. B. Menon</div></div><div class="card-actions"><span class="status">Read Only</span></div></div>
+                <div class="table-responsive">
+                  <table class="table table-vcenter card-table table-stack">
+                    <thead><tr><th>Batch</th><th>Problem</th><th>Milestone</th><th>TRL</th><th>Review 1 Evaluation</th></tr></thead>
+                    <tbody>
+                      <tr><td>Batch 1</td><td>Attendance via Face Recognition</td><td>M5 / 8</td><td>5</td><td><span class="status">Submitted</span></td></tr>
+                      <tr><td>Batch 2</td><td>Library Seat Booking</td><td>M3 / 8 <span class="status">Overdue</span></td><td>3</td><td><span class="status">Submitted</span></td></tr>
+                      <tr><td>Batch 3</td><td>Hostel Complaint Tracker</td><td>M4 / 8</td><td>4</td><td><span class="status">Submitted</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ REVIEWER ============ -->
+        <div class="tab-pane" id="reviewer" role="tabpanel" aria-labelledby="tab-reviewer">
+          <div class="row row-cards mb-3">
+            <div class="col-6 col-lg-2"><div class="card card-sm stat stat-amber"><div class="card-body"><div class="stat-label">Pending Evaluations</div><div class="h2 mb-0 stat-value">4</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card card-sm stat stat-blue"><div class="card-body"><div class="stat-label">Assigned Reviews</div><div class="h2 mb-0 stat-value">1</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card card-sm stat stat-blue"><div class="card-body"><div class="stat-label">Assigned Batches</div><div class="h2 mb-0 stat-value">4</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card card-sm stat stat-blue"><div class="card-body"><div class="stat-label">Upcoming Sessions</div><div class="h2 mb-0 stat-value">1</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card card-sm stat stat-neutral"><div class="card-body"><div class="stat-label">Submitted</div><div class="h2 mb-0 stat-value">0</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card card-sm stat stat-neutral"><div class="card-body"><div class="stat-label">Open Issues</div><div class="h2 mb-0 stat-value">0</div></div></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Batches to Review</h2>
+                <div class="card-subtitle">Review 2 · IV CSE I · 14 Oct 13:00 · Lab 3</div>
+              </div>
+              <div class="card-actions text-secondary small"><i class="ti ti-lock me-1"></i>Mentor marks are never shown to Reviewers</div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-vcenter card-table table-stack-lg">
+                <thead><tr><th>Batch</th><th>Problem</th><th>Mentor</th><th>Status</th><th class="position-relative"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                  <tr><td>Batch 1</td><td>Crop Disease Detection</td><td>Dr. R. Pillai</td><td><span class="status">Pending</span></td>
+                    <td class="text-end"><div class="btn-list flex-nowrap"><a href="batch.html?as=reviewer" class="btn btn-sm">Open</a><a href="evaluation.html?as=reviewer" class="btn btn-sm btn-primary">Evaluate</a></div></td></tr>
+                  <tr><td>Batch 2</td><td>Bus Tracking App</td><td>Dr. R. Pillai</td><td><span class="status">Pending</span></td>
+                    <td class="text-end"><div class="btn-list flex-nowrap"><a href="batch.html?as=reviewer" class="btn btn-sm">Open</a><a href="evaluation.html?as=reviewer" class="btn btn-sm btn-primary">Evaluate</a></div></td></tr>
+                  <tr><td>Batch 3</td><td>Exam Seating Planner</td><td>Dr. M. Das</td><td><span class="status">Draft</span></td>
+                    <td class="text-end"><div class="btn-list flex-nowrap"><a href="batch.html?as=reviewer" class="btn btn-sm">Open</a><a href="evaluation.html?as=reviewer" class="btn btn-sm btn-primary">Continue</a></div></td></tr>
+                  <tr><td>Batch 4</td><td>Canteen Pre-Order</td><td>Dr. M. Das</td><td><span class="status">Pending</span></td>
+                    <td class="text-end"><div class="btn-list flex-nowrap"><a href="batch.html?as=reviewer" class="btn btn-sm">Open</a><a href="evaluation.html?as=reviewer" class="btn btn-sm btn-primary">Evaluate</a></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-3">
+        <div class="card-header"><h2 class="card-title">Announcements</h2><div class="card-actions"><a href="announcements.html" class="btn btn-sm" aria-label="All announcements">All</a></div></div>
+        <div class="list-group list-group-flush small" data-announcements></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/announcements.js"></script>
+<script>
+  // Reviewer preview opens the Reviewer tab by default.
+  if (!location.hash && APM.role() === 'reviewer') location.hash = '#reviewer';
+  document.querySelectorAll('.nav-tabs [data-bs-toggle="tab"]').forEach(function (t) {
+    t.addEventListener('shown.bs.tab', function () {
+      // Update the hash first so the redrawn sidebar marks the right item.
+      history.replaceState(null, '', t.getAttribute('href'));
+      APM.setRole(t.getAttribute('href') === '#reviewer' ? 'reviewer' : 'mentor');
+    });
+  });
+</script>
+</body>
+</html>

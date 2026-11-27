@@ -1,0 +1,17 @@
+{# One line per student with their scores; the criteria table opens on demand (open already when it is the only one). #}
+<div class="list-group list-group-flush">
+  {% for row in rows %}
+    <details class="list-group-item disclosure p-0"{% if rows|length == 1 %} open{% endif %}>
+      <summary class="px-3 py-2">
+        <i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>
+        <strong>{{ row.member.enrollment.student.user.full_name }}</strong>
+        <span class="small text-secondary">{{ row.member.enrollment.student.roll_number }}</span>
+        <span class="ms-auto d-flex flex-wrap column-gap-3 small tabular">
+          {% for kind, ev in evaluations.items %}{% for k, s in row.scores.items %}{% if k == kind %}<span class="text-secondary">{% if kind == "MENTOR" %}Mentor{% else %}Reviewer{% endif %} <span class="text-body">{{ s.scaled|floatformat:"-2" }} / {{ ev.scale_max|floatformat:"-2" }}</span>{% if s.absent %} <span class="badge bg-purple-lt">AB</span>{% endif %}</span>{% endif %}{% endfor %}{% endfor %}
+          {% if evaluations|length > 1 %}<strong>{{ row.total|floatformat:"-2" }} / {{ review.total_marks|floatformat:"-2" }}</strong>{% endif %}
+        </span>
+      </summary>
+      <div class="px-3 pb-2">{% include "results/_marks_table.html" %}</div>
+    </details>
+  {% endfor %}
+</div>

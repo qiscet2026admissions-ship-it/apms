@@ -1,0 +1,14 @@
+<details class="list-group-item disclosure p-0">
+  <summary class="px-3 py-2">
+    <i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>
+    <strong class="batch-label">Batch {{ b.number }}</strong>
+    <span class="small text-secondary">{{ b.members.all|length }} students{% for m in b.members.all %}{% if m.enrollment.student_id == b.leader_id %} · Leader {{ m.enrollment.student.user.full_name }}{% endif %}{% endfor %}{% if not mine and not one_mentor %} · {{ b.mentor_assignment.faculty.user.full_name }}{% endif %}</span>
+    {% if b.has_ineligible %}<span class="badge bg-red-lt">Has a student who is not eligible</span>{% endif %}
+  </summary>
+  <div class="px-3 pb-2 d-flex flex-wrap align-items-center column-gap-3 row-gap-1 small">
+    {% for m in b.members.all %}
+      <span class="text-nowrap"><span class="text-secondary">{{ m.enrollment.student.roll_number }}</span> {{ m.enrollment.student.user.full_name }}{% if m.enrollment.student_id == b.leader_id %} <span class="badge bg-secondary-lt">Leader</span>{% endif %}{% if m.enrollment.eligibility != "ELIGIBLE" %} <span class="badge bg-red-lt">Not eligible</span>{% endif %}</span>
+    {% endfor %}
+    {% if editable and mine %}<a href="{% url 'batches:edit' b.pk %}" class="btn btn-sm ms-auto">Edit</a>{% endif %}
+  </div>
+</details>

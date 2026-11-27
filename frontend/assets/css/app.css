@@ -1,0 +1,252 @@
+/* APMS prototype — small additions on top of Tabler. */
+
+/* Keep sidebar logout at the bottom on large screens. */
+@media (min-width: 992px) {
+  .navbar-vertical .navbar-nav { min-height: calc(100vh - 6rem); }
+}
+
+/* TRL 1–9 segmented bar (BR-104). */
+.trl-bar { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; }
+.trl-bar span {
+  height: .5rem; border-radius: 2px; background: var(--tblr-border-color);
+}
+.trl-bar span.on { background: var(--tblr-primary); }
+.trl-bar.trl-locked span.on { background: var(--tblr-secondary); }
+.trl-bar.trl-unresolved span { background: var(--tblr-danger-lt); }
+
+/* Milestone timeline (Interface §21). */
+.milestone-list .list-group-item { display: flex; align-items: center; gap: .75rem; }
+.milestone-icon {
+  width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  border: 2px solid var(--tblr-border-color); color: var(--tblr-secondary);
+}
+.milestone-icon.done { background: var(--tblr-success); border-color: var(--tblr-success); color: var(--tblr-white); }
+.milestone-icon.current { border-color: var(--tblr-primary); color: var(--tblr-primary); }
+.milestone-icon.overdue { border-color: var(--tblr-danger); color: var(--tblr-danger); }
+
+/* Batch formation board. */
+.student-pick { cursor: pointer; }
+.student-pick.selected { background: var(--tblr-primary-lt); }
+.board-col { max-height: 70vh; overflow-y: auto; }
+
+/* Evaluation grid. */
+.score-input { width: 5.5rem; text-align: right; }
+.score-input.is-invalid { background-image: none; padding-right: .75rem; }
+tr.absent td { color: var(--tblr-secondary); }
+
+/* Read-only marker (Interface §49): a full outline, not a side stripe. */
+.readonly-banner { border-color: var(--tblr-secondary); }
+
+/* Login page background. */
+.login-bg { background: linear-gradient(135deg, var(--tblr-primary-lt), var(--tblr-bg-surface-secondary)); }
+
+/* Tables scroll horizontally on small screens instead of wrapping cells. */
+.card-table th, .card-table td { white-space: nowrap; }
+.card-table td.wrap { white-space: normal; min-width: 14rem; }
+
+/* Compact context selectors in the header. */
+.context-select { max-width: 9.5rem; }
+
+/* Readable unread count on the bell icon. */
+.badge-notification.badge-pill { min-width: 1.15rem; height: 1.15rem; padding: 0 .3rem; font-size: .6875rem; line-height: 1.15rem; top: .1rem; }
+
+/* Skip link sits above the shell when focused. */
+.skip-link { color: var(--tblr-primary) !important; position: absolute; top: .5rem; left: .5rem; z-index: 1100; padding: .5rem .75rem; background: var(--tblr-bg-surface); border-radius: var(--tblr-border-radius); box-shadow: var(--tblr-shadow-dropdown); }
+main:focus { outline: none; }
+
+/* WCAG AA text contrast. Tabler's mid-tone hues fall short as text, so
+   each hue gets a deeper "ink" for text on white, tinted (-lt) and grey
+   surfaces (all >= 5:1); solid success/danger buttons carry white text. The dark sidebar keeps Tabler's own values. */
+:root {
+  /* Neutral secondary text (table headers, pretitles, hints) at 5.9:1 on grey surfaces. */
+  --tblr-secondary: #5c5c5c;
+  --tblr-secondary-rgb: 92, 92, 92;
+  --apm-ink-blue: #0a4f96;
+  --apm-ink-azure: #155d94;
+  --apm-ink-red: #a32121;
+  --apm-ink-green: #1a6e2e;
+  --apm-ink-yellow: #7a4f00;
+  --apm-ink-orange: #9c3d00;
+  --apm-ink-purple: #7d2894;
+  --apm-ink-cyan: #0b5f73;
+  --apm-ink-teal: #0d6650;
+  --apm-ink-secondary: #5c5c5c;
+  --apm-placeholder: #6f6f6f;
+  --apm-success-solid: #1d7a33;
+  --apm-success-solid-hover: #186a2c;
+  --apm-danger-solid: #c22f2f;
+  --apm-danger-solid-hover: #a82727;
+}
+.bg-blue-lt      { color: var(--apm-ink-blue) !important; }
+.bg-azure-lt,
+.bg-info-lt      { color: var(--apm-ink-azure) !important; }
+.bg-red-lt,
+.bg-danger-lt    { color: var(--apm-ink-red) !important; }
+.bg-green-lt,
+.bg-success-lt   { color: var(--apm-ink-green) !important; }
+.bg-yellow-lt,
+.bg-warning-lt   { color: var(--apm-ink-yellow) !important; }
+.bg-orange-lt    { color: var(--apm-ink-orange) !important; }
+.bg-purple-lt    { color: var(--apm-ink-purple) !important; }
+.bg-cyan-lt      { color: var(--apm-ink-cyan) !important; }
+.bg-teal-lt      { color: var(--apm-ink-teal) !important; }
+.bg-secondary-lt { color: var(--apm-ink-secondary) !important; }
+.text-success { color: var(--apm-ink-green) !important; }
+.text-warning { color: var(--apm-ink-yellow) !important; }
+.text-danger  { color: var(--apm-ink-red) !important; }
+.text-info    { color: var(--apm-ink-azure) !important; }
+.text-primary { color: var(--apm-ink-blue) !important; }
+.text-secondary { color: var(--apm-ink-secondary) !important; }
+[data-bs-theme=dark] .text-secondary { color: var(--tblr-secondary) !important; }
+.form-control::placeholder { color: var(--apm-placeholder); opacity: 1; }
+.alert-info    { --tblr-alert-color: var(--apm-ink-azure); }
+.alert-warning { --tblr-alert-color: var(--apm-ink-yellow); }
+.alert-danger  { --tblr-alert-color: var(--apm-ink-red); }
+.alert-success { --tblr-alert-color: var(--apm-ink-green); }
+.btn-success { --tblr-btn-variant: var(--apm-success-solid); --tblr-btn-variant-darken: var(--apm-success-solid-hover); --tblr-btn-bg: var(--apm-success-solid); --tblr-btn-border-color: var(--apm-success-solid); --tblr-btn-color: #fff;
+  --tblr-btn-hover-bg: var(--apm-success-solid-hover); --tblr-btn-hover-border-color: var(--apm-success-solid-hover); --tblr-btn-hover-color: #fff;
+  --tblr-btn-active-bg: var(--apm-success-solid-hover); --tblr-btn-active-color: #fff; }
+.btn-warning { --tblr-btn-color: #1f1f1f; --tblr-btn-hover-color: #1f1f1f; --tblr-btn-active-color: #1f1f1f; }
+.btn-danger { --tblr-btn-variant: var(--apm-danger-solid); --tblr-btn-variant-darken: var(--apm-danger-solid-hover); --tblr-btn-bg: var(--apm-danger-solid); --tblr-btn-border-color: var(--apm-danger-solid);
+  --tblr-btn-hover-bg: var(--apm-danger-solid-hover); --tblr-btn-hover-border-color: var(--apm-danger-solid-hover); --tblr-btn-active-bg: var(--apm-danger-solid-hover); }
+.btn-ghost-danger { --tblr-btn-color: var(--apm-ink-red); --tblr-btn-hover-bg: var(--apm-danger-solid-hover); --tblr-btn-hover-border-color: var(--apm-danger-solid-hover); --tblr-btn-active-bg: var(--apm-danger-solid-hover); }
+
+/* Functional text never drops below 11px. */
+.avatar-xs { font-size: .6875rem; }
+.small .badge { font-size: max(.85714em, .6875rem); }
+
+/* Phone: header keeps the user menu on the context row, and filters
+   share a two-column grid instead of stacking four rows deep. */
+@media (max-width: 767.98px) {
+  header.navbar > .container-xl { flex-wrap: nowrap; align-items: flex-start; gap: .5rem; }
+  header.navbar .me-auto { min-width: 0; flex: 1; }
+  .context-bar { display: grid !important; grid-template-columns: 1fr 1fr; }
+  .context-bar .context-select { max-width: none; width: 100% !important; }
+}
+
+/* Tablet: the head/admin context selects form an even grid instead of
+   wrapping one select onto a second row; the role switcher keeps its label. */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .context-bar { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .context-bar .context-select { max-width: none; width: 100% !important; }
+}
+#role-switcher { min-width: 10.5rem; }
+
+/* Touch screens: controls reach a comfortable 40px+ target. */
+@media (pointer: coarse) {
+  .btn-sm, .form-select-sm, .navbar-toggler { min-height: 2.75rem; }
+  .btn-sm { min-width: 2.75rem; justify-content: center; }
+  .navbar-brand > a { min-height: 2.75rem; }
+  .navbar-toggler { min-width: 2.75rem; }
+  .btn-sm { display: inline-flex; align-items: center; }
+  .card-table td > a:only-child:not(.btn) { display: inline-block; padding-block: .6rem; margin-block: -.6rem; }
+}
+
+/* Phone: dashboard tables read as label/value rows instead of scrolling
+   sideways. Labels come from the column headers (see stackTables in app.js). */
+@media (max-width: 575.98px) {
+  .table-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .table-stack, .table-stack tbody, .table-stack tr { display: block; width: 100%; }
+  .table-stack tr { padding: .75rem 1rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+  .table-stack tr:last-child { border-bottom: 0; }
+  .card-table.table-stack td,
+  .table-stack td { display: grid; grid-template-columns: minmax(6.5rem, 38%) 1fr; column-gap: .75rem; align-items: baseline;
+    width: auto !important; min-width: 0; padding: .2rem 0 !important; border: 0; white-space: normal; text-align: start !important; }
+  .table-stack td > * { grid-column: 2; justify-self: start; max-width: 100%; }
+  .table-stack td > div:not(.btn-list) { justify-self: stretch; }
+  .table-stack td::before { content: attr(data-label); grid-column: 1; grid-row: 1 / span 9; color: var(--tblr-secondary); font-size: .8125rem; font-weight: var(--tblr-font-weight-normal); }
+  .table-stack td:not([data-label]) { padding-top: .5rem !important; }
+  .table-stack td:not([data-label])::before { content: none; }
+  .table-stack td:empty { display: none; }
+  .table-stack td .btn-list { justify-content: flex-start !important; }
+}
+
+/* Wide tables that lose action/status columns on tablets stack below the
+   sidebar breakpoint too (992px), not only on phones. */
+@media (max-width: 991.98px) {
+  .table-stack-lg thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .table-stack-lg, .table-stack-lg tbody, .table-stack-lg tr { display: block; width: 100%; }
+  .table-stack-lg tr { padding: .75rem 1rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+  .table-stack-lg tr:last-child { border-bottom: 0; }
+  .card-table.table-stack-lg td,
+  .table-stack-lg td { display: grid; grid-template-columns: minmax(6.5rem, 38%) 1fr; column-gap: .75rem; align-items: baseline;
+    width: auto !important; min-width: 0; padding: .2rem 0 !important; border: 0; white-space: normal; text-align: start !important; }
+  .table-stack-lg td > * { grid-column: 2; justify-self: start; max-width: 100%; }
+  .table-stack-lg td > div:not(.btn-list) { justify-self: stretch; }
+  .table-stack-lg td::before { content: attr(data-label); grid-column: 1; grid-row: 1 / span 9; color: var(--tblr-secondary); font-size: .8125rem; font-weight: var(--tblr-font-weight-normal); }
+  .table-stack-lg td:not([data-label]) { padding-top: .5rem !important; }
+  .table-stack-lg td:not([data-label])::before { content: none; }
+  .table-stack-lg td:empty { display: none; }
+  .table-stack-lg td .btn-list { justify-content: flex-start !important; }
+}
+
+/* Page pretitles carry the full academic context (year | semester | …),
+   which reads poorly in uppercase; keep it sentence case. */
+.page-pretitle { text-transform: none; letter-spacing: 0; font-size: .8125rem; line-height: 1.25rem; }
+
+/* Colour roles. Brand blue owns actions and wayfinding; tinted surfaces mark
+   structure (table headers, card headers); stat tiles take a tone from what
+   the number means, not from decoration. */
+:root {
+  --apm-title-ink: #182433;
+  --apm-head-bg: #eef3f9;
+  --apm-head-ink: #33435a;
+  --apm-head-rule: #d6e1ee;
+  --apm-card-rule: #e3eaf3;
+}
+.card-title { color: var(--apm-title-ink); }
+.card-header { border-bottom-color: var(--apm-card-rule); }
+.table thead th,
+.card-table thead th {
+  background: var(--apm-head-bg);
+  color: var(--apm-head-ink);
+  border-bottom-color: var(--apm-head-rule);
+}
+
+/* Stat tiles: blue = count, amber = pending, red = blocked or unresolved,
+   green = done, grey = nothing needs attention. Label and supporting text
+   are tinted from the tone; the number keeps the title ink. */
+.stat {
+  --stat-bg: #f0f6fd; --stat-rule: #d3e2f4; --stat-ink: var(--apm-ink-blue);
+  --stat-muted: #3d5878; --stat-chip: #066fd1;
+  background: var(--stat-bg); border-color: var(--stat-rule);
+}
+.stat-amber   { --stat-bg: #fdf6e6; --stat-rule: #f1dfb4; --stat-ink: var(--apm-ink-yellow); --stat-muted: #634a17; --stat-chip: #9a6200; }
+.stat-red     { --stat-bg: #fcf0f0; --stat-rule: #f1d0d0; --stat-ink: var(--apm-ink-red);    --stat-muted: #763333; --stat-chip: #c22f2f; }
+.stat-green   { --stat-bg: #eef8f1; --stat-rule: #cbe6d3; --stat-ink: var(--apm-ink-green);  --stat-muted: #2f5a3a; --stat-chip: #1d7a33; }
+.stat-neutral { --stat-bg: #f5f6f8; --stat-rule: #e1e4e8; --stat-ink: #4b5563;               --stat-muted: #4b5563; --stat-chip: #6b7280; }
+.stat .stat-label { color: var(--stat-ink); font-size: .8125rem; font-weight: var(--tblr-font-weight-medium); }
+.stat .text-secondary { color: var(--stat-muted) !important; }
+.stat .stat-value { color: var(--apm-title-ink); }
+a.stat.card-link:hover { border-color: var(--stat-chip); }
+/* Tiles in a row share a height; with label-first tiles the number sits on a
+   common baseline even when a label wraps. */
+.stat { height: 100%; }
+.stat > .card-body:not(.d-flex) { display: flex; flex-direction: column; }
+.stat > .card-body:not(.d-flex) > .stat-value { margin-top: auto; }
+
+/* Page titles sit one step above in-page section headings (h2 = 1.25rem). */
+.page-title { font-size: var(--tblr-font-size-h1); line-height: var(--tblr-line-height-h1); }
+
+/* Hue utilities used for icons (medals etc.) reach >= 3:1 on white. */
+.text-yellow { color: #9a6200 !important; }
+.text-orange { color: var(--apm-ink-orange) !important; }
+
+/* A tinted list row marks the current item; its text stays body ink, since
+   blue text would read as a link. */
+.list-group-item.bg-blue-lt,
+.list-group-item.bg-blue-lt .fw-bold { color: var(--tblr-body-color) !important; }
+
+/* Completed milestone: white check on the AA-safe solid green. */
+.milestone-icon.done { background: var(--apm-success-solid); border-color: var(--apm-success-solid); }
+
+/* Selected list item: tinted fill and a 1px outline, no side stripe. */
+.list-group-item.active {
+  background-color: var(--tblr-primary-lt);
+  border-inline-start-width: var(--tblr-list-group-border-width);
+  box-shadow: inset 0 0 0 1px var(--tblr-primary);
+}
+
+/* Table footers share the header rule colour instead of a dark line. */
+.card-table tfoot th, .card-table tfoot td { border-bottom-color: var(--apm-head-rule); }

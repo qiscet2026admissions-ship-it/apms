@@ -1,0 +1,6 @@
+{% load apms %}{{ name }} · v{{ version.version_no }} {{ version.file.original_file_name }}
+<div class="mt-1 d-flex flex-wrap gap-2 doc-actions">
+  {% if version.file|viewable %}<a href="{% url 'files:view' version.file_id %}" class="btn btn-sm" target="_blank" rel="noopener" data-doc-view data-doc-kind="{{ version.file.mime_type }}" data-doc-title="{{ name }} · v{{ version.version_no }}" data-doc-download="{% url 'files:download' version.file_id %}"><i class="ti ti-eye me-1" aria-hidden="true"></i>View<span class="visually-hidden"> {{ name }} v{{ version.version_no }}</span></a>{% endif %}
+  <a href="{% url 'files:download' version.file_id %}" class="btn btn-sm btn-ghost-secondary"><i class="ti ti-download me-1" aria-hidden="true"></i>Download<span class="visually-hidden"> {{ name }} v{{ version.version_no }}</span></a>
+  {% if not version.file|viewable %}<span class="text-secondary align-self-center">Download to view</span>{% endif %}
+</div>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Release Results · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="head" data-context="academicYear semester year branch">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <div class="d-flex flex-wrap align-items-center gap-2 gap-sm-3">
+            <h1 class="page-title">Release Results by Section</h1>
+            <label class="visually-hidden" for="rr-review">Review</label>
+            <select class="form-select w-auto" id="rr-review"><option>Review 1</option><option selected>Review 2</option><option>Review 3</option></select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-body">
+    <div class="container-xl">
+      <div id="release-alert" aria-live="polite"></div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Sections</h2></div>
+        <div class="table-responsive">
+          <table class="table table-vcenter card-table table-stack-lg">
+            <thead><tr><th>Section</th><th>Mentor evals</th><th>Reviewer evals</th><th>Issues</th><th>Status</th><th class="position-relative"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+              <tr><td>IV CSE I</td><td>12 / 12</td><td>12 / 12</td><td>0</td><td class="wrap"><span class="status" id="st-cse1">Ready</span></td>
+                <td class="text-end"><button type="button" class="btn btn-primary btn-sm release-btn" data-section="IV CSE I" data-target="st-cse1" aria-label="Release results for IV CSE I"><i class="ti ti-send me-1"></i>Release</button></td></tr>
+              <tr><td>IV CSE II</td><td>13 / 13</td><td>13 / 13</td><td>1</td><td class="wrap"><span class="status">Blocked</span>
+                <div class="small text-secondary">Batch 5 Milestone/TRL issue unresolved</div></td>
+                <td class="text-end"><a href="issues.html" class="btn btn-sm" aria-label="View Issue for IV CSE II">View Issue</a></td></tr>
+              <tr><td>IV CSE III</td><td>12 / 12</td><td>9 / 12</td><td>0</td><td class="wrap"><span class="status">Blocked</span>
+                <div class="small text-secondary">3 Reviewer evaluations pending (Dr. M. Das)</div></td>
+                <td class="text-end"><button type="button" class="btn btn-sm" aria-label="Remind Dr. M. Das">Remind</button></td></tr>
+              <tr><td>IV ECE I</td><td>11 / 11</td><td>11 / 11</td><td>0</td><td class="wrap"><span class="status">Released</span>
+                <div class="small text-secondary">Released 16 Oct 11:30</div></td>
+                <td class="text-end"><button type="button" class="btn btn-sm" onclick="window.print()" aria-label="Export IV ECE I results"><i class="ti ti-download me-1"></i>Export</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-footer small text-secondary">Releasing makes Mentor and Reviewer marks visible to students of that Section and recalculates rankings. Unresolved issues in one Section do not block other Sections.<span id="r3-note" hidden> Review 3 is Reviewer only: Mentor evaluations show "Not required" and do not block release.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="release-modal" tabindex="-1" aria-labelledby="release-modal-title" aria-describedby="release-modal-desc">
+  <div class="modal-dialog modal-sm modal-dialog-centered"><div class="modal-content">
+    <div class="modal-status bg-primary"></div>
+    <div class="modal-body text-center py-4">
+      <i class="ti ti-send fs-1 text-primary mb-2"></i>
+      <h2 class="modal-title h3 mb-2" id="release-modal-title">Release results?</h2>
+      <div class="text-secondary" id="release-modal-desc"><span class="rr-name">Review 2</span> marks for <strong id="release-section"></strong> will become visible to students. This cannot be undone.</div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn w-100" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary w-100" id="release-confirm" data-bs-dismiss="modal">Release</button></div>
+  </div></div>
+</div>
+
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+  (function () {
+    var pending, released;
+    var bs = window.bootstrap || window.tabler;
+    var modal = document.getElementById('release-modal');
+    var review = document.getElementById('rr-review');
+    // The Review 3 rule only matters while Review 3 is shown.
+    function syncReview() {
+      document.getElementById('r3-note').hidden = review.value !== 'Review 3';
+      modal.querySelector('.rr-name').textContent = review.value;
+    }
+    review.addEventListener('change', syncReview);
+    syncReview();
+    document.querySelectorAll('.release-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        pending = b;
+        document.getElementById('release-section').textContent = b.getAttribute('data-section');
+        bs.Modal.getOrCreateInstance(modal).show();
+      });
+    });
+    document.getElementById('release-confirm').addEventListener('click', function () {
+      document.getElementById(pending.getAttribute('data-target')).textContent = 'Released';
+      pending.outerHTML = '<span class="small text-secondary">Released just now</span>';
+      APM.styleStatuses();
+      document.getElementById('release-alert').innerHTML = '<div class="alert alert-success" tabindex="-1"><i class="ti ti-circle-check me-1" aria-hidden="true"></i>' + review.value + ' results released for ' + pending.getAttribute('data-section') + '. Students notified; rankings recalculated.</div>';
+      released = true;
+    });
+    // The trigger button is replaced on release, so move focus to the confirmation instead.
+    modal.addEventListener('hidden.bs.modal', function () {
+      if (!released) return;
+      released = false;
+      document.querySelector('#release-alert .alert').focus();
+    });
+  })();
+</script>
+</body>
+</html>

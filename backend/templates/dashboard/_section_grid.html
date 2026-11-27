@@ -1,0 +1,26 @@
+{% load apms %}{% comment %}Head: every Section at a glance (viz.section_grid). A Year per row, its Branches side by side, each Branch's
+Sections as tiles named I–V and coloured by their worst state; a tile opens that Section's milestones below.
+The tile's link text says the state, so nothing rests on colour alone.{% endcomment %}
+{% if section_grid.years %}
+<div class="card mb-3 viz" id="sections-grid">
+  <div class="card-header">
+    <h2 class="card-title">All Sections</h2>
+    <ul class="viz-legend mt-0 ms-auto" aria-hidden="true">{% for k in section_grid.legend %}<li><span class="viz-key sgrid-{{ k.state }}"></span>{{ k.text }} <strong>{{ section_grid.counts|get_item:k.state }}</strong></li>{% endfor %}</ul>
+  </div>
+  <div class="card-body pt-2">
+    {% for y in section_grid.years %}
+    <div class="sgrid-year">
+      <h3 class="sgrid-year-label">{{ y.year }}</h3>
+      <ul class="sgrid-branches">
+        {% for b in y.branches %}
+        <li class="sgrid-branch">
+          <span class="sgrid-code" aria-hidden="true">{{ b.code }}</span>
+          <span class="sgrid-cells">{% for c in b.cells %}<a href="?section={{ c.offering.pk }}#progress" class="sgrid-cell sgrid-{{ c.state }}{% if c.selected %} is-selected{% endif %}" title="{{ c.label }}"{% if c.selected %} aria-current="true"{% endif %}><span aria-hidden="true">{{ c.code }}</span><span class="visually-hidden">{{ c.label }}</span></a>{% endfor %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}

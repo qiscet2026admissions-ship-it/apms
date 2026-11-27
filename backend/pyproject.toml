@@ -1,0 +1,22 @@
+[project]
+name = "apms"
+version = "0.1.0"
+description = "Academic Project Management System"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+addopts = "-q"
+markers = [
+    "live: calls the real language model (make eval-live)",
+    "ticket: expected behaviour for an open ticket in ../TICKETS.md (xfail until fixed)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["*/migrations/*", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ"]

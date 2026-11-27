@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Head Dashboard · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="head">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">Head of Projects Dashboard</h1>
+          <div class="page-subtitle">Current review: Review 2</div>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto d-print-none">
+          <div class="d-grid d-sm-flex gap-2">
+            <a href="result-release.html" class="btn btn-primary"><i class="ti ti-send me-1"></i>Release Results</a>
+            <a href="announcements.html" class="btn"><i class="ti ti-speakerphone me-1"></i>Publish Announcement</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-body">
+    <div class="container-xl">
+      <!-- Summary: what needs action first, then scale -->
+      <div class="row row-cards mb-3">
+        <div class="col-6 col-lg-3"><a href="result-release.html" class="card card-link card-sm stat stat-amber"><div class="card-body"><div class="stat-label">Pending Evaluations</div><div class="h2 mb-0 stat-value">14</div><div class="small text-secondary">Due 18 Oct</div></div></a></div>
+        <div class="col-6 col-lg-3"><a href="issues.html" class="card card-link card-sm stat stat-red"><div class="card-body"><div class="stat-label">Unresolved Issues</div><div class="h2 mb-0 stat-value">2</div><div class="small text-secondary">Milestone/TRL</div></div></a></div>
+        <div class="col-12 col-lg-6">
+          <div class="card card-sm stat stat-blue"><div class="card-body">
+            <h2 class="visually-hidden">Department scale</h2>
+            <div class="row row-cols-3 g-2">
+              <div class="col"><div class="stat-label">Sections</div><div class="h3 mb-0 stat-value">9</div></div>
+              <div class="col"><div class="stat-label">Batches</div><div class="h3 mb-0 stat-value">112</div></div>
+              <div class="col"><div class="stat-label">Students</div><div class="h3 mb-0 stat-value">540</div></div>
+              <div class="col"><div class="stat-label">Mentors</div><div class="h3 mb-0 stat-value">24</div></div>
+              <div class="col"><div class="stat-label">Reviewers</div><div class="h3 mb-0 stat-value">31</div></div>
+              <div class="col"><div class="stat-label">Completed Projects</div><div class="h3 mb-0 stat-value">0</div></div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="row row-cards">
+        <div class="col-lg-7">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title"><i class="ti ti-alert-triangle me-2 text-warning"></i>Needs Attention</h2></div>
+            <div class="list-group list-group-flush">
+              <a href="batch-formation.html" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">3 Sections have not confirmed their batches <span class="status">Pending</span></a>
+              <a href="reviewer-assignment.html" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">5 Batches have no Reviewer for Review 2 <span class="status">Blocked</span></a>
+              <a href="result-release.html" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">1 Section ready for result release <span class="status">Ready</span></a>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Announcements</h2><div class="card-actions"><a href="announcements.html" class="btn btn-sm" aria-label="All announcements">All</a></div></div>
+            <div class="list-group list-group-flush small" data-announcements></div>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Milestone &amp; TRL Progress — IV Year CSE Section II</h2>
+              <div class="card-actions"><a href="batch.html" class="btn btn-sm">All Batches</a></div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-vcenter card-table table-stack">
+                <thead><tr><th>Batch</th><th>Mentor</th><th class="w-25">Milestone</th><th class="w-25">TRL</th><th>Issue</th></tr></thead>
+                <tbody>
+                  <tr><td><a href="batch.html">Batch 1</a></td><td>Dr. B. Menon</td>
+                    <td><div class="small">M5 of 8</div><div class="progress progress-sm" aria-hidden="true"><div class="progress-bar" style="width:62%"></div></div></td>
+                    <td><div class="small">TRL 5</div><div class="trl-bar" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span></div></td><td>—</td></tr>
+                  <tr><td><a href="batch.html">Batch 2</a></td><td>Dr. B. Menon</td>
+                    <td><div class="small">M3 of 8 <span class="status">Overdue</span></div><div class="progress progress-sm" aria-hidden="true"><div class="progress-bar bg-red" style="width:37%"></div></div></td>
+                    <td><div class="small">TRL 3</div><div class="trl-bar" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span><span></span><span></span></div></td><td>—</td></tr>
+                  <tr><td><a href="batch.html">Batch 4</a></td><td>Dr. A. Kumar</td>
+                    <td><div class="small">M4 of 8</div><div class="progress progress-sm" aria-hidden="true"><div class="progress-bar" style="width:50%"></div></div></td>
+                    <td><div class="small">TRL 5</div><div class="trl-bar" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span></div></td><td>—</td></tr>
+                  <tr><td><a href="batch.html">Batch 5</a></td><td>Dr. A. Kumar</td>
+                    <td><div class="small">M4 of 8</div><div class="progress progress-sm" aria-hidden="true"><div class="progress-bar" style="width:50%"></div></div></td>
+                    <td><div class="small">TRL 6 (challenged)</div><div class="trl-bar trl-unresolved" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></td><td><a href="issues.html"><span class="status">Unresolved</span></a></td></tr>
+                  <tr><td><a href="batch.html">Batch 6</a></td><td>Dr. K. Iyer</td>
+                    <td><div class="small">M6 of 8</div><div class="progress progress-sm" aria-hidden="true"><div class="progress-bar" style="width:75%"></div></div></td>
+                    <td><div class="small">TRL 7</div><div class="trl-bar" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div></td><td>—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Upcoming Review Sessions</h2><div class="card-subtitle">Review 2</div></div></div>
+            <div class="table-responsive">
+              <table class="table table-vcenter card-table table-stack">
+                <thead><tr><th>Section</th><th>Date &amp; time</th><th>Venue</th><th>Reviewer</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td>IV CSE II</td><td>14 Oct, 10:00–12:00</td><td>Lab 3</td><td>Dr. P. Shah</td><td><span class="status">Scheduled</span></td></tr>
+                  <tr><td>IV CSE I</td><td>14 Oct, 13:00–15:00</td><td>Lab 3</td><td>Dr. A. Kumar</td><td><span class="status">Scheduled</span></td></tr>
+                  <tr><td>IV CSE II</td><td>15 Oct, 10:00–12:00</td><td>Lab 4</td><td>Dr. K. Iyer</td><td><span class="status">Scheduled</span></td></tr>
+                  <tr><td>IV ECE I</td><td>15 Oct, 10:00–12:00</td><td>Seminar Hall</td><td>—</td><td><span class="status">Draft</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/announcements.js"></script>
+</body>
+</html>

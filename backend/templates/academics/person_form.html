@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:44rem">
+  <form method="post" novalidate>{% csrf_token %}
+    <div class="card-body">
+      {% include "includes/form_errors.html" %}
+      {% if fixed %}
+        <div class="row gy-3 mb-3">
+          {% for label, value in fixed %}
+            <div class="col-sm-6"><div class="form-label">{{ label }}</div><div class="fw-bold">{{ value }}</div></div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <div class="row">
+        {% for field in form %}
+          <div class="col-md-6">
+            {% if field.field.widget.input_type == "checkbox" %}
+              <label class="form-check mt-md-4 mb-3">{{ field }}<span class="form-check-label">{{ field.label }}</span></label>
+            {% else %}
+              {% include "includes/field.html" %}
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card-footer d-flex">
+      <a href="javascript:history.back()" class="btn">Cancel</a>
+      <button class="btn btn-primary ms-auto">Save</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

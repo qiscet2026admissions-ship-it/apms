@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{% if achievement %}Edit achievement{% else %}Record an achievement{% endif %}{% endblock %}
+{% block pretitle %}<a href="{% url 'achievements:list' %}">Achievements</a>{% endblock %}
+{% block page_title %}{% if achievement %}Edit achievement{% else %}Record an achievement{% endif %}{% endblock %}
+{% block content %}
+{% if not achievement and projects %}
+<div class="mb-3 d-flex flex-wrap gap-2 align-items-center small">
+  <span class="text-secondary">For</span>
+  <a href="{% url 'achievements:new' %}" class="btn btn-sm{% if not project %} btn-primary{% endif %}"{% if not project %} aria-current="true"{% endif %}>Me only</a>
+  {% for p in projects %}<a href="{% url 'achievements:new' %}?project={{ p.pk }}" class="btn btn-sm{% if project.pk == p.pk %} btn-primary{% endif %}"{% if project.pk == p.pk %} aria-current="true"{% endif %}>Batch {{ p.batch.number }}</a>{% endfor %}
+</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:44rem" novalidate>{% csrf_token %}
+  <div class="card-body">
+    {% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+
+    {% if form.students %}
+    <div class="mb-3">
+      <label class="form-label">Credited students</label>
+      <div class="d-flex flex-column gap-1">
+        {% for cb in form.students %}
+          <label class="form-check mb-0">{{ cb.tag }}<span class="form-check-label">{{ cb.choice_label }}</span></label>
+        {% endfor %}
+      </div>
+      {% for e in form.students.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="mb-3"><label class="form-label required" for="{{ form.kind.id_for_label }}">Kind</label>{{ form.kind|widget }}
+      {% for e in form.kind.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+    <div class="mb-3"><label class="form-label required" for="{{ form.title.id_for_label }}">Title</label>{{ form.title|widget }}
+      {% for e in form.title.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+    <div class="mb-3"><label class="form-label required" for="{{ form.achieved_on.id_for_label }}">Date</label>{{ form.achieved_on|widget }}
+      {% for e in form.achieved_on.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+    <div class="mb-3"><label class="form-label" for="{{ form.description.id_for_label }}">Description</label>{{ form.description|widget }}
+      {% for e in form.description.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+
+    <fieldset class="mb-3" data-kind="COMPETITION">
+      <legend class="form-label fs-4">Competition</legend>
+      <div class="row g-2">
+        <div class="col-12">{% include "achievements/_field.html" with field=form.organiser %}</div>
+        <div class="col-6">{% include "achievements/_field.html" with field=form.level %}</div>
+        <div class="col-6">{% include "achievements/_field.html" with field=form.result %}</div>
+      </div>
+    </fieldset>
+    <fieldset class="mb-3" data-kind="PAPER">
+      <legend class="form-label fs-4">Paper</legend>
+      <div class="row g-2">
+        <div class="col-12">{% include "achievements/_field.html" with field=form.authors %}</div>
+        <div class="col-12">{% include "achievements/_field.html" with field=form.venue %}</div>
+        <div class="col-6">{% include "achievements/_field.html" with field=form.venue_type %}</div>
+        <div class="col-6">{% include "achievements/_field.html" with field=form.indexing %}</div>
+        <div class="col-12">{% include "achievements/_field.html" with field=form.identifier %}</div>
+      </div>
+    </fieldset>
+    <fieldset class="mb-3" data-kind="PATENT">
+      <legend class="form-label fs-4">Patent</legend>
+      <div class="row g-2">
+        <div class="col-12">{% include "achievements/_field.html" with field=form.inventors %}</div>
+        <div class="col-12">{% include "achievements/_field.html" with field=form.application_number %}</div>
+        <div class="col-6">{% include "achievements/_field.html" with field=form.patent_office %}</div>
+        <div class="col-6">{% include "achievements/_field.html" with field=form.patent_status %}</div>
+        <div class="col-12 col-sm-4">{% include "achievements/_field.html" with field=form.filed_on %}</div>
+        <div class="col-12 col-sm-4">{% include "achievements/_field.html" with field=form.published_on %}</div>
+        <div class="col-12 col-sm-4">{% include "achievements/_field.html" with field=form.granted_on %}</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="mb-0">
+      <legend class="form-label fs-4">Proof</legend>
+      <div class="mb-2"><label class="form-label" for="{{ form.proof.id_for_label }}">File</label>{{ form.proof|widget }}
+        {% if achievement.proof_file %}<div class="form-hint">Current file: {{ achievement.proof_file.original_file_name }}</div>{% endif %}
+        {% for e in form.proof.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+      <div>{% include "achievements/_field.html" with field=form.proof_url label_text="Link" %}</div>
+    </fieldset>
+  </div>
+  <div class="card-footer d-flex gap-2">
+    <a href="{% if achievement %}{% url 'achievements:detail' achievement.pk %}{% else %}{% url 'achievements:list' %}{% endif %}" class="btn">Cancel</a>
+    <button class="btn btn-primary ms-auto">{% if achievement %}Save{% else %}Submit{% endif %}</button>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var kind = document.getElementById("{{ form.kind.id_for_label }}");
+  var sets = document.querySelectorAll("fieldset[data-kind]");
+  function show() { sets.forEach(function (s) { s.hidden = s.dataset.kind !== kind.value; }); }
+  kind.addEventListener("change", show);
+  show();
+})();
+</script>
+{% endblock %}

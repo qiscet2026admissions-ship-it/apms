@@ -1,0 +1,25 @@
+from django.conf import settings
+
+from . import roles
+from .navigation import menu_for
+
+
+def layout(request):
+    """Values every page layout needs: system name, role, menu and academic context."""
+    role = roles.current_role(request)
+    user = getattr(request, "user", None)
+    held = roles.held_roles(user) if user is not None and user.is_authenticated else []
+    return {
+        "system_name": settings.APMS_SYSTEM_NAME,
+        "college_name": settings.APMS_COLLEGE_NAME,
+        "college_short": settings.APMS_COLLEGE_SHORT,
+        "college_place": settings.APMS_COLLEGE_PLACE,
+        "current_role": role,
+        "current_role_label": roles.LABELS.get(role, ""),
+        "role_theme": roles.LOOKS.get(role, ("", ""))[0],
+        "role_icon": roles.LOOKS.get(role, ("", ""))[1],
+        "switchable_roles": [(code, roles.LABELS[code]) for code in held] if len(held) > 1 else [],
+        "updates_available": bool(role and user.is_active and not user.must_change_password),
+        "updates_auto": bool(role and role not in request.session.get("startup_updates_seen", [])),
+        "menu": menu_for(role, request.path) if role else [],
+    }

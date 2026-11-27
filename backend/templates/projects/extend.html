@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Extend deadline{% endblock %}
+{% block pretitle %}{% with sem=definition.semester %}{% if sem.status != "ACTIVE" or sem.academic_year.status != "ACTIVE" %}{{ sem }}{% endif %}{% endwith %}{% endblock %}
+{% block page_title %}Extend M{{ definition.sequence_no }} for every Batch{% endblock %}
+{% block content %}
+<form method="post" class="card" style="max-width:32rem" novalidate>{% csrf_token %}
+  <div class="card-body">
+    <p>{{ definition.name }} — currently due {{ definition.default_deadline|date:"d M Y" }}.</p>
+    {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+    <p class="small text-secondary mb-0">Batches with their own extension keep it.</p>
+  </div>
+  <div class="card-footer d-flex"><a href="javascript:history.back()" class="btn">Cancel</a><button class="btn btn-primary ms-auto">Extend</button></div>
+</form>
+{% endblock %}

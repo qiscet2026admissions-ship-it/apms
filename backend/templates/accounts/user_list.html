@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load apms permissions %}
+{% block title %}Users{% endblock %}
+{% block page_title %}Users{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body border-bottom py-3">
+  <form method="get" class="row g-2">
+    <div class="col-12 col-lg"><input class="form-control" name="q" value="{{ query }}" placeholder="Login ID or name" aria-label="Search by Login ID or name"></div>
+    <div class="col-6 col-md-auto"><select name="role" class="form-select" aria-label="Role"><option value="">Staff</option><option value="{{ student_role }}"{% if filters.role == student_role %} selected{% endif %}>Students</option><option value="all"{% if filters.role == "all" %} selected{% endif %}>All roles</option>{% for r in roles %}<option value="{{ r.code }}"{% if filters.role == r.code %} selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-auto"><select name="status" class="form-select" aria-label="Status"><option value="">All statuses</option><option value="active"{% if filters.status == "active" %} selected{% endif %}>Active</option><option value="inactive"{% if filters.status == "inactive" %} selected{% endif %}>Inactive</option></select></div>
+    <div class="col-7 col-md-auto"><select name="password" class="form-select" aria-label="Password"><option value="">Any password</option><option value="default"{% if filters.password == "default" %} selected{% endif %}>On the default password</option></select></div>
+    <div class="col-5 col-md-auto"><button class="btn w-100">Filter</button></div>
+  </form>
+  </div>
+  {% can_do "user.reset_password" as may_reset %}
+  {% comment %}Status is an exception badge (Inactive) in its own column; Default password sits under the name.{% endcomment %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>Login ID</th><th>Name</th><th class="d-none d-md-table-cell">Roles</th><th class="d-none d-md-table-cell">Status</th><th class="w-1"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        {% for u in page %}
+          <tr>
+            <td>{{ u.login_id }}</td>
+            <td>{{ u.full_name }}{% if u.must_change_password %}<div class="small text-secondary">Default password</div>{% endif %}
+              <div class="d-md-none small text-secondary">{% for r in u.roles.all %}{{ r.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if not u.is_active %} · {% status_badge "Inactive" %}{% endif %}</div></td>
+            <td class="d-none d-md-table-cell">{% for r in u.roles.all %}<span class="badge bg-secondary-lt me-1">{{ r.name }}</span>{% empty %}<span class="text-secondary">—</span>{% endfor %}</td>
+            <td class="d-none d-md-table-cell">{% if not u.is_active %}{% status_badge "Inactive" %}{% endif %}</td>
+            <td class="text-end">
+              {% if may_reset %}
+                <div class="dropdown">
+                  <button class="btn btn-sm btn-icon" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Actions for {{ u.full_name }}"><i class="ti ti-dots-vertical" aria-hidden="true"></i></button>
+                  <div class="dropdown-menu dropdown-menu-end">
+                    <a href="{% url 'accounts:reset_password' u.pk %}" class="dropdown-item"><i class="ti ti-key me-2" aria-hidden="true"></i>Reset password</a>
+                    {% can_do "user.assign_head" u as may_head %}
+                    {% if may_head %}
+                      {% with is_head=u.role_codes %}
+                      {% if HEAD not in is_head %}
+                        <form method="post" action="{% url 'accounts:assign_head' u.pk %}"
+                              onsubmit="return confirm('Make {{ u.full_name|escapejs }} the Head of Projects? The current Head loses the role.')">
+                          {% csrf_token %}<button class="dropdown-item"><i class="ti ti-user-check me-2" aria-hidden="true"></i>Make Head</button>
+                        </form>
+                      {% endif %}
+                      {% endwith %}
+                    {% endif %}
+                  </div>
+                </div>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-secondary py-4">No users match these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pagination.html" %}
+</div>
+{% endblock %}

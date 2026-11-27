@@ -1,0 +1,16 @@
+{% load apms %}
+{% comment %}One title block: the title (at most two lines, full text on hover), the details line and, below sm, the
+badges; from sm the badges sit at the right of the row. hide_status: the section heading already states the status
+(To verify, Verified, Showcase), so the row leaves it out.{% endcomment %}
+<a href="{% url 'achievements:detail' a.pk %}" class="list-group-item list-group-item-action d-flex align-items-center gap-3">
+  <span class="avatar avatar-sm bg-secondary-lt flex-shrink-0 align-self-start" aria-hidden="true"><i class="ti ti-{% if a.kind == 'COMPETITION' %}trophy{% elif a.kind == 'PAPER' %}file-text{% elif a.kind == 'PATENT' %}bulb{% else %}award{% endif %}"></i></span>
+  <div class="achievement-title flex-fill min-w-0">
+    <strong class="d-block text-break" title="{{ a.title }}" style="display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ a.title }}</strong>
+    <div class="small text-secondary">{{ a.get_kind_display }} · {% for s in a.students.all %}{{ s.user.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %} · {{ a.achieved_on|date:"d M Y" }}</div>
+    <div class="d-flex d-sm-none flex-wrap gap-1 mt-1">{% if a.badge %}{% status_badge a.badge %}{% endif %}{% if not hide_status %}{% status_badge a.get_status_display %}{% endif %}</div>
+  </div>
+  <div class="d-none d-sm-flex flex-wrap gap-1 justify-content-end flex-shrink-0">
+    {% if a.badge %}{% status_badge a.badge %}{% endif %}
+    {% if not hide_status %}{% status_badge a.get_status_display %}{% endif %}
+  </div>
+</a>

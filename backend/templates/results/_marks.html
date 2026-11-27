@@ -1,0 +1,7 @@
+{% load apms %}
+{% for row in rows %}
+  <div class="mb-3">
+    {% if rows|length > 1 or not single %}<div class="fw-bold mb-1">{{ row.member.enrollment.student.user.full_name }} <span class="text-secondary small">{{ row.member.enrollment.student.roll_number }}</span></div>{% endif %}
+    {% include "results/_marks_table.html" %}
+  </div>
+{% endfor %}

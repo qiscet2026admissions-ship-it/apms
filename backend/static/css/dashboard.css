@@ -1,0 +1,241 @@
+/* Dashboard visuals: thin bars, milestone tracks and meters (templates/dashboard/_*.html).
+   Colours follow the status meanings used across APMS: blue in progress / scheduled / current,
+   green done, teal ready to schedule, yellow needs action (sessions / Reviewers), red overdue or
+   blocked, grey not started / waiting. Marks carry the
+   colour; every number beside them stays in text colours. Stacks validated with the dataviz
+   validator (light, surface #ffffff): red #d63939 / blue #066fd1 / green #1d7a33, and
+   blue #066fd1 / teal #0ca678 / amber / red #d63939; amber and grey are held at 3:1 against the surface, and
+   every segment's count is printed beside the bar, so no state rests on colour alone. */
+.viz {
+  --viz-blue: var(--tblr-primary);
+  --viz-green: var(--apm-success-solid, #1d7a33);
+  --viz-red: var(--tblr-danger);
+  /* Needs-action amber and waiting grey are deepened to 3:1 against the card (non-text contrast). */
+  --viz-yellow: oklch(from var(--tblr-warning) 0.66 c h);
+  --viz-grey: oklch(0.64 0 0);
+  --viz-track: var(--tblr-border-color);
+  --viz-teal: var(--tblr-teal, #0ca678);
+  --viz-blue-track: color-mix(in oklab, var(--tblr-primary) 16%, var(--tblr-bg-surface));
+}
+
+/* Stacked bar: segments separated by a 2px surface gap, 4px rounded outer ends. */
+.viz-bar { display: flex; gap: 2px; height: .625rem; border-radius: 4px; overflow: hidden; background: transparent; }
+.viz-bar > span { flex: 0 0 0; min-width: 3px; height: 100%; }
+.viz-bar-empty { background: var(--viz-track); }
+.viz-blue, .viz-scheduled, .viz-on, .viz-current { background: var(--viz-blue); }
+.viz-green, .viz-done { background: var(--viz-green); }
+.viz-ready { background: var(--viz-teal); }
+.viz-yellow, .viz-needs { background: var(--viz-yellow); }
+.viz-red, .viz-blocked, .viz-late, .viz-overdue { background: var(--viz-red); }
+.viz-grey, .viz-waiting, .viz-upcoming { background: var(--viz-grey); }
+
+/* A step's own parts (overdue, then on track) sit together; steps are set apart by a wider gap. */
+.viz-steps { gap: 4px; }
+.viz-step { display: flex; gap: 2px; }
+.viz-step > span { flex: 0 0 0; min-width: 2px; }
+
+/* Tick labels above a bar, aligned with their segments; only wide segments get one (set server-side). */
+.viz-ticks { display: flex; gap: 4px; font-size: .75rem; color: var(--tblr-secondary); margin-bottom: .25rem; min-height: 1.125rem; }
+.viz-ticks > span { flex: 0 0 0; min-width: 3px; white-space: nowrap; }
+
+/* Legend / count line: a swatch beside plain text. */
+.viz-legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .5rem 0 0; padding: 0; list-style: none; font-size: .8125rem; color: var(--tblr-secondary); }
+.viz-legend li { display: inline-flex; align-items: center; gap: .375rem; white-space: nowrap; }
+.viz-legend strong { color: var(--tblr-body-color); font-weight: var(--tblr-font-weight-medium); }
+.viz-key { width: .625rem; height: .625rem; border-radius: 2px; flex: none; }
+
+/* Meter: one ratio; the unfilled track is a lighter step of the fill's own hue. */
+.viz-meter { height: .5rem; border-radius: 4px; background: var(--viz-blue-track); overflow: hidden; }
+.viz-meter > span { display: block; height: 100%; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--viz-blue); }
+.viz-meter.is-full > span { background: var(--viz-green); border-radius: 4px; }
+.viz-meter-sm { height: .375rem; }
+
+/* Head: one row per review. */
+.viz-review + .viz-review { border-top: var(--tblr-border-width) solid var(--tblr-border-color); }
+.viz-review { padding: .875rem 1.25rem; }
+.viz-review-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin-bottom: .5rem; }
+.viz-fixes { margin-left: auto; font-size: .8125rem; }
+.viz-review-legend { padding: .75rem 1.25rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+.viz-review-counts { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .5rem; font-size: .8125rem; color: var(--tblr-secondary); }
+.viz-review-counts > span { white-space: nowrap; }
+.viz-review-counts strong { color: var(--tblr-body-color); font-weight: var(--tblr-font-weight-medium); }
+.viz-steplist { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .75rem 0 0; padding: 0; list-style: none; font-size: .875rem; }
+.viz-steplist li { white-space: nowrap; }
+.viz-steplist .viz-step-name { color: var(--tblr-secondary); }
+
+/* Mentor: one compact bar per Section in the folded summary. */
+.mentor-section > summary.viz-section { flex-wrap: wrap; row-gap: .5rem; }
+.viz-section .card-title { margin-right: auto; }
+.viz-section-bar { display: flex; align-items: center; gap: .75rem; flex: 1 1 18rem; min-width: 0; max-width: 28rem; }
+.viz-section-bar .viz-bar { flex: 1 1 auto; min-width: 5rem; }
+.viz-section-count { flex: none; width: 10.5rem; font-variant-numeric: tabular-nums; font-size: .8125rem; color: var(--tblr-secondary); white-space: nowrap; }
+@media (max-width: 575.98px) {
+  .viz-section-bar { flex-basis: 100%; max-width: none; padding-left: 1.5rem; }
+}
+
+/* M1–M8 icons in one cell (Mentor Batches). */
+.ms-grid { display: inline-grid; grid-template-columns: repeat(8, 1.375rem); gap: .125rem; }
+.ms-grid > span { display: inline-flex; justify-content: center; }
+.ms-grid .ti { font-size: 1.125rem !important; }
+
+/* Student: milestone track. */
+.viz-track { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }
+.viz-track > li { list-style: none; display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.viz-track-mark { height: .5rem; background: var(--viz-track); }
+.viz-track > li:first-child .viz-track-mark { border-radius: 4px 0 0 4px; }
+.viz-track > li:last-child .viz-track-mark { border-radius: 0 4px 4px 0; }
+.viz-track .is-done .viz-track-mark { background: var(--viz-green); }
+.viz-track .is-current .viz-track-mark { background: var(--viz-blue); }
+.viz-track .is-overdue .viz-track-mark { background: var(--viz-red); }
+.viz-track-label { font-size: .75rem; color: var(--tblr-secondary); text-align: center; font-variant-numeric: tabular-nums; }
+.viz-track .is-current .viz-track-label, .viz-track .is-overdue .viz-track-label { color: var(--tblr-body-color); font-weight: var(--tblr-font-weight-bold); }
+.viz-track { padding: 0; margin: 0; }
+
+/* Student: documents as icons. */
+.viz-docs { font-size: .8125rem; display: inline-flex; flex-wrap: wrap; align-items: center; gap: .125rem .25rem; }
+.viz-docs .ti { font-size: 1.125rem; }
+.viz-doc-missing { color: oklch(from var(--tblr-warning) 0.55 c h); }
+.viz-doc-uploaded { color: var(--viz-green); }
+.viz-marks { min-width: 6rem; }
+.viz-marks .viz-meter { margin-top: .25rem; }
+
+/* Student: Batch members as initials. */
+.viz-avatars { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.viz-avatar { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; font-size: .8125rem; font-weight: var(--tblr-font-weight-medium); color: var(--tblr-body-color); background: var(--tblr-bg-surface-secondary); border: 1px solid var(--tblr-border-color); }
+.viz-avatar.is-leader { box-shadow: 0 0 0 2px var(--tblr-bg-surface), 0 0 0 4px var(--tblr-gray-500); }
+.viz-avatar-badge { position: absolute; right: -.375rem; bottom: -.375rem; display: inline-flex; align-items: center; justify-content: center; width: 1.125rem; height: 1.125rem; border-radius: 50%; font-size: .6875rem; color: var(--tblr-bg-surface); background: var(--tblr-gray-600); border: 2px solid var(--tblr-bg-surface); }
+.viz-members > summary { list-style: none; cursor: pointer; color: var(--tblr-link-color, var(--tblr-primary)); font-size: .8125rem; margin-top: .75rem; }
+.viz-members > summary::-webkit-details-marker { display: none; }
+.viz-members[open] > summary .disclosure-icon { transform: rotate(90deg); }
+
+/* Admin: the age of the last backup. */
+.viz-age { display: inline-flex; align-items: center; gap: .375rem; }
+.viz-age .ti { font-size: 1.125rem; }
+.viz-age-recent .ti { color: var(--viz-green); }
+.viz-age-stale .ti { color: oklch(from var(--tblr-warning) 0.6 c h); }
+.viz-age-neutral .ti { color: var(--tblr-secondary); }
+
+/* Stat tile meter. */
+.stat-meter { margin-top: .5rem; }
+.stat-meter-text { font-size: .8125rem; color: var(--tblr-secondary); margin-top: .25rem; }
+
+@media (forced-colors: active) {
+  .viz-bar > span, .viz-step > span, .viz-meter > span, .viz-track-mark, .viz-key { forced-color-adjust: none; }
+}
+
+/* Mentor: Sections are disclosure rows inside one card. */
+#sections .mentor-section + .mentor-section, #sections .mentor-section:first-of-type { border-top: var(--tblr-border-width) solid var(--tblr-border-color); }
+#sections .mentor-section > summary { padding: .75rem 1.25rem; }
+#sections .mentor-section > summary:hover { background: var(--tblr-bg-surface-secondary); }
+#sections .mentor-section > summary:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--tblr-primary); }
+#sections .mentor-section > summary .card-title { font-size: .9375rem; margin-bottom: 0; }
+#sections .mentor-section[open] > summary { background: var(--tblr-bg-surface-secondary); }
+#sections .mentor-section .card-table { border-top: var(--tblr-border-width) solid var(--tblr-border-color); }
+#sections .card-header .viz-legend { margin-right: auto; }
+
+/* Head: the Milestone & TRL header wraps; on phones the Section select takes the full width under the title. */
+.progress-head { flex-wrap: wrap; row-gap: .5rem; }
+@media (max-width: 575.98px) {
+  .progress-head .card-actions { flex: 1 1 100%; margin: 0; }
+  .progress-head .form-select { width: 100%; }
+}
+
+/* Mentor / Reviewer: evaluations grouped under their Review · Section, which carries the due date. */
+.eval-group-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .125rem 1rem; padding: .625rem 1.25rem; font-size: .8125rem; font-weight: var(--tblr-font-weight-medium); background: var(--tblr-bg-surface-secondary); border-top: var(--tblr-border-width) solid var(--tblr-border-color); }
+.card-header + .eval-group .eval-group-head { border-top: 0; }
+
+/* Achievement titles to verify: at most two lines, full text on hover (as achievements/_row.html). */
+.dash-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+
+/* Head dashboard: the semester's size as one quiet line; a Section picker with previous / next; folded rows. */
+.head-census { font-size: .875rem; }
+.progress-pick .form-select { width: auto; max-width: 22rem; }
+@media (max-width: 575.98px) {
+  .progress-head .progress-pick { width: 100%; min-width: 0; }
+  .progress-pick .form-select { flex: 1 1 0; min-width: 0; max-width: none; }  /* the Section part of the name must show */
+  .progress-pick .btn-icon { display: none; }  /* the Section tiles above step between Sections on phones */
+}
+.batch-title { min-width: 8rem; max-width: 18rem; }
+.matrix-fold > summary { cursor: pointer; list-style: none; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+.matrix-fold > summary::-webkit-details-marker { display: none; }
+.matrix-fold[open] > summary .text-primary { display: none; }
+.positions-cause { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1rem; padding-top: 1rem; border-top: var(--tblr-border-width) solid var(--tblr-border-color); }
+/* "Set up Sections" and similar row actions: a comfortable target though the text is small. */
+.viz-fixes { display: inline-flex; align-items: center; min-height: 2rem; padding-inline: .25rem; }
+
+/* Head: the milestone pipeline. One column per step; the count is the headline, the bar under it is scaled against the
+   fullest step, so the pile-up reads first and the empty steps stay in place as faint markers of the order. */
+.pipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr)); gap: 1rem .75rem; margin: 0; padding: 0; list-style: none; }
+.pipe-step { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.pipe-label { font-size: .8125rem; font-weight: var(--tblr-font-weight-medium); color: var(--tblr-secondary); }
+.pipe-count { font-size: 1.5rem; line-height: 1.1; font-weight: var(--tblr-font-weight-bold); font-variant-numeric: tabular-nums; }
+.pipe-bar { display: block; height: .5rem; border-radius: 4px; background: var(--viz-track); overflow: hidden; }
+.pipe-fill { display: flex; gap: 2px; height: 100%; min-width: 4px; }
+.pipe-fill > span { flex: 0 0 0; min-width: 2px; }
+.pipe-note { font-size: .75rem; color: var(--tblr-secondary); white-space: nowrap; }
+.pipe-step.is-empty .pipe-label, .pipe-step.is-empty .pipe-count { color: var(--tblr-gray-400); }
+.pipe-step.is-empty .pipe-count { font-weight: var(--tblr-font-weight-normal); }
+.pipe-step.is-empty .pipe-fill { display: none; }
+
+/* Head: Review Scheduling rows sit on one line from lg: name, bar, counts, action. */
+@media (min-width: 992px) {
+  .viz-review { display: grid; grid-template-columns: 11rem minmax(8rem, 1fr) minmax(16rem, auto) 10rem; align-items: center; column-gap: 1.25rem; }
+  .viz-review-head { display: contents; }
+  .viz-review-name { grid-column: 1; }
+  .viz-review .viz-bar { grid-column: 2; grid-row: 1; }
+  .viz-review-counts { grid-column: 3; grid-row: 1; margin-top: 0; }
+  .viz-review .viz-fixes { grid-column: 4; grid-row: 1; justify-self: end; margin-left: 0; }
+  .viz-review > .small { grid-column: 2 / -1; }
+}
+
+/* Head: every Section as a tile. Colour is the worst state; the tile also names its Section and its link says the state. */
+.sgrid-year { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem 1rem; padding: .75rem 0; }
+.sgrid-year + .sgrid-year { border-top: var(--tblr-border-width) solid var(--tblr-border-color); }
+.sgrid-year-label { flex: 0 0 4.5rem; margin: 1.375rem 0 0; font-size: .8125rem; font-weight: var(--tblr-font-weight-medium); }
+.sgrid-branches { display: flex; flex-wrap: wrap; gap: .75rem 1rem; flex: 1 1 0; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.sgrid-branch { display: flex; flex-direction: column; gap: .25rem; }
+.sgrid-code { font-size: .75rem; color: var(--tblr-secondary); }
+.sgrid-cells { display: flex; gap: 3px; }
+.sgrid-cell { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 4px; font-size: .625rem; font-weight: var(--tblr-font-weight-bold); color: #fff; text-decoration: none; }
+.sgrid-cell:hover { text-decoration: none; filter: brightness(.9); }
+.sgrid-cell.is-selected { outline: 2px solid var(--tblr-body-color); outline-offset: 2px; }
+.sgrid-overdue { background: var(--viz-red); }
+.sgrid-blocked { background: var(--tblr-body-color); }  /* blocked reads apart from overdue by darkness as well as hue */
+.sgrid-on { background: var(--viz-blue); }
+.sgrid-done { background: var(--viz-green); }
+.sgrid-empty { background: var(--viz-track); color: var(--tblr-body-color); }
+#sections-grid .card-header { flex-wrap: wrap; row-gap: .5rem; }
+@media (max-width: 575.98px) {
+  .sgrid-year-label { flex-basis: 100%; margin-top: 0; }
+}
+
+/* Head dashboard: the Section header and the next review sit on one deep indigo band (the Head's purple, darkened);
+   the Batch table below stays light to read. Text on the band is near-white (>= 7:1); links and the alert button are light. */
+.head-dark { --hd-bg: oklch(0.26 0.05 285); --hd-ink: oklch(0.97 0.01 285); --hd-quiet: oklch(0.8 0.03 285); --hd-link: oklch(0.88 0.08 285);
+  background: var(--hd-bg); color: var(--hd-ink); border-color: transparent; }
+.head-dark h2, .head-dark .fw-medium { color: var(--hd-ink); }
+html:root:not([data-bs-theme="dark"]) .head-dark .text-secondary, html:root:not([data-bs-theme="dark"]) .head-dark .head-dark-quiet { color: var(--hd-quiet) !important; }
+.head-dark a:not(.btn) { color: var(--hd-link); text-decoration: underline; text-underline-offset: .2em; }
+.head-dark-strip { padding: .5rem 1.25rem; font-size: .875rem; background: oklch(0.2 0.05 285); border-bottom: 1px solid oklch(0.34 0.05 285); border-radius: var(--tblr-border-radius) var(--tblr-border-radius) 0 0; }
+.head-dark .btn { color: var(--hd-ink); background: transparent; border-color: oklch(0.6 0.06 285); }
+.head-dark .btn:hover { background: oklch(0.34 0.06 285); border-color: oklch(0.8 0.06 285); }
+html:root:not([data-bs-theme="dark"]) .head-dark .text-warning { color: oklch(0.85 0.14 85) !important; }
+html:root:not([data-bs-theme="dark"]) .head-dark .text-success { color: oklch(0.85 0.14 150) !important; }
+.head-dark a:focus-visible, .head-dark .btn:focus-visible { outline: 2px solid oklch(0.9 0.08 285); outline-offset: 2px; }
+
+/* Today's reviews on the dark band: headline, the sessions on now or next, then everything grouped by start time. */
+.head-today { display: flex; flex-direction: column; gap: .5rem; }
+.head-today-top, .head-today-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.head-today-top li, .head-today-rows li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .75rem; row-gap: 0; }
+.head-today-state { min-width: 3.25rem; font-weight: var(--tblr-font-weight-bold); font-size: .75rem; text-transform: none; }
+.head-today-now { color: oklch(0.85 0.14 150); }
+.head-today-later { color: oklch(0.88 0.08 285); }
+.head-today-done { color: oklch(0.7 0.02 285); }
+.head-today-time { font-variant-numeric: tabular-nums; }
+html:root:not([data-bs-theme="dark"]) .head-dark .head-today-warn, .head-today-warn { color: oklch(0.85 0.14 85); font-size: .8125rem; }
+.head-today-all > summary { cursor: pointer; padding: .25rem 0; color: var(--hd-link); }
+.head-today-filter { display: flex; gap: .5rem; align-items: center; margin: .5rem 0; }
+.head-today-filter .form-select { width: auto; max-width: 16rem; }
+.head-today-slot { font-size: .8125rem; margin: .75rem 0 .25rem; color: var(--hd-ink); }
+.head-today-rows { max-height: 24rem; overflow: auto; }
+.head-today-pages { display: flex; gap: 1rem; align-items: center; margin-top: .5rem; }

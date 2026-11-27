@@ -1,0 +1,43 @@
+{% load static %}<nav class="navbar navbar-vertical navbar-expand-lg" aria-label="Main" data-bs-theme="dark">
+  <div class="container-fluid">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu"
+            aria-controls="sidebar-menu" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="navbar-brand navbar-brand-autodark">
+      <a href="{% url 'dashboard:home' %}" class="d-flex align-items-center gap-2 text-reset text-decoration-none">
+        <picture class="brand-picture"><source type="image/webp" srcset="{% static 'img/qis-logo-80.webp' %}"><img src="{% static 'img/qis-logo-80.png' %}" alt="{{ college_name }}" width="40" height="40" class="brand-logo"></picture>
+        <span class="lh-1 text-start"><span class="fs-4 fw-bold d-block">APMS</span><span class="small brand-sub fw-normal">{{ college_short }}</span></span>
+      </a>
+    </div>
+    <div class="collapse navbar-collapse" id="sidebar-menu">
+      <ul class="navbar-nav pt-lg-3">
+        {% for item in menu %}
+          {% ifchanged item.group %}{% if item.group %}<li class="nav-group-label" aria-hidden="true">{{ item.group }}</li>{% endif %}{% endifchanged %}
+          {% if item.children %}
+            <li class="nav-item dropdown{% if item.active %} active{% endif %}">
+              <a class="nav-link dropdown-toggle{% if item.active %} show{% endif %}" href="#" data-bs-toggle="dropdown"
+                 data-bs-auto-close="false" role="button" aria-expanded="{% if item.active %}true{% else %}false{% endif %}">
+                <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-{{ item.icon }}" aria-hidden="true"></i></span>
+                <span class="nav-link-title">{{ item.label }}</span>
+              </a>
+              <div class="dropdown-menu{% if item.active %} show{% endif %}">
+                {% for child in item.children %}
+                  <a class="dropdown-item{% if child.active %} active{% endif %}" href="{{ child.href }}"{% if child.current %} aria-current="{{ child.current }}"{% endif %}>{{ child.label }}{% if not child.available %}<span class="badge badge-sm bg-secondary-lt ms-auto">soon</span>{% endif %}</a>
+                {% endfor %}
+              </div>
+            </li>
+          {% else %}
+            <li class="nav-item{% if item.active %} active{% endif %}">
+              <a class="nav-link" href="{{ item.href }}"{% if item.current %} aria-current="{{ item.current }}"{% endif %}>
+                <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-{{ item.icon }}" aria-hidden="true"></i></span>
+                <span class="nav-link-title">{{ item.label }}</span>
+                {% if not item.available %}<span class="badge badge-sm bg-secondary-lt ms-auto">soon</span>{% endif %}
+              </a>
+            </li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</nav>

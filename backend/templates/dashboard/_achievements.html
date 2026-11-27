@@ -1,0 +1,39 @@
+{% load apms %}
+{% if achievements.show %}
+<div class="card mb-3">
+  <div class="card-header">
+    <h2 class="card-title">Achievements</h2>
+    <div class="card-actions"><a href="{% url 'achievements:list' %}">All achievements</a></div>
+  </div>
+  {% if achievements.to_verify %}
+  <div class="card-body pb-2 pt-3"><div class="subheader">To verify</div></div>
+  <div class="list-group list-group-flush">
+    {% for a in achievements.to_verify %}
+    <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
+      <div class="flex-fill" style="min-width:12rem">
+        <a href="{% url 'achievements:detail' a.pk %}" class="d-block fw-bold dash-clamp-2" title="{{ a.title }}">{{ a.title }}</a>
+        <div class="small text-secondary">{{ a.get_kind_display }} · {% for s in a.students.all %}{{ s.user.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+      </div>
+      <form method="post" action="{% url 'achievements:detail' a.pk %}" class="d-flex gap-2 align-items-center">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="verify">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button class="btn btn-sm btn-outline-success">Verify</button>
+        <a href="{% url 'achievements:detail' a.pk %}?next={{ request.path|urlencode:'' }}" class="btn btn-sm btn-outline-danger">Reject…</a>
+      </form>
+    </div>
+    {% endfor %}
+    {% if achievements.to_verify_count > achievements.to_verify|length %}
+    <a href="{% url 'achievements:list' %}" class="list-group-item list-group-item-action small">{{ achievements.to_verify_count|add:"-5" }} more to verify</a>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="card-body pb-2 pt-3"><div class="subheader">Showcase</div></div>
+  <div class="list-group list-group-flush">
+    {% for a in achievements.showcase %}{% include "achievements/_row.html" with hide_status=True %}{% empty %}
+    <div class="list-group-item text-secondary">Nothing verified yet.</div>
+    {% endfor %}
+  </div>
+  {% if achievements.totals_text %}<div class="card-footer small text-secondary">This year: {{ achievements.totals_text }}</div>{% endif %}
+</div>
+{% endif %}

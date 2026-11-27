@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Announcements{% endblock %}
+{% block page_title %}Announcements{% endblock %}
+{% block page_actions %}{% if may_create %}<a href="{% url 'announcements:create' %}" class="btn btn-primary"><i class="ti ti-plus me-1"></i>New Announcement</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="list-group list-group-flush">
+    {% for a in items %}
+      <a href="{% url 'announcements:detail' a.pk %}" class="list-group-item list-group-item-action">
+        <div class="d-flex align-items-center gap-2">
+          {% if not a.is_read %}<span class="badge bg-blue">New</span>{% endif %}
+          <span class="{% if not a.is_read %}fw-bold{% endif %}">{{ a.title }}</span>
+          {% if a.attachments.all %}<i class="ti ti-paperclip text-secondary" title="Has attachments"></i>{% endif %}
+          <span class="ms-auto small text-secondary">{{ a.created_at|date:"d M Y" }}</span>
+        </div>
+        <div class="small text-secondary">{{ a.created_by.full_name }} · To: {% for t in a.targets.all %}{{ t }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+      </a>
+    {% empty %}
+      <div class="empty"><div class="empty-icon"><i class="ti ti-speakerphone fs-1"></i></div><p class="empty-title">No announcements</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

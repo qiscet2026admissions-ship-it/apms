@@ -1,0 +1,64 @@
+{% load static permissions %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title><link rel="stylesheet" href="{% static 'vendor/tabler/css/tabler.min.css' %}">
+<style>.sno { width: 1%; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums } @media print { .no-print { display: none !important } .table-responsive { overflow: visible } @page { size: landscape } } body { padding: 1.5rem; background: #fff } td, th { font-size: .8rem } @media screen { td.text-cell { min-width: 7rem } }
+/* On screen, a narrow window stacks each row (label above value) so no column, Status included, sits off-screen; print is unchanged. */
+@media screen and (max-width: 991.98px) { .stack-lg thead { display: none } .stack-lg, .stack-lg tbody, .stack-lg tr, .stack-lg td { display: block } .stack-lg tr { border-bottom: 1px solid var(--tblr-border-color, #dce1e7); padding: .4rem 0 } .stack-lg td { border: 0; padding: .1rem .5rem } .stack-lg td::before { content: attr(data-label); display: block; font-size: .7rem; color: var(--tblr-secondary, #667382) } .stack-lg td:empty, .stack-lg tr:empty { display: none } .stack-lg td.text-cell { min-width: 0 } .stack-lg th[scope=colgroup] { display: block; border: 0 } }
+@media screen and (max-width: 575.98px) { .stack-sm thead { display: none } .stack-sm, .stack-sm tbody, .stack-sm tr, .stack-sm td { display: block } .stack-sm tr { border-bottom: 1px solid var(--tblr-border-color, #dce1e7); padding: .4rem 0 } .stack-sm td { border: 0; padding: .1rem .5rem } .stack-sm td::before { content: attr(data-label); display: block; font-size: .7rem; color: var(--tblr-secondary, #667382) } .stack-sm td:empty, .stack-sm tr:empty { display: none } .stack-sm td.text-cell { min-width: 0 } .stack-sm th[scope=colgroup] { display: block; border: 0 } }</style>
+<style>/* Stacked on screen: two label/value pairs per line, so a student takes about three lines, not seven. */
+@media screen and (max-width: 991.98px) { .stack-lg tbody tr:not(:has(> th[scope=colgroup])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1rem; } }
+@media screen and (max-width: 575.98px) { .stack-sm tbody tr:not(:has(> th[scope=colgroup])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1rem; } }</style>
+<link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+</head><body>
+{% can_do "report.export" as can_report %}
+{% if back_url %}<nav class="no-print mb-3" aria-label="Back"><a href="{{ back_url }}">{{ back_label|default:"Back" }}</a></nav>
+{% elif can_report %}<nav class="no-print mb-3" aria-label="Back"><a href="{% url 'reports:index' %}">Back to Reports</a></nav>
+{% else %}<nav class="no-print mb-3" aria-label="Back"><a href="{% url 'dashboard:home' %}">Back to Dashboard</a></nav>{% endif %}
+<header class="d-flex align-items-center gap-3 border-bottom pb-2 mb-3">
+  <img src="{% static 'img/qis-logo.png' %}" alt="" width="56" height="56">
+  <div><div class="h3 mb-0">{{ college_name }}</div><div class="text-secondary">{{ college_place }} · {{ system_name }}</div></div>
+</header>
+<main>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h2 mb-0">{{ title }}</h1>
+  <button class="btn btn-primary ms-auto no-print" onclick="window.print()">Print / Save as PDF</button></div>
+{% if scope_note %}<p class="no-print text-secondary small">{{ scope_note }}</p>{% endif %}{% if print_note %}<p class="text-secondary small">{{ print_note }}</p>{% endif %}
+{% if status_note %}<p class="small mb-2">{{ status_note }}</p>{% endif %}
+<div class="table-responsive">
+{% if transposed %}{% comment %}Wide summaries print one row per measure, grouped, with one column per year and Branch.{% endcomment %}
+<table class="table table-sm table-bordered w-auto">
+  <thead><tr><th scope="col">Measure</th>{% for year, branch in transposed.columns %}<th scope="col" class="text-end">{{ branch }}<div class="fw-normal text-secondary text-nowrap">{{ year }}</div></th>{% endfor %}</tr></thead>
+  <tbody>{% if transposed.columns %}{% for group, lines in transposed.groups %}
+    {% if lines|length > 1 %}<tr><th colspan="{{ transposed.columns|length|add:1 }}" scope="colgroup" class="bg-light">{{ group }}</th></tr>
+      {% for measure, values in lines %}<tr><th scope="row" class="fw-normal ps-3">{{ measure }}</th>{% for v in values %}<td class="text-end">{{ v }}</td>{% endfor %}</tr>{% endfor %}
+    {% else %}{% for measure, values in lines %}<tr><th scope="row">{{ group }}</th>{% for v in values %}<td class="text-end">{{ v }}</td>{% endfor %}</tr>{% endfor %}{% endif %}
+  {% endfor %}{% else %}<tr><td>No data</td></tr>{% endif %}</tbody>
+</table>
+{% else %}
+{% if not rows %}<p class="text-secondary">{{ empty_note|default:"Nothing to report for this selection." }}</p>{% elif groups %}{% comment %}Rows grouped under a header row per Section, instead of repeating the Section on every row.{% endcomment %}
+<table class="table table-sm table-bordered {% if headers|length > 7 %}stack-lg{% else %}stack-sm{% endif %}">
+  <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  {% for label, lines in groups %}<tbody>
+    <tr><th colspan="{{ headers|length }}" scope="colgroup" class="bg-light">{{ label }}</th></tr>
+    {% for row in lines %}<tr>{% for v in row %}<td{% if v|length > 12 %} class="text-cell"{% endif %}>{{ v|default_if_none:"" }}</td>{% endfor %}</tr>{% endfor %}
+  </tbody>{% endfor %}
+</table>
+{% else %}
+{% comment %}On screen, longer text cells keep about 10rem so a phone does not squeeze them to one word per line; print is unchanged.{% endcomment %}
+<table class="table table-sm table-bordered {% if headers|length > 6 %}stack-lg{% else %}stack-sm{% endif %}">
+  <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in rows %}<tr>{% for v in row %}<td{% if forloop.counter0 in nowrap %} class="text-nowrap"{% elif v|length > 12 %} class="text-cell"{% endif %}>{% if forloop.counter0 in list_cols %}{% for item in v %}<div class="text-nowrap">{{ item }}</div>{% endfor %}{% else %}{{ v|default_if_none:"" }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% endif %}
+</div>
+<div class="small text-secondary">{% now "d M Y H:i" %}</div>
+</main>
+<script src="{% static 'js/sno.js' %}"></script>
+<script>document.querySelectorAll("table.stack-lg, table.stack-sm").forEach(function (t) {
+  var names = Array.prototype.map.call(t.querySelectorAll("thead th"), function (th) { return th.textContent.trim(); });
+  t.querySelectorAll("tbody tr").forEach(function (tr) {
+    if (tr.children.length !== names.length) return;
+    Array.prototype.forEach.call(tr.children, function (td, i) { td.setAttribute("data-label", names[i]); });
+  });
+});</script>
+</body></html>

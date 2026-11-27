@@ -1,0 +1,52 @@
+{% load static apms %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · APMS</title>
+  <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+  <link rel="stylesheet" href="{% static 'vendor/tabler/css/tabler.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/icons/tabler-icons.min.css' %}">
+  <link rel="stylesheet" href="{% asset 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body{% if role_theme %} class="role-{{ role_theme }}"{% endif %}>
+<a class="skip-link" href="#content">Skip to content</a>
+<div class="page">
+  {% include "includes/sidebar.html" %}
+  <div class="page-wrapper">
+    {% include "includes/header.html" %}
+    <main id="content" class="page-main" tabindex="-1">
+    <div class="page-header d-print-none">
+      <div class="container-xl">
+        <div class="row g-2 align-items-center">
+          <div class="col-12 col-md">
+            <div class="page-pretitle">{% block pretitle %}{% endblock %}</div>
+            <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+            <div class="page-meta">{% block page_meta %}{% endblock %}</div>
+          </div>
+          <div class="col-12 col-md-auto ms-md-auto d-print-none page-actions{% block page_actions_class %}{% endblock %}">{% block page_actions %}{% endblock %}</div>
+        </div>
+      </div>
+    </div>
+    <div class="page-body">
+      <div class="container-xl">
+        {% include "includes/messages.html" %}
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+    </main>
+  </div>
+</div>
+{% if updates_available %}{% include "includes/updates.html" %}{% endif %}
+{% if assistant_on %}{% include "assistant/_panel.html" %}{% endif %}
+<script src="{% static 'vendor/tabler/js/tabler.min.js' %}"></script>
+<script src="{% asset 'js/auto-submit.js' %}"></script>
+<script src="{% asset 'js/filter-fold.js' %}"></script>
+<script src="{% asset 'js/sno.js' %}"></script>
+<script src="{% asset 'js/photo-zoom.js' %}"></script>
+<script src="{% asset 'js/menu-fit.js' %}"></script>
+{% if updates_available %}<script src="{% asset 'js/updates.js' %}"></script>{% endif %}
+{% block extra_js %}{% endblock %}
+</body>
+</html>

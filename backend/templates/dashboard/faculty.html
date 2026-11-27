@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}{{ greeting }}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block content %}
+{% if not semester %}{% include "dashboard/_no_semester.html" %}{% else %}
+{% comment %}A single count (My Batches, or Batches I Review) is not a tile: the cards below carry it (Batches by Section header,
+Evaluations meter). Tiles show only when the user holds both roles.{% endcomment %}
+{% if stats|length > 1 %}{% include "dashboard/_stats.html" %}{% endif %}
+{% comment %}A longer attention list sits beside My Evaluations from lg, with the review sessions under it to use that column;
+a short one (two items or fewer) stacks full width above it, and the sessions come last.{% endcomment %}
+{% if attention|length > 2 %}
+<div class="row row-cards">
+  <div class="col-lg-5">{% include "dashboard/_attention.html" %}{% include "dashboard/_sessions.html" %}</div>
+  <div class="col-lg-7">{% include "dashboard/_evaluations.html" with evaluations_title="My Evaluations" %}</div>
+</div>
+{% else %}
+{% include "dashboard/_attention.html" %}
+{% include "dashboard/_evaluations.html" with evaluations_title="My Evaluations" %}
+{% endif %}
+{% if is_mentor %}
+{% comment %}One card; a folded row per Section, worst first: its bar shows overdue against on-track Batches; opening it lists the
+Batches with their M1–M8 icons. Phones show Batch with its problem and notes, and Milestones; Problem returns from md, TRL from sm.{% endcomment %}
+{% for sec in sections %}
+{% if forloop.first %}<div class="card mb-3 viz" id="sections">
+  <div class="card-header flex-wrap column-gap-3 row-gap-1"><h2 class="card-title">My Batches by Section <span class="text-secondary fw-normal">({{ sections|length }} Section{{ sections|length|pluralize }} · {{ cards|length }} Batch{{ cards|length|pluralize:",es" }})</span></h2>
+    <div class="card-actions"><a href="{% url 'projects:list' %}">All my Batches</a></div></div>{% endif %}
+<details class="mentor-section viz">
+  <summary class="viz-section"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i><span class="card-title">{{ sec.offering }}</span>
+    <span class="viz-section-bar">
+      <span class="viz-section-count">{% if sec.overdue %}<strong class="text-body">{{ sec.overdue }}</strong> overdue{% endif %}{% if sec.overdue and sec.on_track %} · {% endif %}{% if sec.on_track %}{{ sec.on_track }} on track{% endif %}</span>
+    </span></summary>
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table mentor-batches">
+      <thead><tr><th>Batch</th><th class="d-none d-md-table-cell">Problem</th><th>Milestones</th><th class="d-none d-sm-table-cell">TRL</th><th class="d-none d-md-table-cell"></th></tr></thead>
+      <tbody>
+      {% for c in sec.cards %}
+        <tr>
+          <td class="text-wrap">{% if c.project %}<a class="text-nowrap" href="{% url 'projects:detail' c.project.pk %}">Batch {{ c.batch.number }}</a>{% else %}<span class="text-nowrap">Batch {{ c.batch.number }}</span>{% endif %}<div class="small text-secondary">{{ c.batch.size }} student{{ c.batch.size|pluralize }}</div>
+            <div class="d-md-none small">{{ c.project.title|default:"No problem defined yet" }}</div>
+            {% if c.notes %}<div class="d-md-none">{% for text, level, tab in c.notes %}<span class="badge bg-{{ level }}-lt">{{ text }}</span> {% endfor %}</div>{% endif %}</td>
+          <td class="mentor-problem d-none d-md-table-cell">{{ c.project.title|default:"No problem defined yet" }}</td>
+          <td>{% if c.milestones %}{% include "dashboard/_ms_grid.html" with milestones=c.milestones aria=c.milestones_aria %}{% else %}—{% endif %}</td>
+          <td class="d-none d-sm-table-cell">{% if c.project %}{{ c.project.current_trl }}{% else %}—{% endif %}</td>
+          <td class="d-none d-md-table-cell">{% for text, level, tab in c.notes %}<span class="badge bg-{{ level }}-lt">{{ text }}</span> {% endfor %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+{% if forloop.last %}</div>{% endif %}
+{% empty %}
+<div class="card mb-3"><div class="card-body text-secondary">You mentor no Batches this semester.</div></div>
+{% endfor %}
+{% endif %}
+{# Achievements follow the Batches, so Batch status comes first on phones. #}
+{% include "dashboard/_achievements.html" %}
+{% if attention|length <= 2 %}{% include "dashboard/_sessions.html" %}{% endif %}
+{% endif %}
+{% endblock %}

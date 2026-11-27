@@ -1,0 +1,16 @@
+{% load dashviz %}{% if attention %}
+<div class="card{% if primary %} card-primary{% endif %} mb-3">
+  <div class="card-header"><h2 class="card-title">Needs Attention</h2><span class="badge bg-{{ attention|attention_tone }}-lt ms-2">{{ attention|length }}</span></div>
+  <div class="list-group list-group-flush">
+    {% for a in attention|slice:":6" %}{% include "dashboard/_attention_item.html" %}{% endfor %}
+  </div>
+  {% if attention|length > 6 %}
+  <details class="attention-more">
+    <summary class="card-footer small text-primary">Show all {{ attention|length }}</summary>
+    <div class="list-group list-group-flush">{% for a in attention|slice:"6:" %}{% include "dashboard/_attention_item.html" %}{% endfor %}</div>
+  </details>
+  {% endif %}
+</div>
+{% else %}
+<p class="text-secondary mb-3" data-all-clear><i class="ti ti-circle-check text-success me-2" aria-hidden="true"></i>Nothing {% if to_evaluate %}else {% endif %}needs attention.</p>
+{% endif %}

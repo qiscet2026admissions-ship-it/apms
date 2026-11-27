@@ -1,0 +1,10 @@
+# /etc/systemd/system/apms-tick.timer — every 30 minutes (Architecture §29)
+[Unit]
+Description=Run APMS scheduled jobs every 30 minutes
+
+[Timer]
+OnCalendar=*:0/30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

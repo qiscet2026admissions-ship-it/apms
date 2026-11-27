@@ -1,0 +1,26 @@
+{% load static apms %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · APMS</title>
+  <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+  <link rel="stylesheet" href="{% static 'vendor/tabler/css/tabler.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/icons/tabler-icons.min.css' %}">
+  <link rel="stylesheet" href="{% asset 'css/app.css' %}">
+</head>
+<body class="d-flex flex-column login-bg">
+  <div class="page page-center">
+    <div class="container container-tight py-4">
+      <div class="text-center mb-4">
+        <img src="{% static 'img/qis-logo.png' %}" alt="" width="96" height="96" class="mb-2">
+        <div class="fw-bold">{{ college_name }}, {{ college_place }}</div>
+        <h1 class="h2 mb-0 mt-1">{{ system_name }}</h1>
+      </div>
+      {% include "includes/messages.html" %}
+      <div class="card card-md"><div class="card-body">{% block content %}{% endblock %}</div></div>
+      {% block below %}{% endblock %}
+    </div>
+  </div>
+</body>
+</html>

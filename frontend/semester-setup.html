@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Semester Setup · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="head">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">Set Up Semester</h1>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto"><button type="button" class="btn btn-primary"><i class="ti ti-device-floppy me-1"></i>Save</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="row row-cards">
+        <div class="col-lg-7">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Milestones</h2><div class="card-actions"><button type="button" class="btn btn-sm"><i class="ti ti-plus me-1"></i>Add Milestone</button></div></div>
+            <div class="table-responsive"><table class="table table-vcenter card-table table-stack">
+              <thead><tr><th class="w-1">Order</th><th>Name</th><th class="w-1">Deadline</th><th class="w-1 position-relative"><span class="visually-hidden">Actions</span></th></tr></thead>
+              <tbody>
+                <tr><td>M1</td><td><input class="form-control form-control-sm" aria-label="M1 name" value="Problem Selection"></td><td><input type="date" class="form-control form-control-sm" aria-label="M1 deadline" value="2026-08-10"></td><td><button type="button" class="btn btn-sm btn-ghost-danger" aria-label="Delete M1"><i class="ti ti-trash"></i></button></td></tr>
+                <tr><td>M2</td><td><input class="form-control form-control-sm" aria-label="M2 name" value="Literature Survey / Existing-System Study"></td><td><input type="date" class="form-control form-control-sm" aria-label="M2 deadline" value="2026-08-24"></td><td><button type="button" class="btn btn-sm btn-ghost-danger" aria-label="Delete M2"><i class="ti ti-trash"></i></button></td></tr>
+                <tr><td>M3</td><td><input class="form-control form-control-sm" aria-label="M3 name" value="Proposed Methodology / System Design"></td><td><input type="date" class="form-control form-control-sm" aria-label="M3 deadline" value="2026-09-07"></td><td><button type="button" class="btn btn-sm btn-ghost-danger" aria-label="Delete M3"><i class="ti ti-trash"></i></button></td></tr>
+                <tr><td>M4</td><td><input class="form-control form-control-sm" aria-label="M4 name" value="Proof of Concept / Initial Implementation"></td><td><input type="date" class="form-control form-control-sm" aria-label="M4 deadline" value="2026-10-05"></td><td><button type="button" class="btn btn-sm btn-ghost-danger" aria-label="Delete M4"><i class="ti ti-trash"></i></button></td></tr>
+                <tr><td>M5</td><td><input class="form-control form-control-sm" aria-label="M5 name" value="Full Implementation / Prototype Development"></td><td><input type="date" class="form-control form-control-sm" aria-label="M5 deadline" value="2026-10-26"></td><td><button type="button" class="btn btn-sm btn-ghost-danger" aria-label="Delete M5"><i class="ti ti-trash"></i></button></td></tr>
+                <tr><td>M6</td><td><input class="form-control form-control-sm" aria-label="M6 name" value="Testing and Validation"></td><td><input type="date" class="form-control form-control-sm" aria-label="M6 deadline" value="2026-11-09"></td><td><button type="button" class="btn btn-sm btn-ghost-danger" aria-label="Delete M6"><i class="ti ti-trash"></i></button></td></tr>
+                <tr><td>M7</td><td><input class="form-control form-control-sm" aria-label="M7 name" value="Final Documentation and Submission Preparation"></td><td><input type="date" class="form-control form-control-sm" aria-label="M7 deadline" value="2026-11-23"></td><td><button type="button" class="btn btn-sm btn-ghost-danger" aria-label="Delete M7"><i class="ti ti-trash"></i></button></td></tr>
+                <tr><td>M8</td><td><input class="form-control form-control-sm" aria-label="M8 name" value="Final Project Submission"></td><td><input type="date" class="form-control form-control-sm" aria-label="M8 deadline" value="2026-11-30"></td><td></td></tr>
+              </tbody>
+            </table></div>
+            <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+              <span class="small text-secondary">Milestones are sequential. Deadline only, no start date.</span>
+              <button type="button" class="btn btn-sm ms-auto"><i class="ti ti-calendar-plus me-1"></i>Grant Deadline Extension</button>
+            </div>
+          </div>
+          <div class="card mt-3">
+            <div class="card-header"><h2 class="card-title">Final Submission</h2></div>
+            <div class="card-body">
+              <div class="mb-2"><label class="form-label" for="final-deadline">Deadline</label><input type="date" id="final-deadline" class="form-control form-control-sm" value="2026-11-30"></div>
+              <div class="form-label" id="checklist-label">Checklist</div>
+              <ul aria-labelledby="checklist-label" class="list-group list-group-flush small mb-2">
+                <li class="list-group-item px-0 py-2">Final Project Report (PDF)</li>
+                <li class="list-group-item px-0 py-2">Source Code (ZIP)</li>
+                <li class="list-group-item px-0 py-2">Final Presentation</li>
+              </ul>
+              <button type="button" class="btn btn-sm"><i class="ti ti-plus me-1"></i>Add Item</button>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="card mb-3">
+            <div class="card-header"><h2 class="card-title">Reviews</h2></div>
+            <div class="card-body">
+              <div class="row align-items-center"><label class="col-6 col-form-label" for="review-count">Number of reviews</label><div class="col-6"><input type="number" id="review-count" min="1" class="form-control form-control-sm" value="3"></div></div>
+              <div class="small text-secondary">Named automatically: Review 1, Review 2, Review 3.</div>
+            </div>
+            <div class="table-responsive"><table class="table table-sm card-table mb-0">
+                <thead><tr><th>Review</th><th>Mentor</th><th>Reviewer</th><th class="text-end">Marks</th></tr></thead>
+                <tbody>
+                  <tr><td>Review 1</td><td>/4</td><td>/6</td><td class="text-end">10</td></tr>
+                  <tr><td>Review 2</td><td>/4</td><td>/6</td><td class="text-end">10</td></tr>
+                  <tr><td class="text-wrap">Review 3 <span class="badge bg-yellow-lt">Tentative</span></td><td class="text-secondary">None</td><td>/80</td><td class="text-end">80</td></tr>
+                </tbody>
+                <tfoot><tr><th colspan="3">Total review marks</th><th class="text-end">100</th></tr></tfoot>
+              </table></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Final Ranking Weightage</h2></div>
+            <div class="card-body">
+              <div class="mb-2 row align-items-center"><label class="col-6 col-form-label" for="rk-review">Review Marks</label><div class="col-6"><div class="input-group input-group-sm"><input class="form-control text-end rk-w" id="rk-review" inputmode="numeric" aria-describedby="rk-hint" value="60"><span class="input-group-text">%</span></div></div></div>
+              <div class="mb-2 row align-items-center"><label class="col-6 col-form-label" for="rk-trl">TRL</label><div class="col-6"><div class="input-group input-group-sm"><input class="form-control text-end rk-w" id="rk-trl" inputmode="numeric" aria-describedby="rk-hint" value="20"><span class="input-group-text">%</span></div></div></div>
+              <div class="mb-2 row align-items-center"><label class="col-6 col-form-label" for="rk-milestone">Milestone Progress</label><div class="col-6"><div class="input-group input-group-sm"><input class="form-control text-end rk-w" id="rk-milestone" inputmode="numeric" aria-describedby="rk-hint" value="20"><span class="input-group-text">%</span></div></div></div>
+              <div class="d-flex justify-content-between border-top pt-2"><strong>Total</strong><strong id="rk-total" aria-live="polite">100%</strong></div>
+              <div class="small text-secondary mt-1" id="rk-hint">Must total exactly 100%. TRL uses linear scoring 1→9; milestones count equally.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <script>
+        document.addEventListener('input', function (e) {
+          if (!e.target.classList.contains('rk-w')) return;
+          var t = 0; document.querySelectorAll('.rk-w').forEach(function (i) { t += parseInt(i.value, 10) || 0; });
+          var el = document.getElementById('rk-total'); el.textContent = t + '%'; el.className = t === 100 ? '' : 'text-danger';
+          document.querySelectorAll('.rk-w').forEach(function (i) { i.setAttribute('aria-invalid', String(t !== 100)); });
+        });
+      </script>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

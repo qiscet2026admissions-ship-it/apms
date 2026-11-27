@@ -1,0 +1,5 @@
+{% load apms %}
+<div class="col-auto"><label class="form-label" for="{{ form.date.id_for_label }}">Date</label>{{ form.date|widget }}</div>
+<div class="col-auto"><label class="form-label" for="{{ form.start_time.id_for_label }}">Start</label>{{ form.start_time|widget }}</div>
+<div class="col-auto" style="width:7rem"><label class="form-label" for="{{ form.minutes.id_for_label }}">Minutes</label>{{ form.minutes|widget }}</div>
+<div class="col-12 col-md-auto" style="min-width:12rem"><label class="form-label" for="{{ form.venue.id_for_label }}">Venue</label>{{ form.venue|widget }}</div>

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Achievements{% endblock %}
+{% block page_title %}Achievements{% endblock %}
+{% block page_actions %}{% if reports_link %}<a href="{{ reports_link }}" class="btn"><i class="ti ti-file-report me-1" aria-hidden="true"></i>Download reports</a>{% endif %}{% if portfolio_link %}<a href="{{ portfolio_link }}" class="btn" target="_blank"><i class="ti ti-printer me-1" aria-hidden="true"></i>My portfolio</a>{% endif %}{% if batches_report_link %}<a href="{{ batches_report_link }}" class="btn" target="_blank"><i class="ti ti-printer me-1" aria-hidden="true"></i>My Batches report</a>{% endif %}{% if can_record %}<a href="{% url 'achievements:new' %}" class="btn btn-primary"><i class="ti ti-plus me-1" aria-hidden="true"></i>Record an achievement</a>{% endif %}{% endblock %}
+{% block content %}
+{% comment %}Admin: the queue card appears only when something waits (Mentors verify their own Batches); a Mentor
+always sees it, so an empty queue says so.{% endcomment %}
+{% if role == "MENTOR" or role == "ADMIN" and queue %}
+<div class="card mb-3" id="to-verify">
+  <div class="card-header"><h2 class="card-title">To verify</h2></div>
+  {% include "achievements/_table.html" with rows=queue hide_status=True empty="Nothing to verify." %}
+</div>
+{% endif %}
+
+{% if role == "ADMIN" or role == "HEAD_PROJECTS" %}
+<details class="filter-fold card mb-3" data-filter-fold><summary class="filter-fold-bar"><span class="btn btn-sm"><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i>Filters <span class="badge bg-primary-lt ms-1" data-filter-count></span></span><span class="filter-chips" data-filter-chips></span></summary>
+<form method="get" class="card-body pt-2 border-top">
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-3"><label class="form-label" for="f-year">Academic year</label>
+      <select name="year" id="f-year" class="form-select"><option value="">All</option>
+        {% for y in years %}<option value="{{ y.pk }}"{% if filters.year == y.pk|stringformat:"s" %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="f-semester">Semester</label>
+      <select name="semester" id="f-semester" class="form-select"><option value="">All</option>
+        {% for value, label in semesters %}<option value="{{ value }}"{% if filters.semester == value|stringformat:"s" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="f-year-level">Year</label>
+      <select name="year_level" id="f-year-level" class="form-select"><option value="">All</option>
+        {% for y in year_levels %}<option value="{{ y.pk }}"{% if filters.year_level == y.pk|stringformat:"s" %} selected{% endif %}>{{ y.display_name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="f-branch">Branch</label>
+      <select name="branch" id="f-branch" class="form-select"><option value="">All</option>
+        {% for b in branches %}<option value="{{ b.pk }}"{% if filters.branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.code }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="f-section">Section</label>
+      <select name="section" id="f-section" class="form-select"><option value="">All</option>
+        {% for s in sections %}<option value="{{ s.pk }}"{% if filters.section == s.pk|stringformat:"s" %} selected{% endif %}>{{ s.code }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="f-mentor">Mentor</label>
+      <select name="mentor" id="f-mentor" class="form-select"><option value="">All</option>
+        {% for m in mentors %}<option value="{{ m.pk }}"{% if filters.mentor == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.user.full_name }} · {{ m.department.code }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="f-kind">Kind</label>
+      <select name="kind" id="f-kind" class="form-select"><option value="">All</option>
+        {% for value, label in kinds %}<option value="{{ value }}"{% if filters.kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="f-status">Status</label>
+      <select name="status" id="f-status" class="form-select"><option value="">All</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-12"><button class="btn">Filter</button></div>
+  </div>
+</form>
+</details>
+{% endif %}
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">{% if role == "ADMIN" or role == "HEAD_PROJECTS" %}All achievements{% elif role == "MENTOR" %}Verified{% else %}Your achievements{% endif %}</h2></div>
+  {% if role == "STUDENT" %}{% include "achievements/_table.html" with rows=items empty="No achievements recorded yet." %}
+  {% elif role == "MENTOR" %}{% include "achievements/_table.html" with rows=items hide_status=True empty="No achievements here." %}
+  {% else %}{% include "achievements/_table.html" with rows=items empty="No achievements here." %}{% endif %}
+  {% if page and page.paginator.num_pages > 1 %}
+  <div class="card-footer d-flex align-items-center gap-2 small">
+    {% if page.has_previous %}<a class="btn btn-sm" href="?{{ query }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    <span class="text-secondary">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn btn-sm ms-auto" href="?{{ query }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

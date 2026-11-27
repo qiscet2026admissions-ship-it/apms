@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}{{ greeting }}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block content %}
+{% if not semester %}{% include "dashboard/_no_semester.html" %}{% else %}
+{% if selected %}
+<div class="card mb-3 register-head head-dark">{% include "dashboard/_today.html" %}<div class="card-body d-flex flex-wrap align-items-center gap-2 column-gap-4">
+  <div><h2 class="h3 mb-0">{{ selected }}</h2><div class="small text-secondary">{% if selected_mentor and one_mentor %}Mentor {{ selected_mentor }} · {% elif not one_mentor and matrix %}{{ mentor_count }} Mentors · {% endif %}{{ matrix|length }} Batch{{ matrix|length|pluralize:"es" }}</div></div>
+  {% if register_review %}<div class="small">
+    <div class="fw-medium">{{ register_review.name }}{% if register_session %}: {{ register_session.date|date:"D d M" }}, {{ register_session.start_time|time:"H:i" }} · {{ register_session.venue.name }}{% else %}: not scheduled yet{% if register_setup_url %} · <a href="{{ register_setup_url }}">Schedule it</a>{% endif %}{% endif %}</div>
+    {% if no_reviewers %}<div class="text-warning">No Reviewer assigned yet{% if register_setup_url %} · <a href="{{ register_setup_url }}">Assign</a>{% endif %}</div>{% endif %}
+    {% if register_released %}<div class="text-success"><i class="ti ti-circle-check me-1" aria-hidden="true"></i>Results released {{ register_released|date:"d M" }}</div>
+    {% elif register_session %}<div class="text-secondary">{% if marks_due %}{% if marks_batches == matrix|length %}<span class="text-success"><i class="ti ti-circle-check me-1" aria-hidden="true"></i>Marks received for all {{ matrix|length }} Batches</span>{% else %}Marks received: {{ marks_batches }} of {{ matrix|length }} Batches{% endif %}{% else %}Marks are not due yet{% endif %}</div>{% endif %}
+  </div>{% endif %}
+  <a class="btn ms-auto" href="{% url 'announcements:create' %}?target=SECTION:{{ selected.pk }}"><i class="ti ti-speakerphone me-1" aria-hidden="true"></i>Send alert</a>
+</div></div>
+{% endif %}
+{% load dashviz %}{% if attention|attention_tone == "red" %}<div class="mb-3">{% include "dashboard/_attention.html" %}</div>{% endif %}
+<div class="card card-primary" id="progress">
+  <div class="card-header progress-head">
+    <h2 class="card-title">Batches in this Section</h2>
+    {% if offerings %}
+    {% comment %}action="#progress": choosing a Section reloads onto this card, not the top of the page.{% endcomment %}
+    <form method="get" action="#progress" class="card-actions d-flex align-items-center gap-1 progress-pick">
+      {% if previous_section %}<a class="btn btn-icon btn-ghost-secondary" href="?section={{ previous_section.pk }}#progress" aria-label="Previous Section: {{ previous_section }}" title="{{ previous_section }}"><i class="ti ti-chevron-left" aria-hidden="true"></i></a>{% endif %}
+      <select name="section" class="form-select" aria-label="Section" data-auto-submit>
+        {% regroup offerings by year as by_year %}{% for g in by_year %}<optgroup label="{{ g.grouper }}">{% for o in g.list %}<option value="{{ o.pk }}"{% if o == selected %} selected{% endif %}>{{ o }}</option>{% endfor %}</optgroup>{% endfor %}
+      </select>
+      <button class="btn" data-auto-submit-button>Show</button>
+      {% if next_section %}<a class="btn btn-icon btn-ghost-secondary" href="?section={{ next_section.pk }}#progress" aria-label="Next Section: {{ next_section }}" title="{{ next_section }}"><i class="ti ti-chevron-right" aria-hidden="true"></i></a>{% endif %}
+    </form>
+    {% endif %}
+  </div>
+  {% comment %}When every Batch reads the same, the summary says it and the identical rows fold away (one tap to open).{% endcomment %}
+  {% if matrix_summary %}<details class="matrix-fold" open><summary class="card-body py-2 small">{{ matrix_summary }} <span class="text-primary text-nowrap ms-1">Show Batches</span></summary>{% endif %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table table-sm">
+      <caption class="visually-hidden">Milestones and TRL for each Batch in {{ selected }}</caption>
+      {% comment %}Phones show one Milestones column ("0 of 8 · Overdue M1") in place of the M1–M8 grid; the Mentor column returns from lg.{% endcomment %}
+      <thead><tr><th scope="col">Batch</th><th scope="col" class="d-md-none">Milestones</th>{% for n in milestone_numbers %}<th scope="col" class="text-center d-none d-md-table-cell">M{{ n }}</th>{% endfor %}<th scope="col" title="Technology readiness level, 1 to 9">TRL</th>{% if register_review %}{% if not no_reviewers and one_mentor %}<th scope="col" class="d-none d-sm-table-cell">Reviewer</th>{% endif %}{% endif %}<th scope="col" class="d-none d-md-table-cell">Status</th></tr></thead>
+      <tbody>
+      {% for r in matrix %}
+        {% if not one_mentor %}{% ifchanged r.project.batch.mentor_assignment_id r.review_cell.reviewer %}<tr class="bg-surface-secondary"><th colspan="20" scope="colgroup" class="small fw-medium">Mentor {{ r.project.batch.mentor_assignment.faculty.user.full_name }}{% if r.review_cell.reviewer %} · Reviewer {{ r.review_cell.reviewer }}{% elif r.review_cell.needs_reviewer and not no_reviewers %} · <span class="text-warning">no Reviewer yet</span>{% endif %}</th></tr>{% endifchanged %}{% endif %}
+        <tr>
+          <td><a href="{% url 'projects:detail' r.project.pk %}">Batch {{ r.project.batch.number }}</a><div class="small text-secondary text-wrap batch-title">{{ r.project.title|default:"No problem defined" }}</div>{% if register_review and not no_reviewers and one_mentor %}<div class="small d-sm-none mt-1"><span class="text-secondary">Reviewer</span> {% include "dashboard/_review_cell.html" with c=r.review_cell %}</div>{% endif %}</td>
+          
+          <td class="d-md-none small">{{ r.approved }} of {{ r.milestones|length }}{% if r.current %}<div class="text-nowrap">{% status_badge r.current.display %} M{{ r.current.definition.sequence_no }}</div>{% endif %}
+            {% if r.issue %}<div>{% status_badge "Unresolved" %}</div>{% elif r.project.status == "COMPLETED" and not all_completed %}<div>{% status_badge "Completed" %}</div>{% endif %}</td>
+          {% for m in r.milestones %}
+          <td class="text-center d-none d-md-table-cell" title="M{{ m.definition.sequence_no }}: {{ m.display }}">{% include "dashboard/_milestone_icon.html" %}</td>
+          {% endfor %}
+          <td class="text-nowrap"><span class="small">{{ r.project.current_trl }}</span>{% include "includes/trl_bar.html" with level=r.project.current_trl %}</td>
+          {% if register_review and not no_reviewers and one_mentor %}<td class="small text-nowrap d-none d-sm-table-cell">{% include "dashboard/_review_cell.html" with c=r.review_cell %}</td>{% endif %}
+          <td class="d-none d-md-table-cell">{% if r.issue %}{% status_badge "Unresolved" %}{% elif r.project.status == "COMPLETED" and not all_completed %}{% status_badge "Completed" %}{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="{{ milestone_numbers|length|add:5 }}" class="text-center text-secondary py-3">No Batches yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if matrix %}
+  <div class="card-footer small text-secondary d-none d-md-block">
+    <span class="me-3 text-nowrap"><i class="ti ti-circle-check text-success" aria-hidden="true"></i> Approved</span>
+    <span class="me-3 text-nowrap"><i class="ti ti-circle-dot text-primary" aria-hidden="true"></i> Current</span>
+    <span class="me-3 text-nowrap"><i class="ti ti-alert-circle text-danger" aria-hidden="true"></i> Overdue</span>
+    <span class="me-3 text-nowrap"><i class="ti ti-clock text-secondary" aria-hidden="true"></i> Behind</span>
+    <span class="text-nowrap"><i class="ti ti-circle text-secondary" aria-hidden="true"></i> Not started</span>
+  </div>
+  {% endif %}
+  {% if matrix_summary %}</details>{% endif %}
+</div>
+{% if attention|attention_tone != "red" %}<div class="mt-3">{% include "dashboard/_attention.html" %}</div>{% endif %}
+{% endif %}
+{% endblock %}

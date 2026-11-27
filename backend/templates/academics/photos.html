@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Student Photos{% endblock %}
+{% block page_title %}Student Photos{% endblock %}
+{% block content %}
+<div class="card mb-3" style="max-width:44rem">
+  <form method="post" enctype="multipart/form-data" class="card-body">{% csrf_token %}
+    <p class="mb-2">{{ with_photo|thousands }} of {{ total|thousands }} students have a photo.</p>
+    <label class="form-label" for="zip">ZIP of photos</label>
+    <input type="file" id="zip" name="zip" accept=".zip,application/zip" class="form-control" required aria-describedby="zip-help">
+    <div class="form-hint" id="zip-help">Name each photo by Roll No, e.g. 22CS101.jpg or 22CS102.png. JPEG or PNG, at most 2 MB each; the ZIP at most 100 MB. These are official photos: they replace any photo a student added.</div>
+    <button class="btn btn-primary mt-3"><i class="ti ti-upload me-1" aria-hidden="true"></i>Upload photos</button>
+  </form>
+</div>
+{% if with_photo %}
+<div class="card mb-3" style="max-width:44rem">
+  <div class="card-header"><h2 class="card-title">Remove a photo</h2></div>
+  <form method="post" class="card-body d-flex flex-wrap align-items-end gap-2">{% csrf_token %}<input type="hidden" name="action" value="remove">
+    <div><label class="form-label" for="roll">Roll No</label><input id="roll" name="roll" class="form-control" placeholder="e.g. 22CS101" required></div>
+    <button class="btn btn-outline-danger" onclick="return confirm('Remove this student\'s photo?')">Remove photo</button>
+  </form>
+</div>
+{% endif %}
+{% if report %}
+<div class="card" style="max-width:44rem">
+  <div class="card-header"><h2 class="card-title">{{ report.added|thousands }} photo{{ report.added|pluralize }} added{% if report.replaced %}, {{ report.replaced|thousands }} replaced{% endif %}</h2></div>
+  {% if report.skipped %}
+  <div class="card-body pb-1"><strong>{{ report.skipped|length }} not used</strong></div>
+  <div class="list-group list-group-flush">
+    {% for name, reason in report.skipped %}<div class="list-group-item d-flex gap-3"><span class="text-truncate">{{ name }}</span><span class="ms-auto text-secondary text-nowrap">{{ reason }}</span></div>{% endfor %}
+  </div>
+  {% else %}<div class="card-body text-secondary">Every file matched a student.</div>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+<fieldset class="border rounded p-3 mb-3" data-section-block{% if b.section %} id="section-{{ b.section.pk }}"{% endif %}>
+  <legend class="visually-hidden">Part {% if b.section %}{{ b.section.code }}{% else %}new{% endif %}</legend>
+  {% if b.section %}<input type="hidden" name="s{{ b.index }}-id" value="{{ b.section.pk }}">{% endif %}
+  <div class="row g-2 mb-1">
+    <div class="col-4 col-md-auto">{% include "includes/field.html" with field=b.form.code %}</div>
+    <div class="col-8 col-md">{% include "includes/field.html" with field=b.form.name %}</div>
+    <div class="col-6 col-md-auto">{% include "includes/field.html" with field=b.form.kind %}</div>
+    <div class="col-6 col-md-auto">{% include "includes/field.html" with field=b.form.weight_pct %}</div>
+  </div>
+  {% include "reviews/_criteria_rows.html" with formset=b.criteria %}
+  <label class="form-check mb-0"><input type="checkbox" class="form-check-input" name="s{{ b.index }}-DELETE" data-remove-section{% if b.removed %} checked{% endif %}><span class="form-check-label">Remove this part</span></label>
+</fieldset>

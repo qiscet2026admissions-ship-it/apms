@@ -1,0 +1,32 @@
+{% load apms dashviz permissions %}{% comment %}Head: Batches by current milestone (viz.batch_positions), as a pipeline M1 … M8, Completed.
+Each step prints its count; its bar is sized against the fullest step, so where the Batches pile up shows at a glance,
+red for the part past its deadline, blue on track, green done. Empty steps stay as faint placeholders so the order
+of the pipeline is always visible. When most Batches are past one deadline, the cause is the date: the extension
+is offered under the pipeline.{% endcomment %}
+<div class="card mb-3 viz" id="positions">
+  <div class="card-header"><h2 class="card-title">Where Batches Are{% if positions.total %} <span class="text-secondary fw-normal">({{ positions.total|thousands }})</span>{% endif %}</h2></div>
+  <div class="card-body">
+    {% if positions.total %}
+    <ol class="pipe" aria-label="{{ positions.aria }}">
+      {% for s in positions.steps %}
+      <li class="pipe-step{% if not s.count %} is-empty{% endif %}">
+        <span class="pipe-label">{{ s.label }}<span class="visually-hidden"> {{ s.name }}</span></span>
+        <span class="pipe-count">{{ s.count|thousands }}</span>
+        <span class="pipe-bar" aria-hidden="true"><span class="pipe-fill" style="width:{% widthratio s.count positions.peak 100 %}%">{% if s.completed %}<span class="viz-done" style="flex-grow:1"></span>{% else %}{% if s.overdue %}<span class="viz-late" style="flex-grow:{{ s.overdue }}"></span>{% endif %}{% if s.on_track %}<span class="viz-on" style="flex-grow:{{ s.on_track }}"></span>{% endif %}{% endif %}</span></span>
+        <span class="pipe-note">{% if not s.count %}<span class="visually-hidden">no Batches</span>{% elif s.completed %}done{% elif s.overdue == s.count %}all overdue{% elif s.overdue %}{{ s.overdue|thousands }} overdue{% else %}on track{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    <ul class="viz-legend" aria-hidden="true">
+      <li><span class="viz-key viz-late"></span>Overdue</li>
+      <li><span class="viz-key viz-on"></span>On track</li>
+      <li><span class="viz-key viz-done"></span>Completed</li>
+    </ul>
+    {% if positions.extend %}{% can_do "milestone.extend" positions.extend.milestone as may_extend %}
+    <div class="positions-cause">
+      <p class="mb-0">{{ positions.extend.overdue|thousands }} of {{ positions.total|thousands }} Batches are past the {{ positions.extend.label }} {{ positions.extend.name }} deadline.</p>
+      {% if may_extend %}<a href="{% url 'projects:extend' positions.extend.definition %}" class="btn btn-outline-primary">Extend {{ positions.extend.label }} deadline</a>{% endif %}
+    </div>{% endif %}
+    {% else %}<p class="text-secondary mb-0">No Batches yet.</p>{% endif %}
+  </div>
+</div>

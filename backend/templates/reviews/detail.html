@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+{% load apms static %}
+{% block title %}{{ review.name }}{% endblock %}
+{% block page_title %}{{ review.name }}{% if review.status == "PUBLISHED" and scheduled_count < summary.total or review.status == "PUBLISHED" and not summary.total %}{# part-scheduled (or none of the viewer's Sections): the count says it; a "Scheduled" badge would contradict it #}{% else %} <span class="ms-2">{% status_badge review_badge %}</span>{% endif %}{% endblock %}
+{% block page_meta %}{% if scheduled_count and scheduled_count < summary.total %}{{ scheduled_count|thousands }} of {{ summary.total|thousands }} Sections scheduled{% endif %}{% endblock %}
+{% block content %}
+{% if may_edit or may_publish %}
+  {% if blockers or blocked_lines %}
+  {% with nb=blockers|length nn=blocked_lines|length %}{% with count=nb|add:nn %}
+  <div id="blockers" class="mb-3">
+    {% comment %}Wide screens: the card. Phones: one line that opens the list (the card was taller than the screen on every tab).{% endcomment %}
+    <div class="card card-quiet d-none{% if not focus_row %} d-md-block{% endif %}">
+      <div class="card-header"><h2 class="card-title">{% if blocked_lines %}<i class="ti ti-ban text-danger me-2" aria-hidden="true"></i>{% else %}<i class="ti ti-alert-triangle text-warning me-2" aria-hidden="true"></i>{% endif %}{% if review.is_configurable %}Before Sections can be scheduled{% else %}Still to do{% endif %}</h2></div>
+      <div class="list-group list-group-flush">{% include "reviews/_blockers_list.html" %}</div>
+    </div>
+    <details class="card card-quiet disclosure{% if not focus_row %} d-md-none{% endif %}">
+      <summary class="card-body py-2"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>{% if blocked_lines %}<i class="ti ti-ban text-danger me-2" aria-hidden="true"></i>{% else %}<i class="ti ti-alert-triangle text-warning me-2" aria-hidden="true"></i>{% endif %}<strong>{{ count }} thing{{ count|pluralize }}</strong> {% if review.is_configurable %}before scheduling{% else %}still to do{% endif %}</summary>
+      <div class="list-group list-group-flush border-top">{% include "reviews/_blockers_list.html" %}</div>
+    </details>
+  </div>
+  {% endwith %}{% endwith %}
+  {% endif %}
+{% elif review.is_configurable %}
+  <div class="alert alert-info mb-3" id="blockers">The Head of Projects is still setting up this review, so the set-up below may change. Sessions appear here once your Sections are scheduled.</div>
+{% endif %}
+
+<ul class="nav nav-tabs mb-3" data-review-tabs>
+  <li class="nav-item"><a href="?tab=setup" class="nav-link{% if tab == 'setup' %} active{% endif %}" data-tab-link="setup"{% if tab == 'setup' %} aria-current="page"{% endif %}>Set-up</a></li>
+  <li class="nav-item"><a href="?tab=sections" class="nav-link{% if tab == 'sections' %} active{% endif %}" data-tab-link="sections"{% if tab == 'sections' %} aria-current="page"{% endif %}>Sections{% if has_sections %} <span class="badge bg-secondary-lt ms-1">{{ summary.total }}</span>{% endif %}</a></li>
+</ul>
+
+<div id="tab-setup" data-tab-pane="setup"{% if tab != 'setup' %} hidden{% endif %}>
+{% if review.is_configurable and may_edit %}
+<div class="row row-cards mb-3 align-items-start">
+  <div class="col-lg-6">
+    <form method="post" class="card" id="scoring">{% csrf_token %}<input type="hidden" name="action" value="settings">
+      <div class="card-header"><h2 class="card-title">Scoring</h2><div class="card-actions"><span class="badge bg-secondary-lt">{{ review.total_marks|floatformat:"-2" }} marks</span></div></div>
+      {% comment %}Two fields to a row from sm: marks side by side, then the dates and weights; not one tall column.{% endcomment %}
+      <fieldset class="card-body"{% if not may_edit %} disabled{% endif %}><div class="row column-gap-0">
+        {% for field in settings_form %}{% if field.name == "rubric_mode" %}<div class="col-12" data-rubric-mode{% if not review.mentor_evaluates %} hidden{% endif %}>{% include "includes/field.html" %}</div>{# one rubric choice only when both evaluators give marks #}{% else %}<div class="col-sm-6">{% include "includes/field.html" %}</div>{% endif %}{% endfor %}
+      </div></fieldset>
+      {% if may_edit %}<div class="card-footer text-end"><button class="btn{% if not editing %} btn-primary{% endif %}">Save</button></div>{% endif %}
+    </form>
+  </div>
+  <div class="col-lg-6">
+    <div class="card card-quiet" id="documents">
+      <div class="card-header flex-wrap gap-2"><h2 class="card-title">Documents students upload</h2>
+        {% if may_edit and document_sources %}
+        <form method="post" class="card-actions d-flex gap-2 align-items-center flex-grow-1 flex-sm-grow-0 ms-0 ms-sm-auto" data-confirm="Replace this checklist with the copied one?" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
+          <input type="hidden" name="action" value="copy_documents">
+          <select name="source" class="form-select form-select-sm w-auto flex-fill flex-sm-grow-0 min-w-0" aria-label="Review to copy the checklist from">
+            {% for r in document_sources %}<option value="{{ r.pk }}">Copy from {% if r.semester_id != review.semester_id %}{{ r.semester.label }} · {% endif %}{{ r.name }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-sm">Copy</button>
+        </form>
+        {% endif %}
+      </div>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="documents">
+        <fieldset class="card-body"{% if not may_edit %} disabled{% endif %}>
+          {{ documents.management_form }}
+          <table class="table table-sm table-vcenter mb-1" data-rows="{{ documents.prefix }}">
+            <thead><tr><th>Document</th><th class="w-1">Required</th><th class="w-1">Remove</th></tr></thead>
+            <tbody>{% for f in documents %}{% with n=forloop.counter|stringformat:"d" %}{% with name_l="Document "|add:n|add:" name" req_l="Document "|add:n|add:" required" rem_l="Remove document "|add:n %}<tr><td>{{ f.name|labelled:name_l }}</td><td class="text-center"><label class="tap-box">{{ f.required|labelled:req_l }}</label></td><td class="text-center"><label class="tap-box">{{ f.DELETE|labelled:rem_l }}</label></td></tr>{% endwith %}{% endwith %}{% endfor %}</tbody>
+            {% if may_edit %}<tfoot><tr><td colspan="3"><button type="button" class="btn btn-sm" data-add-row hidden><i class="ti ti-plus me-1" aria-hidden="true"></i>Add document</button></td></tr></tfoot>{% endif %}
+          </table>
+          <template data-empty-row="{{ documents.prefix }}">
+            <tr><td>{{ documents.empty_form.name|labelled:"New document name" }}</td><td class="text-center"><label class="tap-box">{{ documents.empty_form.required|labelled:"New document required" }}</label></td><td class="text-center"><label class="tap-box">{{ documents.empty_form.DELETE|labelled:"Remove new document" }}</label></td></tr>
+          </template>
+          <div class="small text-secondary">Missing documents warn the evaluators but never stop marking.</div>
+        </fieldset>
+        {% if may_edit %}<div class="card-footer text-end"><button class="btn">Save checklist</button></div>{% endif %}
+      </form>
+    </div>
+  </div>
+</div>
+{% include "reviews/_rubric_cards.html" %}{# below Scoring and Documents in both modes #}
+
+{% else %}
+<div class="card mb-3">
+  <h2 class="visually-hidden">Set-up</h2>{# the tab names the card #}
+  {% if not review.is_configurable %}<div class="card-body border-bottom py-2 small text-secondary"><i class="ti ti-lock me-1" aria-hidden="true"></i>Scoring and rubric are fixed{% if may_edit or may_publish %}{% if scheduled_count %} because {{ scheduled_count }} Section{{ scheduled_count|pluralize }} {{ scheduled_count|pluralize:"is,are" }} scheduled{% endif %}. Sessions and Reviewers can still change; everyone affected is notified.{% else %}.{% endif %}</div>{% endif %}
+  <div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-3 col-xl-2">Marks</dt>
+      <dd class="col-sm-9 col-xl-10">{% if review.mentor_evaluates %}Mentor {{ review.mentor_score_max|floatformat:"-2" }} + {% endif %}Reviewer {{ review.reviewer_score_max|floatformat:"-2" }} = {{ review.total_marks|floatformat:"-2" }}{% if not rubrics %} · scores rounded half-up to {{ review.get_score_decimals_display|lower }}{% endif %}</dd>
+      <dt class="col-sm-3 col-xl-2">Evaluation deadline</dt>
+      <dd class="col-sm-9 col-xl-10">{{ review.evaluation_deadline|date:"d M Y"|default:"Not set" }}</dd>
+      {% if review.expected_trl %}<dt class="col-sm-3 col-xl-2">Expected TRL</dt><dd class="col-sm-9 col-xl-10">{{ review.expected_trl }}</dd>{% endif %}
+      {% if review.ranking_weight is not None %}<dt class="col-sm-3 col-xl-2">Ranking weight</dt><dd class="col-sm-9 col-xl-10">{{ review.ranking_weight|floatformat:"-2" }}%</dd>{% endif %}
+      <dt class="col-sm-3 col-xl-2">Documents</dt>
+      <dd class="col-sm-9 col-xl-10 mb-0">{% for d in docs %}{{ d.name }}{% if not d.required %} <span class="text-secondary">(optional)</span>{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}None asked for{% endfor %}</dd>
+    </dl>
+  </div>
+  {% for item in rubrics %}{% if not shared_rubric or forloop.first %}
+    <details class="disclosure border-top" id="rubric-{{ item.rubric.pk }}"{% if review.is_configurable %} open{% endif %}>{# fixed once scheduled: closed by default #}
+      <summary class="card-body py-3">
+        <i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>
+        <strong>{{ item.title }}</strong>
+        <span class="small text-secondary">scored out of {{ item.rubric.total_max|floatformat:"-2" }}{% if review.total_marks and review.total_marks != item.rubric.total_max %}, scaled to the marks above{% endif %} · {{ item.sections|length }} part{{ item.sections|length|pluralize }}</span>
+      </summary>
+      <div class="card-body pt-0">
+        {% for s in item.sections %}{% include "reviews/_section_view.html" with editable=False %}{% endfor %}
+        {% if item.formula %}<div class="p-2 bg-secondary-lt rounded small">{% for line in item.formula %}<div>{{ line }}</div>{% endfor %}</div>{% endif %}
+      </div>
+    </details>
+  {% endif %}{% endfor %}
+</div>
+{% endif %}
+</div>
+
+<div id="tab-sections" data-tab-pane="sections"{% if tab != 'sections' %} hidden{% endif %}>
+<div class="card card-primary review-sections">
+  <h2 class="visually-hidden">Sections</h2>{# the tab names the card #}
+  {% if has_sections %}
+  {% if may_publish or may_progress and not review.is_configurable %}
+  <div class="card-body py-2 border-bottom">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+    {% if may_publish %}
+    <nav class="d-flex flex-wrap gap-1" aria-label="Filter by status">
+      {% for state, label, n in chips %}
+        <a href="?{{ chip_query }}&amp;status={{ state }}" class="btn btn-sm{% if filters.status == state %} btn-primary{% endif %}"{% if filters.status == state %} aria-current="true"{% endif %}>{{ label }} {{ n|thousands }}</a>
+      {% endfor %}
+    </nav>
+    {% for n in need_lines %}{% if not n.blocked %}<div class="secgrid-bulk d-flex flex-wrap align-items-center column-gap-3 small"><span><strong>{{ n.count|thousands }} Section{{ n.count|pluralize }}</strong>{% if n.merged %} {% else %} · {% endif %}{{ n.text }}</span>{% for url, label in n.links %}<a href="{{ url }}">{{ label }}</a>{% endfor %}</div>{% endif %}{% endfor %}
+    {% endif %}
+    {% if not review.is_configurable and may_progress or may_publish and ready and not panel or may_publish and ready|length > 1 %}
+    <div class="btn-list ms-auto">
+      {% if not review.is_configurable and may_progress %}<a href="{% url 'evaluations:progress' review.pk %}" class="small d-inline-flex align-items-center" style="min-height:2rem"><i class="ti ti-clipboard-check me-1" aria-hidden="true"></i>Evaluations</a>{% endif %}
+      {% if may_publish and ready and not panel or may_publish and ready|length > 1 %}{# from the grid, ready Sections schedule without opening each #}
+        <form method="post" action="{% url 'reviews:publish' review.pk %}" data-confirm="Schedule {{ review.name }} for all {{ ready|length }} ready Sections? Their students, Mentors and Reviewers will see the schedule and rubric.{% if review.is_configurable %} The rubric and scoring are then fixed for every Section.{% endif %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
+          <input type="hidden" name="section" value="ready"><button class="btn btn-primary btn-sm"><i class="ti ti-send me-1" aria-hidden="true"></i>Schedule all ready ({{ ready|length }})</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% comment %}Every Section as a tile (sections_tab._grid): Year rows, Branch groups, Sections I–V, coloured by state.
+  The status chips dim the tiles they leave out instead of removing them, so the grid keeps its shape. A tile opens
+  that Section under the grid: its set-up panel, or its status once scheduled.{% endcomment %}
+  {% if focus_row %}<div class="secgrid-split">{% endif %}
+  {% if not focus_row %}<div class="border-bottom small text-secondary" style="padding: var(--tblr-card-spacer-y) var(--tblr-card-spacer-x)">{% if may_publish %}Choose a Section to set it up or schedule it.{% else %}Choose a Section to see its sessions.{% endif %}</div>{% endif %}
+  {% if summary.total > 1 or may_publish %}{# a lone Section for a Mentor or Reviewer has nothing to choose between: it opens by itself, no grid or legend #}
+  {% if focus_row %}<details class="secgrid-pick" open data-secgrid-pick><summary class="card-body py-2 small"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Choose another Section</summary>{% endif %}
+  <div class="card-body secgrid{% if focus_row %} secgrid-other{% endif %}" id="sections-grid">
+    {% if focus_row %}<a href="#sec-{{ focus_row.offering.pk }}-panel" class="visually-hidden-focusable small d-inline-block mb-2" data-skip-to-panel>Skip to Section set-up</a>{% endif %}
+    {% if grid_legend or grid_dimmed or grid_progress %}<ul class="viz-legend secgrid-legend" aria-hidden="true">{% for state, word in grid_legend %}<li><span class="secgrid-key secgrid-{{ state }}"></span>{{ word }}</li>{% endfor %}{% if grid_progress %}<li><span class="secgrid-key secgrid-setup has-progress" style="--p:50%"></span>Partly set up</li>{% endif %}{% if grid_dimmed %}<li><span class="secgrid-key secgrid-faded"></span>Outside this filter</li>{% endif %}</ul>{% endif %}
+    {% if none_shown %}<p class="small text-secondary mb-2">{% if filters.status == "needs" %}Every Section is scheduled. <a href="?{{ chip_query }}&amp;status=all">Show all</a>{% else %}No Section matches this filter.{% endif %}</p>{% endif %}
+    {% if grid|length > 1 %}<nav class="secgrid-jump d-xl-none small mb-2" aria-label="Jump to Year">{% for y in grid %}<a href="#secgrid-y{{ forloop.counter }}">{{ y.year }}</a>{% endfor %}</nav>{% endif %}
+    {% for y in grid %}
+    <div class="secgrid-year" id="secgrid-y{{ forloop.counter }}">
+      <h3 class="secgrid-year-label">{{ y.year }}</h3>
+      <ul class="secgrid-branches">
+        {% for b in y.branches %}
+        <li class="secgrid-branch">
+          <span class="secgrid-code" aria-hidden="true">{{ b.code }}</span>
+          <span class="secgrid-tiles">{% for t in b.tiles %}<a href="?{{ chip_query }}&amp;status={{ filters.status }}&amp;sec={{ t.offering.pk }}#sec-{{ t.offering.pk }}" class="secgrid-tile secgrid-{{ t.state }}{% if t.dim %} is-dim{% endif %}{% if t.focus %} is-focus{% endif %}{% if t.pct %} has-progress{% endif %}"{% if t.pct %} style="--p:{{ t.pct }}%"{% endif %} title="{{ t.label }}"{% if t.focus %} aria-current="true"{% endif %}><span aria-hidden="true">{{ t.code }}</span><span class="visually-hidden">{{ t.label }}</span></a>{% endfor %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </div>
+  {% if focus_row %}</details>{% endif %}
+  {% endif %}
+  {% if focus_row %}{% include "reviews/_open_section.html" %}</div>{% endif %}
+  {% else %}
+    <div class="card-body text-secondary">{% if own_sections_only %}You have no Sections in this review.{% else %}No Section has Batches yet.{% endif %}</div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/unsaved.js' %}"></script>
+<script>(function () {  // arriving on one Section (?sec=): focus its panel's summary, already scrolled into view
+  if (!/[?&]sec=/.test(location.search)) return;
+  function go() {
+    var summary = document.querySelector('.sec-panel > [data-panel-summary]');
+    if (summary && document.activeElement !== summary) summary.focus({ preventScroll: true });
+  }
+  go();
+  // Wide screens show the picker and the set-up side by side under the tabs: keep the page title, tabs and filters in
+  // view instead of jumping to the Section (phones still jump, as the set-up sits below the chips there).
+  var wide = window.matchMedia('(min-width: 1200px)');
+  var pick = document.querySelector('[data-secgrid-pick]');
+  if (pick && !wide.matches) pick.open = false;  // phones and tablets: the picker folds to one line above the set-up
+  function top() {
+    if (!wide.matches || !/^#sec-\d+$/.test(location.hash)) return;
+    window.scrollTo(0, 0);
+    var grid = document.getElementById('sections-grid'), tile = grid && grid.querySelector('.secgrid-tile.is-focus');
+    var pane = grid && (grid.closest('.secgrid-pick') || grid);  // the picker column is what scrolls
+    if (pane !== grid) pane.style.maxHeight = Math.max(320, window.innerHeight - pane.getBoundingClientRect().top - 16) + 'px';  // fits the screen below the chips
+    if (tile) pane.scrollTop = Math.max(0, tile.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 140);
+  }
+  top();
+  window.addEventListener('load', function () { var a = document.activeElement; if (!a || a === document.body) go(); top(); });
+})();
+(function () {  // the tile grid is one tab stop: arrows move between tiles, Tab leaves it (the skip link jumps to the panel)
+  var tiles = [].slice.call(document.querySelectorAll('.secgrid-tile'));
+  if (!tiles.length) return;
+  var stop = tiles.filter(function (t) { return t.classList.contains('is-focus'); })[0] || tiles[0];
+  function mark(t) { tiles.forEach(function (x) { x.tabIndex = x === t ? 0 : -1; }); }
+  mark(stop);
+  document.getElementById('sections-grid').addEventListener('keydown', function (e) {
+    var t = e.target.closest('.secgrid-tile');
+    if (!t) return;
+    var i = tiles.indexOf(t), to = null;
+    if (e.key === 'ArrowRight') to = tiles[i + 1];
+    else if (e.key === 'ArrowLeft') to = tiles[i - 1];
+    else if (e.key === 'Home') to = tiles[0];
+    else if (e.key === 'End') to = tiles[tiles.length - 1];
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {  // the nearest tile on the next row drawn above or below
+      var r = t.getBoundingClientRect(), dir = e.key === 'ArrowDown' ? 1 : -1, best = null;
+      tiles.forEach(function (c) {
+        var q = c.getBoundingClientRect(), dy = (q.top - r.top) * dir;
+        if (dy <= 4) return;
+        var dx = Math.abs((q.left + q.width / 2) - (r.left + r.width / 2));
+        if (!best || dy < best.dy - 4 || (Math.abs(dy - best.dy) <= 4 && dx < best.dx)) best = { el: c, dy: dy, dx: dx };
+      });
+      if (best) to = best.el;
+    } else return;
+    e.preventDefault();
+    if (to) { mark(to); to.focus(); }
+  });
+  document.getElementById('sections-grid').addEventListener('focusin', function (e) {
+    var t = e.target.closest('.secgrid-tile'); if (t) mark(t);
+  });
+})();</script>
+<script>
+(function () {
+  // Set-up | Sections: both panes are on the page; switching keeps the scroll and updates the address.
+  var links = document.querySelectorAll('[data-review-tabs] [data-tab-link]');
+  function show(name) {
+    document.querySelectorAll('[data-tab-pane]').forEach(function (p) { p.hidden = p.dataset.tabPane !== name; });
+    links.forEach(function (a) {
+      var on = a.dataset.tabLink === name;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  }
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      show(a.dataset.tabLink);
+      var url = new URL(window.location.href);
+      url.searchParams.set('tab', a.dataset.tabLink);
+      url.hash = '';
+      history.replaceState(null, '', url);
+    });
+  });
+})();
+</script>
+<script>
+document.querySelectorAll('#scoring [name=mentor_score_max]').forEach(function (input) {  // Rubric choice only with Mentor marks
+  var box = document.querySelector('#scoring [data-rubric-mode]');
+  function sync() { if (box) box.hidden = !(parseFloat(input.value) > 0); }
+  input.addEventListener('input', sync);
+});
+(function () {  // One Reviewer per Mentor: the group select fills that Mentor's Batch selects; it shows the Reviewer they share
+  var filling = false;
+  function settle(pick) {  // the group choice is a shortcut, not a change of its own: it is never counted as unsaved
+    [].forEach.call(pick.options, function (o) { o.defaultSelected = o.selected; });
+  }
+  function recount(group) { group.closest('form').dispatchEvent(new Event('change', { bubbles: true })); }
+  document.addEventListener('change', function (e) {
+    var pick = e.target.closest('[data-group-pick]'), batch = e.target.closest('[data-batch-pick]');
+    if (pick) {
+      if (!pick.value) return;
+      var group = pick.closest('[data-reviewer-group]');
+      filling = true;
+      group.querySelectorAll('[data-batch-pick]').forEach(function (s) { s.value = pick.value; });
+      filling = false;
+      settle(pick);
+      recount(group);
+    } else if (batch && !filling) {  // a Batch changed on its own: the group select shows the Reviewer all of them share, or none
+      var g = batch.closest('[data-reviewer-group]'), p = g && g.querySelector('[data-group-pick]');
+      if (!p) return;
+      var values = [].map.call(g.querySelectorAll('[data-batch-pick]'), function (s) { return s.value; });
+      p.value = values.every(function (v) { return v && v === values[0]; }) ? values[0] : '';
+      settle(p);
+    }
+  });
+})();
+</script>
+<script>
+(function () {
+  // Tables of form rows: "Add" appends a blank row; ticking Remove greys the row out.
+  function initRows(root) {
+    root.querySelectorAll('[data-rows]').forEach(function (table) {
+      var form = table.closest('form');
+      var prefix = table.dataset.rows;
+      var count = form.querySelector('[name="' + prefix + '-TOTAL_FORMS"]');
+      var template = form.querySelector('template[data-empty-row="' + prefix + '"]');
+      var add = table.querySelector('[data-add-row]');
+      var body = table.querySelector('tbody');
+      function dim() {
+        body.querySelectorAll('tr').forEach(function (row) {
+          var removed = row.querySelector('[name$="-DELETE"]');
+          row.classList.toggle('opacity-50', !!(removed && removed.checked));
+        });
+      }
+      if (add && template) {
+        add.hidden = false;
+        add.addEventListener('click', function () {
+          var n = +count.value;
+          body.insertAdjacentHTML('beforeend', template.innerHTML.replace(/__prefix__/g, n));
+          count.value = n + 1;
+          body.lastElementChild.querySelector('input[type="text"], input:not([type])').focus();
+          table.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      }
+      table.addEventListener('change', dim);
+      dim();
+    });
+  }
+
+  // A section's running total of criterion maximums.
+  function sectionTotal(table) {
+    var total = 0;
+    table.querySelectorAll('tbody tr').forEach(function (row) {
+      var removed = row.querySelector('[name$="-DELETE"]');
+      var max = row.querySelector('[name$="-max_marks"]');
+      var name = row.querySelector('[name$="-name"]');
+      if (!(removed && removed.checked) && name.value.trim() && /^\d+$/.test(max.value.trim())) total += +max.value;
+    });
+    table.querySelector('[data-section-total]').textContent = 'Part total ' + total;
+  }
+  function showWeight(out, all) {
+    all = Math.round(all * 100) / 100;
+    out.textContent = 'All parts: ' + all + '%' + (all === 100 ? '' : ' — must total 100%');
+    out.classList.toggle('text-success', all === 100);
+    out.classList.toggle('text-danger', all !== 100);
+  }
+
+  initRows(document);
+
+  // One rubric section: its total and the weight of every section together.
+  document.querySelectorAll('[data-section-form]').forEach(function (form) {
+    var table = form.querySelector('[data-criteria]');
+    var weight = form.querySelector('[name="weight_pct"]');
+    var weightOut = form.querySelector('[data-weight-total]');
+    var other = parseFloat(form.dataset.otherWeight) || 0;
+    function update() { sectionTotal(table); showWeight(weightOut, other + (parseFloat(weight.value) || 0)); }
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    update();
+  });
+
+  // The whole rubric: add or remove sections; the weight total covers every section that stays.
+  document.querySelectorAll('[data-rubric-form]').forEach(function (form) {
+    var blocks = form.querySelector('[data-section-blocks]');
+    var count = form.querySelector('[data-sections-total]');
+    var template = form.querySelector('template[data-empty-section]');
+    var add = form.querySelector('[data-add-section]');
+    var weightOut = form.querySelector('[data-rubric-weight]');
+    var marker = new RegExp(form.dataset.templatePrefix, 'g');
+    function update() {
+      var all = 0;
+      blocks.querySelectorAll('[data-section-block]').forEach(function (block) {
+        var removed = block.querySelector('[data-remove-section]').checked;
+        block.classList.toggle('opacity-50', removed);
+        block.querySelectorAll('input, select').forEach(function (el) {  // a removed section needs no values
+          if (el.hasAttribute('required')) el.dataset.req = '1';
+          if (el.dataset.req) el.required = !removed;
+        });
+        sectionTotal(block.querySelector('[data-criteria]'));
+        if (!removed) all += parseFloat(block.querySelector('[name$="-weight_pct"]').value) || 0;
+      });
+      showWeight(weightOut, all);
+    }
+    add.hidden = false;
+    add.addEventListener('click', function () {
+      var n = +count.value;
+      blocks.insertAdjacentHTML('beforeend', template.innerHTML.replace(marker, n));
+      count.value = n + 1;
+      var block = blocks.lastElementChild;
+      block.querySelector('[name$="-code"]').value = 'M' + blocks.querySelectorAll('[data-section-block]').length;
+      initRows(block);
+      block.querySelector('[name$="-name"]').focus();
+      update();
+    });
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    update();
+  });
+})();
+</script>
+{% endblock %}

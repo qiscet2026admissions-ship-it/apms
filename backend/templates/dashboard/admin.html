@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}{{ greeting }}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block content %}
+{% include "dashboard/_stats.html" %}
+<div class="row row-cards">
+  <div class="col-lg-5">
+    {% include "dashboard/_attention.html" with primary=True %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="datagrid">
+          <div class="datagrid-item"><div class="datagrid-title">Academic Year</div>
+            <div class="datagrid-content">{% if year %}<a href="{% url 'years:detail' year.pk %}">{{ year.name }}</a> · {{ year.get_status_display }}{% else %}None{% endif %}</div></div>
+          <div class="datagrid-item"><div class="datagrid-title">Head of Projects</div>
+            <div class="datagrid-content">{{ head.full_name|default:"Not assigned" }}</div></div>
+          <div class="datagrid-item"><div class="datagrid-title">Last Backup</div>
+            <div class="datagrid-content viz"><span class="viz-age viz-age-{{ backup.tone }}"><i class="ti ti-{{ backup.icon }}" aria-hidden="true"></i>{% if backup.state %}<span class="visually-hidden">{{ backup.state }}: </span>{% endif %}<span>{{ backup.age }}</span></span>{% if last_backup %}<div class="small text-secondary">{{ last_backup|date:"d M Y H:i" }}</div>{% endif %}</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Recent Activity</h2>
+        <div class="card-actions"><a href="{% url 'audit:log' %}">Open Audit Log</a></div></div>
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+          {% comment %}Phones: the user moves under the time, so When and Action stay in view. Repeated actions by one person share a row.{% endcomment %}
+          <thead><tr><th>When</th><th class="d-none d-sm-table-cell">User</th><th>Action</th></tr></thead>
+          <tbody>
+          {% for e in audit %}
+            <tr><td><span class="text-nowrap">{{ e.at|date:"d M H:i" }}</span><div class="d-sm-none small text-secondary">{{ e.user.full_name|default:"System" }}</div></td><td class="d-none d-sm-table-cell">{{ e.user.full_name|default:"System" }}</td><td title="{{ e.code }}{% if e.count > 1 %} × {{ e.count }}, from {{ e.first|date:'d M H:i' }}{% endif %}">{{ e.text }}</td></tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-center text-secondary py-3">No activity yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

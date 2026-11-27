@@ -1,0 +1,10 @@
+<div class="row g-2 align-items-end">
+  <div class="col-sm-5"><label class="form-label" for="milestone">Milestone reached</label>
+    <select name="milestone" id="milestone" class="form-select">
+      <option value=""{% if not selected_m %} selected{% endif %}>None approved yet</option>
+      {% for m in choices %}<option value="{{ m.pk }}"{% if selected_m.pk == m.pk %} selected{% endif %}>M{{ m.sequence_no }} {{ m.name }}</option>{% endfor %}
+    </select></div>
+  <div class="col-sm-3"><label class="form-label" for="trl">TRL</label>
+    <select name="trl" id="trl" class="form-select">{% for n in "123456789" %}<option value="{{ n }}"{% if selected_t|stringformat:"s" == n %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div class="col-sm-4 d-grid">{{ button|safe }}</div>
+</div>

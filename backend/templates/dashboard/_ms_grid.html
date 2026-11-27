@@ -1,0 +1,1 @@
+{% comment %}A Batch's M1–M8 as the Head view's icons, in one cell.{% endcomment %}<span class="ms-grid" role="img" aria-label="{{ aria }}">{% for m in milestones %}<span title="M{{ m.definition.sequence_no }}: {{ m.display }}" aria-hidden="true">{% include "dashboard/_milestone_icon.html" %}</span>{% endfor %}</span>

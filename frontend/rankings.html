@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Rankings · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="shared" data-context="academicYear semester year">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">Rankings</h1>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto btn-list" data-roles="head admin">
+          <button type="button" class="btn"><i class="ti ti-file-spreadsheet me-1"></i>Export Excel</button>
+          <button type="button" class="btn" onclick="window.print()"><i class="ti ti-file-type-pdf me-1"></i>Export PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="card mb-3">
+        <div class="card-body p-3">
+          <div class="row g-2 align-items-center">
+            <div class="col-auto">
+              <div class="btn-group" role="group" aria-label="Ranking type">
+                <input type="radio" class="btn-check" name="rk-type" id="rk-student" value="student" checked><label class="btn" for="rk-student"><i class="ti ti-user me-1"></i>Student</label>
+                <input type="radio" class="btn-check" name="rk-type" id="rk-batch" value="batch"><label class="btn" for="rk-batch"><i class="ti ti-users-group me-1"></i>Batch</label>
+              </div>
+            </div>
+            <div class="col-auto">
+              <div class="btn-group" role="group" aria-label="Ranking stage">
+                <input type="radio" class="btn-check" name="rk-stage" id="rk-r1" value="r1"><label class="btn" for="rk-r1">Review 1</label>
+                <input type="radio" class="btn-check" name="rk-stage" id="rk-r2" value="r2"><label class="btn" for="rk-r2">Review 2</label>
+                <input type="radio" class="btn-check" name="rk-stage" id="rk-final" value="final" checked><label class="btn" for="rk-final">Final</label>
+              </div>
+            </div>
+            <div class="col-12 col-sm-auto"><select class="form-select" id="rk-section" aria-label="Section"><option value="">All Sections</option><option>I</option><option>II</option><option>III</option></select></div>
+            <div class="col-12 col-xl"><input type="search" class="form-control" id="rk-search" placeholder="Search roll no, name or batch" aria-label="Search roll no, name or batch" aria-controls="rk-table"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="rk-title">Rankings</h2>
+            <div class="small text-secondary mt-1" id="rk-count" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-vcenter card-table" id="rk-table" aria-labelledby="rk-title">
+            <thead></thead><tbody></tbody>
+          </table>
+        </div>
+        <div class="card-footer small text-secondary">
+          Only Sections with released results are ranked. Dense ranking (1, 1, 2 …) on the rounded score; filters and search do not change rank.
+          <span data-roles="head admin">Final = Review marks 60% + TRL 20% + Milestone progress 20%.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/rankings.js"></script>
+</body>
+</html>

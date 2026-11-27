@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Change status{% endblock %}
+{% block pretitle %}{% if kind == "student" %}{{ person.roll_number }}{% else %}{{ person.employee_id }}{% endif %}{% endblock %}
+{% block page_title %}Change status — {{ person.user.full_name }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:40rem">
+  <form method="post" novalidate>{% csrf_token %}
+    <div class="card-body">
+      <p>Current status: {% status_badge person.get_status_display %}</p>
+      {% include "includes/form_errors.html" %}
+      {% if duties %}
+        <div class="alert alert-warning">
+          <div class="fw-bold mb-1">Open duties{% if duty_year %} ({{ duty_year }}){% endif %}</div>
+          <ul class="mb-0">{% for d in duties %}<li>{{ d }}</li>{% endfor %}</ul>
+          <div class="small mt-1">Reassign these first: the status cannot change while they are open.</div>
+        </div>
+      {% endif %}
+      {% comment %}While duties are open the change is blocked: the form is left out, not shown disabled.{% endcomment %}
+      {% if duties %}
+      {% elif not form.final %}
+        {% include "includes/field.html" with field=form.status %}
+        {% if form.reactivating %}
+          <p class="text-secondary small">Reactivating keeps the Roll Number and Branch. Choose the new Year, Semester and Section.</p>
+          <div class="row">
+            <div class="col-md-4">{% include "includes/field.html" with field=form.year %}</div>
+            <div class="col-md-4">{% include "includes/field.html" with field=form.semester_no %}</div>
+            <div class="col-md-4">{% include "includes/field.html" with field=form.section %}</div>
+          </div>
+        {% endif %}
+      {% else %}
+        <p class="text-secondary mb-0">This status is final and cannot be changed.</p>
+      {% endif %}
+    </div>
+    <div class="card-footer d-flex">
+      <a href="javascript:history.back()" class="btn">Cancel</a>
+      {% if not form.final and not duties %}<button class="btn btn-primary ms-auto">Change status</button>{% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

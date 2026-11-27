@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Academic Years · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="shared">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">Academic Years</h1>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto" data-roles="head"><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#ay-modal"><i class="ti ti-plus me-1"></i>Create Academic Year</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="card mb-3">
+        <div class="card-header"><h2 class="card-title" id="ay-list-title">All Academic Years</h2></div>
+        <div class="table-responsive"><table class="table table-vcenter card-table table-stack" aria-labelledby="ay-list-title">
+          <thead><tr><th>Academic Year</th><th>Status</th><th>Semester I</th><th>Semester II</th><th>Created</th><th class="position-relative"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            <tr><td class="fw-bold">2026–27</td><td><span class="status">Active</span></td><td><span class="status">Active</span></td><td><span class="status">Configuration</span></td><td>20 Jul 2026</td><td class="text-end"><a href="semester-setup.html" class="btn btn-sm" data-roles="head" aria-label="Configure 2026–27">Configure</a></td></tr>
+            <tr><td class="fw-bold">2025–26</td><td><span class="status">Archived</span></td><td><span class="status">Read Only</span></td><td><span class="status">Read Only</span></td><td>15 Jul 2025</td><td class="text-end"><button type="button" class="btn btn-sm" data-roles="head" aria-label="Unarchive 2025–26">Unarchive</button></td></tr>
+            <tr><td class="fw-bold">2024–25</td><td><span class="status">Archived</span></td><td><span class="status">Read Only</span></td><td><span class="status">Read Only</span></td><td>12 Jul 2024</td><td></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="row row-cards">
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Complete Semester I</h2><div class="card-actions"><span class="status">Blocked</span></div></div>
+            <div class="list-group list-group-flush">
+              <div class="list-group-item d-flex gap-2"><i class="ti ti-x text-danger"></i><span class="visually-hidden">Not met:</span>All Semester I Batches completed <span class="ms-auto text-secondary">0 / 112</span></div>
+              <div class="list-group-item d-flex gap-2"><i class="ti ti-x text-danger"></i><span class="visually-hidden">Not met:</span>All Semester I review results released <span class="ms-auto text-secondary">Review 2: 1 / 9 Sections</span></div>
+              <div class="list-group-item d-flex gap-2"><i class="ti ti-x text-danger"></i><span class="visually-hidden">Not met:</span>No unresolved Milestone/TRL issues <span class="ms-auto text-secondary">2 open</span></div>
+            </div>
+            <div class="card-footer" data-roles="head"><button type="button" class="btn btn-primary" disabled>Complete Semester I &amp; Activate Semester II</button></div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Archive 2026–27</h2><div class="card-actions"><span class="status">Blocked</span></div></div>
+            <div class="list-group list-group-flush">
+              <div class="list-group-item d-flex gap-2"><i class="ti ti-x text-danger"></i><span class="visually-hidden">Not met:</span>Semester I completed</div>
+              <div class="list-group-item d-flex gap-2"><i class="ti ti-x text-danger"></i><span class="visually-hidden">Not met:</span>Semester II completed</div>
+              <div class="list-group-item d-flex gap-2"><i class="ti ti-x text-danger"></i><span class="visually-hidden">Not met:</span>All projects completed</div>
+              <div class="list-group-item d-flex gap-2"><i class="ti ti-x text-danger"></i><span class="visually-hidden">Not met:</span>All review results released</div>
+              <div class="list-group-item d-flex gap-2"><i class="ti ti-x text-danger"></i><span class="visually-hidden">Not met:</span>No unresolved Milestone/TRL issues</div>
+            </div>
+            <div class="card-footer d-flex flex-wrap align-items-center gap-2"><button type="button" class="btn btn-dark" disabled data-roles="head"><i class="ti ti-archive me-1"></i>Archive Academic Year</button><span class="small text-secondary">Archived records become read-only.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal fade" id="ay-modal" tabindex="-1" aria-labelledby="ay-modal-title" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h2 class="h5 modal-title" id="ay-modal-title">Create Academic Year</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <div class="alert alert-warning small">A new academic year can be activated only after 2026–27 is archived. It will stay in <strong>Draft</strong>, visible only to the Head and Admin.</div>
+          <div class="mb-3"><label class="form-label required" for="ay-name">Academic Year</label><input class="form-control" id="ay-name" value="2027–28" required></div>
+          <div class="mb-2" role="group" aria-labelledby="ay-copy-label">
+            <div class="form-label" id="ay-copy-label">Copy settings from 2026–27</div>
+            <label class="form-check py-1 mb-1"><input type="checkbox" class="form-check-input" checked><span class="form-check-label">Milestones</span></label>
+            <label class="form-check py-1 mb-1"><input type="checkbox" class="form-check-input" checked><span class="form-check-label">Review templates</span></label>
+            <label class="form-check py-1 mb-1"><input type="checkbox" class="form-check-input" checked><span class="form-check-label">Rubrics</span></label>
+            <label class="form-check py-1 mb-1"><input type="checkbox" class="form-check-input"><span class="form-check-label">Submission checklists</span></label>
+            <label class="form-check py-1 mb-1"><input type="checkbox" class="form-check-input" checked><span class="form-check-label">TRL settings</span></label>
+          </div>
+          <div class="small text-secondary">Copied settings can be edited separately. Enter dates, venues and Reviewers again.</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Create Draft</button></div>
+      </div></div></div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

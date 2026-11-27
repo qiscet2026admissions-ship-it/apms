@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{{ review.name }} evaluations{% endblock %}
+{% block pretitle %}<a href="{% url 'reviews:detail' review.pk %}">{{ review.name }}</a>{% endblock %}
+{% block page_title %}Evaluations{% endblock %}
+{% block page_meta %}{% if not expected %}{% if none_scheduled_in %}{% status_badge "None scheduled in "|add:none_scheduled_in.display_name %}{% else %}{% status_badge "Not scheduled yet" %}{% endif %}{% elif pending and overdue %}<span class="badge bg-red-lt">{{ pending_batches|thousands }} Batch{{ pending_batches|pluralize:"es" }} overdue <span class="fw-normal">({{ pending|thousands }} evaluation{{ pending|pluralize }})</span></span>{% elif pending %}<span class="badge bg-secondary-lt">{{ pending_batches|thousands }} Batch{{ pending_batches|pluralize:"es" }} to evaluate <span class="fw-normal">({{ pending|thousands }} evaluation{{ pending|pluralize }})</span></span>{% else %}<span class="badge bg-green-lt">All submitted</span>{% endif %}{% endblock %}
+{% block page_actions %}
+  <details class="deadline-edit">
+    <summary class="small text-secondary text-nowrap" style="cursor:pointer;list-style:none">Deadline {{ review.evaluation_deadline|date:"d M Y"|default:"not set" }} · <span class="text-primary">{% if review.evaluation_deadline %}Change{% else %}Set{% endif %}</span></summary>
+    <form method="post" class="d-flex gap-2 align-items-center mt-2">{% csrf_token %}<input type="hidden" name="action" value="deadline">
+      <input type="date" name="date" class="form-control form-control-sm w-auto" aria-label="New deadline" value="{{ review.evaluation_deadline|date:'Y-m-d' }}" required>
+      <button class="btn btn-sm">Save deadline</button></form>
+  </details>
+{% endblock %}
+{% block content %}
+<div class="card mb-3">
+  <form method="get" class="card-body d-flex flex-wrap align-items-center gap-2">
+    {% if state %}<input type="hidden" name="state" value="{{ state }}">{% endif %}
+    <select name="year" class="form-select w-auto" aria-label="Year" data-auto-submit>
+      <option value="all"{% if filters.year == "all" %} selected{% endif %}>All Years</option>
+      {% for y in years %}<option value="{{ y.pk }}"{% if filters.year == y.pk|stringformat:"s" %} selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+    <select name="branch" class="form-select w-auto" aria-label="Branch" data-auto-submit>
+      <option value="">All Branches</option>
+      {% for b in branches %}<option value="{{ b.pk }}"{% if filters.branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
+    </select>
+    <select name="sec" class="form-select w-auto" aria-label="Section" data-auto-submit>
+      <option value="">All Sections</option>
+      {% for x in sections %}<option value="{{ x.pk }}"{% if filters.sec == x.pk|stringformat:"s" %} selected{% endif %}>Section {{ x.code }}</option>{% endfor %}
+    </select>
+    <button class="btn" data-auto-submit-button>Show</button>
+    <nav class="ms-md-auto d-flex flex-wrap align-items-center gap-1" aria-label="Filter Batches by evaluation status">
+      <span class="small text-secondary me-1">Batches</span>{# the chips count Batches; the title counts evaluations #}
+      {% for key, label, n in states %}<a href="?{{ filter_query }}&amp;state={{ key }}" class="btn btn-sm{% if state == key %} btn-primary{% endif %}"{% if state == key %} aria-current="true"{% endif %}>{{ label }} {{ n|thousands }}</a>{% endfor %}
+      <a href="?{{ filter_query }}&amp;state=all" class="btn btn-sm{% if state == "all" %} btn-primary{% endif %}"{% if state == "all" %} aria-current="true"{% endif %}>All {{ total|thousands }}</a>
+    </nav>
+  </form>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table progress-table">
+      <thead><tr><th>Batch</th>{% if review.mentor_evaluates %}<th>Mentor evaluation</th>{% endif %}{% if review.reviewer_evaluates %}<th>Reviewer evaluation</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for r in rows %}
+        {% ifchanged r.batch.offering_id %}<tr class="progress-group"><th colspan="3" scope="colgroup" class="bg-surface-secondary text-wrap">{{ r.batch.offering }}</th></tr>{% endifchanged %}
+        <tr>
+          <td class="text-nowrap">Batch {{ r.batch.number }}</td>
+          {% if review.mentor_evaluates %}<td data-label="Mentor evaluation">{% include "evaluations/_progress_cell.html" with ev=r.mentor who=r.batch.mentor_assignment.faculty kind="mentor" off=r.off %}</td>{% endif %}
+          {% if review.reviewer_evaluates %}<td data-label="Reviewer evaluation">{% include "evaluations/_progress_cell.html" with ev=r.reviewer who=r.reviewer_name kind="reviewer" off=r.off %}</td>{% endif %}
+        </tr>
+      {% endfor %}
+      {% if state == "unscheduled" %}
+        {% for o in collapsed %}
+          <tr class="progress-group"><th colspan="3" scope="colgroup" class="bg-surface-secondary text-wrap">{{ o }} <span class="fw-normal text-secondary">· not scheduled yet</span></th></tr>
+        {% endfor %}
+      {% elif collapsed %}{% with n=collapsed|length %}
+        <tr class="progress-group progress-unscheduled"><td colspan="3" class="text-secondary">{{ n }} Section{{ n|pluralize }} not scheduled yet · <a href="?{{ filter_query }}&amp;state=unscheduled">Show</a></td></tr>
+      {% endwith %}{% endif %}
+      {% if not rows and not collapsed %}
+        <tr><td colspan="3" class="text-secondary">{% if not total %}No Batches yet.{% elif state == "pending" %}No evaluation is pending here.{% else %}No Batches match these filters.{% endif %}</td></tr>
+      {% endif %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pagination.html" %}
+  {% if may_reopen_any %}<div class="card-footer small text-secondary">Reopening lets the evaluator correct and resubmit. Marks are never edited by the Head.</div>{% endif %}
+</div>
+{% endblock %}

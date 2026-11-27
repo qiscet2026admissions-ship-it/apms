@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Issues{% endblock %}
+{% block page_title %}Milestone / TRL Issues{% endblock %}
+{% block content %}
+<div class="card mb-3">
+  <div class="card-header"><h2 class="card-title">Unresolved <span class="badge {% if open %}bg-red-lt{% else %}bg-secondary-lt{% endif %} ms-1">{{ open|length }}</span></h2></div>
+  {% if open %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>Section</th><th>Batch</th><th>Review</th><th>Mentor's values</th><th>Reviewer's values</th><th>Resolve by</th><th></th></tr></thead>
+      <tbody>
+      {% for c in open %}
+        <tr><td>{{ c.project.batch.offering }}</td><td>Batch {{ c.project.batch.number }}</td><td>{{ c.review.name }}</td>
+          <td>{% include "disputes/_pair.html" with p=c.mentor_pair %}</td><td>{% include "disputes/_pair.html" with p=c.reviewer_pair %}</td>
+          <td>{{ c.resolution_deadline|date:"d M Y"|default:"—" }}</td>
+          <td class="text-end"><a href="{% url 'disputes:detail' c.pk %}" class="btn btn-sm btn-primary">Open</a></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer small text-secondary">While unresolved, the Batch's Milestone and TRL count 0 in the ranking, and its Section's results cannot be released.</div>
+  {% else %}
+  <div class="card-body text-secondary">No unresolved issues. A Batch's Reviewer raises one with <strong>Challenge Milestone / TRL</strong> on the project or evaluation page.</div>
+  {% endif %}
+</div>
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Resolved</h2></div>
+  <div class="list-group list-group-flush">
+    {% for c in resolved %}
+      {% comment %}Below sm the outcome takes its own line; from sm it sits at the right.{% endcomment %}
+      <a href="{% url 'disputes:detail' c.pk %}" class="list-group-item list-group-item-action d-flex flex-column flex-sm-row column-gap-3">
+        <span class="min-w-0">{{ c.project.batch.offering }} · Batch {{ c.project.batch.number }} · {{ c.review.name }}</span>
+        <span class="ms-sm-auto text-nowrap">Agreed {% if c.final_milestone %}M{{ c.final_milestone.sequence_no }}{% else %}None{% endif %} · TRL {{ c.final_trl }}</span></a>
+    {% empty %}<div class="list-group-item text-secondary">None yet.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

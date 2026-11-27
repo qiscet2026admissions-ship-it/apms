@@ -1,0 +1,13 @@
+from django.apps import AppConfig
+
+
+class ReportsConfig(AppConfig):
+    name = "apps.reports"
+    verbose_name = "Reports"
+
+    def ready(self):
+        from apps.core import permissions, roles
+
+        permissions.register("report.export", [roles.ADMIN, roles.HEAD])  # BR-305, Permission Matrix §29
+        permissions.register("report.users", [roles.ADMIN])
+        permissions.register("report.project_titles", roles.ALL_ROLES)  # open to every role, no scope

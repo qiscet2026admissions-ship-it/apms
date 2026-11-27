@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Assign Mentors · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="head">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">Assign Mentors</h1>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto"><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#ma-modal"><i class="ti ti-plus me-1"></i>Assign Mentor</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Mentors by Section</h2></div>
+        <div class="table-responsive"><table class="table table-vcenter card-table table-stack-lg">
+          <thead><tr><th>Section</th><th>Students</th><th>Mentors</th><th>Batches</th><th class="position-relative"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            <tr><td>IV CSE I</td><td>58</td><td class="wrap">Dr. R. Pillai, Dr. M. Das</td><td><span class="status">Locked</span></td><td class="text-end"><button type="button" class="btn btn-sm" data-bs-toggle="modal" data-bs-target="#ma-modal" aria-label="Edit mentors for IV CSE I">Edit</button></td></tr>
+            <tr><td>IV CSE II</td><td>60</td><td class="wrap">Dr. B. Menon, Dr. A. Kumar</td><td><span class="status">Pending</span></td><td class="text-end"><a href="batch-formation.html" class="btn btn-sm" aria-label="View batches for IV CSE II">View</a></td></tr>
+            <tr><td>IV CSE III</td><td>57</td><td class="wrap">Dr. K. Iyer, Dr. L. Rao</td><td><span class="status">Confirmed</span></td><td class="text-end"><button type="button" class="btn btn-sm" data-bs-toggle="modal" data-bs-target="#ma-modal" aria-label="Edit mentors for IV CSE III">Edit</button></td></tr>
+            <tr><td>IV ECE I</td><td>55</td><td class="wrap text-danger">No Mentor assigned</td><td><span class="status">Blocked</span></td><td class="text-end"><button type="button" class="btn btn-sm" data-bs-toggle="modal" data-bs-target="#ma-modal" aria-label="Assign mentor to IV ECE I">Assign</button></td></tr>
+          </tbody>
+        </table></div>
+        <div class="card-footer small text-secondary">Only Active faculty can be assigned. Faculty may mentor Sections of other Departments. Semester II keeps these Mentors unless you change them.</div>
+      </div>
+
+      <div class="card mt-3">
+        <div class="card-header"><h2 class="card-title">Move Duties to Another Faculty Member</h2></div>
+        <div class="card-body row g-2 align-items-end">
+          <div class="col-md-4"><label class="form-label" for="move-from">From faculty</label><select class="form-select" id="move-from"><option>Dr. V. Nair (leaving)</option></select></div>
+          <div class="col-md-4"><label class="form-label" for="move-to">To faculty</label><select class="form-select" id="move-to"><option>Dr. L. Rao</option><option>Dr. K. Iyer</option></select></div>
+          <div class="col-md-4"><button type="button" class="btn w-100">Move Mentor &amp; Reviewer Duties</button></div>
+        </div>
+      </div>
+
+      <div class="modal fade" id="ma-modal" tabindex="-1" aria-labelledby="ma-modal-title"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title h5" id="ma-modal-title">Assign Mentor to Section</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body row g-3">
+          <div class="col-6"><label class="form-label" for="ma-year">Year</label><select class="form-select" id="ma-year"><option>IV</option></select></div>
+          <div class="col-6"><label class="form-label" for="ma-branch">Branch</label><select class="form-select" id="ma-branch"><option>ECE</option><option>CSE</option></select></div>
+          <div class="col-6"><label class="form-label" for="ma-section">Section</label><select class="form-select" id="ma-section"><option>I</option><option>II</option></select></div>
+          <div class="col-6"><label class="form-label" for="ma-faculty">Faculty (Active only)</label><select class="form-select" id="ma-faculty"><option>Dr. P. Shah (ECE)</option><option>Dr. A. Kumar (CSE)</option></select></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Assign</button></div>
+      </div></div></div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

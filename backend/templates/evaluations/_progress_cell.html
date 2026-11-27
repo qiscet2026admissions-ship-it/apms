@@ -1,0 +1,18 @@
+{% load apms %}
+<div class="d-flex flex-wrap align-items-center gap-2">
+  {% if who %}<span style="min-width:10rem">{{ who.user.full_name }}</span>
+  {% if ev %}{% if ev.status == "DRAFT" %}{% status_badge "In progress" %}{% else %}{% status_badge ev.get_status_display %}{% endif %}{% elif not off %}{% status_badge "Not started" %}{% endif %}
+  {% elif ev %}{% if ev.status == "DRAFT" %}{% status_badge "In progress" %}{% else %}{% status_badge ev.get_status_display %}{% endif %}
+  {% elif off %}<span class="text-secondary">—</span>
+  {% else %}<span class="text-secondary">No Reviewer assigned</span>{% endif %}
+  {% if ev %}<a href="{% url 'evaluations:form' ev.review_id ev.batch_id kind %}" class="small">Open</a>{% endif %}
+  {% if ev.status == "SUBMITTED" %}
+    <details class="reopen-edit">
+      <summary class="small text-primary text-nowrap" style="cursor:pointer;list-style:none">Reopen…</summary>
+      <form method="post" class="d-flex flex-wrap align-items-end gap-2 mt-2">{% csrf_token %}<input type="hidden" name="action" value="reopen"><input type="hidden" name="evaluation" value="{{ ev.pk }}">
+        <label class="small">Correction deadline
+          <input type="date" name="date" class="form-control form-control-sm w-auto" required></label>
+        <button class="btn btn-sm">Reopen</button></form>
+    </details>
+  {% elif ev.status == "REOPENED" %}<span class="small text-secondary">until {{ ev.reopened_until|date:"d M" }}</span>{% endif %}
+</div>

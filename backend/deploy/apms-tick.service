@@ -1,0 +1,11 @@
+# /etc/systemd/system/apms-tick.service — run by apms-tick.timer
+[Unit]
+Description=APMS scheduled jobs (Batch locking, deadline reminders)
+
+[Service]
+Type=oneshot
+User=apms
+WorkingDirectory=/opt/apms/backend
+EnvironmentFile=/etc/apms/apms.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
+ExecStart=/opt/apms/backend/.venv/bin/python manage.py apms_tick

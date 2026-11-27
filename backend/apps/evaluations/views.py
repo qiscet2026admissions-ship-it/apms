@@ -1,0 +1,447 @@
+import datetime
+from urllib.parse import urlencode
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import Count, Q, prefetch_related_objects
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.batches.models import Batch, SectionOffering
+from apps.core import roles
+from apps.core.permissions import ActionNotAllowed, can, require
+from apps.reviews.models import Review, ReviewDocument, ReviewSession
+from apps.reviews.scheduling import marking_closed, reviewer_for
+
+from . import services
+from .models import Evaluation
+
+KINDS = {"mentor": "MENTOR", "reviewer": "REVIEWER"}
+
+
+def _posted_marks(post):
+    """Form fields named m-<criterion>-<member or g> → {(criterion, member or None): value}."""
+    marks = {}
+    for key, value in post.items():
+        if key.startswith("m-"):
+            _, crit, who = key.split("-", 2)
+            marks[(int(crit), None if who == "g" else int(who))] = value
+    return marks
+
+
+# --------------------------------------------------------- project tab
+
+
+def project_reviews_tab(request, project):
+    """Reviews tab on the project page: schedule, Reviewer and document uploads."""
+    batch = project.batch
+    if request.method == "POST" and request.POST.get("action") == "upload":
+        review = get_object_or_404(Review, pk=request.POST.get("review"), semester=batch.offering.semester)
+        document = get_object_or_404(ReviewDocument, pk=request.POST.get("document"), review=review)
+        try:
+            if "file" not in request.FILES:
+                raise ActionNotAllowed("Choose a file to upload.")
+            version = services.upload(request.user, review, batch, document, request.FILES["file"])
+            messages.success(request, f"{document.name} uploaded (version {version.version_no}).")
+        except ActionNotAllowed as exc:
+            messages.error(request, exc.reason)
+        return redirect(f"{reverse('projects:detail', args=[project.pk])}?tab=reviews")
+    from apps.results.models import ResultRelease  # the badge says Released once this Section's marks are out
+
+    released = set(ResultRelease.objects.filter(offering=batch.offering).values_list("review_id", flat=True))
+    reviews = []
+    for review in batch.offering.semester.reviews.filter(publications__offering=batch.offering).order_by("number"):
+        session = (
+            ReviewSession.objects.filter(review=review, batches=batch)
+            .select_related("venue")
+            .order_by("status", "date")
+            .first()
+        )
+        rows = services.submissions_for(review, batch)  # versions come prefetched, newest first
+        docs = [
+            {"doc": doc, "current": current, "history": list(submission.versions.all())[1:] if submission else []}
+            for doc, submission, current in rows
+        ]
+        reviews.append(
+            {
+                "review": review,
+                "released": review.pk in released,
+                "session": session,
+                "reviewer": reviewer_for(review, batch),
+                "docs": docs,
+                "missing": [doc.name for doc, _, current in rows if doc.required and current is None],  # BR-149
+            }
+        )
+    return {"reviews": reviews, "may_upload": can(request.user, "submission.upload", project)}
+
+
+# ------------------------------------------------------------ worklists
+
+
+@login_required
+def worklist(request):
+    if not (request.user.has_role(roles.MENTOR) or request.user.has_role(roles.REVIEWER)):
+        raise Http404
+    rows = services.my_worklist(request.user)
+    role = roles.current_role(request)
+    other = None  # the other role's waiting work, named when the selected role has none
+    if role in (roles.MENTOR, roles.REVIEWER):  # faculty holding both roles see the selected role's work
+        hidden = [r for r in rows if r["kind"] != role]
+        rows = [r for r in rows if r["kind"] == role]
+        if hidden and not rows:
+            code = hidden[0]["kind"]
+            waiting = [r for r in hidden if not (r["evaluation"] and r["evaluation"].status == "SUBMITTED")]
+            other = {"code": code, "label": roles.LABELS[code], "count": len(waiting), "total": len(hidden)}
+    for r, missing in zip(rows, services.missing_documents_bulk(rows), strict=True):
+        r["missing"] = missing
+        r["reopened"] = bool(r["evaluation"] and r["evaluation"].status == "REOPENED")
+        r["deadline"] = services.deadline_for(r["review"], r["evaluation"])  # the form shows the same date
+    # Grouped under "Review · Section" headings, Mentor work before Reviewer work, then Batch order.
+    rows.sort(
+        key=lambda r: (
+            r["review"].semester.semester_no,
+            r["review"].number,
+            r["batch"].offering_id,
+            r["kind"] != "MENTOR",
+            r["batch"].number,
+        )
+    )
+    show_as = len({r["kind"] for r in rows}) > 1
+    # Documents: when every Batch in a group is the same, the group heading says it and the column goes.
+    counts: dict = {}
+    for r in rows:
+        counts.setdefault((r["review"].pk, r["batch"].offering_id), set()).add(len(r["missing"]))
+    show_docs = any(len(c) > 1 for c in counts.values())
+    for r in rows:
+        r["group_missing"] = next(iter(counts[(r["review"].pk, r["batch"].offering_id)]))
+    # One filled button: the first evaluation still to do; the others are plain.
+    first = next((r for r in rows if not (r["evaluation"] and r["evaluation"].status == "SUBMITTED")), None)
+    if first is not None:
+        first["primary"] = True
+    return render(
+        request,
+        "evaluations/worklist.html",
+        {
+            "rows": rows,
+            "role_label": roles.LABELS.get(role, ""),
+            "other": other,
+            # "As" only while the list mixes Mentor and Reviewer work.
+            "show_as": show_as,
+            "show_docs": show_docs,
+            "columns": 3 + show_as + show_docs,
+        },
+    )
+
+
+@login_required
+def progress(request, review_id):
+    review = get_object_or_404(Review.objects.select_related("semester__academic_year"), pk=review_id)
+    require(request.user, "review.extend_evaluation", review)
+    if request.method == "POST":
+        try:
+            date = datetime.date.fromisoformat(request.POST.get("date", ""))
+        except ValueError:
+            messages.error(request, "Choose a date.")
+            return redirect("evaluations:progress", review.pk)
+        try:
+            if request.POST.get("action") == "reopen":
+                evaluation = get_object_or_404(Evaluation, pk=request.POST.get("evaluation"), review=review)
+                services.reopen(request.user, evaluation, date)
+                messages.success(request, f"{evaluation} reopened until {date:%d %b %Y}.")
+            else:
+                services.extend_deadline(request.user, review, date)
+                messages.success(request, f"Evaluation deadline set to {date:%d %b %Y}.")
+        except ActionNotAllowed as exc:
+            messages.error(request, exc.reason)
+        return redirect("evaluations:progress", review.pk)
+    batches = Batch.objects.filter(offering__semester=review.semester).select_related(
+        "offering__year", "offering__branch", "offering__section", "mentor_assignment__faculty__user"
+    )
+    offerings = list(
+        SectionOffering.objects.filter(batches__in=batches)
+        .distinct()
+        .select_related("year", "branch", "section")
+        .order_by("year__year_number", "branch__code", "section__code")
+    )
+    published = set(review.publications.values_list("offering_id", flat=True))
+    keep = _section_filters(request, offerings, published)
+    for key, field in FILTER_FIELDS:
+        if keep[key] not in ("", "all"):
+            batches = batches.filter(**{f"offering__{field}": keep[key]})
+    batches = batches.order_by(
+        "offering__year__year_number", "offering__branch__code", "offering__section__code", "number"
+    )
+    # Pending over every Batch the filters show in a scheduled Section, not only this page: one count per kind.
+    kinds = [k for k, on in (("MENTOR", review.mentor_evaluates), ("REVIEWER", review.reviewer_evaluates)) if on]
+    scheduled = batches.filter(offering_id__in=published)
+    submitted = dict(
+        Evaluation.objects.filter(review=review, batch__in=scheduled, status=Evaluation.Status.SUBMITTED)
+        .values_list("kind")
+        .annotate(n=Count("pk"))
+        .order_by()
+    )
+    total = batches.count()
+    expected = scheduled.count() * len(kinds)  # evaluations due in the scheduled Sections the filters show
+    pending = expected - sum(submitted.get(k, 0) for k in kinds)
+    # Every chip counts the Batches it lists, as "All" does.
+    done_all = Count(
+        "evaluations",
+        filter=Q(
+            evaluations__review=review, evaluations__status=Evaluation.Status.SUBMITTED, evaluations__kind__in=kinds
+        ),
+    )
+    n_scheduled = scheduled.count()
+    n_submitted = scheduled.annotate(done=done_all).filter(done__gte=len(kinds)).count()
+    chip_counts = {"pending": n_scheduled - n_submitted, "submitted": n_submitted, "unscheduled": total - n_scheduled}
+    state = request.GET.get("state", "")
+    if state not in PROGRESS_STATES and state != "all":
+        state = "pending" if pending else "all"  # opens on the work still to do, not every Batch
+    # A Section the review is not scheduled for has no evaluations yet: it shows as its group line only.
+    in_scope = [o for o in offerings if all(keep[k] in ("", "all", str(getattr(o, f))) for k, f in FILTER_FIELDS)]
+    collapsed = [o for o in in_scope if o.pk not in published] if state in ("all", "unscheduled") else []
+    if state in ("all", "unscheduled"):
+        batches = scheduled if state == "all" else batches.none()
+    elif state in ("pending", "submitted"):
+        done = Count(
+            "evaluations",
+            filter=Q(
+                evaluations__review=review, evaluations__status=Evaluation.Status.SUBMITTED, evaluations__kind__in=kinds
+            ),
+        )
+        batches = scheduled.annotate(done=done)
+        batches = batches.filter(done__lt=len(kinds)) if state == "pending" else batches.filter(done__gte=len(kinds))
+    page = Paginator(batches, PROGRESS_PER_PAGE).get_page(request.GET.get("page"))
+    in_year = [o for o in offerings if keep["year"] in ("", "all", str(o.year_id))]
+    query = urlencode({k: v for k, v in {**keep, "state": state}.items() if v})
+    year = next((o.year for o in offerings if str(o.year_id) == keep["year"]), None)
+    rows = [
+        {**r, "off": r["batch"].offering_id not in published}
+        for r in services.review_progress(review, page.object_list)
+    ]
+    return render(
+        request,
+        "evaluations/progress.html",
+        {
+            "review": review,
+            "rows": rows,
+            # Reopening is explained only when a submitted evaluation (with its Reopen button) is listed.
+            "may_reopen_any": any(
+                ev and ev.status == Evaluation.Status.SUBMITTED for r in rows for ev in (r["mentor"], r["reviewer"])
+            ),
+            "pending": pending,
+            "pending_batches": chip_counts["pending"],  # the title leads with Batches, as the chips count them
+            "overdue": bool(review.evaluation_deadline and review.evaluation_deadline < timezone.now()),
+            "expected": expected,
+            "total": total,
+            "page": page,
+            "filters": keep,
+            "state": state,
+            "states": [(key, label, chip_counts[key]) for key, label in PROGRESS_STATES.items()],
+            "collapsed": collapsed if not page.has_next() else [],  # after the last page of Batches
+            "none_scheduled_in": year,
+            "filter_query": urlencode({k: v for k, v in keep.items() if v}),
+            "querystring": query,
+            "years": list(dict.fromkeys(o.year for o in offerings)),
+            "branches": sorted({o.branch for o in in_year}, key=lambda b: b.code),
+            "sections": sorted({o.section for o in in_year}, key=lambda x: x.code),
+        },
+    )
+
+
+PROGRESS_PER_PAGE = 50
+FILTER_FIELDS = (("year", "year_id"), ("branch", "branch_id"), ("sec", "section_id"))
+PROGRESS_STATES = {"pending": "Pending", "submitted": "Submitted", "unscheduled": "Not scheduled"}
+
+
+def _section_filters(request, offerings, published=()):
+    """Year / Branch / Section as on Release Results: opens on the first Year the review is scheduled in
+    (else the first Year); "all" shows every Year."""
+    keep = {k: request.GET.get(k, "") for k in ("year", "branch", "sec")}
+    if "year" not in request.GET:
+        first = next((o for o in offerings if o.pk in published), offerings[0] if offerings else None)
+        keep["year"] = str(first.year_id) if first else "all"
+    in_year = [o for o in offerings if keep["year"] in ("", "all", str(o.year_id))]
+    if keep["branch"] not in {"", *(str(o.branch_id) for o in in_year)}:
+        keep["branch"] = ""  # not in this Year: show "All Branches" and mean it
+    in_branch = [o for o in in_year if keep["branch"] in ("", str(o.branch_id))]
+    if keep["sec"] not in {"", *(str(o.section_id) for o in in_branch)}:
+        keep["sec"] = ""
+    if keep["year"] not in {"", "all", *(str(o.year_id) for o in offerings)}:
+        keep["year"] = "all"
+    return keep
+
+
+# ------------------------------------------------------------ the form
+
+
+@login_required
+def evaluation_form(request, review_id, batch_id, kind):
+    if kind not in KINDS:
+        raise Http404
+    review = get_object_or_404(Review.objects.select_related("semester__academic_year"), pk=review_id)
+    batch = get_object_or_404(
+        Batch.objects.select_related("offering", "project", "mentor_assignment__faculty__user", "leader__user"),
+        pk=batch_id,
+        offering__semester=review.semester,
+    )
+    kind = KINDS[kind]
+    evaluation = Evaluation.objects.filter(review=review, batch=batch, kind=kind).first()
+    if evaluation is None or can(request.user, "evaluation.edit", evaluation) or request.method == "POST":
+        start = services.get_or_start if request.method == "POST" else services.find_or_new
+        try:
+            evaluation = start(request.user, review, batch, kind)
+        except ActionNotAllowed:
+            if evaluation is None:
+                raise
+    require(request.user, "evaluation.view", evaluation)
+    may_edit = can(request.user, "evaluation.edit", evaluation)
+    opens = marking_closed(review, batch) if evaluation.status != "SUBMITTED" else None
+
+    if request.method == "POST":
+        marks, absent = _posted_marks(request.POST), request.POST.getlist("absent")
+        remarks = request.POST.get("remarks", "")
+        autosave = request.headers.get("X-Autosave") == "1"
+        try:
+            if request.POST.get("action") == "submit":
+                services.submit(request.user, evaluation, marks, absent, remarks)
+                nxt = services.next_to_evaluate(request.user, review, batch, kind)
+                if nxt is None:
+                    messages.success(request, "Evaluation submitted and locked. Nothing else is waiting for you.")
+                    return redirect("evaluations:list")
+                messages.success(
+                    request,
+                    f"Evaluation submitted and locked. Next: {nxt['review']} · Batch {nxt['batch'].number} "
+                    f"({nxt['kind'].title()}).",
+                )
+                return redirect(
+                    "evaluations:form",
+                    nxt["review"].pk,
+                    nxt["batch"].pk,
+                    {"MENTOR": "mentor", "REVIEWER": "reviewer"}[nxt["kind"]],
+                )
+            else:
+                services.save_draft(request.user, evaluation, marks, absent, remarks)
+                if autosave:
+                    return JsonResponse({"ok": True, "missing": services.missing_marks(evaluation)})
+                messages.success(request, "Draft saved.")
+        except ActionNotAllowed as exc:
+            if autosave:
+                return JsonResponse({"ok": False, "error": exc.reason}, status=400)
+            messages.error(request, exc.reason)
+        return redirect(request.path)
+
+    if evaluation.pk:  # marks, absences and the rubric load once for every helper below
+        prefetch_related_objects([evaluation], "marks", "absences", "rubric__sections__criteria")
+    evaluation.batch = batch  # the same Batch object, so its students load once
+    members = services.members(batch)
+    saved = services.saved_marks(evaluation)
+    marks = {(m.criterion_id, m.member_id): m.score for m in saved}
+    absent = services.absent_ids(evaluation)
+    sections = []
+    for s in evaluation.rubric.sections.all():
+        criteria = []
+        for c in s.criteria.all():
+            if s.kind == "GROUP":
+                criteria.append({"c": c, "value": marks.get((c.pk, None), "")})
+            else:
+                criteria.append(
+                    {
+                        "c": c,
+                        "cells": [
+                            {"member": m, "value": marks.get((c.pk, m.pk), ""), "absent": m.pk in absent}
+                            for m in members
+                        ],
+                    }
+                )
+        sections.append({"s": s, "criteria": criteria})
+    other = None
+    reviewer_absent = services.absent_at_review(review, batch) if kind == "MENTOR" else set()
+    if kind == "MENTOR":
+        other = Evaluation.objects.filter(review=review, batch=batch, kind="REVIEWER", status="SUBMITTED").first()
+        if other and not can(request.user, "evaluation.view", other):
+            other = None
+    project = getattr(batch, "project", None)
+    progress = None
+    if project is not None:  # milestones and TRL next to the marks (approved and set on the project page)
+        from apps.disputes.models import Challenge
+        from apps.projects import services as projects
+
+        milestones = projects.milestone_rows(project)
+        challenge = Challenge.objects.filter(review=review, project=project, status=Challenge.Status.UNRESOLVED).first()
+        progress = {
+            "project": project,
+            "milestones": milestones,
+            "approved": sum(1 for m in milestones if m.is_approved),
+            "current": next((m for m in milestones if m.is_current), None),
+            "trl": project.current_trl,
+            "expected": review.expected_trl,
+            "below": bool(review.expected_trl and project.current_trl < review.expected_trl),
+            "overdue_count": sum(1 for m in milestones if m.is_overdue),
+            "challenge": challenge,
+            # The link shows only to whoever the raise page lets in: this Batch's Reviewer for an open review.
+            "may_challenge": challenge is None
+            and kind == "REVIEWER"
+            and not project.is_completed
+            and review.status != Review.Status.COMPLETED
+            and review.is_published_for(batch.offering_id)
+            and review.reviewer_assignments.filter(batch=batch, reviewer__user=request.user).exists()
+            and not review.challenges.filter(project=project).exists(),
+        }
+    files = services.submissions_for(review, batch)  # the Files card and the missing-documents warning
+    register = None
+    if project is not None and can(request.user, "progress.view", project):
+        register = services.progress_register(review, batch, project)
+    scores = services.student_scores(evaluation, saved, absent)
+    return render(
+        request,
+        "evaluations/form.html",
+        {
+            "progress": progress,
+            "register": register,
+            "earlier": services.earlier_remarks(review, batch, kind),
+            "review": review,
+            "batch": batch,
+            "evaluation": evaluation,
+            "nav": services.batch_navigation(request.user, review, batch, kind),
+            "kind_slug": kind.lower(),
+            "may_edit": may_edit,
+            "opens": opens,
+            "sections": sections,
+            # AB sits beside each student's marks when there are individual marks; else in Attendance & scores.
+            "ab_in_marks": any(sec["s"].kind != "GROUP" for sec in sections),
+            # The AB help sits under the first table of individual marks, where the first AB box is.
+            "ab_help_at": next((sec["s"].pk for sec in sections if sec["s"].kind != "GROUP"), None),
+            "members": members,
+            "absent": absent,
+            "scores": scores,
+            "totals": {sc.member.pk: sc.total for sc in scores},
+            "total_max": scores[0].total_max if scores else None,
+            "scaled": {sc.member.pk: sc.scaled for sc in scores},  # phone Score lines without JS
+            # Students with at least one mark (a Group mark counts for all): the others show a dash, not 0.
+            "marked": {sc.member.pk for sc in scores}
+            if any(m.member_id is None for m in saved)
+            else {m.member_id for m in saved},
+            "missing": services.missing_marks(evaluation),
+            "missing_docs": services.missing_documents(review, batch, files),
+            "files": files,
+            "evaluated": evaluation.evaluated_files.select_related("version__file", "submission__document")
+            if evaluation.pk
+            else [],
+            "other": other,
+            "reviewer_absent": reviewer_absent,
+            "other_scores": services.student_scores(other) if other else None,
+            "deadline": services.deadline_for(review, evaluation),
+            "scoring": {
+                "sections": [
+                    {"id": s["s"].pk, "kind": s["s"].kind, "weight": float(s["s"].weight_pct)} for s in sections
+                ],
+                "total_max": float(evaluation.rubric.total_max),
+                "scale": float(evaluation.scale_max),
+                "places": evaluation.review.score_decimals,
+                "members": [m.pk for m in members],
+            },
+        },
+    )

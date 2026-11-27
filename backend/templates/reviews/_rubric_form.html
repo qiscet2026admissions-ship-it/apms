@@ -1,0 +1,15 @@
+<form method="post" data-rubric-form data-template-prefix="{{ item.empty_block.index }}">{% csrf_token %}
+  <input type="hidden" name="action" value="rubric"><input type="hidden" name="rubric" value="{{ rubric.pk }}">
+  <input type="hidden" name="sections-TOTAL" value="{{ item.blocks|length }}" data-sections-total>
+  <div data-section-blocks>
+    {% for b in item.blocks %}{% include "reviews/_rubric_block.html" %}{% endfor %}
+  </div>
+  <template data-empty-section>{% include "reviews/_rubric_block.html" with b=item.empty_block %}</template>
+  <button type="button" class="btn btn-sm mb-3" data-add-section hidden><i class="ti ti-plus me-1" aria-hidden="true"></i>Add part</button>
+  <div class="d-flex flex-wrap align-items-center gap-2 border-top pt-3">
+    <div class="small fw-bold me-auto" data-rubric-weight aria-live="polite"></div>
+    <a href="?tab=setup#rubric-{{ rubric.pk }}" class="btn">Cancel</a>
+    <button class="btn btn-primary">Save rubric</button>
+  </div>
+  <div class="small text-secondary mt-1">Empty criterion rows are skipped. Weights must total 100% before any Section can be scheduled.</div>
+</form>

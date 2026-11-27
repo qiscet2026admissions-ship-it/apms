@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Milestone/TRL issue{% endblock %}
+{% block pretitle %}<a href="{% url 'disputes:list' %}">Issues</a> · {{ c.review.name }} · <a href="{% url 'projects:detail' project.pk %}">{{ project.batch.offering }} · Batch {{ project.batch.number }}</a>{% endblock %}
+{% block page_title %}Milestone / TRL <span class="ms-2">{% status_badge c.get_status_display %}</span>{% endblock %}
+{% block content %}
+{% if c.is_open %}{# once resolved, the outcome alert and History say it all #}
+<div class="row row-cards mb-3">
+  <div class="col-md-4"><div class="card card-sm"><div class="card-body">
+    <div class="text-secondary small">Mentor's values when raised</div>
+    <div class="h3 mb-0">{% if c.original_milestone %}M{{ c.original_milestone.sequence_no }}{% else %}None{% endif %} · TRL {{ c.original_trl }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card card-sm{% if side == 'MENTOR' %} border-primary{% endif %}"><div class="card-body">
+    <div class="text-secondary small">Mentor's proposal{% if mentor %} · {{ mentor.faculty.user.full_name }}{% endif %}</div>
+    <div class="h3 mb-0">{% include "disputes/_pair.html" with p=mentor %}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card card-sm{% if side == 'REVIEWER' %} border-primary{% endif %}"><div class="card-body">
+    <div class="text-secondary small">Reviewer's proposal{% if reviewer %} · {{ reviewer.faculty.user.full_name }}{% endif %}</div>
+    <div class="h3 mb-0">{% include "disputes/_pair.html" with p=reviewer %}</div>
+  </div></div></div>
+</div>
+{% endif %}
+
+<div class="row row-cards">
+  <div class="{% if c.status == "UNRESOLVED" %}col-lg-7{% else %}col-lg-9{% endif %}">
+    {% if c.is_open %}
+      <div class="alert alert-danger"><i class="ti ti-alert-triangle me-1"></i>While unresolved, this Batch's Milestone and TRL count 0 in the ranking, the Mentor cannot change them, and Section results cannot be released.</div>
+      {% if may_propose %}
+        <div class="card mb-3">
+          <div class="card-header"><h2 class="card-title">Your proposal</h2></div>
+          <div class="card-body">
+            {% if theirs %}
+              <form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="action" value="accept">
+                <button class="btn btn-outline-success"><i class="ti ti-check me-1"></i>Accept {% if side == "MENTOR" %}Reviewer{% else %}Mentor{% endif %}'s values ({% if theirs.milestone %}M{{ theirs.milestone.sequence_no }}{% else %}None{% endif %} · TRL {{ theirs.trl }})</button>
+              </form>
+            {% endif %}
+            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="propose">
+              {% include "disputes/_pair_form.html" with selected_m=mine.milestone selected_t=mine.trl button='<button class="btn btn-primary">Propose these values</button>' %}
+            </form>
+            <div class="small text-secondary mt-2">The issue resolves as soon as both proposals match. The agreed values are then applied to the project and fixed for {{ c.review.name }}.</div>
+          </div>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="alert alert-success"><i class="ti ti-circle-check me-1"></i>Agreed on {{ c.resolved_at|date:"d M Y" }}: <strong>{% if c.final_milestone %}M{{ c.final_milestone.sequence_no }} {{ c.final_milestone.name }}{% else %}no milestone approved{% endif %} · TRL {{ c.final_trl }}</strong>. These values are fixed for {{ c.review.name }}.</div>
+    {% endif %}
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">History</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for p in history %}
+          <li class="list-group-item d-flex"><span>{{ p.get_side_display }} · {{ p.faculty.user.full_name }}</span><span class="ms-3">{% include "disputes/_pair.html" %}</span><span class="ms-auto text-secondary">{{ p.proposed_at|date:"d M H:i" }}</span></li>
+        {% endfor %}
+        <li class="list-group-item text-secondary">Raised {{ c.raised_at|date:"d M Y H:i" }} by {{ c.reviewer.user.full_name }}{% if not c.is_open %} · Mentor's values then: {% if c.original_milestone %}M{{ c.original_milestone.sequence_no }}{% else %}None{% endif %} · TRL {{ c.original_trl }}{% endif %}</li>
+      </ul>
+    </div>
+  </div>
+  {% if c.status == "UNRESOLVED" %}
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Resolve by</h2></div>
+      <div class="card-body">
+        <p class="mb-2">{% if c.resolution_deadline %}{{ c.resolution_deadline|date:"d M Y" }}{% else %}Not set{% endif %}</p>
+        {% if may_manage %}
+          <form method="post" class="d-flex gap-2 mb-2">{% csrf_token %}<input type="hidden" name="action" value="deadline">
+            <input type="date" name="date" class="form-control" aria-label="Resolve by" required>
+            <button class="btn">{% if c.resolution_deadline %}Extend{% else %}Set{% endif %}</button></form>
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="remind"><button class="btn w-100"><i class="ti ti-bell me-1"></i>Send reminder</button></form>
+          <p class="small text-secondary mt-2 mb-0">A reminder goes out automatically one day before the resolve-by date. The Head of Projects cannot choose the values; the Mentor and Reviewer must agree.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% load dashviz %}{% comment %}Two per row on phones; an odd last tile takes the full row instead of sitting alone at half width. one_row
+keeps every tile in one row at all widths (the Head's three counts). A lone tile keeps a tile's width (a third from md).{% endcomment %}<div class="row row-cards mb-3">
+  {% for s in stats %}
+  <div class="{% if one_row %}col{% elif stats|length == 1 %}col-12 col-sm-6 col-md-4{% elif forloop.last and stats|length|divisibleby:2 == False %}col-12 col-md{% else %}col-6 col-md{% endif %}">
+    <{% if s.link %}a href="{{ s.link }}" class="card card-sm card-link stat-tile h-100"{% else %}div class="card card-sm h-100"{% endif %}><div class="card-body">
+      <div class="subheader">{{ s.label }}</div>
+      <div class="h1 mb-0{% if s.level %} text-{{ s.level }}{% endif %}">{{ s.display|default:s.value }}</div>
+      {% if s.meter %}<div class="stat-meter viz">{% include "dashboard/_meter.html" with m=s.meter small=True %}<div class="stat-meter-text" aria-hidden="true">of {{ s.meter.total|thousands }} active users ({{ s.meter.percent }}%)</div></div>{% endif %}
+    </div></{% if s.link %}a{% else %}div{% endif %}>
+  </div>
+  {% endfor %}
+</div>

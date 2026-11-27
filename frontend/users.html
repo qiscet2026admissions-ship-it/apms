@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Users · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="admin" data-context="">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">Users</h1>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto"><div class="btn-list"><button type="button" class="btn"><i class="ti ti-upload me-1"></i>Bulk Import (CSV)</button><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#user-modal"><i class="ti ti-plus me-1"></i>Create User</button></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="card">
+        <div class="card-header">
+          <ul class="nav nav-tabs card-header-tabs bg-transparent" role="tablist">
+            <li class="nav-item" role="presentation"><a href="#students" id="tab-students" class="nav-link active" data-bs-toggle="tab" role="tab" aria-controls="students" aria-selected="true">Students</a></li>
+            <li class="nav-item" role="presentation"><a href="#faculty" id="tab-faculty" class="nav-link" data-bs-toggle="tab" role="tab" aria-controls="faculty" aria-selected="false" tabindex="-1">Faculty</a></li>
+          </ul>
+        </div>
+        <div class="card-body border-bottom py-3">
+          <div class="row g-2">
+            <div class="col-12 col-md-4"><input type="search" class="form-control" placeholder="Search Roll No / Employee ID / name" aria-label="Search Roll No / Employee ID / name"></div>
+            <div class="col-12 col-sm-6 col-md-auto"><select class="form-select" aria-label="Status"><option>All statuses</option><option>Active</option><option>Detained</option><option>Discontinued</option><option>Passed Out</option><option>Inactive</option></select></div>
+            <div class="col-12 col-sm-6 col-md-auto"><select class="form-select" aria-label="Branch"><option>All branches</option><option>CSE</option><option>ECE</option></select></div>
+          </div>
+        </div>
+        <div class="tab-content">
+          <div class="tab-pane active show" id="students" role="tabpanel" aria-labelledby="tab-students">
+            <div class="table-responsive"><table class="table table-vcenter card-table table-stack">
+              <thead><tr><th>Roll No</th><th>Name</th><th>Class</th><th>Status</th><th class="position-relative"><span class="visually-hidden">Actions</span></th></tr></thead>
+              <tbody>
+                <tr><td>22CS041</td><td>Priya N</td><td>IV · VII · CSE II</td><td><span class="status">Active</span></td><td class="text-end"><div class="dropdown"><button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Priya N">Actions</button><div class="dropdown-menu dropdown-menu-end"><button type="button" class="dropdown-item">Edit</button><button type="button" class="dropdown-item">Reset password</button><button type="button" class="dropdown-item">Change status</button></div></div></td></tr>
+                <tr><td>22CS047</td><td>Rohan D</td><td>IV · VII · CSE II</td><td><span class="status">Active</span></td><td class="text-end"><div class="dropdown"><button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Rohan D">Actions</button><div class="dropdown-menu dropdown-menu-end"><button type="button" class="dropdown-item">Edit</button><button type="button" class="dropdown-item">Reset password</button><button type="button" class="dropdown-item">Change status</button></div></div></td></tr>
+                <tr><td>22CS071</td><td>Kiran V</td><td>IV · VII · CSE I</td><td><span class="status">Detained</span></td><td class="text-end"><div class="dropdown"><button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Kiran V">Actions</button><div class="dropdown-menu dropdown-menu-end"><button type="button" class="dropdown-item">Edit</button><button type="button" class="dropdown-item">Reset password</button><button type="button" class="dropdown-item">Change status</button></div></div></td></tr>
+                <tr><td>22EC012</td><td>Neha J</td><td>IV · VII · ECE I</td><td><span class="status">Inactive</span></td><td class="text-end"><button type="button" class="btn btn-sm" aria-label="Reactivate Neha J">Reactivate</button></td></tr>
+                <tr><td>21CS009</td><td>Amit G</td><td>CSE</td><td><span class="status">Passed Out</span></td><td class="text-end"><span class="text-secondary small">Disabled</span></td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <div class="tab-pane" id="faculty" role="tabpanel" aria-labelledby="tab-faculty">
+            <div class="table-responsive"><table class="table table-vcenter card-table table-stack">
+              <thead><tr><th>Employee ID</th><th>Name</th><th>Department</th><th>Roles</th><th>Status</th><th class="position-relative"><span class="visually-hidden">Actions</span></th></tr></thead>
+              <tbody>
+                <tr><td>EMP1021</td><td>Dr. S. Rao</td><td>CSE</td><td><span class="badge bg-secondary-lt">Head of Projects</span></td><td><span class="status">Active</span></td><td class="text-end"><button type="button" class="btn btn-sm">Replace Head</button></td></tr>
+                <tr><td>EMP1088</td><td>Dr. A. Kumar</td><td>CSE</td><td><span class="badge bg-secondary-lt">Mentor</span> <span class="badge bg-secondary-lt">Reviewer</span></td><td><span class="status">Active</span></td><td class="text-end"><div class="dropdown"><button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Dr. A. Kumar">Actions</button><div class="dropdown-menu dropdown-menu-end"><button type="button" class="dropdown-item">Edit</button><button type="button" class="dropdown-item">Reset password</button><button type="button" class="dropdown-item">Change status</button></div></div></td></tr>
+                <tr><td>EMP1102</td><td>Dr. P. Shah</td><td>ECE</td><td><span class="badge bg-secondary-lt">Reviewer</span></td><td><span class="status">Active</span></td><td class="text-end"><div class="dropdown"><button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Dr. P. Shah">Actions</button><div class="dropdown-menu dropdown-menu-end"><button type="button" class="dropdown-item">Edit</button><button type="button" class="dropdown-item">Reset password</button><button type="button" class="dropdown-item">Change status</button></div></div></td></tr>
+                <tr><td>EMP0954</td><td>Dr. V. Nair</td><td>MECH</td><td>—</td><td><span class="status">Inactive</span></td><td class="text-end"><div class="dropdown"><button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Dr. V. Nair">Actions</button><div class="dropdown-menu dropdown-menu-end"><button type="button" class="dropdown-item">Edit</button><button type="button" class="dropdown-item">Reset password</button><button type="button" class="dropdown-item">Change status</button></div></div></td></tr>
+              </tbody>
+            </table></div>
+            <div class="card-footer small text-secondary"><i class="ti ti-info-circle me-1"></i>A faculty member with active Mentor/Reviewer duties cannot be deactivated until the Head of Projects reassigns them.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal fade" id="user-modal" tabindex="-1" aria-labelledby="user-modal-title" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content">
+        <div class="modal-header"><h2 class="h5 modal-title" id="user-modal-title">Create User</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body"><div class="row g-3">
+          <div class="col-md-4"><label class="form-label required" for="u-type">Type</label><select class="form-select" id="u-type" required><option>Student</option><option>Faculty</option></select></div>
+          <div class="col-md-4"><label class="form-label required" for="u-id">Roll No / Employee ID</label><input class="form-control" id="u-id" required></div>
+          <div class="col-md-4"><label class="form-label required" for="u-name">Full name</label><input class="form-control" id="u-name" autocomplete="name" required></div>
+          <div class="col-md-3"><label class="form-label" for="u-year">Year</label><select class="form-select" id="u-year"><option>III</option><option>IV</option></select></div>
+          <div class="col-md-3"><label class="form-label" for="u-sem">Semester</label><select class="form-select" id="u-sem"><option>V</option><option>VI</option><option>VII</option><option>VIII</option></select></div>
+          <div class="col-md-3"><label class="form-label" for="u-branch">Branch</label><select class="form-select" id="u-branch" aria-describedby="u-branch-hint"><option>CSE</option><option>ECE</option></select><small class="form-hint" id="u-branch-hint">Cannot be changed later</small></div>
+          <div class="col-md-3"><label class="form-label" for="u-section">Section</label><select class="form-select" id="u-section"><option>I</option><option>II</option><option>III</option></select></div>
+          <div class="col-md-6"><label class="form-label required" for="u-pass">Default password</label><input class="form-control" type="password" id="u-pass" autocomplete="new-password" aria-describedby="u-pass-hint" required><small class="form-hint" id="u-pass-hint">User must change it at first login.</small></div>
+        </div></div>
+        <div class="modal-footer"><button type="button" class="btn" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Create</button></div>
+      </div></div></div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+  // users.html#create opens the Create User form directly.
+  (function () {
+    if (location.hash !== '#create') return;
+    var bs = window.bootstrap || window.tabler;
+    var modal = document.getElementById('user-modal');
+    modal.addEventListener('hidden.bs.modal', function () {
+      history.replaceState(null, '', location.pathname + location.search);
+    }, { once: true });
+    document.addEventListener('DOMContentLoaded', function () { bs.Modal.getOrCreateInstance(modal).show(); });
+  })();
+</script>
+</body>
+</html>

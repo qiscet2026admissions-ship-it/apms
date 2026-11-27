@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Admin Dashboard · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="admin" data-context="academicYear">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">Admin Dashboard</h1>
+          <div class="text-secondary mt-1">Head of Projects: Dr. S. Rao</div>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto"><a href="users.html#create" class="btn btn-primary"><i class="ti ti-plus me-1"></i>Create User</a></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="row row-cards mb-3">
+        <div class="col-6 col-sm-4"><div class="card card-sm stat stat-blue"><div class="card-body"><div class="stat-label">Active Students</div><div class="h2 mb-0 stat-value">1,190</div><div class="text-secondary small">of 1,284 total</div></div></div></div>
+        <div class="col-6 col-sm-4"><div class="card card-sm stat stat-blue"><div class="card-body"><div class="stat-label">Active Faculty</div><div class="h2 mb-0 stat-value">88</div><div class="text-secondary small">of 96 total</div></div></div></div>
+        <div class="col-12 col-sm-4"><div class="card card-sm stat stat-blue"><div class="card-body"><div class="stat-label">Departments</div><div class="h2 mb-0 stat-value">6</div><div class="text-secondary small">5 branches</div></div></div></div>
+      </div>
+      <div class="row row-cards">
+        <div class="col-xl-7">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Recent Audit Events</h2><div class="card-actions"><a href="audit.html" class="btn btn-sm">View all</a></div></div>
+            <div class="table-responsive"><table class="table table-vcenter card-table table-stack-lg">
+              <thead><tr><th>When</th><th>User</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr><td>16 Oct 11:30</td><td>Dr. S. Rao</td><td class="wrap">Released Review 2 results — IV ECE I</td></tr>
+                <tr><td>15 Oct 09:02</td><td>Dr. S. Rao</td><td class="wrap">Reopened evaluation — Batch 7, IV CSE III (Reviewer)</td></tr>
+                <tr><td>14 Oct 17:45</td><td>Admin Office</td><td class="wrap">Reset password — 22CS118</td></tr>
+                <tr><td>12 Oct 10:10</td><td>Admin Office</td><td class="wrap">Deactivated faculty — Dr. V. Nair (Left Institution)</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+        <div class="col-xl-5">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Announcements</h2><div class="card-actions"><a href="announcements.html" class="btn btn-sm" aria-label="All announcements">All</a></div></div>
+            <div class="list-group list-group-flush small" data-announcements></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/announcements.js"></script>
+</body>
+</html>

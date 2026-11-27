@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Faculty{% endblock %}
+{% block page_title %}Faculty{% endblock %}
+{% block page_actions %}
+<div class="btn-list">
+  <a href="{% url 'academics:import' %}" class="btn"><i class="ti ti-upload me-1"></i>Import</a>
+  <a href="{% url 'academics:faculty_create' %}" class="btn btn-primary"><i class="ti ti-plus me-1"></i>Add Faculty</a>
+</div>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body border-bottom py-3">
+  <form method="get" class="row g-2">
+    <div class="col-12 col-md"><input class="form-control" name="q" value="{{ filters.q }}" placeholder="Employee ID or name" aria-label="Search by Employee ID or name"></div>
+    <div class="col-12 col-sm-6 col-md-auto"><select name="department" class="form-select" aria-label="Department"><option value="">All Departments</option>{% for d in departments %}<option value="{{ d.pk }}"{% if filters.department == d.pk|stringformat:"s" %} selected{% endif %}>{{ d.code }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-auto"><select name="status" class="form-select" aria-label="Status"><option value="">All statuses</option>{% for v, label in statuses %}<option value="{{ v }}"{% if filters.status == v %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-sm-12 col-md-auto"><button class="btn w-100">Filter</button></div>
+  </form>
+  </div>
+  {% comment %}Status shows exceptions only: a badge follows the name; there is no Status column. Roles likewise: only faculty
+whose roles differ from the usual Mentor and Reviewer pair are tagged (Head of Projects, Mentor only, ...), and the column is
+left out when no one on the page is. Below sm/md the Department and the tags follow the name.{% endcomment %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>Employee ID</th><th>Name</th><th class="d-none d-sm-table-cell">Department</th>{% if show_roles %}<th class="d-none d-md-table-cell">Roles</th>{% endif %}<th class="w-1"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for f in page %}
+        <tr>
+          <td class="text-nowrap"><a href="{% url 'academics:faculty_edit' f.pk %}">{{ f.employee_id }}</a></td><td>{{ f.user.full_name }}{% if f.status != "ACTIVE" %} <span class="text-nowrap">{% status_badge f.get_status_display %}</span>{% endif %}
+            <div class="d-md-none small text-secondary"><span class="d-sm-none">{{ f.department.code }}{% if f.role_tags %} · {% endif %}</span>{{ f.role_tags|join:", " }}</div></td><td class="d-none d-sm-table-cell">{{ f.department.code }}</td>
+          {% if show_roles %}<td class="d-none d-md-table-cell">{% for r in f.role_tags %}<span class="badge bg-secondary-lt me-1">{{ r }}</span>{% endfor %}</td>{% endif %}
+          <td class="text-end">{% include "academics/_person_actions.html" with edit_url="academics:faculty_edit" status_url="academics:faculty_status" pk=f.pk user_id=f.user_id name=f.user.full_name %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-center text-secondary py-4">No faculty found</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pagination.html" %}
+</div>
+{% endblock %}

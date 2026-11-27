@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+{% load apms static %}
+{% block title %}{{ evaluation }}{% endblock %}
+{% block pretitle %}{{ review.name }} · {{ batch.offering }}{% if not nav.prev and not nav.next %} · Batch {{ batch.number }}{% endif %}{% endblock %}
+{% block page_title %}<span class="d-inline-flex flex-wrap align-items-center column-gap-2 row-gap-1"><span class="text-nowrap">{{ evaluation.get_kind_display }} Evaluation</span><span id="eval-status">{% if evaluation.status == "DRAFT" and evaluation.pk %}{% status_badge "In progress" %}{% elif evaluation.pk %}{% status_badge evaluation.get_status_display %}{% else %}{% status_badge "Not started" %}{% endif %}</span></span>{% endblock %}
+{% block page_actions_class %}{% if nav.prev or nav.next %} page-actions-wide{% endif %}{% endblock %}
+{% block page_actions %}<div class="d-flex flex-wrap align-items-center gap-3"><span class="small text-secondary"><i class="ti ti-clock me-1" aria-hidden="true"></i>{% if evaluation.status == "REOPENED" %}Correct by{% else %}Deadline{% endif %} {{ deadline|date:"d M Y"|default:"not set" }}</span>
+{% if nav.prev or nav.next %}<div class="eval-nav btn-list flex-nowrap">
+  {% if nav.prev %}<a class="btn" href="{% url 'evaluations:form' review.pk nav.prev.batch.pk kind_slug %}" aria-label="Prev Batch: Batch {{ nav.prev.batch.number }}"><i class="ti ti-chevron-left me-1" aria-hidden="true"></i><span class="eval-nav-word">Prev</span></a>{% else %}<button type="button" class="btn" disabled aria-label="Prev: no earlier Batch"><i class="ti ti-chevron-left me-1" aria-hidden="true"></i><span class="eval-nav-word">Prev</span></button>{% endif %}
+  <select class="form-select" data-batch-jump aria-label="Batch">
+    {% for offering, items in nav.groups %}{% if nav.groups|length > 1 %}<optgroup label="{{ offering }}">{% endif %}
+    {% for item in items %}<option value="{% url 'evaluations:form' review.pk item.batch.pk kind_slug %}"{% if item.current %} selected{% endif %}>Batch {{ item.batch.number }}</option>{% endfor %}
+    {% if nav.groups|length > 1 %}</optgroup>{% endif %}{% endfor %}
+  </select>
+  {% if nav.next %}<a class="btn" href="{% url 'evaluations:form' review.pk nav.next.batch.pk kind_slug %}" aria-label="Next Batch: Batch {{ nav.next.batch.number }}"><span class="eval-nav-word">Next</span><i class="ti ti-chevron-right ms-1" aria-hidden="true"></i></a>{% else %}<button type="button" class="btn" disabled aria-label="No next Batch"><span class="eval-nav-word">Next</span><i class="ti ti-chevron-right ms-1" aria-hidden="true"></i></button>{% endif %}
+</div>{% endif %}</div>{% endblock %}
+{% block content %}
+<div class="eval-project-line d-flex flex-wrap align-items-baseline column-gap-3 row-gap-1 mb-2">
+  <h2 class="h3 m-0{% if not batch.project.title %} fw-normal text-secondary{% endif %}">{{ batch.project.title|default:"No project title yet" }}</h2>
+  {% if batch.project %}<a href="{% url 'projects:detail' batch.project.pk %}">Open project</a>{% endif %}</div>
+{% if register %}<p class="eval-register-line small mb-3"><i class="ti ti-notebook me-1" aria-hidden="true"></i>
+  {% if register.previous %}Since {{ register.previous.name }}:{% else %}Progress register:{% endif %}
+  {% if register.recent %}<a href="#eval-register" data-open-register>{{ register.recent|length }} entr{{ register.recent|length|pluralize:"y,ies" }}</a> · latest {{ register.latest.created_at|date:"d M" }}{% if register.blocker %} · <span class="text-warning">blocker noted</span>{% endif %}
+  {% elif register.total %}no entries · <a href="{% url 'projects:detail' batch.project.pk %}?tab=progress">{{ register.older }} earlier entr{{ register.older|pluralize:"y,ies" }}</a>
+  {% else %}no project-hour entries yet{% endif %}</p>{% endif %}
+{% if opens %}<div class="alert alert-info"><i class="ti ti-clock me-1" aria-hidden="true"></i>{{ opens }}</div>{% endif %}
+<div id="autosave-error"></div>
+<form method="post" id="eval-form" class="eval-form" data-autosave="{{ may_edit|yesno:'1,0' }}">{% csrf_token %}
+<fieldset {% if not may_edit %}disabled{% endif %}>
+<div class="eval-layout">
+  {% comment %}One column on phones and tablets: marks and Submit, then Files (one line while closed), Progress, attendance and the
+  other evaluator's scores, in DOM order (so focus and reading order match). From lg the grid puts the marks in the left column
+  and the other cards, in this same order, in a right-hand column.{% endcomment %}
+  <div class="eval-main">
+    {% for sec in sections %}
+      <div class="card mb-3 eval-marks">
+        <div class="card-header"><h2 class="card-title">{{ sec.s.code }} — {{ sec.s.name }} <span class="badge bg-secondary-lt ms-1">{{ sec.s.weight_pct|floatformat:"-2" }}%</span></h2></div>
+        <div class="table-responsive">
+          {% if sec.s.kind == "GROUP" %}
+            <table class="table table-vcenter card-table eval-group">
+              <thead><tr><th>Criterion</th><th class="text-end w-1">Max</th><th class="w-1">Mark</th></tr></thead>
+              <tbody>{% for row in sec.criteria %}
+                <tr><td>{{ row.c.name }}</td><td class="text-end"><span class="d-md-none">Max </span>{{ row.c.max_marks }}</td>
+                  <td><input class="form-control form-control-sm score-input" inputmode="numeric" name="m-{{ row.c.pk }}-g" value="{{ row.value }}"
+                       data-section="{{ sec.s.pk }}" data-member="g" data-max="{{ row.c.max_marks }}" aria-label="{{ row.c.name }}" aria-describedby="h-{{ row.c.pk }}-g">
+                    <div class="invalid-feedback" id="h-{{ row.c.pk }}-g">Whole number, 0–{{ row.c.max_marks }}</div></td></tr>
+              {% endfor %}</tbody>
+            </table>
+          {% else %}
+            <table class="table table-vcenter card-table eval-grid">
+              <thead><tr><th>Student</th>{% for row in sec.criteria %}<th class="text-end">{{ row.c.name }} ({{ row.c.max_marks }})</th>{% endfor %}</tr></thead>
+              <tbody>
+              {% for m in members %}
+                <tr data-row="{{ m.pk }}"{% if m.pk in absent %} class="absent"{% endif %}>
+                  <td class="eval-student"><div class="d-flex align-items-center gap-2">{% include "includes/student_avatar.html" with s=m.enrollment.student %}<div>{{ m.enrollment.student.user.full_name }}{% if m.enrollment.student_id == batch.leader_id %} <span class="badge bg-secondary-lt">Leader</span>{% endif %}{% if sec.s.pk == ab_help_at and m.pk in reviewer_absent %} <span class="badge bg-purple-lt" title="Marked absent by the Reviewer">AB at review</span>{% endif %}<div class="small text-secondary">{{ m.enrollment.student.roll_number }}</div></div>{% if sec.s.pk == ab_help_at and evaluation.kind == "MENTOR" and m.enrollment.student.photo_id %}<a href="#" role="button" class="btn btn-sm btn-ghost-secondary btn-icon photo-remove ms-auto" data-form="rm-photo-{{ m.enrollment.student_id }}" title="Remove photo" aria-label="Remove {{ m.enrollment.student.user.full_name }}'s photo"><i class="ti ti-photo-off" aria-hidden="true"></i></a>{% endif %}</div>
+                    {% if sec.s.pk == ab_help_at %}<div class="small">{{ evaluation.get_kind_display }} marks <strong data-score="{{ m.pk }}">{% if m.pk in marked %}{{ scaled|get_item:m.pk|floatformat:"-2" }}{% else %}—{% endif %}</strong> / {{ evaluation.scale_max|floatformat:"-2" }}</div>{% endif %}
+                    <label class="form-check form-check-inline m-0 mt-1 small"><input class="form-check-input absent-mirror" type="checkbox" data-member="{{ m.pk }}"{% if m.pk in absent %} checked{% endif %} aria-label="AB, absent: {{ m.enrollment.student.user.full_name }}" aria-describedby="ab-help"><span class="form-check-label">AB</span></label></td>
+                  {% for row in sec.criteria %}{% for cell in row.cells %}{% if cell.member.pk == m.pk %}
+                    <td data-label="{{ row.c.name }} ({{ row.c.max_marks }})"><input class="form-control form-control-sm score-input ms-auto" inputmode="numeric" name="m-{{ row.c.pk }}-{{ m.pk }}" value="{% if not cell.absent %}{{ cell.value }}{% endif %}"
+                         data-section="{{ sec.s.pk }}" data-member="{{ m.pk }}" data-max="{{ row.c.max_marks }}"{% if cell.absent %} disabled{% endif %} aria-label="{{ row.c.name }} for {{ m.enrollment.student.roll_number }}" aria-describedby="h-{{ row.c.pk }}-{{ m.pk }}">
+                      <div class="invalid-feedback" id="h-{{ row.c.pk }}-{{ m.pk }}">Whole number, 0–{{ row.c.max_marks }}</div></td>
+                  {% endif %}{% endfor %}{% endfor %}
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          {% endif %}
+        </div>
+        {% if sec.s.pk == ab_help_at %}<div class="card-footer small text-secondary" id="ab-help">AB (absent): the student gets only the Group marks.{% if reviewer_absent %} “AB at review”: the Reviewer marked this student absent.{% endif %}</div>{% endif %}
+      </div>
+    {% endfor %}
+    <div class="card eval-finish">
+      <div class="card-body">
+        {% if may_edit %}
+        <label class="form-label" for="remarks">Overall remarks <span class="text-secondary">(optional)</span></label>
+        <textarea class="form-control" id="remarks" name="remarks" rows="3"{% if evaluation.kind == "REVIEWER" %} aria-describedby="remarks-hint"{% endif %}>{{ evaluation.remarks }}</textarea>
+        {% else %}{# locked: the whole remark as text, never a clipped disabled box #}
+        <div class="form-label">Overall remarks</div>
+        <div class="form-control-plaintext" id="remarks">{{ evaluation.remarks|linebreaksbr|default:"No remarks" }}</div>
+        {% endif %}
+        {% if evaluation.kind == "REVIEWER" %}<div class="form-hint" id="remarks-hint">Mentors and Reviewers of later reviews see these remarks.</div>{% endif %}
+      </div>
+      {% if may_edit %}
+      <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+        <span class="small" id="autosave-state" aria-live="polite">{% if missing %}<span class="text-secondary">{{ missing }} mark{{ missing|pluralize }} still empty</span>{% else %}<span class="text-success">Every mark entered</span>{% endif %}</span>
+        <div class="ms-auto btn-list">
+          <noscript><button class="btn" name="action" value="save"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Save Draft</button></noscript>
+          <button class="btn btn-primary" name="action" value="submit" onclick="return confirm('Submit this evaluation? It will be locked.')"><i class="ti ti-send me-1" aria-hidden="true"></i>Submit Evaluation</button>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% comment %}Files open by default; phones start with them closed (script below) so the first mark comes sooner; the Missing alert above still names what is missing.{% endcomment %}
+  <details class="card mb-3 disclosure eval-files" open>
+    <summary class="card-header"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i><h2 class="card-title">Files</h2><span class="ms-auto small">{% if missing_docs %}<span data-missing-docs><i class="ti ti-alert-triangle text-warning me-1" aria-hidden="true"></i>Missing: {{ missing_docs|join:", " }}</span>{% elif evaluation.status != "SUBMITTED" %}<span class="text-secondary">{{ files|length }} document{{ files|length|pluralize }}</span>{% endif %}</span></summary>
+    <div class="list-group list-group-flush small">
+      {% if evaluation.status == "SUBMITTED" %}
+        {% for f in evaluated %}<div class="list-group-item">{% include "evaluations/_doc_row.html" with name=f.submission.document.name version=f.version %}</div>
+        {% empty %}<div class="list-group-item text-secondary">No files were uploaded when this was submitted.</div>{% endfor %}
+      {% else %}
+        {% for doc, sub, current in files %}<div class="list-group-item">{% if current %}{% include "evaluations/_doc_row.html" with name=doc.name version=current %}{% else %}{{ doc.name }} · {% if doc.required %}<span class="text-warning">missing</span>{% else %}<span class="text-secondary">optional · not uploaded</span>{% endif %}{% endif %}</div>
+        {% empty %}<div class="list-group-item text-secondary">No documents asked for.</div>{% endfor %}
+      {% endif %}
+    </div>
+    {% if evaluation.status == "SUBMITTED" %}<div class="card-footer small text-secondary">The versions assessed at submission.</div>
+    {% elif missing_docs and may_edit %}<div class="card-footer small text-secondary">A missing document never stops marking.</div>{% endif %}
+  </details>
+  {% if earlier %}
+  <div class="card mb-3 eval-earlier">
+    <div class="card-header"><h2 class="card-title">Earlier reviews</h2></div>
+    <div class="list-group list-group-flush small">
+      {% for e in earlier %}
+        <div class="list-group-item">
+          <div class="text-secondary mb-1">{{ e.review.name }} · {{ e.get_kind_display }} · {{ e.evaluator.user.full_name }} · {{ e.submitted_at|date:"d M" }}</div>
+          {% if e.remarks|length > 180 %}<div class="eval-remark"><div class="eval-remark-text">{{ e.remarks|linebreaksbr }}</div><details><summary><span class="eval-remark-more">more</span><span class="eval-remark-less">less</span><span class="visually-hidden"> of this remark</span></summary></details></div>
+          {% else %}<div class="eval-remark-text">{{ e.remarks|linebreaksbr }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% if progress %}
+  <div class="card mb-3 eval-progress" id="eval-progress">
+    <div class="card-header"><h2 class="card-title">Progress</h2></div>
+    <div class="card-body py-2">
+      <div class="{% if progress.below %}text-warning{% endif %}"><strong>TRL {{ progress.trl }}</strong>{% if progress.expected %} · expected {{ progress.expected }} for {{ review.name }}{% endif %}</div>
+    </div>
+    <details class="eval-milestones">{# closed at every width: the summary line says the state #}
+      <summary class="card-body py-2 small">Milestones: {{ progress.approved }} of {{ progress.milestones|length }} approved{% if progress.overdue_count > 1 %} · <span class="text-danger">{{ progress.overdue_count }} overdue</span>{% elif progress.current %} · <span{% if progress.current.display == "Overdue" %} class="text-danger"{% endif %}>M{{ progress.current.definition.sequence_no }} {{ progress.current.display|lower }}</span>{% endif %}</summary>
+      <div class="list-group list-group-flush small">
+        {% for m in progress.milestones %}
+          <div class="list-group-item eval-ms">
+            <span class="eval-ms-no">M{{ m.definition.sequence_no }}</span>
+            <span class="eval-ms-name">{{ m.definition.name }}
+              {% if m.is_approved %}<span class="eval-ms-state text-success"><i class="ti ti-circle-check" aria-hidden="true"></i> Approved {{ m.approved_at|date:"d M" }}</span>
+              {% else %}<span class="eval-ms-state">{% status_badge m.display %}</span>{% endif %}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </details>
+    {% if evaluation.kind != "REVIEWER" or progress.challenge or progress.may_challenge %}
+    <div class="card-footer small">
+      {% if evaluation.kind == "REVIEWER" %}
+        {% if progress.challenge %}<span>Milestone / TRL challenge {% status_badge "Unresolved" %}</span>
+        {% else %}<a href="{% url 'disputes:raise' progress.project.pk %}"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Challenge Milestone / TRL</a>{% endif %}
+      {% else %}<a href="{% url 'projects:detail' progress.project.pk %}">Update on the project page</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if register.total %}
+  <details class="card mb-3 disclosure eval-register" id="eval-register">
+    <summary class="card-header"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i><h2 class="card-title">Progress register</h2><span class="ms-auto small text-secondary">{% if register.previous %}{% with n=register.recent|length %}{% if n %}{{ n }} entr{{ n|pluralize:"y,ies" }} since {{ register.previous.name }}{% else %}No entries since {{ register.previous.name }}{% endif %}{% endwith %}{% else %}{{ register.total }} entr{{ register.total|pluralize:"y,ies" }}{% endif %}</span></summary>
+    <div class="list-group list-group-flush small">
+      {% if register.previous %}<div class="list-group-item eval-register-divider">Since {{ register.previous.name }} · {{ register.since|date:"d M" }}</div>{% endif %}
+      {% for log in register.recent %}
+        <div class="list-group-item eval-log">
+          <div class="eval-log-head"><strong>{{ log.created_at|date:"d M Y" }}</strong> <span class="text-secondary">· {{ log.mentor.user.full_name }}{% if log.comment_count %} · {{ log.comment_count }} comment{{ log.comment_count|pluralize }}{% endif %}</span></div>
+          <dl class="eval-log-fields">
+            <dt>Work completed</dt><dd>{{ log.work_completed|linebreaksbr }}</dd>
+            <dt>Pending work</dt><dd>{{ log.pending_work|linebreaksbr }}</dd>
+            {% if log.has_blocker %}<dt class="text-warning">Issues / blockers</dt><dd>{{ log.issues_blockers|linebreaksbr }}</dd>{% endif %}
+            <dt>Next action</dt><dd>{{ log.next_action|linebreaksbr }}</dd>
+          </dl>
+        </div>
+      {% empty %}<div class="list-group-item text-secondary">None yet.</div>{% endfor %}
+    </div>
+    {% if register.older %}<div class="card-footer small"><a href="{% url 'projects:detail' batch.project.pk %}?tab=progress">Earlier entries ({{ register.older }})</a></div>{% endif %}
+  </details>
+  {% endif %}
+  {% if ab_in_marks %}<div class="eval-attendance d-none">{# the posted AB boxes; each student's visible AB control sits beside their marks, with their score and total #}
+    {% for sc in scores %}<input class="absent-toggle" type="checkbox" name="absent" value="{{ sc.member.pk }}"{% if sc.absent %} checked{% endif %} hidden>{% endfor %}
+  </div>{% else %}
+  <div class="card mb-3 eval-attendance">
+    <div class="card-header"><div><h2 class="card-title">Attendance &amp; scores</h2><div class="card-subtitle small">Score: the {{ evaluation.get_kind_display }} share of the review, out of {{ evaluation.scale_max|floatformat:"-2" }}</div></div></div>
+    <div class="list-group list-group-flush">
+      {% for sc in scores %}
+        <div class="list-group-item">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            {% include "includes/student_avatar.html" with s=sc.member.enrollment.student %}
+            {% if evaluation.kind == "MENTOR" and sc.member.enrollment.student.photo_id %}<a href="#" role="button" class="btn btn-sm btn-ghost-secondary btn-icon photo-remove" data-form="rm-photo-{{ sc.member.enrollment.student_id }}" title="Remove photo" aria-label="Remove {{ sc.member.enrollment.student.user.full_name }}'s photo"><i class="ti ti-photo-off" aria-hidden="true"></i></a>{% endif %}
+            <span class="eval-att-name">{{ sc.member.enrollment.student.user.full_name }}
+              {% if sc.member.pk in reviewer_absent %}<span class="badge bg-purple-lt ms-1" title="Marked absent by the Reviewer">AB at review</span>{% endif %}</span>
+            <div class="ms-auto d-flex align-items-center gap-2 flex-nowrap">
+              <label class="form-check form-check-inline m-0 small"><input class="form-check-input absent-toggle" type="checkbox" name="absent" value="{{ sc.member.pk }}"{% if sc.absent %} checked{% endif %} aria-label="AB, absent: {{ sc.member.enrollment.student.user.full_name }}" aria-describedby="ab-help"><span class="form-check-label">AB</span></label>
+              <strong class="text-nowrap"><span data-score="{{ sc.member.pk }}">{% if sc.member.pk in marked %}{{ sc.scaled|floatformat:"-2" }}{% else %}—{% endif %}</span> <span class="text-secondary fw-normal">of {{ evaluation.scale_max|floatformat:"-2" }}</span></strong>
+            </div>
+          </div>
+          <div class="small text-secondary">Total <span data-total="{{ sc.member.pk }}">{% if sc.member.pk in marked %}{{ sc.total|floatformat:"-2" }}{% else %}—{% endif %}</span> / {{ sc.total_max|floatformat:"-2" }} rubric marks</div>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="card-footer small text-secondary" id="ab-help">AB (absent): the student gets only the Group marks.{% if reviewer_absent %} “AB at review”: the Reviewer marked this student absent.{% endif %}</div>
+  </div>{% endif %}
+  {% if other %}
+    <div class="card mb-3 eval-other">
+      <div class="card-header"><h2 class="card-title">Reviewer's evaluation</h2><div class="card-actions">{% status_badge "Submitted" %}</div></div>
+      <div class="list-group list-group-flush small">
+        {% for sc in other_scores %}<div class="list-group-item d-flex flex-wrap gap-2">{{ sc.member.enrollment.student.user.full_name }}<span class="ms-auto">{% if sc.absent %}AB · {% endif %}<span class="text-secondary">{{ other.get_kind_display }} share</span> <strong>{{ sc.scaled|floatformat:"-2" }}</strong> of {{ other.scale_max|floatformat:"-2" }}</span></div>{% endfor %}
+      </div>
+      {% if other.remarks %}<div class="card-body small text-secondary">“{{ other.remarks|linebreaksbr }}”</div>{% endif %}
+    </div>
+  {% endif %}
+  {% if evaluation.submitted_by %}<p class="small text-secondary mt-2 eval-meta">Submitted by {{ evaluation.submitted_by.full_name }} on {{ evaluation.submitted_at|date:"d M Y H:i" }}{% if evaluation.started_by_id != evaluation.submitted_by_id %} · started by {{ evaluation.started_by.full_name }}{% endif %}</p>{% endif %}
+</div>
+</fieldset>
+</form>
+{% if evaluation.kind == "MENTOR" %}{% for sc in scores %}{% if sc.member.enrollment.student.photo_id %}
+<form method="post" action="{% url 'academics:photo_remove' sc.member.enrollment.student_id %}" id="rm-photo-{{ sc.member.enrollment.student_id }}" onsubmit="return confirm('Remove {{ sc.member.enrollment.student.user.full_name|escapejs }}\'s photo?')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"></form>
+{% endif %}{% endfor %}{% endif %}
+{{ scoring|json_script:"scoring" }}
+<dialog class="doc-viewer" id="doc-viewer" aria-labelledby="doc-viewer-title">
+  <div class="doc-viewer-head d-flex flex-wrap align-items-center gap-2">
+    <strong id="doc-viewer-title" class="flex-fill"></strong>
+    <a class="btn btn-sm" id="doc-viewer-tab" target="_blank" rel="noopener">Open in new tab</a>
+    <a class="btn btn-sm" id="doc-viewer-download">Download</a>
+    <button type="button" class="btn btn-sm btn-primary" id="doc-viewer-close">Close</button>
+  </div>
+  <div class="doc-viewer-body" id="doc-viewer-body"></div>
+</dialog>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/batch-jump.js' %}"></script>
+<script src="{% static 'js/doc-viewer.js' %}"></script>
+<script>document.addEventListener('click', function (e) { var a = e.target.closest('.photo-remove'); if (!a) return; e.preventDefault(); document.getElementById(a.dataset.form).requestSubmit(); });</script>
+<script>(function () {  // long remarks show 3 lines until "more" opens them; "more" shows only when the clamp cuts text
+  var remarks = document.querySelectorAll('.eval-remark'), timer;
+  function fit(r) {
+    var d = r.querySelector('details'), t = r.querySelector('.eval-remark-text'); if (d.open) return;
+    r.classList.add('is-clamped'); var cut = t.scrollHeight > t.clientHeight + 1;
+    r.classList.toggle('is-clamped', cut); d.hidden = !cut;
+  }
+  remarks.forEach(function (r) {
+    var d = r.querySelector('details'); fit(r);
+    d.addEventListener('toggle', function () { if (d.open) r.classList.remove('is-clamped'); else fit(r); });
+  });
+  window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(function () { remarks.forEach(fit); }, 150); });
+})();</script>
+<script>(function () {  // phones: Files start closed so the first mark comes sooner; the Missing line still names what is missing
+  if (!window.matchMedia('(max-width: 767.98px)').matches) return;
+  document.querySelectorAll('details.eval-files[open]').forEach(function (d) { d.open = false; });
+})();</script>
+<script>document.addEventListener('click', function (e) {  // the summary line opens the register and brings it into view
+  if (!e.target.closest('[data-open-register]')) return;
+  var r = document.getElementById('eval-register'); if (!r) return;
+  e.preventDefault(); r.open = true; var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  r.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }); r.querySelector('summary').focus({ preventScroll: true });
+});</script>
+<script>
+(function () {
+  var form = document.getElementById('eval-form');
+  var meta = JSON.parse(document.getElementById('scoring').textContent);
+  function inputs() { return form.querySelectorAll('.score-input'); }
+  function valid(el) {
+    var v = el.value.trim(), max = +el.dataset.max;
+    var ok = v === '' || (/^\d+$/.test(v) && +v <= max);
+    el.classList.toggle('is-invalid', !ok);
+    if (ok) el.removeAttribute('aria-invalid'); else el.setAttribute('aria-invalid', 'true');
+    return ok;
+  }
+  function absentSet() {
+    var s = {}; form.querySelectorAll('.absent-toggle:checked').forEach(function (c) { s[c.value] = true; }); return s;
+  }
+  function recalc() {
+    var absent = absentSet(), sums = {}, marked = {};
+    inputs().forEach(function (el) {
+      if (!valid(el) || el.disabled || el.value === '') return;
+      var key = el.dataset.section + ':' + el.dataset.member;
+      sums[key] = (sums[key] || 0) + (+el.value);
+      marked[el.dataset.member] = true;
+    });
+    form.querySelectorAll('[data-ab-badge]').forEach(function (b) { b.hidden = !absent[b.dataset.abBadge]; });
+    meta.members.forEach(function (m) {
+      var ownMarks = marked[m] || absent[m] || !meta.sections.some(function (s) { return s.kind === 'INDIVIDUAL'; });
+      if (!ownMarks || (!marked[m] && !marked.g)) {  // until the student's own marks are in (or AB): a dash, not a part score
+        document.querySelectorAll('[data-total="' + m + '"], [data-score="' + m + '"]').forEach(function (el) { el.textContent = '—'; });
+        return;
+      }
+      var total = 0;
+      meta.sections.forEach(function (s) {
+        if (s.kind === 'INDIVIDUAL' && absent[m]) return;
+        var sum = sums[s.id + ':' + (s.kind === 'GROUP' ? 'g' : m)] || 0;
+        total += sum * s.weight / 100;
+      });
+      var scaled = meta.total_max ? total * meta.scale / meta.total_max : 0;
+      document.querySelectorAll('[data-total="' + m + '"]').forEach(function (t) { t.textContent = (Math.round(total * 100 + 1e-9) / 100).toString(); });
+      var f = Math.pow(10, meta.places);  // half-up, like the server (D-06)
+      document.querySelectorAll('[data-score="' + m + '"]').forEach(function (sc) {  // sidebar, and the student's card on phones
+        sc.textContent = (Math.round(scaled * f + 1e-9) / f).toString();
+      });
+    });
+  }
+  function applyAbsence() {
+    var absent = absentSet();
+    form.querySelectorAll('tr[data-row]').forEach(function (row) {
+      var ab = !!absent[row.dataset.row];
+      row.classList.toggle('absent', ab);
+      row.querySelectorAll('.score-input').forEach(function (el) {
+        el.disabled = ab || form.querySelector('fieldset').disabled;
+        
+        // Hold typed marks while AB is on, so unticking AB brings them back (disabled inputs are not posted).
+        if (ab && el.value !== '') { el.dataset.held = el.value; el.value = ''; }
+        else if (!ab && el.dataset.held !== undefined) { if (el.value === '') el.value = el.dataset.held; delete el.dataset.held; }
+      });
+    });
+  }
+  var timer, pending = false;
+  function send(leaving) {
+    pending = false;
+    var state = document.getElementById('autosave-state');
+    var data = new FormData(form); data.set('action', 'save');
+    // keepalive lets the save finish while the page is left (Prev / Next / Batch list / a link)
+    var request = fetch(location.pathname, { method: 'POST', body: data, headers: { 'X-Autosave': '1' }, keepalive: !!leaving });
+    if (leaving) return;
+    request
+        .then(function (r) {
+          // An expired session redirects the save to the sign-in page; any other non-JSON reply is a server fault.
+          if (r.redirected && /\/login\//.test(r.url)) throw new Error('signed-out');
+          if (!/json/.test(r.headers.get('Content-Type') || '')) throw new Error('server');
+          return r.json();
+        })
+        .then(function (res) {
+          var err = document.getElementById('autosave-error');
+          if (res.ok) {
+            err.innerHTML = '';
+            state.innerHTML = res.missing ? '<span class="text-secondary">Draft saved · ' + res.missing + ' mark' + (res.missing > 1 ? 's' : '') + ' still empty</span>'
+                                          : '<span class="text-success">Draft saved · every mark entered</span>';
+          } else {
+            // role="alert" reads the reason out, not only "Not saved".
+            var alert = document.createElement('div');
+            alert.className = 'alert alert-danger';
+            alert.setAttribute('role', 'alert');
+            alert.textContent = res.error;
+            err.replaceChildren(alert);
+            state.innerHTML = '<span class="text-danger">Not saved</span>';
+          }
+        }).catch(function (e) {
+          var why = e.message === 'signed-out' ? 'Signed out — sign in again in a new tab; these marks are not saved yet'
+                  : e.message === 'server' ? 'Not saved — try again' : 'Not saved — check your connection';
+          document.getElementById('autosave-error').replaceChildren();  // an earlier rejection no longer applies
+          state.innerHTML = '<span class="text-danger">' + why + '</span>';
+        });
+  }
+  function autosave() {
+    if (form.dataset.autosave !== '1') return;
+    var state = document.getElementById('autosave-state');
+    // "Saving…" once per save, so the live region does not repeat it on every keystroke.
+    if (state && !pending) state.innerHTML = '<span class="text-secondary">Saving…</span>';
+    clearTimeout(timer);
+    pending = true;
+    timer = setTimeout(function () { send(false); }, 800);
+  }
+  // Leaving within the 800 ms pause (typing a mark, then Next) still saves what was typed.
+  window.addEventListener('pagehide', function () { if (pending) { clearTimeout(timer); send(true); } });
+  form.addEventListener('submit', function () { clearTimeout(timer); pending = false; });  // Submit saves it all
+  form.addEventListener('input', function (e) { if (e.target.matches('.score-input, #remarks')) { recalc(); autosave(); } });
+  form.addEventListener('change', function (e) {
+    if (e.target.matches('.absent-mirror')) {  // the AB box beside a student's marks drives the one in Attendance (the one posted)
+      var real = form.querySelector('.absent-toggle[value="' + e.target.dataset.member + '"]');
+      if (real) { real.checked = e.target.checked; real.dispatchEvent(new Event('change', { bubbles: true })); }
+      return;
+    }
+    if (e.target.matches('.absent-toggle')) {
+      form.querySelectorAll('.absent-mirror[data-member="' + e.target.value + '"]').forEach(function (m) { m.checked = e.target.checked; });
+      applyAbsence(); recalc(); autosave();
+    }
+  });
+  recalc();
+})();
+</script>
+{% endblock %}

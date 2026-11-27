@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Assign Mentors{% endblock %}
+{% block page_title %}Assign Mentors{% endblock %}
+{% block page_actions %}
+  <div class="btn-group">
+    {% for s in semesters %}
+      {% if s.pk == semester.pk %}<a href="?semester={{ s.pk }}" class="btn btn-primary" aria-current="page">{{ s.label }}</a>{% else %}<a href="?semester={{ s.pk }}" class="btn">{{ s.label }}</a>{% endif %}
+    {% endfor %}
+  </div>
+{% endblock %}
+{% block content %}
+<div class="card mb-3">
+<form method="get" class="card-body d-flex flex-wrap align-items-center gap-2 mentor-filters">
+  <input type="hidden" name="semester" value="{{ semester.pk }}">
+  <select name="year" class="form-select w-auto" aria-label="Year" data-auto-submit><option value="all"{% if filters.year == "all" or not filters.year %} selected{% endif %}>All Years</option>
+    {% for y, missing in years %}<option value="{{ y.pk }}"{% if filters.year == y.pk|stringformat:"s" %} selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+  <select name="branch" class="form-select w-auto" aria-label="Branch" data-auto-submit><option value="">All Branches</option>
+    {% for b in branches %}<option value="{{ b.pk }}"{% if filters.branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.code }}</option>{% endfor %}</select>
+  <select name="section" class="form-select w-auto" aria-label="Section" data-auto-submit><option value="">All Sections</option>
+    {% for sec in sections %}<option value="{{ sec.pk }}"{% if filters.section == sec.pk|stringformat:"s" %} selected{% endif %}>Section {{ sec.code }}</option>{% endfor %}</select>
+  <label class="form-check m-0"><input class="form-check-input" type="checkbox" name="without" value="1"{% if filters.without %} checked{% endif %} onchange="this.form.submit()"><span class="form-check-label">Without a Mentor only</span></label>
+  <button class="btn" data-auto-submit-button>Show</button>
+  <span class="small text-secondary ms-auto">{{ shown|thousands }} of {{ total|thousands }} Sections{% if same.students %} · {{ same.students|thousands }} students each{% endif %}{% if same.batches %} · {{ same.batches }} Batch{{ same.batches|pluralize:"es" }} each{% endif %}</span>
+</form>
+</div>
+<div class="card card-primary">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table mentor-table">
+      <thead><tr><th>Section</th><th>Mentors</th><th>Add Mentor</th></tr></thead>
+      <tbody>
+      {% regroup rows by group as groups %}
+      {% for g in groups %}
+        <tr class="bg-surface-secondary"><th colspan="3" scope="colgroup" class="fw-medium bg-surface-secondary w-100">{{ g.grouper }}</th></tr>
+      {% for r in g.list %}
+        <tr id="{{ r.anchor }}">
+          <td class="mentor-cohort text-nowrap"><span class="visually-hidden">{{ r.name }}</span><span aria-hidden="true">Section {{ r.section.code }}</span>
+            {% if not same.students or not same.batches %}<div class="small text-secondary fw-normal">{% if not same.students %}{{ r.students|thousands }} students{% endif %}{% if not same.students and not same.batches and r.offering %} · {% endif %}{% if not same.batches and r.offering %}<a href="{% url 'batches:board' r.offering.pk %}">{{ r.offering.batch_total }} Batch{{ r.offering.batch_total|pluralize:"es" }}</a>{% if r.offering.formation_status != "FINALISED" %} {% status_badge r.offering.get_formation_status_display %}{% endif %}{% endif %}</div>{% endif %}</td>
+          <td class="wrap mentor-names">
+            {% for a in r.mentors %}
+              <span class="mentor-chip">{{ a.faculty.user.full_name }}
+                <a href="{% url 'batches:replace_mentor' a.pk %}?{{ here }}&amp;keep={{ r.anchor }}" class="btn btn-sm btn-ghost-secondary btn-icon" title="Replace" aria-label="Replace {{ a.faculty.user.full_name }}"><i class="ti ti-switch-horizontal" aria-hidden="true"></i></a>
+                {% if not a.n_batches %}
+                <form method="post" action="?{{ here }}" class="d-inline" data-confirm="Remove {{ a.faculty.user.full_name }} from {{ r.name }}?" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
+                  <input type="hidden" name="action" value="remove"><input type="hidden" name="assignment" value="{{ a.pk }}">
+                  <button class="btn btn-sm btn-ghost-secondary btn-icon" title="Remove" aria-label="Remove {{ a.faculty.user.full_name }}"><i class="ti ti-x" aria-hidden="true"></i></button>
+                </form>
+                {% endif %}
+              </span>
+            {% empty %}<span class="text-warning">No Mentor</span>{% endfor %}
+          </td>
+          <td class="mentor-add">
+            {% if r.choices %}
+            {% comment %}A Section may have any number of Mentors (BR-54): with two or more the control is a quiet link, not a button on every row.{% endcomment %}
+            {% if r.mentors and not filters.without %}<details class="mentor-add-more"><summary class="{% if r.mentors|length >= 2 %}small text-primary{% else %}btn btn-sm{% endif %}">{% if r.mentors|length >= 2 %}Add another{% else %}Add Mentor{% endif %}</summary>{% endif %}
+            <form method="post" action="?{{ here }}" class="d-flex gap-1{% if r.mentors and not filters.without %} mt-2{% endif %}" style="max-width:20rem">{% csrf_token %}
+              <input type="hidden" name="action" value="assign">
+              <input type="hidden" name="year" value="{{ r.year.pk }}"><input type="hidden" name="branch" value="{{ r.branch.pk }}"><input type="hidden" name="section" value="{{ r.section.pk }}">
+              {% with label="Add Mentor to "|add:r.name %}{% include "includes/faculty_select.html" with name="faculty" label=label choices=r.choices first=r.branch.department.code unit="Section" select_class="flex-fill min-w-0" %}{% endwith %}
+              <button class="btn btn-sm">Add</button>
+            </form>
+            {% if r.mentors and not filters.without %}</details>{% endif %}
+            {% else %}<span class="text-secondary small">Every Mentor is assigned</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      {% empty %}
+        <tr><td colspan="3" class="text-center text-secondary text-wrap py-4" style="flex:1 1 100%;min-width:0;white-space:normal">{% if total %}No Sections match these filters{% else %}No Active students are placed in {{ semester.label }} yet.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pagination.html" %}
+</div>
+{% endblock %}

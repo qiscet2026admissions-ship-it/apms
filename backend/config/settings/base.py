@@ -1,0 +1,173 @@
+"""
+Base settings for the Academic Project Management System.
+
+Environment-specific modules (dev, test, prod) import from here.
+Values that differ per installation are read from environment variables.
+"""
+
+import os
+from pathlib import Path
+
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+
+def env(name, default=None, required=False):
+    value = os.environ.get(name, default)
+    if required and not value:
+        raise ImproperlyConfigured(f"Environment variable {name} is required.")
+    return value
+
+
+def env_bool(name, default=False):
+    return str(env(name, str(default))).lower() in ("1", "true", "yes", "on")
+
+
+def env_list(name, default=""):
+    return [item.strip() for item in env(name, default).split(",") if item.strip()]
+
+
+SECRET_KEY = env("DJANGO_SECRET_KEY", "insecure-dev-key-change-me")
+DEBUG = env_bool("DJANGO_DEBUG", False)
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    # Project modules (one per functional area; more are added step by step).
+    "apps.core",
+    "apps.accounts",
+    "apps.audit",
+    "apps.notifications",
+    "apps.files",
+    "apps.academics",
+    "apps.years",
+    "apps.batches",
+    "apps.projects",
+    "apps.reviews",
+    "apps.evaluations",
+    "apps.disputes",
+    "apps.results",
+    "apps.achievements",
+    "apps.rankings",
+    "apps.submissions",
+    "apps.announcements",
+    "apps.reports",
+    "apps.dashboard",
+    "apps.assistant",
+]
+
+AUTH_USER_MODEL = "accounts.User"
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.accounts.middleware.ForcePasswordChangeMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.core.middleware.ActionNotAllowedMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "apps.core.context_processors.layout",
+                "apps.notifications.context_processors.notifications",
+                "apps.years.context_processors.academic_context",
+                "apps.announcements.context_processors.announcements",
+                "apps.assistant.context_processors.assistant",
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = "config.wsgi.application"
+
+# Database — PostgreSQL in all real environments (Architecture §33).
+# DATABASE_URL example: postgres://apms:secret@localhost:5432/apms
+DATABASES = {
+    "default": dj_database_url.parse(
+        env("DATABASE_URL", required=True),
+        conn_max_age=60,
+        conn_health_checks=True,
+    )
+}
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+# Sessions — server-side, 15-minute inactivity logout (BR-31, Architecture §43).
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+SESSION_COOKIE_AGE = 15 * 60
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+
+LANGUAGE_CODE = "en-gb"
+TIME_ZONE = env("APMS_TIME_ZONE", "Asia/Kolkata")
+USE_I18N = False
+USE_TZ = True
+
+STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = Path(env("APMS_STATIC_ROOT", BASE_DIR / "var" / "staticfiles"))
+
+# Protected uploads live outside the web root and are served only through
+# authorised views (Architecture §36–37). Never expose this path directly.
+PROTECTED_FILE_ROOT = Path(env("APMS_FILE_ROOT", BASE_DIR / "var" / "files"))
+# Business rules, decisions and use cases searched by the assistant (decision D-08).
+APMS_RULES_DIR = Path(env("APMS_RULES_DIR", BASE_DIR.parent / "analysis"))
+
+# Assistant language model (decision D-08): an OpenAI-style chat completions endpoint.
+APMS_LLM_URL = env("APMS_LLM_URL", "https://api.sarvam.ai/v1/chat/completions")
+APMS_LLM_MODEL = env("APMS_LLM_MODEL", "sarvam-105b")
+APMS_LLM_TIMEOUT = int(env("APMS_LLM_TIMEOUT", "60"))
+_key_file = env("APMS_LLM_API_KEY_FILE", "")
+APMS_LLM_API_KEY = env("APMS_LLM_API_KEY", "") or (
+    Path(_key_file).read_text().strip() if _key_file and Path(_key_file).exists() else ""
+)
+
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "dashboard:home"
+LOGOUT_REDIRECT_URL = "accounts:login"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "plain"},
+    },
+    "root": {"handlers": ["console"], "level": env("APMS_LOG_LEVEL", "INFO")},
+}
+
+# Display name used in the layout.
+APMS_SYSTEM_NAME = env("APMS_SYSTEM_NAME", "Academic Project Management System")
+APMS_COLLEGE_NAME = env("APMS_COLLEGE_NAME", "QIS College of Engineering and Technology")
+APMS_COLLEGE_SHORT = env("APMS_COLLEGE_SHORT", "QISCET")
+APMS_COLLEGE_PLACE = env("APMS_COLLEGE_PLACE", "Ongole")

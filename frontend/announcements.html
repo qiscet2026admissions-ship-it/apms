@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Announcements · APMS</title>
+  <link rel="stylesheet" href="assets/vendor/tabler/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/vendor/icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-role="shared">
+<div class="page-wrapper">
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <h1 class="page-title">Announcements</h1>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto" data-roles="head"><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#ann-modal"><i class="ti ti-plus me-1"></i>New Announcement</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="list-group">
+        <article class="list-group-item py-3" id="ann-eval-deadline" data-roles="head mentor reviewer" aria-labelledby="ann-eval-deadline-title">
+          <h2 class="h3 mb-1" id="ann-eval-deadline-title">Review 2 marks due 18 Oct <span class="badge bg-blue-lt ms-1">New</span></h2>
+          <div class="small text-secondary">Dr. S. Rao · 10 Oct · To: Mentors and Reviewers</div>
+          <p class="mt-2 mb-0">Submit Review 2 marks for every assigned batch by 18 Oct, 17:00.</p>
+          <div class="btn-list mt-2" data-roles="head"><button type="button" class="btn btn-sm">Edit<span class="visually-hidden">: Review 2 marks due 18 Oct</span></button><button type="button" class="btn btn-sm btn-ghost-danger">Delete<span class="visually-hidden">: Review 2 marks due 18 Oct</span></button></div>
+        </article>
+        <article class="list-group-item py-3" id="ann-review2" data-roles="head mentor reviewer student" aria-labelledby="ann-review2-title">
+          <h2 class="h3 mb-1" id="ann-review2-title">Review 2 sessions scheduled <span class="badge bg-blue-lt ms-1">New</span></h2>
+          <div class="small text-secondary">Dr. S. Rao · 07 Oct · To: IV Year (all Branches)</div>
+          <p class="mt-2 mb-0">Review 2 runs 14–16 October. Upload slides and the design document before your session. Demo videos are recommended.</p>
+          <button type="button" class="btn btn-sm mt-2"><i class="ti ti-paperclip me-1"></i>review2-guidelines.pdf</button>
+          <div class="btn-list mt-2" data-roles="head"><button type="button" class="btn btn-sm">Edit<span class="visually-hidden">: Review 2 sessions scheduled</span></button><button type="button" class="btn btn-sm btn-ghost-danger">Delete<span class="visually-hidden">: Review 2 sessions scheduled</span></button></div>
+        </article>
+        <article class="list-group-item py-3" id="ann-lab-hours" aria-labelledby="ann-lab-hours-title">
+          <h2 class="h3 mb-1" id="ann-lab-hours-title">Project lab timings extended</h2>
+          <div class="small text-secondary">Dr. S. Rao · 28 Sep · To: All users</div>
+          <p class="mt-2 mb-0">Labs 3 and 4 are open until 19:00 on weekdays for project work.</p>
+          <div class="btn-list mt-2" data-roles="head"><button type="button" class="btn btn-sm">Edit<span class="visually-hidden">: Project lab timings extended</span></button><button type="button" class="btn btn-sm btn-ghost-danger">Delete<span class="visually-hidden">: Project lab timings extended</span></button></div>
+        </article>
+      </div>
+
+      <div class="modal fade" id="ann-modal" tabindex="-1" aria-labelledby="ann-modal-title"><div class="modal-dialog modal-lg"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title h5" id="ann-modal-title">New Announcement</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <div class="mb-3"><label class="form-label required" for="ann-title">Title</label><input class="form-control" id="ann-title" required></div>
+          <div class="mb-3"><label class="form-label required" for="ann-message">Message</label><textarea class="form-control" id="ann-message" rows="4" required></textarea></div>
+          <div class="mb-3" role="group" aria-labelledby="ann-audience"><div class="form-label" id="ann-audience">Audience</div>
+            <div class="form-selectgroup">
+              <label class="form-selectgroup-item"><input type="checkbox" class="form-selectgroup-input" checked><span class="form-selectgroup-label">All users</span></label>
+              <label class="form-selectgroup-item"><input type="checkbox" class="form-selectgroup-input"><span class="form-selectgroup-label">Branches</span></label>
+              <label class="form-selectgroup-item"><input type="checkbox" class="form-selectgroup-input"><span class="form-selectgroup-label">Sections</span></label>
+              <label class="form-selectgroup-item"><input type="checkbox" class="form-selectgroup-input"><span class="form-selectgroup-label">Mentor group</span></label>
+              <label class="form-selectgroup-item"><input type="checkbox" class="form-selectgroup-input"><span class="form-selectgroup-label">Reviewer group</span></label>
+            </div></div>
+          <div><label class="form-label" for="ann-files">Attachments</label><input type="file" class="form-control" id="ann-files" multiple></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Publish</button></div>
+      </div></div></div>
+    </div>
+  </div>
+</div>
+<script src="assets/vendor/tabler/js/tabler.min.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
