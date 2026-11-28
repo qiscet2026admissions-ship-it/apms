@@ -22,8 +22,8 @@ Every academic year shall contain exactly two sequential project semesters:
 - Semester I → Project 1
 - Semester II → Project 2
 
-### BR-03 — Sequential Semester Activation
-Semester II shall not become active until Semester I is fully completed.
+### BR-03 — Semester Activation
+A draft academic year may start in either semester after the selected semester passes its readiness checks. Starting in Semester II makes an unstarted Semester I read-only. A year that starts in Semester I moves to Semester II after Semester I is fully completed.
 
 ### BR-04 — Independent Semester Projects
 Semester I Project and Semester II Project shall be treated as independent projects.

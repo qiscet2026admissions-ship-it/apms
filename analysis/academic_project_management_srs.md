@@ -84,7 +84,7 @@ An academic year shall contain exactly **two sequential project semesters**:
 | Semester I | Project 1 |
 | Semester II | Project 2 |
 
-Semester II shall not become active until Semester I Project is fully completed.
+A draft academic year can start in either semester after the selected semester passes its readiness checks. Starting in Semester II makes an unstarted Semester I read-only.
 
 Semester I and Semester II shall be treated as **independent projects**.
 
@@ -1020,7 +1020,7 @@ Problem title, objectives and scope cannot be changed.
 
 # 48. Semester Transition
 
-Semester II cannot be activated until Semester I satisfies all completion conditions.
+When an academic year starts in Semester I, it moves to Semester II after Semester I satisfies all completion conditions.
 
 The system shall perform a Semester I completion check covering at least:
 

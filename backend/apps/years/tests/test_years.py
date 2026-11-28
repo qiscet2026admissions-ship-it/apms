@@ -71,6 +71,33 @@ def test_activation_needs_readiness_and_no_other_active_year(head):
         services.activate_year(head, nxt)
 
 
+def test_start_in_semester_two_checks_its_settings_and_leaves_semester_one_read_only(client, head):
+    year = services.create_year(head, 2026)
+    one, two = year.semesters.all()
+    page_url = reverse("years:detail", args=[year.pk])
+    activate_url = reverse("years:activate", args=[year.pk])
+    client.force_login(head)
+
+    response = client.post(activate_url, {"semester_no": 2}, follow=True)
+    assert "Semester II is not ready" in response.content.decode()
+    year.refresh_from_db()
+    assert year.status == AcademicYear.Status.DRAFT
+
+    configure(head, two)
+    page = client.get(page_url).content.decode()
+    assert 'id="activate-semester-1" disabled' in page
+    assert 'id="activate-semester-2">' in page
+    response = client.post(activate_url, {"semester_no": 2}, follow=True)
+    assert "2026–27 and its Semester II are now active." in response.content.decode()
+    assert "Tracking began in Semester II." in response.content.decode()
+    year.refresh_from_db()
+    one.refresh_from_db()
+    two.refresh_from_db()
+    assert year.status == AcademicYear.Status.ACTIVE
+    assert (one.status, one.activated_at, one.completed_at) == (SemesterProject.Status.READ_ONLY, None, None)
+    assert (two.status, two.activated_at) == (SemesterProject.Status.ACTIVE, year.activated_at)
+
+
 def test_database_allows_only_one_active_year(head):
     services.create_year(head, 2026)
     AcademicYear.objects.update(status="ACTIVE")

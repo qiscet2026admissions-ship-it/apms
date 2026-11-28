@@ -240,13 +240,17 @@ def test_draft_evaluations_read_in_progress():
 
 
 def test_head_page_survives_a_bad_or_unknown_section_and_a_section_without_a_session(client, run):  # noqa: F811
+    run["r1"].sessions.filter(offering=run["o"]).update(status="CANCELLED")
     page(client, run["head"], roles.HEAD)  # logs the Head in
     url = reverse("dashboard:home")
     for value in ("zzz", "0", "999999", ""):
         response = client.get(url, {"section": value})
         assert response.status_code == 200 and response.context["selected"] is not None
-    html = client.get(url, {"section": run["o"].pk}).content.decode()
-    assert "Marks are not due yet" in html or "Marks received" in html or "not scheduled yet" in html
+    response = client.get(url, {"section": run["o"].pk})
+    assert response.status_code == 200 and response.context["selected"] == run["o"]
+    assert response.context["register_session"] is None
+    html = response.content.decode()
+    assert f"Schedule {response.context['register_review'].name}" in html
 
 
 def test_all_clear_line_says_else_when_evaluations_are_on_the_page():

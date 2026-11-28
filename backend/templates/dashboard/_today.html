@@ -1,47 +1,58 @@
-{% load apms %}{% comment %}Today's reviews for the Head: a headline, the sessions on now or next, and the whole day grouped by start
-time (paged, venue filter). Built to stay readable at 100 sessions. The day is today, else the next day with sessions.{% endcomment %}
 {% if today %}
-<div class="head-dark-strip head-today">
-  <div class="d-flex flex-wrap align-items-baseline column-gap-3">
-    <strong>{% if today.is_today %}Today{% else %}Next review day{% endif %} · {{ today.day|date:"D d M" }}</strong>
-    {% if today.sessions == 1 and today.top.0.session.offering_id == selected.pk %}{% else %}<span class="head-dark-quiet">{{ today.sessions }} session{{ today.sessions|pluralize }} · {{ today.venues }} venue{{ today.venues|pluralize }} · {{ today.batches|thousands }} Batches</span>{% endif %}
-    {% if today.needs_reviewer %}<span class="head-today-warn">{{ today.needs_reviewer }} session{{ today.needs_reviewer|pluralize }} with a Batch that has no Reviewer</span>{% endif %}
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap gap-2">
+    <h2 class="card-title">{% if today.is_today %}Reviews today{% else %}Reviews · {{ today.day|date:"D d M" }}{% endif %}</h2>
+    {% if today.needs_reviewer %}<span class="small text-warning">{{ today.needs_reviewer }} session{{ today.needs_reviewer|pluralize }} missing reviewers</span>{% endif %}
   </div>
-  {% if not today.sessions == 1 or today.top.0.session.offering_id != selected.pk %}<ul class="head-today-top">
-    {% for r in today.top %}<li>
-{% if today.is_today %}<span class="head-today-state head-today-{{ r.status }}">{% if r.status == "now" %}Now{% elif r.status == "done" %}Done{% else %}Next{% endif %}</span>{% endif %}
-      <span class="head-today-time">{{ r.session.start_time|time:"H:i" }}–{{ r.session.end_time|time:"H:i" }}</span>
-      <a href="{{ r.link }}">{{ r.session.offering }}</a>
-      <span class="head-dark-quiet">{{ r.session.venue.name }} · {{ r.batches }} Batches{% if r.session.review.name %} · {{ r.session.review.name }}{% endif %}</span>
-    </li>{% endfor %}
-  </ul>{% endif %}
-  {% if today.sessions > today.top|length %}
-  <details class="head-today-all"{% if today.open %} open{% endif %}>
-    <summary>Show all {{ today.sessions }} sessions</summary>
-    <form method="get" class="head-today-filter">
-      {% if request.GET.section %}<input type="hidden" name="section" value="{{ request.GET.section }}">{% endif %}
-      <label class="visually-hidden" for="today-venue">Venue</label>
-      <select id="today-venue" name="venue" class="form-select form-select-sm" data-auto-submit><option value="">All venues</option>{% for v in today.venue_options %}<option value="{{ v.pk }}"{% if today.venue_id == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.name }}</option>{% endfor %}</select>
-      <button class="btn btn-sm" data-auto-submit-button>Show</button>
-    </form>
-    {% for g in today.grouped %}
-    <h3 class="head-today-slot">{{ g.start|time:"H:i" }}–{{ g.end|time:"H:i" }} <span class="head-dark-quiet">· {{ g.rows|length }} session{{ g.rows|length|pluralize }}</span></h3>
-    <ul class="head-today-rows">
-      {% for r in g.rows %}<li>
+  <div class="card-body py-2 head-today">
+    {% if not today.open or today.sessions <= today.top|length %}
+    <ul class="head-today-top">
+      {% for r in today.top %}
+      <li>
+        <span class="head-today-time">{{ r.session.start_time|time:"H:i" }}–{{ r.session.end_time|time:"H:i" }}</span>
         <a href="{{ r.link }}">{{ r.session.offering }}</a>
-        <span class="head-dark-quiet">{{ r.session.venue.name }} · {{ r.session.review.name }} · marks {{ r.marks }} of {{ r.batches }}</span>
-        {% if r.missing_reviewers %}<span class="head-today-warn">{{ r.missing_reviewers }} without a Reviewer</span>{% endif %}
-      </li>{% endfor %}
+        <span class="small text-secondary">{{ r.session.venue.name }} · {{ r.session.review.name }}</span>
+        {% if r.status == "now" %}<span class="small text-success">In progress</span>{% endif %}
+      </li>
+      {% endfor %}
     </ul>
-    {% endfor %}
-    {% if today.page.paginator.num_pages > 1 %}
-    <nav class="head-today-pages" aria-label="Sessions pages">
-      {% if today.page.has_previous %}<a href="?{% if request.GET.section %}section={{ request.GET.section }}&amp;{% endif %}{% if today.venue_id %}venue={{ today.venue_id }}&amp;{% endif %}tp={{ today.page.previous_page_number }}">Previous</a>{% endif %}
-      <span class="head-dark-quiet">Page {{ today.page.number }} of {{ today.page.paginator.num_pages }}</span>
-      {% if today.page.has_next %}<a href="?{% if request.GET.section %}section={{ request.GET.section }}&amp;{% endif %}{% if today.venue_id %}venue={{ today.venue_id }}&amp;{% endif %}tp={{ today.page.next_page_number }}">Next</a>{% endif %}
-    </nav>
     {% endif %}
-  </details>
-  {% endif %}
+    {% if today.sessions > today.top|length %}
+    <details{% if today.open %} open{% endif %}>
+      <summary class="text-primary">All {{ today.sessions }} sessions</summary>
+      <form method="get" class="head-today-filter flex-wrap">
+        {% if request.GET.section %}<input type="hidden" name="section" value="{{ request.GET.section }}">{% endif %}
+        <input type="hidden" name="tp" value="1">
+        <label class="visually-hidden" for="today-venue">Venue</label>
+        <select id="today-venue" name="venue" class="form-select form-select-sm" data-auto-submit>
+          <option value="">All venues</option>
+          {% for venue in today.venue_options %}<option value="{{ venue.pk }}"{% if today.venue_id == venue.pk|stringformat:"s" %} selected{% endif %}>{{ venue.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm" data-auto-submit-button>Show</button>
+      </form>
+      {% for group in today.grouped %}
+        <h3 class="small fw-semibold mt-3 mb-1">{{ group.start|time:"H:i" }}–{{ group.end|time:"H:i" }}</h3>
+        <ul class="head-today-rows">
+          {% for r in group.rows %}
+          <li>
+            <a href="{{ r.link }}">{{ r.session.offering }}</a>
+            <span class="small text-secondary">{{ r.session.venue.name }} · {{ r.session.review.name }}{% if r.marks or r.status == "done" %} · Marks {{ r.marks }} of {{ r.batches }}{% endif %}</span>
+            {% if r.missing_reviewers %}<span class="small text-warning">{{ r.missing_reviewers }} batch{{ r.missing_reviewers|pluralize:"es" }} missing reviewers</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      {% empty %}
+        <p class="small text-secondary mb-0">No sessions at this venue.</p>
+      {% endfor %}
+      {% if today.page.paginator.num_pages > 1 %}
+      <nav class="head-today-pages" aria-label="Sessions pages">
+        {% if today.page.has_previous %}<a href="?{% if request.GET.section %}section={{ request.GET.section }}&amp;{% endif %}{% if today.venue_id %}venue={{ today.venue_id }}&amp;{% endif %}tp={{ today.page.previous_page_number }}">Previous</a>{% endif %}
+        <span class="text-secondary">Page {{ today.page.number }} of {{ today.page.paginator.num_pages }}</span>
+        {% if today.page.has_next %}<a href="?{% if request.GET.section %}section={{ request.GET.section }}&amp;{% endif %}{% if today.venue_id %}venue={{ today.venue_id }}&amp;{% endif %}tp={{ today.page.next_page_number }}">Next</a>{% endif %}
+      </nav>
+      {% endif %}
+    </details>
+    {% endif %}
+  </div>
 </div>
 {% endif %}

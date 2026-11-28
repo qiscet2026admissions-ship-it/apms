@@ -7,13 +7,13 @@ from .models import RankingConfiguration
 
 
 class CreateYearForm(TablerForm):
-    start_year = forms.IntegerField(min_value=2000, max_value=2100, help_text="The year the academic year starts in.")
+    start_year = forms.IntegerField(min_value=2000, max_value=2100)
     copy = forms.MultipleChoiceField(required=False, widget=forms.CheckboxSelectMultiple, label="Copy from")
 
     def __init__(self, *args, copy_choices=None, source=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["copy"].choices = list((copy_choices or {}).items())
-        self.fields["copy"].label = f"Copy from {source}" if source else "Copy from"
+        self.fields["copy"].label = f"Copy settings from {source}" if source else "Copy settings"
         self.fields["copy"].widget.attrs = {"class": "form-check-input"}
 
 

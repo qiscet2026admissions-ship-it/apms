@@ -89,11 +89,12 @@ def test_head_creates_a_draft_year_with_two_semesters(as_head):
     assert list(year.semesters.values_list("semester_no", "status")) == [(1, "CONFIGURATION"), (2, "CONFIGURATION")]
     assert year.trl_levels.exclude(description="").count() == 9  # filled with defaults
     assert "Discard Draft" in page
-    assert "Activate" in page
+    assert "Start Semester I" in page and "Start Semester II" in page
 
 
 def test_only_one_draft_and_years_move_forward(as_head):
     _create(as_head, 2026)
+    assert "Create Draft" not in _text(as_head.get(reverse("years:list")))
     assert "Draft 2026–27 already exists" in _text(_create(as_head, 2027))
     assert AcademicYear.objects.count() == 1
 
@@ -280,7 +281,8 @@ def test_complete_setup_leaves_nothing_missing(as_head, draft):
     for problem in ("Add at least one", "Set the", "Describe all nine"):
         assert problem not in page
     year_page = _text(as_head.get(reverse("years:detail", args=[draft.academic_year_id])))
-    assert "Activate</button>" in year_page and 'disabled><i class="ti ti-player-play' not in year_page
+    assert 'id="activate-semester-1">' in year_page
+    assert 'id="activate-semester-2" disabled' in year_page
 
 
 def test_mentor_cannot_change_semester_setup(client, draft, make_user):

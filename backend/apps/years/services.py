@@ -184,27 +184,44 @@ def readiness(semester):
     return problems
 
 
+def year_activation_problems(semester):
+    """Validate the chosen semester and preserve any earlier project activity."""
+    if semester.status != SEM.CONFIGURATION:
+        return [f"{semester.label} must be in setup to start the academic year."]
+    problems = readiness(semester)
+    if semester.semester_no == 2 and semester.academic_year.status == Y.DRAFT:
+        first = semester.academic_year.semesters.get(semester_no=1)
+        if first.status != SEM.CONFIGURATION or first.activated_at or first.completed_at or first.offerings.exists():
+            problems.append("Semester I already has activity. Start the year in Semester I and complete it first.")
+    return problems
+
+
 @transaction.atomic
-def activate_year(actor, year):
-    """Activate the year and its Semester I (BR-01, BR-07, BR-10)."""
+def activate_year(actor, year, *, semester_no=1):
+    """Activate a draft year in the selected semester (BR-01, BR-03, BR-07, BR-10)."""
+    year.refresh_from_db(from_queryset=AcademicYear.objects.select_for_update())
     require(actor, "academic_year.activate", year)
+    if semester_no not in (1, 2):
+        raise ActionNotAllowed("Choose Semester I or Semester II.")
     current = AcademicYear.objects.select_for_update().filter(status=Y.ACTIVE).first()
     if current:
         raise ActionNotAllowed(f"Archive {current.name} before activating {year.name}.")
-    semester_one = year.semesters.get(semester_no=1)
-    problems = readiness(semester_one)
+    semester = year.semesters.get(semester_no=semester_no)
+    problems = year_activation_problems(semester)
     if problems:
-        raise ActionNotAllowed("Semester I is not ready: " + " ".join(problems))
+        raise ActionNotAllowed(f"{semester.label} is not ready: " + " ".join(problems))
     now = timezone.now()
     year.status, year.activated_at = Y.ACTIVE, now
-    semester_one.status, semester_one.activated_at = SEM.ACTIVE, now
+    semester.status, semester.activated_at = SEM.ACTIVE, now
     try:
         with transaction.atomic():
             year.save(update_fields=["status", "activated_at"])
     except IntegrityError as exc:  # another year was activated at the same moment
         raise ActionNotAllowed("Another academic year is already active.") from exc
-    semester_one.save(update_fields=["status", "activated_at"])
-    record(actor, "academic_year.activate", year)
+    if semester_no == 2:
+        year.semesters.filter(semester_no=1).update(status=SEM.READ_ONLY)
+    semester.save(update_fields=["status", "activated_at"])
+    record(actor, "academic_year.activate", year, new={"starting_semester": semester_no})
     return year
 
 

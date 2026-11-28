@@ -152,7 +152,7 @@ def test_head_copies_semester_one_settings_to_semester_two(client, ended):
 
 def test_head_completes_semester_one_and_starts_semester_two(client, ended):
     page = _text(client.get(reverse("years:detail", args=[ended["year"].pk])))
-    assert "Every project is complete and every result is released." in page
+    assert 'id="complete-semester-1">' in page
     page = _text(_action(client, ended["year"], "start_two"))
     assert "Semester I is complete and read-only. Semester II is active" in page
     one, two = ended["one"], ended["two"]

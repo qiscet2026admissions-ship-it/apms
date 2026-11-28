@@ -684,7 +684,6 @@ def head(user, section_id=None, params=None):
         "matrix": matrix,
         "matrix_summary": matrix_summary(matrix),
         "one_mentor": len({r["project"].batch.mentor_assignment_id for r in matrix}) == 1 if matrix else False,
-        "mentor_count": len({r["project"].batch.mentor_assignment_id for r in matrix}),
         "all_completed": bool(matrix) and all(r["project"].status == Project.Status.COMPLETED for r in matrix),
         "milestone_numbers": [m.definition.sequence_no for m in matrix[0]["milestones"]] if matrix else [],
     }

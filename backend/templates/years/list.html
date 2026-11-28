@@ -8,19 +8,17 @@
     <div class="card">
       <div class="table-responsive">
         <table class="table table-vcenter card-table">
-          <thead><tr><th>Academic Year</th><th>Status</th><th class="d-none d-md-table-cell">Semester I</th><th class="d-none d-md-table-cell">Semester II</th><th class="d-none d-md-table-cell">Created</th><th><span class="visually-hidden">Open</span></th></tr></thead>
+          <thead><tr><th>Year</th><th>Status</th><th class="d-none d-md-table-cell">Semester I</th><th class="d-none d-md-table-cell">Semester II</th></tr></thead>
           <tbody>
           {% for y in years %}
             <tr>
-              <td class="text-wrap"><div class="fw-bold">{{ y.name }}</div>
+              <td class="text-wrap"><a href="{% url 'years:detail' y.pk %}" class="fw-semibold">{{ y.name }}</a>
                 <div class="small text-secondary d-md-none">{% for s in y.semesters.all %}{{ s.label }}: {{ s.get_status_display }}{% if not forloop.last %} · {% endif %}{% endfor %}</div></td>
               <td>{% status_badge y.get_status_display %}</td>
-              {% for s in y.semesters.all %}<td class="d-none d-md-table-cell">{% status_badge s.get_status_display %}</td>{% endfor %}
-              <td class="d-none d-md-table-cell">{{ y.created_at|date:"d M Y" }}</td>
-              <td class="text-end"><a href="{% url 'years:detail' y.pk %}" class="btn btn-sm">Open<span class="visually-hidden"> {{ y.name }}</span></a></td>
+              {% for s in y.semesters.all %}<td class="d-none d-md-table-cell">{{ s.get_status_display }}</td>{% endfor %}
             </tr>
           {% empty %}
-            <tr><td colspan="6" class="text-center text-secondary py-4">No academic years yet</td></tr>
+            <tr><td colspan="4" class="text-center text-secondary py-4">No academic years yet</td></tr>
           {% endfor %}
           </tbody>
         </table>
@@ -38,12 +36,11 @@
         <p class="small mb-3" data-year-preview aria-live="polite">Creates <strong data-year-name></strong></p>
         {% if form.copy.field.choices %}
           <details class="copy-from">
-            <summary class="small">Copies every setting from the latest year. <span class="text-primary">Choose what to copy</span></summary>
+            <summary class="small">{{ form.copy.label }}</summary>
             <div class="mt-2">
               {% for choice in form.copy %}
                 <label class="form-check">{{ choice.tag }}<span class="form-check-label">{{ choice.choice_label }}</span></label>
               {% endfor %}
-              <small class="form-hint">Copied settings can be edited separately.</small>
             </div>
           </details>
         {% endif %}

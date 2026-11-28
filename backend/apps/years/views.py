@@ -23,17 +23,6 @@ from .models import AcademicYear, SemesterProject
 TABS = [("milestones", "Milestones"), ("submission", "Final Submission"), ("ranking", "Ranking"), ("trl", "TRL")]
 
 
-def _students_in(semester):
-    """Active students placed in this semester's course semesters (Semester II → VIII, VI …)."""
-    from apps.academics.models import Student
-
-    return (
-        Student.objects.filter(status="ACTIVE", current_semester_no__isnull=False)
-        .filter(current_semester_no__in=[n for n in range(1, 21) if (n - semester.semester_no) % 2 == 0])
-        .count()
-    )
-
-
 def _visible_years(user):
     years = AcademicYear.objects.all()
     if not can(user, "academic_year.view_draft"):
@@ -51,9 +40,10 @@ def _get_year(user, pk):
 @login_required
 def year_list(request):
     may_manage = can(request.user, "academic_year.manage")
-    source = services.previous_year()
+    years = _visible_years(request.user).prefetch_related("semesters")
     form = None
-    if may_manage:
+    if may_manage and (request.method == "POST" or not years.filter(status=AcademicYear.Status.DRAFT).exists()):
+        source = services.previous_year()
         latest = AcademicYear.objects.order_by("-start_year").first()
         initial = {
             "start_year": latest.start_year + 1 if latest else timezone.localdate().year,
@@ -70,8 +60,7 @@ def year_list(request):
             else:
                 messages.success(request, f"Academic year {year.name} created as a Draft.")
                 return redirect("years:detail", year.pk)
-    years = _visible_years(request.user).prefetch_related("semesters")
-    return render(request, "years/list.html", {"years": years, "form": form, "may_manage": may_manage})
+    return render(request, "years/list.html", {"years": years, "form": form})
 
 
 def _linked(problems, semesters):
@@ -119,25 +108,6 @@ def _fold_releases(items):
     return out
 
 
-def _archive_summary(year):
-    """Archive card lines: an unfinished semester is one line pointing at its own card, whose
-    blockers it would otherwise repeat; the full list still drives the button (BR-272)."""
-    problems = services.archive_problems(year)
-    out = []
-    for sem in year.semesters.all():
-        own = [p for p in problems if p.startswith(f"{sem.label}:") or p == f"{sem.label} is not completed."]
-        if not own:
-            continue
-        if sem.status not in (SemesterProject.Status.COMPLETED, SemesterProject.Status.READ_ONLY):
-            text = f"{sem.label} is not completed."
-            out.append(
-                {"text": text, "url": f"#sem-{sem.pk}", "lead": "", "link": sem.label, "rest": " is not completed."}
-            )
-        else:
-            out.extend(_linked(own, [sem]))
-    return out
-
-
 @login_required
 def year_detail(request, pk):
     year = _get_year(request.user, pk)
@@ -146,12 +116,11 @@ def year_detail(request, pk):
         semesters.append(
             {
                 "s": s,
-                "readiness": services.readiness(s) if s.status == SemesterProject.Status.CONFIGURATION else [],
+                "readiness": services.year_activation_problems(s) if s.status == SemesterProject.Status.CONFIGURATION else [],
                 "setup": services.readiness(s) if s.status == SemesterProject.Status.ACTIVE else [],  # BR-262
                 "completion": _fold_releases(_linked(services.completion_problems(s), [s]))
                 if s.status == SemesterProject.Status.ACTIVE
                 else [],
-                "students": _students_in(s),
                 "empty": not (s.milestones.exists() or s.checklist_items.exists() or s.reviews.exists()),
             }
         )
@@ -167,7 +136,7 @@ def year_detail(request, pk):
             "may_manage": can(request.user, "academic_year.manage"),
             "may_archive": can(request.user, "academic_year.archive", year),
             "may_unarchive": can(request.user, "academic_year.unarchive", year),
-            "archive_problems": _archive_summary(year) if year.status == "ACTIVE" else [],
+            "archive_problems": services.archive_problems(year) if year.status == "ACTIVE" else [],
             "active_year": services.active_year(),
         },
     )
@@ -215,12 +184,14 @@ def year_action(request, pk):
 @require_POST
 def year_activate(request, pk):
     year = _get_year(request.user, pk)
+    semester_no = {"1": 1, "2": 2}.get(request.POST.get("semester_no", "1"))
     try:
-        services.activate_year(request.user, year)
+        services.activate_year(request.user, year, semester_no=semester_no)
     except ActionNotAllowed as exc:
         messages.error(request, exc.reason)
     else:
-        messages.success(request, f"{year.name} and its Semester I are now active.")
+        semester = year.semesters.get(semester_no=semester_no)
+        messages.success(request, f"{year.name} and its {semester.label} are now active.")
     return redirect("years:detail", year.pk)
 
 
@@ -252,7 +223,7 @@ def semester_config(request, pk, tab):
         "tabs": TABS,
         "tab": tab,
         "may_edit": may_edit,
-        "problems": services.readiness(semester) if semester.status == "CONFIGURATION" else [],
+        "problems": services.year_activation_problems(semester) if semester.status == "CONFIGURATION" else [],
     }
     post = request.POST if request.method == "POST" else None
 
