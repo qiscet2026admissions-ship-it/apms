@@ -26,6 +26,13 @@ def test_each_role_gets_updates_and_only_acknowledgement_consumes_auto_display(c
     assert first.json()["auto_show"]
     assert client.get(url).json()["auto_show"]  # fetching is read-only
     assert "no-store" in first["Cache-Control"]
+    dashboard = client.get("/").content.decode()
+    assert "data-updates-open" in dashboard
+    if role in (roles.MENTOR, roles.REVIEWER):
+        assert 'data-auto="false" data-compact="true"' in dashboard
+        assert 'id="updates-title">Updates</h2>' in dashboard and "Closes in 40s" not in dashboard
+    else:
+        assert 'data-auto="true" data-compact="false"' in dashboard
     assert client.post(url, {"role": role}).json() == {"ok": True}
     assert not client.get(url).json()["auto_show"]
     page = client.get("/").content.decode()

@@ -222,7 +222,7 @@ def test_semester_needs_a_review_to_activate(head):
 def test_pages(client, head, section, reviews):
     client.force_login(head)
     page = client.get(reverse("reviews:list"))
-    assert page.status_code == 200 and "Total review marks" in page.content.decode()
+    assert page.status_code == 200 and "Total marks" in page.content.decode()
     detail = client.get(reverse("reviews:detail", args=[reviews[0].pk]))
     assert "Total (30) = SUM(M1) × 0.4 + SUM(M2) × 0.6" in detail.content.decode()
     rubric = reviews[0].rubrics.get()

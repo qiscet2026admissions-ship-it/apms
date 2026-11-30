@@ -3,6 +3,7 @@
   const panel = document.getElementById('startup-updates');
   const bs = window.bootstrap || window.tabler;
   if (!panel || !bs) return;
+  const compact = panel.dataset.compact === 'true';
   const modal = bs.Modal.getOrCreateInstance(panel);
   const body = panel.querySelector('[data-updates-body]');
   const timer = panel.querySelector('[data-updates-timer]');
@@ -11,6 +12,7 @@
   const triggers = document.querySelectorAll('[data-updates-open]');
   let interval = null, automatic = false, busy = false, returnFocus = null, role = null;
   const duration = 40000;
+  const compactTitles = {attention: 'Tasks', events: 'Review sessions'};
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -60,13 +62,14 @@
       const section = element('section', 'updates-section');
       const category = {attention: ['alert-circle', 'Attention'], events: ['calendar-event', 'Events'], announcements: ['speakerphone', 'News']}[group.key] || ['bell', group.title];
       const heading = element('div', 'updates-section-heading');
-      const title = element('h3', 'updates-section-title', group.title);
-      title.appendChild(element('span', 'updates-section-count', String(group.count)));
+      const label = (compact && compactTitles[group.key]) || group.title;
+      const title = element('h3', 'updates-section-title', label);
+      if (!compact) title.appendChild(element('span', 'updates-section-count', String(group.count)));
       heading.appendChild(title);
       if (group.count > group.items.length && localLink(group.link)) {
         const all = element('a', 'updates-view-all', 'All →');
         all.href = group.link;
-        all.setAttribute('aria-label', 'View all ' + group.title.toLowerCase());
+        all.setAttribute('aria-label', 'View all ' + label.toLowerCase());
         heading.appendChild(all);
       }
       section.appendChild(heading);
@@ -109,6 +112,10 @@
       body.appendChild(section);
     });
     if (!count) {
+      if (compact) {
+        body.appendChild(element('p', 'text-secondary mb-0', 'No updates.'));
+        return;
+      }
       const empty = element('div', 'updates-empty');
       const icon = element('i', 'ti ti-circle-check');
       icon.setAttribute('aria-hidden', 'true');
@@ -123,6 +130,7 @@
   }
   function stayOpen() {
     stopTimer();
+    if (compact) return;
     timer.textContent = 'Open until you close it';
     keep.hidden = true;
     progress.style.width = '100%';
@@ -143,15 +151,18 @@
       role = data.role;
       automatic = isAutomatic;
       returnFocus = trigger || document.activeElement;
-      timer.textContent = isAutomatic ? 'Closes in 40s' : 'Open until you close it';
-      keep.hidden = !isAutomatic;
-      progress.parentElement.hidden = !isAutomatic;
-      progress.style.width = '100%';
+      if (!compact) {
+        timer.textContent = isAutomatic ? 'Closes in 40s' : 'Open until you close it';
+        keep.hidden = !isAutomatic;
+        progress.parentElement.hidden = !isAutomatic;
+        progress.style.width = '100%';
+      }
       modal.show();
     } catch (_) {
       // Automatic updates never prevent using the page. Manual requests can retry.
       if (!isAutomatic) {
-        body.replaceChildren(element('p', 'text-secondary mb-0', 'Updates could not be loaded. Close this window and try again.'));
+        const message = compact ? 'Updates unavailable.' : 'Updates could not be loaded. Close this window and try again.';
+        body.replaceChildren(element('p', 'text-secondary mb-0', message));
         automatic = false;
         returnFocus = trigger;
         stayOpen();
@@ -181,7 +192,7 @@
   panel.addEventListener('hidden.bs.modal', () => {
     if (returnFocus && returnFocus.isConnected && typeof returnFocus.focus === 'function') returnFocus.focus();
   });
-  keep.addEventListener('click', stayOpen);
+  keep?.addEventListener('click', stayOpen);
   triggers.forEach(button => button.addEventListener('click', () => open(false, button)));
-  if (panel.dataset.auto === 'true') open(true);
+  if (!compact && panel.dataset.auto === 'true') open(true);
 })();

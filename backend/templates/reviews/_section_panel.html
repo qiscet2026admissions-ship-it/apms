@@ -9,9 +9,11 @@
       {% if summary.total > 1 %}<a href="?{{ querystring }}#sections-grid" class="small d-inline-flex align-items-center" style="min-height:1.5rem">Close</a>{% endif %}
     </span>{% endif %}
   </div>
-  {% if p.batches %}<div class="sec-progress" aria-hidden="true">
-    <div class="sec-meter{% if p.with_session == p.batches|length %} is-done{% endif %}"><span class="sec-meter-label">Sessions</span><span class="sec-meter-bar"><span style="width:{% widthratio p.with_session p.batches|length 100 %}%"></span></span><span class="sec-meter-n">{{ p.with_session }}/{{ p.batches|length }}</span></div>
-    <div class="sec-meter{% if p.with_reviewer == p.batches|length %} is-done{% endif %}"><span class="sec-meter-label">Reviewers</span><span class="sec-meter-bar"><span style="width:{% widthratio p.with_reviewer p.batches|length 100 %}%"></span></span><span class="sec-meter-n">{{ p.with_reviewer }}/{{ p.batches|length }}</span></div>
+  {% if p.batches %}<div class="sec-progress">
+    {% with total=p.batches|length %}
+    <div class="sec-meter{% if p.with_session == total %} is-done{% endif %}" role="img" aria-label="{{ p.with_session }} of {{ total }} batches scheduled"><span class="sec-meter-label">Sessions</span><span class="sec-meter-bar"><span style="width:{% widthratio p.with_session total 100 %}%"></span></span><span class="sec-meter-n">{{ p.with_session }}/{{ total }}</span></div>
+    <div class="sec-meter{% if p.with_reviewer == total %} is-done{% endif %}" role="img" aria-label="{{ p.with_reviewer }} of {{ total }} batches with reviewers"><span class="sec-meter-label">Reviewers</span><span class="sec-meter-bar"><span style="width:{% widthratio p.with_reviewer total 100 %}%"></span></span><span class="sec-meter-n">{{ p.with_reviewer }}/{{ total }}</span></div>
+    {% endwith %}
   </div>{% endif %}
   {% if row_note %}<div class="alert alert-{{ row_note.level }} mt-2 mb-0" role="{% if row_note.level == 'danger' %}alert{% else %}status{% endif %}">{% for t in row_note.texts %}<div>{{ t }}</div>{% endfor %}</div>{% endif %}
   {% if p.note %}
@@ -21,14 +23,14 @@
   <div class="sec-panel-body">
   {% if p.outside %}{# review-level set-up is in the card above the tabs and under Schedule below #}
   <div class="sec-panel-part sec-panel-wide border-top pt-3 mt-3">
-    <h4 class="h4 mb-1">Still missing</h4>
+    <h4 class="h4 mb-1">Blockers</h4>
     <ul class="mb-0 ps-3">
       {% for text in p.outside %}<li>{{ text }}</li>{% endfor %}
     </ul>
     {% if p.elsewhere %}
       <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-        {% if "formation" in p.elsewhere %}<a href="{% url 'batches:formation' %}" class="btn{% if row.state == "blocked" %} btn-primary{% endif %}">Go to Batches</a>{% endif %}
-        {% if "mentor" in p.elsewhere %}<a href="{% url 'batches:mentor_assignment' %}" class="btn{% if row.state == "blocked" and "formation" not in p.elsewhere %} btn-primary{% endif %}">Go to Mentors</a>{% endif %}
+        {% if "formation" in p.elsewhere %}<a href="{% url 'batches:formation' %}" class="btn{% if row.state == "blocked" %} btn-primary{% endif %}">Batches</a>{% endif %}
+        {% if "mentor" in p.elsewhere %}<a href="{% url 'batches:mentor_assignment' %}" class="btn{% if row.state == "blocked" and "formation" not in p.elsewhere %} btn-primary{% endif %}">Mentors</a>{% endif %}
       </div>
     {% endif %}
   </div>
@@ -37,12 +39,12 @@
   <div class="sec-panel-part sec-step-part pt-3 mt-3" data-n="1" data-state="{% if p.sessions and not p.unscheduled %}done{% else %}current{% endif %}">
   {% if p.sessions and not p.unscheduled %}
     <details class="sec-step">
-      <summary class="d-flex flex-wrap align-items-baseline column-gap-2"><h4 class="h4 m-0">Sessions</h4> <span class="small text-secondary">· every Batch has one · <span class="text-primary">Edit</span></span></summary>
+      <summary class="d-flex flex-wrap align-items-baseline column-gap-2"><h4 class="h4 m-0">Sessions</h4><span class="small text-primary">View</span></summary>
       <ul class="list-unstyled mt-2 mb-1">{% for x in p.sessions %}<li>{{ x.date|date:"D d M Y" }} · {{ x.start_time|time:"H:i" }}–{{ x.end_time|time:"H:i" }} · {{ x.venue }} · Batch{{ x.batches.all|length|pluralize:"es" }} {{ x.batch_label }}</li>{% endfor %}</ul>
-      <a href="{% url 'reviews:sessions' %}?review={{ review.pk }}&amp;section={{ o.pk }}" class="small">Reschedule or cancel on the Sessions page</a>
+      <a href="{% url 'reviews:sessions' %}?review={{ review.pk }}&amp;section={{ o.pk }}" class="small">Manage sessions</a>
     </details>
   {% else %}
-    <div class="d-flex flex-wrap align-items-baseline column-gap-2 mb-1"><h4 class="h4 m-0">Sessions</h4><span class="text-secondary small">{% if not p.batches %}No Batches yet{% elif p.unscheduled|length == p.batches|length %}No Batch has a session yet{% else %}{{ p.unscheduled|length }} of {{ p.batches|length }} Batches without a session{% endif %}</span></div>
+    <h4 class="h4 mb-1">Sessions</h4>
     {% if p.sessions %}
       <ul class="list-unstyled mb-2">{% for x in p.sessions %}<li>{{ x.date|date:"D d M Y" }} · {{ x.start_time|time:"H:i" }}–{{ x.end_time|time:"H:i" }} · {{ x.venue }} · Batch{{ x.batches.all|length|pluralize:"es" }} {{ x.batch_label }}</li>{% endfor %}</ul>
     {% endif %}
@@ -52,7 +54,7 @@
         {% for k, v in filters.items %}{% if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
         {% include "reviews/_session_fields.html" with form=p.session_form %}
         <details class="col-12 sessions-batches"{% if p.unscheduled|length != p.batches|length %} open{% endif %}>{# as on the Sessions page: all ticked, shown on demand #}
-          <summary>{% if p.unscheduled|length != p.batches|length %}{{ p.unscheduled|length }} Batch{{ p.unscheduled|length|pluralize:"es" }} without a session{% else %}All {{ p.unscheduled|length }} Batch{{ p.unscheduled|length|pluralize:"es" }}{% endif %} · <span class="text-primary">Choose Batches</span></summary>
+          <summary class="text-primary">Choose batches</summary>
           {% for b in p.unscheduled %}<label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="batches" value="{{ b.pk }}" checked><span class="form-check-label">Batch {{ b.number }}</span></label>{% endfor %}
         </details>
         <div class="col-12"><button class="btn{% if not p.sessions and row.state != "blocked" %} btn-primary{% endif %}"><i class="ti ti-calendar-plus me-1" aria-hidden="true"></i>Add session</button></div>
@@ -65,7 +67,7 @@
   <div class="sec-panel-part sec-step-part pt-3 mt-3" data-n="2" data-state="{% if not p.no_reviewer %}done{% elif p.unscheduled %}open{% else %}current{% endif %}">
   {% if p.may_assign %}
     <details class="sec-step"{% if p.no_reviewer %} open{% endif %}>
-      <summary class="d-flex flex-wrap align-items-baseline column-gap-2"><h4 class="h4 m-0">Reviewers</h4> <span class="small text-secondary">{% if p.no_reviewer == p.batches|length %}No Batch has a Reviewer yet{% elif p.no_reviewer %}{{ p.no_reviewer }} of {{ p.batches|length }} Batches without a Reviewer{% else %}every Batch has one · <span class="text-primary">Edit</span>{% endif %}{% if not review.reviewer_evaluates %} · optional for this review{% endif %}</span></summary>
+      <summary class="d-flex flex-wrap align-items-baseline column-gap-2"><h4 class="h4 m-0">Reviewers</h4>{% if not p.no_reviewer %}<span class="small text-primary">Edit</span>{% endif %}{% if not review.reviewer_evaluates %}<span class="small text-secondary">Optional</span>{% endif %}</summary>
       <form method="post" data-unsaved-form>{% csrf_token %}
         <input type="hidden" name="action" value="row_reviewers"><input type="hidden" name="offering" value="{{ o.pk }}">
         {% for k, v in filters.items %}{% if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
@@ -79,7 +81,7 @@
                 {% include "reviews/_reviewer_options.html" with options=p.options exclude=mentor.pk selected=same.pk %}
               </select></div>
           </div>
-          <details class="sec-per-batch mt-1"{% if mixed %} open{% endif %}><summary class="small text-primary">Different Reviewer for some Batches</summary>
+          <details class="sec-per-batch mt-1"{% if mixed %} open{% endif %}><summary class="small text-primary">Per batch</summary>
           <div class="row gx-4 gy-2 mt-0">
           {% else %}
           <div class="row gx-4 gy-2">
@@ -101,25 +103,24 @@
       </form>
     </details>
   {% else %}
-    <div class="d-flex flex-wrap align-items-baseline column-gap-2 mb-1"><h4 class="h4 m-0">Reviewers</h4><span class="text-secondary small">{% if p.no_reviewer == p.batches|length %}No Batch has a Reviewer yet{% elif p.no_reviewer %}{{ p.no_reviewer }} of {{ p.batches|length }} Batches without a Reviewer{% else %}every Batch has one{% endif %}</span></div>
-    <ul class="list-unstyled mb-0">{% for b in p.batches %}<li>Batch {{ b.number }} · {{ b.reviewer.user.full_name|default:"No Reviewer yet" }}</li>{% endfor %}</ul>
+    <h4 class="h4 mb-1">Reviewers</h4>
+    <ul class="list-unstyled mb-0">{% for b in p.batches %}<li>Batch {{ b.number }} · {{ b.reviewer.user.full_name|default:"Unassigned" }}</li>{% endfor %}</ul>
   {% endif %}
   </div>
   {% endif %}
 
   <div class="sec-panel-part sec-step-part sec-panel-wide pt-3 mt-3" data-n="3" data-state="{% if row.state == "ready" %}current{% else %}locked{% endif %}">
-    <h4 class="h4 mb-2">Schedule</h4>
     {% if row.state == "ready" %}
-      <form method="post" action="{% url 'reviews:publish' review.pk %}" data-confirm="Schedule {{ review.name }} for {{ o }}? Its students, Mentors and Reviewers will see the schedule and rubric.{% if review.is_configurable %} The rubric and scoring are then fixed for every Section.{% endif %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
+      <form method="post" action="{% url 'reviews:publish' review.pk %}" data-confirm="Schedule {{ review.name }} for {{ o }}?{% if review.is_configurable %} Scoring and rubric will lock.{% endif %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
         <input type="hidden" name="section" value="{{ o.pk }}"><input type="hidden" name="row" value="1">
         {% for k, v in filters.items %}{% if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
         <div class="d-flex flex-wrap align-items-center gap-3"><button class="btn btn-primary"><i class="ti ti-send me-1" aria-hidden="true"></i>Schedule</button>
-        {% if next_url %}<a href="{{ next_url }}">Next Section to set up <span aria-hidden="true">→</span></a>{% endif %}</div>
+        {% if next_url %}<a href="{{ next_url }}">Next section <span aria-hidden="true">→</span></a>{% endif %}</div>
       </form>
     {% else %}
-      <p class="small text-secondary mb-2" id="sec-{{ o.pk }}-why">{% if row.review_waiting %}The review set-up comes first: <a href="?tab=setup" data-tab-link="setup">finish the Set-up tab</a>.{% else %}{{ p.schedule_needs|default:"Fix what is listed above to schedule." }}{% endif %}</p>
-      <div class="d-flex flex-wrap align-items-center gap-3"><button type="button" class="btn" disabled aria-describedby="sec-{{ o.pk }}-why"><i class="ti ti-send me-1" aria-hidden="true"></i>Schedule</button>
-      {% if next_url %}<a href="{{ next_url }}">Next Section to set up <span aria-hidden="true">→</span></a>{% endif %}</div>
+      {% if row.review_waiting or p.schedule_needs %}<p class="small text-secondary mb-2" id="sec-{{ o.pk }}-why">{% if row.review_waiting %}<a href="?tab=setup" data-tab-link="setup">Finish setup</a>{% else %}{{ p.schedule_needs }}{% endif %}</p>{% endif %}
+      <div class="d-flex flex-wrap align-items-center gap-3"><button type="button" class="btn" disabled{% if row.review_waiting or p.schedule_needs %} aria-describedby="sec-{{ o.pk }}-why"{% endif %}><i class="ti ti-send me-1" aria-hidden="true"></i>Schedule</button>
+      {% if next_url %}<a href="{{ next_url }}">Next section <span aria-hidden="true">→</span></a>{% endif %}</div>
     {% endif %}
   </div>
   </div>

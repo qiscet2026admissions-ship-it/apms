@@ -23,7 +23,10 @@ def home(request):
         context = builder(request.user, request.GET.get("section"), request.GET)
     else:
         context = builder(request.user) if builder else {}
-    context["greeting"] = greeting(request.user)
+    if role in (roles.MENTOR, roles.REVIEWER):
+        context["compact_layout"] = True
+    else:
+        context["greeting"] = greeting(request.user)
     return render(request, TEMPLATES.get(role, "dashboard/home.html"), context)
 
 

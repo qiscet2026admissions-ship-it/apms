@@ -41,8 +41,8 @@ def test_faculty_rows_have_one_filled_button_and_a_progress_bar_in_the_header(cl
 
     scheduling.assign_reviewer(run["head"], run["r1"], run["b2"], run["kumar"].faculty)
     html = page(client, run["kumar"], roles.REVIEWER).content.decode()
-    card = html.split("My Evaluations</h2>")[1].split("</div>\n</div>")[0]
-    assert "Evaluations: 0 of 1 submitted" in card and 'aria-label="Evaluations submitted: 0 of 1 (0%)"' in card
+    card = html.split('<h2 class="card-title">Evaluations</h2>', 1)[1].split("</div>\n</div>", 1)[0]
+    assert "0 of 1 submitted" in card and 'aria-label="Evaluations submitted: 0 of 1 (0%)"' in card
     assert card.count("btn btn-sm btn-primary") <= 1
     assert "To Evaluate</div>" not in html
 

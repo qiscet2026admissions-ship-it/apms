@@ -29,10 +29,10 @@ def _batch(section, mentor, number, rolls):
 def test_progress_is_said_once(client, board):
     _batch(board, "kumar", 1, ["22CS001", "22CS002"])
     html = _html(client, board["kumar"], board["url"])
-    assert "<strong>2</strong> of 6 students in a Batch" in html and "4 to place" in html
+    assert "<strong>2</strong> / 6 assigned" in html and "to place" not in html
     assert 'aria-valuenow="2"' in html
-    assert "Not in a Batch</div>" not in html  # the old three number tiles are gone
     assert "eligible students are not in a Batch" not in html  # said by the bar, not repeated
+    assert 'data-auto="false" data-compact="true"' in html and "Find the evidence" not in html
 
 
 def test_other_problems_still_show(client, board):
@@ -74,7 +74,7 @@ def test_only_own_batches_have_edit(client, board):
 def test_head_sees_who_is_not_in_a_batch_without_a_picker(client, board, head):
     _batch(board, "kumar", 1, ["22CS001", "22CS002"])
     html = _html(client, head, board["url"])
-    assert "Not in a Batch" in html and "22CS003" in html
+    assert "Unassigned</h2>" in html and "22CS003" in html
     assert (
         'class="card" data-picker' not in html and "Create Batch" not in html and "Confirm Batches</button>" not in html
     )
@@ -87,23 +87,27 @@ def test_finalised_board_offers_reopen_and_no_picker(client, board):
     services.confirm_formation(board["menon"], board["o"])
     html = _html(client, board["kumar"], board["url"])
     assert "Reopen Batches" in html and 'class="card" data-picker' not in html
-    assert "Final. Reopening needs every Mentor and is possible until Review 1 begins." in html
+    assert "Finalised" in html and "All mentors must agree." in html
     assert re.search(r'class="col-12"', html)  # Batches take the full width when nobody is left to place
 
 
-def test_empty_board_says_how_to_start(client, board):
+def test_empty_board_shows_only_the_picker(client, board):
     html = _html(client, board["kumar"], board["url"])
-    assert "No Batches yet. Tick students on the left to create the first one." in html
+    assert "New Batch</h2>" in html and "Select 2–6 students." in html
+    assert "No Batches yet" not in html and 'card-title">Batches</h2>' not in html
 
 
 # ------------------------------------------------------------- second cut
 
 
-def test_rule_sits_in_the_strip_not_a_footer(client, board):
+def test_confirmation_reset_is_shown_after_a_mentor_confirms(client, board):
+    _batch(board, "kumar", 1, ["22CS001", "22CS002", "22CS003"])
+    _batch(board, "menon", 2, ["22CS004", "22CS005", "22CS006"])
+    assert "Changes reset confirmations." not in _html(client, board["kumar"], board["url"])
+    assert not services.confirm_formation(board["kumar"], board["o"])
     html = _html(client, board["kumar"], board["url"])
-    strip = html[html.index("students in a Batch") :][:1200]
-    assert "Final once every Mentor confirms; any change clears the confirmations." in strip
-    assert 'card-footer small text-secondary">' not in html
+    assert "Changes reset confirmations." in html
+    assert 'name="action" value="confirm"' not in html
 
 
 def test_batch_number_is_automatic_and_can_be_changed(client, board):
@@ -143,7 +147,7 @@ def test_ineligible_member_is_flagged_once_on_the_closed_row(client, board):
         m.enrollment.student.status = "DETAINED"
         m.enrollment.student.save()
     html = _html(client, board["kumar"], board["url"])
-    assert html.count("Has a student who is not eligible") == 1
+    assert html.count("Ineligible members") == 1
 
 
 # ---------------------------------------------------- Edit Batch matches the board
@@ -154,7 +158,8 @@ def test_edit_batch_uses_the_same_picker(client, board):
     html = _html(client, board["kumar"], reverse("batches:edit", args=[batch.pk]))
     assert 'data-picker data-min="2" data-max="6"' in html and "data-pick-status" in html and "data-create" in html
     assert html.count('class="small text-secondary pick-leader text-nowrap"') == 6  # 2 members + 4 who can be added
-    assert "data-filter-students" in html and "Not in a Batch — tick to add" in html
+    assert "data-filter-students" in html and "Unassigned</div>" in html
+    assert 'data-auto="false" data-compact="true"' in html
     assert "js/batch-picker.js" in html
 
 
@@ -163,4 +168,4 @@ def test_board_and_edit_share_one_script(client, board):
     assert "js/batch-picker.js" in html and "function update()" not in html  # no inline copy left
     with open("static/js/batch-picker.js") as f:
         script = f.read()
-    assert "[data-picker]" in script and "tick at least" in script
+    assert "[data-picker]" in script and "selected" in script and "minimum" in script

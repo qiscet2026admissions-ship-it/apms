@@ -1,30 +1,39 @@
-{% load apms %}{% comment %}The next one or two evaluations (open work first), grouped under their Review · Section with its due date
-(services.evaluation_groups). The meter counts all of them; the header link opens the full list.
-"N to evaluate" is not printed: it is always total minus submitted, which the meter line already says.{% endcomment %}
+{% load apms %}
+{% if evaluation_groups %}
 <div class="card card-primary mb-3">
-  <div class="card-header"><h2 class="card-title">{{ evaluations_title|default:"Evaluations" }}</h2>
-    <div class="card-actions"><a href="{% url 'evaluations:list' %}">All evaluations</a></div></div>
+  <div class="card-header">
+    <h2 class="card-title">Evaluations</h2>
+    <div class="card-actions"><a href="{% url 'evaluations:list' %}" aria-label="All evaluations">All</a></div>
+  </div>
   {% if evaluations_meter %}
   <div class="card-body py-3 viz">
-    <div class="d-flex small mb-1" aria-hidden="true"><span>Evaluations: {{ evaluations_meter.value }} of {{ evaluations_meter.total }} submitted</span></div>
+    <div class="small mb-1" aria-hidden="true">{{ evaluations_meter.value }} of {{ evaluations_meter.total }} submitted</div>
     {% include "dashboard/_meter.html" with m=evaluations_meter %}
   </div>
   {% endif %}
   {% for g in evaluation_groups %}
   <div class="eval-group" role="group" aria-labelledby="eval-group-{{ forloop.counter }}">
-    {% regroup g.rows by missing as missing_runs %}{% with same_docs=missing_runs|length %}
-    {% comment %}Missing documents are said once in the head when every row of the group has the same count.{% endcomment %}
-    <div class="eval-group-head" id="eval-group-{{ forloop.counter }}"><span>{{ g.review.name }} · {{ g.offering }}</span>
-      <span class="fw-normal text-secondary">{% if g.review.evaluation_deadline %}<span class="text-nowrap">due {{ g.review.evaluation_deadline|date:"d M" }}</span>{% endif %}{% if same_docs == 1 and g.rows|length > 1 %}{% with r=g.rows.0 %}{% if g.review.evaluation_deadline %} · {% endif %}{% if r.missing %}<span class="text-warning text-nowrap">{{ r.missing|length }} document{{ r.missing|length|pluralize }} missing in each</span>{% else %}<span class="text-nowrap">Documents complete</span>{% endif %}{% endwith %}{% endif %}</span></div>
+    {% regroup g.rows by missing as missing_runs %}{% with same_docs=missing_runs|length missing=g.rows.0.missing %}
+    <div class="eval-group-head" id="eval-group-{{ forloop.counter }}">
+      <span>{{ g.review.name }} · {{ g.offering }}</span>
+      <span class="fw-normal text-secondary">
+        {% if g.review.evaluation_deadline %}<span class="text-nowrap">Due {{ g.review.evaluation_deadline|date:"d M" }}</span>{% endif %}
+        {% if missing and same_docs == 1 and g.rows|length > 1 %}
+          {% if g.review.evaluation_deadline %} · {% endif %}<span class="text-warning text-nowrap">{{ missing|length }} document{{ missing|length|pluralize }} missing per batch</span>
+        {% endif %}
+      </span>
+    </div>
     <div class="list-group list-group-flush">
       {% for r in g.rows %}
       <div class="list-group-item d-flex flex-wrap align-items-center column-gap-3 row-gap-2">
         <div class="flex-fill min-w-0">
           <div><strong>Batch {{ r.batch.number }}</strong>{% if both_roles %} <span class="text-secondary">as {% if r.kind == "MENTOR" %}Mentor{% else %}Reviewer{% endif %}</span>{% endif %}</div>
-          {% if same_docs > 1 or g.rows|length == 1 %}<div class="small">{% if r.missing %}<span class="text-warning">{{ r.missing|length }} document{{ r.missing|length|pluralize }} missing</span>{% else %}<span class="text-secondary">Documents complete</span>{% endif %}</div>{% endif %}
+          {% if r.missing %}{% if same_docs > 1 or g.rows|length == 1 %}
+            <div class="small text-warning">{{ r.missing|length }} document{{ r.missing|length|pluralize }} missing</div>
+          {% endif %}{% endif %}
         </div>
         <div class="d-flex align-items-center gap-2 ms-auto">
-          {% if r.evaluation.status == "DRAFT" %}{% status_badge "In progress" %}{% elif r.evaluation %}{% status_badge r.evaluation.get_status_display %}{% endif %}
+          {% if r.evaluation and r.evaluation.status != "DRAFT" %}{% status_badge r.evaluation.get_status_display %}{% endif %}
           <a class="btn btn-sm{% if forloop.first and forloop.parentloop.first and not r.done %} btn-primary{% endif %}" href="{% url 'evaluations:form' r.review.pk r.batch.pk r.kind|lower %}">{% if r.done %}View{% elif r.evaluation %}Continue{% else %}Evaluate{% endif %}</a>
         </div>
       </div>
@@ -34,7 +43,8 @@
   {% if forloop.last and evaluations|length > 2 %}{# services.evaluation_groups shows the first two #}
   <div class="list-group list-group-flush border-top"><a class="list-group-item list-group-item-action small" href="{% url 'evaluations:list' %}">{{ evaluations|length|add:"-2" }} more</a></div>
   {% endif %}
-  {% empty %}
-  <div class="card-body text-secondary">Nothing to evaluate.</div>
   {% endfor %}
 </div>
+{% elif not is_mentor and not attention and not sessions %}
+<p class="text-secondary mb-3">No evaluations.</p>
+{% endif %}

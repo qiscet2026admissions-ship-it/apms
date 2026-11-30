@@ -8,9 +8,9 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.batches.models import SectionOffering
 from apps.reviews import scheduling
 from apps.reviews import services as reviews
-from apps.batches.models import SectionOffering
 from apps.reviews.models import Review
 
 
@@ -72,9 +72,9 @@ def test_sections_list_shows_batches_and_publication(client, review_world):
     w = review_world
     html = _page(client, w["head"], w["r1"])
     assert ">Sections</h2>" in html and "Publication" not in html
-    assert "2 Batches" in html and "· scheduled" not in html and "Scheduled on" not in html  # the sessions list carries the dates
+    assert "2 Batches" in html and "· scheduled" not in html and "Scheduled on" not in html
     assert "In a session" not in html and "With Reviewer" not in html  # count columns are gone
-    assert "Scoring and rubric are fixed because 1 Section is scheduled." in html
+    assert "Scoring and rubric locked." in html
 
 
 def test_sections_list_says_when_no_batch_has_a_session_or_reviewer(client, review_world, config_review):
@@ -115,7 +115,7 @@ def test_ready_section_gets_a_publish_button(client, review_world, config_review
         scheduling.assign_reviewer(w["head"], config_review, b, w["shah"])
     html = _page(client, w["head"], config_review)
     assert html.count(f'action="{reverse("reviews:publish", args=[config_review.pk])}"') == 1
-    assert "The rubric and scoring are then fixed for every Section." in html
+    assert "Scoring and rubric will lock." in html
 
 
 # --------------------------------------------------- published: read-only Set-up
@@ -145,7 +145,7 @@ def test_identical_separate_rubrics_are_shown_once_with_both_formulas(client, re
     w = review_world
     r2 = _publish_separate(w, w["semester"].reviews.get(number=2))
     html = _page(client, w["head"], r2)
-    assert html.count("<details") - html.count("<details class=\"secgrid-pick\"") == 1  # the Section picker fold is not a rubric
+    assert html.count("<details") - html.count('<details class="secgrid-pick"') == 1
     assert "Rubric — Mentor and Reviewer" in html and "the same for both" not in html  # the title says it
     assert "Mentor score = Total" in html and "Reviewer score = Total" in html
 
@@ -184,7 +184,7 @@ def test_set_up_view_drops_duplicate_totals_and_badges(client, review_world, con
 
 def test_copy_from_sits_inside_the_documents_card(client, review_world, config_review):
     html = _page(client, review_world["head"], config_review)
-    card = html[html.index("Documents students upload") :]
+    card = html[html.index('card-title">Documents</h2>') :]
     card = card[
         : card.index("Rubric —") if "Rubric —" in card else card.index("set up a rubric")
     ]  # ends where the rubric begins
@@ -302,7 +302,7 @@ def test_needs_action_chip_hides_scheduled_sections_without_problems(client, rev
     w = review_world
     shown = _page(client, w["head"], w["r1"], "?tab=sections&status=needs")
     assert str(w["o"]) not in _rows(shown.split('id="tab-sections"')[1])  # scheduled, nothing missing
-    assert "Every Section is scheduled." in shown
+    assert "All scheduled." in shown
     shown = _page(client, w["head"], w["r1"], "?tab=sections&status=scheduled")
     assert f'id="sec-{w["o"].pk}"' in shown
 
@@ -354,8 +354,8 @@ def test_a_link_to_one_section_opens_its_row(client, review_world):
 def test_mentor_sees_not_scheduled_yet_in_a_neutral_tone(client, review_world, config_review):
     w = review_world
     html = _page(client, w["kumar"], config_review)
-    assert "Not scheduled yet" in html and ">Blocked<" not in html and "text-danger" not in _rows(html)
-    assert "still setting up this review" in html
+    assert "Not scheduled" in html and ">Blocked<" not in html and "text-danger" not in _rows(html)
+    assert "Setting up" in html and "still setting up this review" not in html
 
 
 def test_rubric_heading_names_only_who_marks(client, review_world, config_review):
@@ -398,9 +398,9 @@ def test_section_save_lands_back_on_the_section(client, review_world, config_rev
 def test_setup_puts_scoring_and_documents_side_by_side(client, review_world, config_review):
     w = review_world
     html = _page(client, w["head"], config_review)
-    scoring, documents = html.index('card-title">Scoring'), html.index('card-title">Documents students upload')
+    scoring, documents = html.index('card-title">Scoring'), html.index('card-title">Documents</h2>')
     assert html.count('class="col-lg-6"') >= 2 and scoring < documents
-    rubric = html.index("Rubric —") if "Rubric —" in html else html.index("rubric to set up")
+    rubric = html.index("Rubric —") if "Rubric —" in html else html.index("Set marks to add a rubric.")
     assert documents < rubric
 
 
@@ -434,19 +434,21 @@ def test_counts_that_differ_keep_their_own_lines_and_real_blockers_come_first():
     assert [name for name, _ in lines[0]["named"]] == ["Section 2"]  # a few blocked Sections are named
 
 
-def test_read_only_roles_see_only_that_scoring_is_fixed(client, review_world):
+def test_scoring_lock_notice_is_for_roles_that_manage_reviews(client, review_world):
     w = review_world
     html = _page(client, w["kumar"], w["r1"], "?tab=setup")
-    assert "Scoring and rubric are fixed." in html and "Sessions and Reviewers can still change" not in html
-    assert "Sessions and Reviewers can still change" in _page(client, w["head"], w["r1"], "?tab=setup")
+    assert "Scoring and rubric locked." not in html
+    assert 'data-auto="false" data-compact="true"' in html and "Find the evidence" not in html
+    assert "Scoring and rubric locked." in _page(client, w["head"], w["r1"], "?tab=setup")
 
 
-def test_open_section_panel_says_none_done_in_words(client, review_world, config_review):
+def test_open_section_panel_shows_progress_in_one_place(client, review_world, config_review):
     w = review_world
     html = _page(client, w["head"], config_review, f"?tab=sections&status=all&sec={w['o'].pk}")
     panel = html.split(f'id="sec-{w["o"].pk}-panel"', 1)[1]
-    assert "No Batch has a session yet" in panel and "No Batch has a Reviewer yet" in panel
-    assert 'class="col-12 sessions-batches"' in panel and "Choose Batches" in panel
+    assert 'aria-label="0 of 2 batches scheduled"' in panel and 'aria-label="0 of 2 batches with reviewers"' in panel
+    assert "No Batch has a session yet" not in panel and "No Batch has a Reviewer yet" not in panel
+    assert 'class="col-12 sessions-batches"' in panel and "Choose batches" in panel
     summary = panel.split("</summary>", 1)[0]
     assert "Section " in summary and ">Set up</summary>" not in panel  # the Section name is the summary
 
@@ -491,7 +493,7 @@ def test_a_blocked_section_panel_says_what_is_missing_once(client, review_world,
     panel = html.split(f'id="sec-{w["o"].pk}-panel"', 1)[1].split('id="sections-grid"', 1)[
         0
     ]  # the panel sits above the grid
-    assert "Still missing" in panel
+    assert "Blockers</h4>" in panel
     assert panel.count("Batches are not finalised") == 1
     assert "Its Batches must be finalised first." not in panel
 

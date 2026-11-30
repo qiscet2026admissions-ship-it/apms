@@ -1,8 +1,8 @@
 {% for n in need_lines %}{% if n.blocked %}{% include "reviews/_need_line.html" %}{% endif %}{% endfor %}{# real blockers first #}
 {% for b in blockers %}
-  <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2">
+  <a href="?tab=setup{{ b.target }}" class="list-group-item list-group-item-action d-flex align-items-center gap-2" data-tab-link="setup">
     <span class="flex-fill">{{ b.text }}</span>
-    <a href="?tab=setup{{ b.target }}" class="btn btn-sm" data-tab-link="setup">{{ b.label }}</a>
-  </div>
+    <i class="ti ti-chevron-right text-secondary" aria-hidden="true"></i>
+  </a>
 {% endfor %}
 

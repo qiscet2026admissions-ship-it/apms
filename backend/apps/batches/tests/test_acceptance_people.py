@@ -290,9 +290,9 @@ def test_batches_are_final_only_when_every_mentor_confirms(client, section):
     o = section["offering"]
     _form_both(client, section)
     client.force_login(section["kumar"].user)
-    assert "You have confirmed. Waiting for the other Mentors." in _text(_act(client, o, "confirm"))
+    assert "Confirmed." in _text(_act(client, o, "confirm"))
     client.force_login(section["menon"].user)
-    assert "All Mentors confirmed. These Batches are final." in _text(_act(client, o, "confirm"))
+    assert "Batches finalised." in _text(_act(client, o, "confirm"))
     o.refresh_from_db()
     assert o.formation_status == "FINALISED"
     assert set(Batch.objects.values_list("formation_status", flat=True)) == {"FINALISED"}
@@ -331,13 +331,13 @@ def test_reopen_needs_every_mentor(client, section):
     o = section["offering"]
     _finalise(client, section)
     client.force_login(section["kumar"].user)
-    assert "Your request to reopen is recorded." in _text(_act(client, o, "reopen"))
+    assert "Reopen requested." in _text(_act(client, o, "reopen"))
 
     client.force_login(section["head"])
     assert f"Mentors ask to reopen Batches in {o}." in _text(client.get(reverse("dashboard:home")))
 
     client.force_login(section["menon"].user)
-    assert "Batches are open for changes again." in _text(_act(client, o, "reopen"))
+    assert "Batches reopened." in _text(_act(client, o, "reopen"))
     o.refresh_from_db()
     assert o.formation_status == "OPEN" and not o.confirmations.filter(confirmed=True).exists()
     assert client.get(reverse("batches:edit", args=[Batch.objects.get(number=2).pk])).status_code == 200

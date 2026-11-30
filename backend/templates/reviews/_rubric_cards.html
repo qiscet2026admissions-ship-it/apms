@@ -19,8 +19,6 @@
             {% else %}
               {% include "reviews/_section_view.html" with editable=may_edit first=forloop.first last=forloop.last locked=editing %}
             {% endif %}
-          {% empty %}
-            {% if not item.new %}<p class="text-secondary">No parts yet.</p>{% endif %}
           {% endfor %}
           {% if item.new %}
             {% include "reviews/_section_form.html" with section=None form=item.new.form criteria=item.new.criteria other_weight=item.new.other_weight %}
@@ -29,14 +27,13 @@
           {% endif %}
           {% endif %}
           {% if item.formula %}
-            <div class="mt-3 p-2 bg-secondary-lt rounded small">{% for line in item.formula %}<div>{{ line }}</div>{% endfor %}{% if forloop.last %}<div class="text-secondary mt-1">Whole-number criterion marks · Individual parts per student, Group parts once per Batch · an absent student gets the Group part only.</div>{% endif %}</div>
+            <div class="mt-3 p-2 bg-secondary-lt rounded small">{% for line in item.formula %}<div>{{ line }}</div>{% endfor %}{% if forloop.last %}<div class="text-secondary mt-1">Whole-number criterion marks. Individual marks per student. Group marks per batch. Absent students receive group marks only.</div>{% endif %}</div>
           {% endif %}
           {% if item.problems %}<ul class="small text-danger mt-2 mb-0">{% for p in item.problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
         </div>
       </div>
       {% endwith %}
     {% empty %}
-      <div class="card mb-3"><div class="card-body text-secondary">Give the Mentor or the Reviewer some marks to set up a rubric.</div>
-        <div class="card-footer small text-secondary">Whole-number criterion marks · Individual parts per student, Group parts once per Batch · an absent student gets the Group part only.</div></div>
+      <p class="text-secondary">Set marks to add a rubric.</p>
     {% endfor %}
 </div>

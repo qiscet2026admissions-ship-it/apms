@@ -82,8 +82,7 @@ def test_head_is_told_when_results_can_be_released(client, run):
 def test_mentor_sees_only_own_batches_and_pending_work(client, run):
     response = page(client, run["kumar"], roles.MENTOR)
     assert [c["batch"].number for c in response.context["cards"]] == [1]
-    texts = [a["text"] for a in response.context["attention"]]
-    assert any("Form and confirm the Batches" in t for t in texts)
+    assert [task["text"] for task in response.context["formation_tasks"]] == ["IV CSE II"]
     assert [(r["batch"].number, r["done"]) for r in response.context["evaluations"]] == [(1, False)]
     submit(run["kumar"], run["r1"], run["b1"], "MENTOR")
     response = page(client, run["kumar"], roles.MENTOR)
@@ -97,7 +96,7 @@ def test_the_selected_role_decides_what_the_dashboard_shows(client, run, head):
     assert [c["batch"].number for c in as_mentor["cards"]] == [1]
     assert [(r["batch"].number, r["kind"]) for r in as_mentor["evaluations"]] == [(1, "MENTOR")]
     assert {s["label"]: s["value"] for s in as_mentor["stats"]} == {"My Batches": 1}
-    assert as_mentor["to_evaluate"] == 1  # counted in the My Evaluations header, not a tile
+    assert as_mentor["to_evaluate"] == 1
     as_reviewer = page(client, run["kumar"], roles.REVIEWER).context
     assert as_reviewer["cards"] == [] and not as_reviewer["is_mentor"]
     assert [(r["batch"].number, r["kind"]) for r in as_reviewer["evaluations"]] == [(2, "REVIEWER")]

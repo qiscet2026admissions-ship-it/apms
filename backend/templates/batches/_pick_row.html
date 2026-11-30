@@ -1,7 +1,7 @@
 <div class="list-group-item p-0 d-flex align-items-stretch pick-row{% if checked %} is-picked{% endif %}"{% if filterable %} data-student="{{ e.student.roll_number }} {{ e.student.user.full_name|lower }}"{% endif %} data-name="{{ e.student.user.full_name }}">
   <label class="pick-name flex-fill d-flex align-items-center gap-2 text-break">
     <input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="members" value="{{ e.pk }}" id="m{{ e.pk }}"{% if checked %} checked{% endif %}>
-    <span><span class="text-secondary">{{ e.student.roll_number }}</span> {{ e.student.user.full_name }}{% if e.eligibility != "ELIGIBLE" %} <span class="badge bg-red-lt">Not eligible — untick to remove</span>{% endif %}</span>
+    <span><span class="text-secondary">{{ e.student.roll_number }}</span> {{ e.student.user.full_name }}{% if e.eligibility != "ELIGIBLE" %} <span class="badge bg-red-lt">Ineligible</span>{% endif %}</span>
   </label>
   <label class="small text-secondary pick-leader text-nowrap"><input class="form-check-input m-0 me-1" type="radio" name="leader" value="{{ e.pk }}"{% if leader %} checked{% endif %}>Leader</label>
 </div>

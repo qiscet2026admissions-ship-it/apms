@@ -91,7 +91,8 @@ def test_review_page_lists_only_the_mentors_sections(client, review_world, other
     assert f'<h3 class="h3 m-0">{OWN}</h3>' in html and f"{OTHER}</span>" not in html
     pane = html.split('id="tab-sections"', 1)[1].split("<script", 1)[0]
     assert "secgrid-tile" not in pane and "secgrid-legend" not in pane and 'ms-auto">Close<' not in pane
-    assert 'Sections <span class="badge bg-secondary-lt ms-1">1</span>' in html  # counts cover their Sections only
+    tabs = html.split("data-review-tabs>", 1)[1].split("</ul>", 1)[0]
+    assert "Sections</a>" in tabs and "badge" not in tabs
     assert "blocked" not in html.lower().split('id="tab-sections"')[1]
 
 
@@ -104,7 +105,7 @@ def test_review_page_lists_nothing_for_faculty_with_no_sections(client, review_w
     outsider = make_faculty("EMP1300", roles=[REVIEWER]).user
     html = _review_page(client, outsider, review_world["r1"])
     assert not _listed(html, OWN) and not _listed(html, OTHER)
-    assert "You have no Sections in this review." in html
+    assert "No sections.</div>" in html
 
 
 # ------------------------------------------------------------------- Sessions page
@@ -149,9 +150,9 @@ def test_reviewers_page_keeps_a_mentor_to_their_own_section(client, review_world
 
 def test_scheduled_count_in_the_header_is_the_viewers_own(client, review_world, other_section):
     head = _review_page(client, review_world["head"], review_world["r1"])
-    assert "1 of 2 Sections scheduled" in head  # the college: one of two
+    assert "1 / 2 scheduled" in head  # the college: one of two
     mentor = _review_page(client, review_world["kumar"], review_world["r1"])
-    assert "Sections scheduled" not in mentor  # their one Section is scheduled: nothing left to count
+    assert "1 / 2 scheduled" not in mentor  # their one Section is scheduled
 
 
 def test_a_mentors_grid_has_one_grey_for_every_unscheduled_tile():

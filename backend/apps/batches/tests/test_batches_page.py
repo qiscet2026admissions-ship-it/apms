@@ -25,11 +25,12 @@ def _place_everyone_in_cse_ii(w):
     services.create_batch(w["menon"], o, 2, ids, ids[0])
 
 
-def test_each_section_shows_its_stage(client, head, long_list):
+def test_sections_show_assignment_progress_once(client, head, long_list):
     client.force_login(head)
     html = _text(client.get(URL))
-    assert "Placing students" in _row(html, "IV Year · ECE · Section I")  # 0 of 2 placed
-    assert "Placing students" in _row(html, "IV Year · CSE · Section II")  # 3 of 6 placed
+    assert "0 / 2 assigned" in _row(html, "IV Year · ECE · Section I")
+    assert "3 / 6 assigned" in _row(html, "IV Year · CSE · Section II")
+    assert "Placing students" not in html
 
 
 def test_no_stage_buttons_in_the_filter_row(client, head, long_list):
@@ -93,13 +94,12 @@ def test_not_finalised_filter_and_status_badges(client, head, long_list):
     SectionOffering.objects.filter(pk=o.pk).update(formation_status=SectionOffering.Status.FINALISED)
     client.force_login(head)
     html = _text(client.get(URL + "?year=all"))
-    # A finalised Section becomes a link on its Year · Branch line with only its Batch count; the Sections
-    # still forming keep their own rows and badges.
+    # Finalised sections are links, while open sections show their progress.
     assert not _row(html, "IV Year · CSE · Section II")
     link = re.search(r'<a href="[^"]*">(?:(?!</a>).)*IV Year · CSE · Section II(?:(?!</a>).)*</a>', html, re.S).group(0)
     assert "1 Batch" in link and "Finalised" not in link and "placed" not in link
-    assert "Placing students" in _row(html, "IV Year · CSE · Section I")
-    assert "1 of 3 Sections finalised" in html
+    assert "0 / 1 assigned" in _row(html, "IV Year · CSE · Section I")
+    assert "1 / 3 finalised" in html
     html = _text(client.get(URL + "?year=all&todo=1"))
     assert not _row(html, "IV Year · CSE · Section II") and _row(html, "IV Year · ECE · Section I")
 
@@ -109,10 +109,10 @@ def test_waiting_section_reads_the_same_on_list_and_board(client, head, long_lis
     o = long_list["offering"]
     client.force_login(head)
     html = _text(client.get(URL + "?year=all"))
-    assert "Waiting for Mentors" in _row(html, "IV Year · CSE · Section II")
-    assert "1 Section is waiting for its Mentors to confirm." in html
-    assert "Waiting for Mentors" in _text(client.get(reverse("batches:board", args=[o.pk])))
-    # A Mentor who has not confirmed sees their own action instead.
+    assert "Awaiting confirmation" in _row(html, "IV Year · CSE · Section II")
+    assert "1 awaiting confirmation" in html
+    assert "Awaiting confirmation" in _text(client.get(reverse("batches:board", args=[o.pk])))
     client.force_login(long_list["kumar"])
-    assert "Needs your confirmation" in _text(client.get(URL + "?list=1"))
-    assert "Needs your confirmation" in _text(client.get(reverse("batches:board", args=[o.pk])))
+    assert "Confirm batches" in _text(client.get(URL + "?list=1"))
+    board = _text(client.get(reverse("batches:board", args=[o.pk])))
+    assert "Confirm Batches</button>" in board and "Confirm batches" not in board

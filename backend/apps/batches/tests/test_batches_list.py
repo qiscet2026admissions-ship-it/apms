@@ -40,8 +40,9 @@ def test_each_section_shows_its_progress(client, head, many):
     client.force_login(head)
     html = _text(client.get(URL))
     row = _row(html, "IV Year · CSE · Section II")
-    assert "3 of 6 placed" in row and "1 Batch" in row and "0 of 2 Mentors confirmed" in row
-    assert "0 of 2 placed" in _row(html, "IV Year · ECE · Section I")  # counted before anyone opens the board
+    assert "3 / 6 assigned" in row and "1 Batch" in row and "confirmed" not in row
+    assert "0 / 2 assigned" in _row(html, "IV Year · ECE · Section I")
+    assert 'data-auto="false" data-compact="true"' in html
 
 
 def test_sections_are_grouped_under_their_semester(client, head, many):
@@ -108,10 +109,13 @@ def test_list_query_count_does_not_grow_with_sections(client, head, many, django
 def test_mentor_sees_only_own_sections_with_full_mentor_counts(client, many, head):
     m = many["master"]
     services.assign_mentor(head, many["semester"], m["years"][4], m["cse"], m["sections"]["II"], many["iyer"])
+    o = many["offering"]
+    ids = enrollment_ids(o, "22CS004", "22CS005", "22CS006")
+    services.create_batch(many["menon"], o, 2, ids, ids[0])
     client.force_login(many["iyer"].user)
     html = _text(client.get(URL))
     row = _row(html, "IV Year · CSE · Section II")
-    assert "of 3 Mentors confirmed" in row  # every Mentor of the Section, not only the viewer
+    assert "0 / 3 confirmed" in row
     assert "IV Year · ECE · Section I" in html
 
 
@@ -121,4 +125,4 @@ def test_section_without_mentor_says_so(client, head, many):
     MentorAssignment.objects.filter(offering__branch=many["master"]["ece"]).update(active=False)
     client.force_login(head)
     row = _row(_text(client.get(URL)), "IV Year · ECE · Section I")
-    assert "No Mentor assigned" in row and "0 of 0" not in row
+    assert "No mentor" in row and "0 / 0" not in row

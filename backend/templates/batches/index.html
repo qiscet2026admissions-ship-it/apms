@@ -32,9 +32,10 @@
 
 {% for g in semester_groups %}
 <div class="card{% if forloop.first %} card-primary{% endif %} mb-3">
-  {% if semester_groups|length > 1 %}{# the header names the semester; a second one is named here #}
+  {% if semester_groups|length > 1 or g.semester.status != "ACTIVE" %}
   <div class="card-header flex-wrap gap-2"><h2 class="card-title">{{ g.semester }}</h2>
-    {% if g.n > 1 and g.done < g.n %}<span class="small text-secondary ms-auto">{{ g.done }} of {{ g.n }} Sections finalised</span>{% endif %}</div>
+    {% if g.semester.status == "CONFIGURATION" %}<span class="small text-secondary ms-auto">Not started</span>
+    {% elif g.n > 1 and g.done and g.done < g.n %}<span class="small text-secondary ms-auto">{{ g.done }} / {{ g.n }} finalised</span>{% endif %}</div>
   {% endif %}
   <div class="list-group list-group-flush">
     {% for b in g.groups %}
@@ -48,9 +49,11 @@
     {% for o in b.rows %}
       <a href="{% url 'batches:board' o.pk %}" class="list-group-item list-group-item-action d-sm-flex align-items-center gap-2">
         <div class="flex-fill min-w-0">
-          <strong>{% if g.flat %}{{ o.year }} · {{ o.branch.code }} · Section {{ o.section.code }}{% else %}<span class="visually-hidden">{{ o }}</span><span aria-hidden="true">{% if b.links %}{{ b.label }} · {% endif %}Section {{ o.section.code }}</span>{% endif %}</strong>
-          {% if o.semester.status == "CONFIGURATION" %}<div class="small text-secondary">Opens when {{ o.semester.label }} starts</div>
-          {% elif o.stage != "final" %}<div class="small text-secondary">{{ o.placed }} of {{ o.students }} placed · {{ o.batch_count }} Batch{{ o.batch_count|pluralize:"es" }} · {% if o.mentor_count %}{{ o.confirmed }} of {{ o.mentor_count }} Mentor{{ o.mentor_count|pluralize }} confirmed{% else %}No Mentor assigned{% endif %}</div>
+          <strong>{% if g.flat %}{{ o.year }} · {{ o.branch.code }} · Section {{ o.section.code }}{% else %}<span class="visually-hidden">{{ o }}</span><span aria-hidden="true">Section {{ o.section.code }}</span>{% endif %}</strong>
+          {% if o.stage == "placing" or o.stage == "waiting" %}
+          <div class="small text-secondary">
+            {% if o.stage == "placing" %}{{ o.placed }} / {{ o.students }} assigned{% else %}{{ o.confirmed }} / {{ o.mentor_count }} confirmed{% endif %}{% if o.batch_count %} · {{ o.batch_count }} Batch{{ o.batch_count|pluralize:"es" }}{% endif %}
+          </div>
           {% endif %}
         </div>
         {% if o.formation_status != "FINALISED" and o.stage_label %}<span class="d-inline-block mt-1 mt-sm-0 flex-shrink-0">{% status_badge o.stage_label %}</span>{% endif %}
@@ -62,14 +65,10 @@
   {% if forloop.last %}{% include "includes/pagination.html" %}{% endif %}
 </div>
 {% empty %}
-<div class="card"><div class="empty">
-  {% if filtered %}
-    <p class="empty-title">No Section matches these filters</p>
-    <p class="empty-subtitle text-secondary"><a href="{% url 'batches:formation' %}?year=all">Show every Section</a></p>
-  {% else %}
-    <p class="empty-title">No Sections yet</p>
-    <p class="empty-subtitle text-secondary">Sections appear here once Mentors are assigned.</p>
-  {% endif %}
-</div></div>
+{% if filtered %}
+<p class="text-secondary">No matches. <a href="{% url 'batches:formation' %}?year=all">Clear filters</a></p>
+{% else %}
+<p class="text-secondary">No sections.</p>
+{% endif %}
 {% endfor %}
 {% endblock %}

@@ -13,6 +13,7 @@
   </div>
   <div class="offcanvas-body assistant-log" data-assistant-log aria-live="polite">
     <div class="assistant-empty text-secondary" data-assistant-empty>
+      {% if not compact_layout %}
       <p class="mb-2">Find the evidence, the gap, and your next step.</p>
       <div class="d-grid gap-2">
         {% if current_role == "STUDENT" %}
@@ -33,15 +34,16 @@
           <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>Show outcome evidence and gaps for the projects I review.</button>
         {% endif %}
       </div>
+      {% endif %}
     </div>
   </div>
   <form class="assistant-composer border-top p-3" data-assistant-form>
     <div class="input-group">
-      <textarea class="form-control" name="text" rows="2" maxlength="2000" placeholder="Type a question" aria-label="Question" required></textarea>
+      <textarea class="form-control" name="text" rows="2" maxlength="2000" placeholder="{% if compact_layout %}Question{% else %}Type a question{% endif %}" aria-label="Question" required></textarea>
       <button class="btn btn-primary" aria-label="Send"><i class="ti ti-send" aria-hidden="true"></i></button>
     </div>
     <div class="assistant-composer-note small text-secondary mt-2">
-      <span>Uses records you can access.</span>
+      {% if not compact_layout %}<span>Uses records you can access.</span>{% endif %}
       <span class="text-nowrap" data-assistant-remaining></span>
     </div>
   </form>

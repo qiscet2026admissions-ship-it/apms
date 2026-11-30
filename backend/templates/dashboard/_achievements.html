@@ -28,12 +28,14 @@
     {% endif %}
   </div>
   {% endif %}
-  <div class="card-body pb-2 pt-3"><div class="subheader">Showcase</div></div>
+  {% if achievements.showcase or not compact %}
+  {% if achievements.to_verify or not compact %}<div class="card-body pb-2 pt-3"><div class="subheader">{% if compact %}Verified{% else %}Showcase{% endif %}</div></div>{% endif %}
   <div class="list-group list-group-flush">
     {% for a in achievements.showcase %}{% include "achievements/_row.html" with hide_status=True %}{% empty %}
     <div class="list-group-item text-secondary">Nothing verified yet.</div>
     {% endfor %}
   </div>
+  {% endif %}
   {% if achievements.totals_text %}<div class="card-footer small text-secondary">This year: {{ achievements.totals_text }}</div>{% endif %}
 </div>
 {% endif %}

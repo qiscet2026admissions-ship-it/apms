@@ -1,8 +1,7 @@
-{% load dashviz permissions %}{% comment %}Review sessions in the next two weeks; with none, one line instead of an empty card.
-A session's Batches print as ranges ("Batches 1–12").{% endcomment %}
+{% load dashviz permissions %}
 {% if sessions %}
 <div class="card mb-3">
-  <div class="card-header"><h2 class="card-title">Upcoming Review Sessions</h2></div>
+  <div class="card-header"><h2 class="card-title">Review sessions</h2></div>
   {% can_do "review.view_config" as may_schedule %}
   <div class="list-group list-group-flush">
     {% for s in sessions %}{% with batches=s.batches.all %}
@@ -13,6 +12,4 @@ A session's Batches print as ranges ("Batches 1–12").{% endcomment %}
     {% endwith %}{% endfor %}
   </div>
 </div>
-{% else %}
-<p class="small text-secondary mb-3">No review sessions in the next two weeks.</p>
 {% endif %}

@@ -3,7 +3,7 @@
     <i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>
     <strong class="batch-label">Batch {{ b.number }}</strong>
     <span class="small text-secondary">{{ b.members.all|length }} students{% for m in b.members.all %}{% if m.enrollment.student_id == b.leader_id %} · Leader {{ m.enrollment.student.user.full_name }}{% endif %}{% endfor %}{% if not mine and not one_mentor %} · {{ b.mentor_assignment.faculty.user.full_name }}{% endif %}</span>
-    {% if b.has_ineligible %}<span class="badge bg-red-lt">Has a student who is not eligible</span>{% endif %}
+    {% if b.has_ineligible %}<span class="badge bg-red-lt">Ineligible members</span>{% endif %}
   </summary>
   <div class="px-3 pb-2 d-flex flex-wrap align-items-center column-gap-3 row-gap-1 small">
     {% for m in b.members.all %}

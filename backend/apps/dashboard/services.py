@@ -12,7 +12,7 @@ from django.db.models import Count, F, Q
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.academics.models import Faculty, Student
+from apps.academics.models import Faculty, Student, roman
 from apps.accounts.models import User
 from apps.audit.models import AuditLog
 from apps.batches.models import Batch, BatchConfirmation, BatchMember, MentorAssignment, SectionOffering
@@ -47,7 +47,7 @@ def active_semester():
     )
 
 
-def _achievements(user, scope, always=False):
+def _achievements(user, scope):
     from apps.achievements import services as achievements  # achievements imports this module
     from apps.achievements.models import Achievement
 
@@ -56,7 +56,7 @@ def _achievements(user, scope, always=False):
         "mentor": lambda: achievements.mentor_scope(user),
         "own": lambda: Achievement.objects.filter(students__user=user),
     }[scope]()
-    return achievements.dashboard_block(user, queryset, always)
+    return achievements.dashboard_block(user, queryset)
 
 
 def _item(text, link, level="warning"):
@@ -725,11 +725,11 @@ def mentor(user):
         final = finals.get(project.pk) if project else None
         notes = []
         if project and proposals.get(project.pk):
-            notes.append(("Problem change to review", "warning", "problem"))
+            notes.append(("Problem change", "warning", "problem"))
         if final and final.awaiting_mentor:
-            notes.append(("Final submission to review", "warning", "final"))
+            notes.append(("Final submission", "warning", "final"))
         if project and project.pk in issues:
-            notes.append(("Milestone/TRL issue open", "danger", "overview"))
+            notes.append(("Open issue", "danger", "overview"))
         rows = milestones.get(project.pk, []) if project else []
         cards.append(
             {
@@ -742,10 +742,9 @@ def mentor(user):
             }
         )
 
-    achievements = _achievements(user, "mentor", always=True)
-    attention = []
+    achievements = _achievements(user, "mentor")
     confirmed = BatchConfirmation.objects.filter(confirmed=True).values("mentor_assignment")
-    for a in (
+    unconfirmed = (
         MentorAssignment.objects.filter(
             faculty__user=user,
             active=True,
@@ -754,16 +753,24 @@ def mentor(user):
         )
         .exclude(pk__in=confirmed)
         .select_related("offering__year", "offering__branch", "offering__section")
-    ):
-        attention.append(
-            _item(f"Form and confirm the Batches of {a.offering}.", reverse("batches:board", args=[a.offering_id]))
+    )
+    formation_tasks = []
+    for assignment in unconfirmed:
+        offering = assignment.offering
+        formation_tasks.append(
+            {
+                "text": f"{roman(offering.year.year_number)} {offering.branch.code} {offering.section.code}",
+                "label": f"Form batches · {offering}",
+                "link": reverse("batches:board", args=[offering.pk]),
+            }
         )
+    attention = []
     # Overdue milestones are not an item here: the per-Section bars (viz.section_bars) on the same dashboard chart them.
     for card in cards:
         for text, level, tab in card["notes"]:  # each opens the tab where it is dealt with (T-09)
             attention.append(
                 _item(
-                    f"{card['batch'].offering} · Batch {card['batch'].number}: {text}.",
+                    f"{text} · {card['batch'].offering} · Batch {card['batch'].number}",
                     reverse("projects:detail", args=[card["project"].pk])
                     + ("" if tab == "overview" else f"?tab={tab}"),
                     level,
@@ -772,7 +779,7 @@ def mentor(user):
     if achievements["to_verify_count"]:  # the queue sits in the Achievements card at the foot of the page
         attention.append(
             _item(
-                f"{_plural(achievements['to_verify_count'], 'achievement')} to verify.",
+                f"{_plural(achievements['to_verify_count'], 'achievement')} to verify",
                 reverse("achievements:list") + "#to-verify",
             )
         )
@@ -788,6 +795,7 @@ def mentor(user):
             r["overdue"] and r["on_track"] for r in section_rows
         ),  # both states exist: the legend is needed
         "attention": attention,
+        "formation_tasks": formation_tasks,
         "evaluations": _pending_evaluations(user, "MENTOR"),
         "sessions": _upcoming_sessions(
             ReviewSession.objects.filter(batches__in=batches, review__publications__offering=F("offering"))
@@ -826,18 +834,21 @@ def reviewer(user):
         ):
             attention.append(
                 _item(
-                    f"{r['review']}, Batch {r['batch'].number} ({r['batch'].offering}): evaluate by "
-                    f"{timezone.localtime(r['review'].evaluation_deadline):%d %b}.",
+                    f"Evaluate by {timezone.localtime(r['review'].evaluation_deadline):%d %b} · "
+                    f"{r['review'].name} · {r['batch'].offering} · Batch {r['batch'].number}",
                     reverse("evaluations:form", args=[r["review"].pk, r["batch"].pk, "reviewer"]),
                     "danger",
                 )
             )
     for c in Challenge.objects.filter(reviewer__user=user, status=Challenge.Status.UNRESOLVED).select_related(
-        "review", "project__batch"
+        "review",
+        "project__batch__offering__year",
+        "project__batch__offering__branch",
+        "project__batch__offering__section",
     ):
         attention.append(
             _item(
-                f"Milestone/TRL issue for Batch {c.project.batch.number} in {c.review} is unresolved.",
+                f"Open issue · {c.review.name} · {c.project.batch.offering} · Batch {c.project.batch.number}",
                 reverse("disputes:detail", args=[c.pk]),
             )
         )
@@ -885,13 +896,15 @@ def faculty(user, role=None):
         key=lambda r: (r["done"], r["review"].number, r["batch"].offering_id, r["batch"].number, r["kind"]),
     )
     sessions = {s.pk: s for p in parts for s in p["sessions"]}
+    attention = [a for p in parts for a in p["attention"]]
+    formation_tasks = as_mentor["formation_tasks"] if as_mentor else []
     stats = []
     if as_mentor:
         stats.append({"label": "My Batches", "value": len(as_mentor["cards"]), "link": reverse("projects:list")})
     if as_reviewer:
         reviewing = {r["batch"].pk for r in as_reviewer["evaluations"]}
         stats.append({"label": "Batches I Review", "value": len(reviewing), "link": reverse("projects:list")})
-    # Submitted and still-to-evaluate counts are the My Evaluations meter, not tiles of their own.
+    # The evaluation meter summarizes the full worklist.
     submitted = sum(1 for r in evaluations if r["done"])
     return {
         "semester": parts[0]["semester"],
@@ -900,7 +913,9 @@ def faculty(user, role=None):
         "cards": as_mentor["cards"] if as_mentor else [],
         "sections": as_mentor["sections"] if as_mentor else [],
         "stats": stats,
-        "attention": [a for p in parts for a in p["attention"]],
+        "attention": attention,
+        "formation_tasks": formation_tasks,
+        "task_count": len(attention) + len(formation_tasks),
         "evaluations": evaluations,
         "evaluation_groups": evaluation_groups(evaluations),
         "to_evaluate": len(evaluations) - submitted,

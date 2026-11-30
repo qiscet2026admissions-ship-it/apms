@@ -62,7 +62,7 @@ def test_list_marks_sections_of_a_semester_not_started(client, semester_two, sem
     services.assign_mentor(head, semester, m["years"][4], m["cse"], m["sections"]["II"], rao)  # a second Section
     client.force_login(s["mentor"])
     html = client.get(reverse("batches:formation")).content.decode()
-    assert "Opens when Semester II starts" in html
+    assert "Semester II</h2>" in html and html.count("Not started") == 1
 
 
 def test_once_the_semester_starts_students_join_and_formation_opens(semester_two):
@@ -84,7 +84,7 @@ def test_once_the_semester_starts_students_join_and_formation_opens(semester_two
 def test_filter_with_no_match_says_so(client, section):
     client.force_login(section["kumar"])
     html = client.get(reverse("batches:board", args=[section["offering"].pk])).content.decode()
-    assert "data-filter-empty" in html and "No student matches" in html
+    assert "data-filter-empty>No matches." in html
 
 
 def test_leader_choice_is_hidden_only_once_the_script_runs(client, section):
@@ -118,4 +118,4 @@ def test_edit_flags_a_member_who_is_no_longer_eligible(client, section):
     services.sync_enrollments(o)
     client.force_login(section["kumar"])
     html = client.get(reverse("batches:edit", args=[batch.pk])).content.decode()
-    assert "Not eligible — untick to remove" in html
+    assert "Ineligible</span>" in html

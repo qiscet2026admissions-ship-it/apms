@@ -1,29 +1,31 @@
 <div class="modal fade updates-modal d-print-none" id="startup-updates" tabindex="-1"
-     aria-labelledby="updates-title" aria-describedby="updates-description"
-     data-url="{% url 'core:updates' %}" data-auto="{{ updates_auto|yesno:'true,false' }}" data-csrf="{{ csrf_token }}">
+     aria-labelledby="updates-title"{% if not compact_layout %} aria-describedby="updates-description"{% endif %}
+     data-url="{% url 'core:updates' %}" data-auto="{% if compact_layout %}false{% else %}{{ updates_auto|yesno:'true,false' }}{% endif %}" data-compact="{{ compact_layout|yesno:'true,false' }}" data-csrf="{{ csrf_token }}">
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header updates-header">
         <div class="updates-heading">
-          <span class="updates-heading-icon"><i class="ti ti-bell" aria-hidden="true"></i></span>
+          {% if not compact_layout %}<span class="updates-heading-icon"><i class="ti ti-bell" aria-hidden="true"></i></span>{% endif %}
           <div>
-            <h2 class="modal-title" id="updates-title">Your updates</h2>
-            <p id="updates-description" class="visually-hidden">Upcoming events, announcements and actions for your role.</p>
+            <h2 class="modal-title" id="updates-title">{% if compact_layout %}Updates{% else %}Your updates{% endif %}</h2>
+            {% if not compact_layout %}<p id="updates-description" class="visually-hidden">Upcoming events, announcements and actions for your role.</p>{% endif %}
           </div>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close updates"></button>
       </div>
-      <div class="updates-context">
+      {% if not compact_layout %}<div class="updates-context">
         <span class="updates-role" data-updates-role>{{ current_role_label }}</span>
         <span class="updates-date">{% now "j M" %}</span>
-      </div>
+      </div>{% endif %}
       <div class="modal-body updates-body" data-updates-body></div>
+      {% if not compact_layout %}
       <div class="modal-footer updates-footer">
         <span class="updates-timer text-secondary" data-updates-timer aria-live="off">Closes in 40s</span>
         <button type="button" class="btn btn-outline-secondary btn-sm" data-updates-keep>Keep open</button>
         <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">Close</button>
       </div>
       <div class="updates-track" aria-hidden="true"><div class="updates-progress" data-updates-progress></div></div>
+      {% endif %}
     </div>
   </div>
 </div>

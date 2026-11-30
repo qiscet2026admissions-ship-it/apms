@@ -28,4 +28,5 @@ def test_reviews_list_puts_status_and_deadline_under_the_name_on_phones(client, 
     assert '<th class="text-end d-none d-lg-table-cell">Mentor</th>' in html
     assert '<th class="text-end d-none d-lg-table-cell">Reviewer</th>' in html
     first = html.split("<tbody>", 1)[1].split("</td>", 1)[0]
-    assert 'class="d-md-none mt-1"' in first and "Deadline" in first
+    assert 'class="d-md-none mt-1"' in first and "Due " in first
+    assert 'data-auto="false" data-compact="true"' in html

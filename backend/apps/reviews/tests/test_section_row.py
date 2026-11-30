@@ -79,7 +79,7 @@ def test_add_a_session_from_the_row(client, review_world, config_review):
     html = client.get(response.url).content.decode()
     panel = html.split(f'id="sec-{w["o"].pk}-panel"')[1]
     assert "Session saved for Batches 1–2." in panel
-    assert "every Batch has one" in panel
+    assert 'aria-label="2 of 2 batches scheduled"' in panel
 
 
 def test_a_refused_session_comes_back_to_the_row_with_the_reason_and_what_was_typed(
@@ -105,7 +105,7 @@ def test_assign_a_reviewer_from_the_row(client, review_world, config_review):
     assert ReviewerAssignment.objects.get(review=config_review, batch=w["b1"]).reviewer == w["shah"]
     assert not ReviewerAssignment.objects.filter(review=config_review, batch=w["b2"]).exists()
     panel = client.get(response.url).content.decode().split(f'id="sec-{w["o"].pk}-panel"')[1]
-    assert "Reviewer saved for 1 Batch." in panel and "1 of 2 Batches without a Reviewer" in panel
+    assert "Reviewer saved for 1 Batch." in panel and 'aria-label="1 of 2 batches with reviewers"' in panel
 
 
 def test_a_batchs_own_mentor_is_not_offered_and_is_refused(client, review_world, config_review):
@@ -136,7 +136,7 @@ def test_schedule_from_the_row(client, review_world, config_review):
         scheduling.assign_reviewer(w["head"], config_review, b, w["shah"])
     client.force_login(w["head"])
     panel = client.get(_row(w, config_review)).content.decode().split(f'id="sec-{w["o"].pk}-panel"')[1]
-    assert "Still missing" not in panel and 'name="row" value="1"' in panel
+    assert "Blockers</h4>" not in panel and 'name="row" value="1"' in panel
     response = client.post(
         reverse("reviews:publish", args=[config_review.pk]), {"section": w["o"].pk, "row": "1", "status": "all"}
     )

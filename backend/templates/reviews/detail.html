@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% load apms static %}
 {% block title %}{{ review.name }}{% endblock %}
-{% block page_title %}{{ review.name }}{% if review.status == "PUBLISHED" and scheduled_count < summary.total or review.status == "PUBLISHED" and not summary.total %}{# part-scheduled (or none of the viewer's Sections): the count says it; a "Scheduled" badge would contradict it #}{% else %} <span class="ms-2">{% status_badge review_badge %}</span>{% endif %}{% endblock %}
-{% block page_meta %}{% if scheduled_count and scheduled_count < summary.total %}{{ scheduled_count|thousands }} of {{ summary.total|thousands }} Sections scheduled{% endif %}{% endblock %}
+{% block page_title %}{{ review.name }}{% if review.status != "PUBLISHED" or summary.total and scheduled_count >= summary.total %} <span class="ms-2">{% status_badge review_badge %}</span>{% endif %}{% endblock %}
+{% block page_meta %}{% if review.status == "PUBLISHED" and scheduled_count < summary.total %}{{ scheduled_count|thousands }} / {{ summary.total|thousands }} scheduled{% endif %}{% endblock %}
 {% block content %}
 {% if may_edit or may_publish %}
   {% if blockers or blocked_lines %}
@@ -10,23 +10,21 @@
   <div id="blockers" class="mb-3">
     {% comment %}Wide screens: the card. Phones: one line that opens the list (the card was taller than the screen on every tab).{% endcomment %}
     <div class="card card-quiet d-none{% if not focus_row %} d-md-block{% endif %}">
-      <div class="card-header"><h2 class="card-title">{% if blocked_lines %}<i class="ti ti-ban text-danger me-2" aria-hidden="true"></i>{% else %}<i class="ti ti-alert-triangle text-warning me-2" aria-hidden="true"></i>{% endif %}{% if review.is_configurable %}Before Sections can be scheduled{% else %}Still to do{% endif %}</h2></div>
+      <div class="card-header"><h2 class="card-title">{% if blocked_lines %}<i class="ti ti-ban text-danger me-2" aria-hidden="true"></i>{% else %}<i class="ti ti-alert-triangle text-warning me-2" aria-hidden="true"></i>{% endif %}Tasks</h2></div>
       <div class="list-group list-group-flush">{% include "reviews/_blockers_list.html" %}</div>
     </div>
     <details class="card card-quiet disclosure{% if not focus_row %} d-md-none{% endif %}">
-      <summary class="card-body py-2"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>{% if blocked_lines %}<i class="ti ti-ban text-danger me-2" aria-hidden="true"></i>{% else %}<i class="ti ti-alert-triangle text-warning me-2" aria-hidden="true"></i>{% endif %}<strong>{{ count }} thing{{ count|pluralize }}</strong> {% if review.is_configurable %}before scheduling{% else %}still to do{% endif %}</summary>
+      <summary class="card-body py-2"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>{% if blocked_lines %}<i class="ti ti-ban text-danger me-2" aria-hidden="true"></i>{% else %}<i class="ti ti-alert-triangle text-warning me-2" aria-hidden="true"></i>{% endif %}<strong>{{ count }} task{{ count|pluralize }}</strong></summary>
       <div class="list-group list-group-flush border-top">{% include "reviews/_blockers_list.html" %}</div>
     </details>
   </div>
   {% endwith %}{% endwith %}
   {% endif %}
-{% elif review.is_configurable %}
-  <div class="alert alert-info mb-3" id="blockers">The Head of Projects is still setting up this review, so the set-up below may change. Sessions appear here once your Sections are scheduled.</div>
 {% endif %}
 
 <ul class="nav nav-tabs mb-3" data-review-tabs>
   <li class="nav-item"><a href="?tab=setup" class="nav-link{% if tab == 'setup' %} active{% endif %}" data-tab-link="setup"{% if tab == 'setup' %} aria-current="page"{% endif %}>Set-up</a></li>
-  <li class="nav-item"><a href="?tab=sections" class="nav-link{% if tab == 'sections' %} active{% endif %}" data-tab-link="sections"{% if tab == 'sections' %} aria-current="page"{% endif %}>Sections{% if has_sections %} <span class="badge bg-secondary-lt ms-1">{{ summary.total }}</span>{% endif %}</a></li>
+  <li class="nav-item"><a href="?tab=sections" class="nav-link{% if tab == 'sections' %} active{% endif %}" data-tab-link="sections"{% if tab == 'sections' %} aria-current="page"{% endif %}>Sections</a></li>
 </ul>
 
 <div id="tab-setup" data-tab-pane="setup"{% if tab != 'setup' %} hidden{% endif %}>
@@ -44,7 +42,7 @@
   </div>
   <div class="col-lg-6">
     <div class="card card-quiet" id="documents">
-      <div class="card-header flex-wrap gap-2"><h2 class="card-title">Documents students upload</h2>
+      <div class="card-header flex-wrap gap-2"><h2 class="card-title">Documents</h2>
         {% if may_edit and document_sources %}
         <form method="post" class="card-actions d-flex gap-2 align-items-center flex-grow-1 flex-sm-grow-0 ms-0 ms-sm-auto" data-confirm="Replace this checklist with the copied one?" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
           <input type="hidden" name="action" value="copy_documents">
@@ -66,7 +64,7 @@
           <template data-empty-row="{{ documents.prefix }}">
             <tr><td>{{ documents.empty_form.name|labelled:"New document name" }}</td><td class="text-center"><label class="tap-box">{{ documents.empty_form.required|labelled:"New document required" }}</label></td><td class="text-center"><label class="tap-box">{{ documents.empty_form.DELETE|labelled:"Remove new document" }}</label></td></tr>
           </template>
-          <div class="small text-secondary">Missing documents warn the evaluators but never stop marking.</div>
+          <div class="small text-secondary">Missing required uploads show a warning.</div>
         </fieldset>
         {% if may_edit %}<div class="card-footer text-end"><button class="btn">Save checklist</button></div>{% endif %}
       </form>
@@ -78,17 +76,17 @@
 {% else %}
 <div class="card mb-3">
   <h2 class="visually-hidden">Set-up</h2>{# the tab names the card #}
-  {% if not review.is_configurable %}<div class="card-body border-bottom py-2 small text-secondary"><i class="ti ti-lock me-1" aria-hidden="true"></i>Scoring and rubric are fixed{% if may_edit or may_publish %}{% if scheduled_count %} because {{ scheduled_count }} Section{{ scheduled_count|pluralize }} {{ scheduled_count|pluralize:"is,are" }} scheduled{% endif %}. Sessions and Reviewers can still change; everyone affected is notified.{% else %}.{% endif %}</div>{% endif %}
+  {% if not review.is_configurable and may_publish %}<div class="card-body border-bottom py-2 small text-secondary"><i class="ti ti-lock me-1" aria-hidden="true"></i>Scoring and rubric locked.</div>{% endif %}
   <div class="card-body">
     <dl class="row mb-0">
       <dt class="col-sm-3 col-xl-2">Marks</dt>
-      <dd class="col-sm-9 col-xl-10">{% if review.mentor_evaluates %}Mentor {{ review.mentor_score_max|floatformat:"-2" }} + {% endif %}Reviewer {{ review.reviewer_score_max|floatformat:"-2" }} = {{ review.total_marks|floatformat:"-2" }}{% if not rubrics %} · scores rounded half-up to {{ review.get_score_decimals_display|lower }}{% endif %}</dd>
-      <dt class="col-sm-3 col-xl-2">Evaluation deadline</dt>
+      <dd class="col-sm-9 col-xl-10">{% if review.mentor_evaluates %}Mentor {{ review.mentor_score_max|floatformat:"-2" }} + {% endif %}Reviewer {{ review.reviewer_score_max|floatformat:"-2" }} = {{ review.total_marks|floatformat:"-2" }}{% if not rubrics %} · Round half-up to {{ review.get_score_decimals_display|lower }}{% endif %}</dd>
+      <dt class="col-sm-3 col-xl-2">Deadline</dt>
       <dd class="col-sm-9 col-xl-10">{{ review.evaluation_deadline|date:"d M Y"|default:"Not set" }}</dd>
       {% if review.expected_trl %}<dt class="col-sm-3 col-xl-2">Expected TRL</dt><dd class="col-sm-9 col-xl-10">{{ review.expected_trl }}</dd>{% endif %}
       {% if review.ranking_weight is not None %}<dt class="col-sm-3 col-xl-2">Ranking weight</dt><dd class="col-sm-9 col-xl-10">{{ review.ranking_weight|floatformat:"-2" }}%</dd>{% endif %}
       <dt class="col-sm-3 col-xl-2">Documents</dt>
-      <dd class="col-sm-9 col-xl-10 mb-0">{% for d in docs %}{{ d.name }}{% if not d.required %} <span class="text-secondary">(optional)</span>{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}None asked for{% endfor %}</dd>
+      <dd class="col-sm-9 col-xl-10 mb-0">{% for d in docs %}{{ d.name }}{% if not d.required %} <span class="text-secondary">(optional)</span>{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</dd>
     </dl>
   </div>
   {% for item in rubrics %}{% if not shared_rubric or forloop.first %}
@@ -96,7 +94,7 @@
       <summary class="card-body py-3">
         <i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>
         <strong>{{ item.title }}</strong>
-        <span class="small text-secondary">scored out of {{ item.rubric.total_max|floatformat:"-2" }}{% if review.total_marks and review.total_marks != item.rubric.total_max %}, scaled to the marks above{% endif %} · {{ item.sections|length }} part{{ item.sections|length|pluralize }}</span>
+        <span class="small text-secondary">{{ item.rubric.total_max|floatformat:"-2" }} raw marks</span>
       </summary>
       <div class="card-body pt-0">
         {% for s in item.sections %}{% include "reviews/_section_view.html" with editable=False %}{% endfor %}
@@ -127,8 +125,8 @@
     <div class="btn-list ms-auto">
       {% if not review.is_configurable and may_progress %}<a href="{% url 'evaluations:progress' review.pk %}" class="small d-inline-flex align-items-center" style="min-height:2rem"><i class="ti ti-clipboard-check me-1" aria-hidden="true"></i>Evaluations</a>{% endif %}
       {% if may_publish and ready and not panel or may_publish and ready|length > 1 %}{# from the grid, ready Sections schedule without opening each #}
-        <form method="post" action="{% url 'reviews:publish' review.pk %}" data-confirm="Schedule {{ review.name }} for all {{ ready|length }} ready Sections? Their students, Mentors and Reviewers will see the schedule and rubric.{% if review.is_configurable %} The rubric and scoring are then fixed for every Section.{% endif %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
-          <input type="hidden" name="section" value="ready"><button class="btn btn-primary btn-sm"><i class="ti ti-send me-1" aria-hidden="true"></i>Schedule all ready ({{ ready|length }})</button></form>
+        <form method="post" action="{% url 'reviews:publish' review.pk %}" data-confirm="Schedule {{ review.name }} for {{ ready|length }} section{{ ready|length|pluralize }}?{% if review.is_configurable %} Scoring and rubric will lock.{% endif %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
+          <input type="hidden" name="section" value="ready"><button class="btn btn-primary btn-sm"><i class="ti ti-send me-1" aria-hidden="true"></i>Schedule {{ ready|length }} section{{ ready|length|pluralize }}</button></form>
       {% endif %}
     </div>
     {% endif %}
@@ -139,13 +137,13 @@
   The status chips dim the tiles they leave out instead of removing them, so the grid keeps its shape. A tile opens
   that Section under the grid: its set-up panel, or its status once scheduled.{% endcomment %}
   {% if focus_row %}<div class="secgrid-split">{% endif %}
-  {% if not focus_row %}<div class="border-bottom small text-secondary" style="padding: var(--tblr-card-spacer-y) var(--tblr-card-spacer-x)">{% if may_publish %}Choose a Section to set it up or schedule it.{% else %}Choose a Section to see its sessions.{% endif %}</div>{% endif %}
+  {% if not focus_row %}<div class="border-bottom small text-secondary" style="padding: var(--tblr-card-spacer-y) var(--tblr-card-spacer-x)">Choose a section</div>{% endif %}
   {% if summary.total > 1 or may_publish %}{# a lone Section for a Mentor or Reviewer has nothing to choose between: it opens by itself, no grid or legend #}
-  {% if focus_row %}<details class="secgrid-pick" open data-secgrid-pick><summary class="card-body py-2 small"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Choose another Section</summary>{% endif %}
+  {% if focus_row %}<details class="secgrid-pick" open data-secgrid-pick><summary class="card-body py-2 small"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Sections</summary>{% endif %}
   <div class="card-body secgrid{% if focus_row %} secgrid-other{% endif %}" id="sections-grid">
     {% if focus_row %}<a href="#sec-{{ focus_row.offering.pk }}-panel" class="visually-hidden-focusable small d-inline-block mb-2" data-skip-to-panel>Skip to Section set-up</a>{% endif %}
     {% if grid_legend or grid_dimmed or grid_progress %}<ul class="viz-legend secgrid-legend" aria-hidden="true">{% for state, word in grid_legend %}<li><span class="secgrid-key secgrid-{{ state }}"></span>{{ word }}</li>{% endfor %}{% if grid_progress %}<li><span class="secgrid-key secgrid-setup has-progress" style="--p:50%"></span>Partly set up</li>{% endif %}{% if grid_dimmed %}<li><span class="secgrid-key secgrid-faded"></span>Outside this filter</li>{% endif %}</ul>{% endif %}
-    {% if none_shown %}<p class="small text-secondary mb-2">{% if filters.status == "needs" %}Every Section is scheduled. <a href="?{{ chip_query }}&amp;status=all">Show all</a>{% else %}No Section matches this filter.{% endif %}</p>{% endif %}
+    {% if none_shown %}<p class="small text-secondary mb-2">{% if filters.status == "needs" %}All scheduled. <a href="?{{ chip_query }}&amp;status=all">Show all</a>{% else %}No matches.{% endif %}</p>{% endif %}
     {% if grid|length > 1 %}<nav class="secgrid-jump d-xl-none small mb-2" aria-label="Jump to Year">{% for y in grid %}<a href="#secgrid-y{{ forloop.counter }}">{{ y.year }}</a>{% endfor %}</nav>{% endif %}
     {% for y in grid %}
     <div class="secgrid-year" id="secgrid-y{{ forloop.counter }}">
@@ -165,7 +163,7 @@
   {% endif %}
   {% if focus_row %}{% include "reviews/_open_section.html" %}</div>{% endif %}
   {% else %}
-    <div class="card-body text-secondary">{% if own_sections_only %}You have no Sections in this review.{% else %}No Section has Batches yet.{% endif %}</div>
+    <div class="card-body text-secondary">{% if own_sections_only %}No sections.{% else %}No sections with batches.{% endif %}</div>
   {% endif %}
 </div>
 </div>

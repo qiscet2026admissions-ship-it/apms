@@ -224,7 +224,7 @@ def test_a_partly_scheduled_review_shows_its_counts_not_the_scheduled_badge(seme
     assert not done["partly_scheduled"]
 
 
-def test_draft_evaluations_read_in_progress():
+def test_draft_evaluations_show_a_continue_action():
     row = {
         "review": SimpleNamespace(name="Review 1", pk=1, evaluation_deadline=None),
         "batch": SimpleNamespace(number=1, pk=1, offering="IV Year"),
@@ -236,7 +236,7 @@ def test_draft_evaluations_read_in_progress():
     html = render_to_string(
         "dashboard/_evaluations.html", {"evaluations": [row], "evaluation_groups": services.evaluation_groups([row])}
     )
-    assert ">In progress</span>" in html and ">Draft</span>" not in html
+    assert ">Continue</a>" in html and ">In progress</span>" not in html and ">Draft</span>" not in html
 
 
 def test_head_page_survives_a_bad_or_unknown_section_and_a_section_without_a_session(client, run):  # noqa: F811

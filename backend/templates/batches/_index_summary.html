@@ -1,14 +1,14 @@
 {# One summary line for the Batches list: finalised count, the shared Batch count and, for overseers, the reminder. #}
-{% if semester_groups|length == 1 and fin_n > 1 or batches_each or in_card and may_remind %}
-{% if in_card and may_remind %}<form method="post" action="?{{ query }}" class="card-footer d-flex flex-wrap align-items-center gap-2" data-confirm="Remind the Mentors of {{ waiting }} Section{{ waiting|pluralize }} to confirm their Batches?" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
+{% if semester_groups|length == 1 and fin_done and fin_n > 1 or batches_each or in_card and may_remind %}
+{% if in_card and may_remind %}<form method="post" action="?{{ query }}" class="card-footer d-flex flex-wrap align-items-center gap-2" data-confirm="Remind mentors in {{ waiting }} section{{ waiting|pluralize }}?" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
   <input type="hidden" name="action" value="remind">
 {% elif in_card %}<div class="card-footer">
 {% endif %}
   <p class="small text-secondary mb-{% if in_card %}0{% else %}2{% endif %}">{% spaceless %}
-    {% if semester_groups|length == 1 and fin_n > 1 %}<span>{% if fin_done < fin_n %}{{ fin_done }} of {{ fin_n }}{% else %}All {{ fin_n }}{% endif %} Sections finalised</span>{% endif %}
-    {% if batches_each %}<span>{% if semester_groups|length == 1 and fin_n > 1 %} · {% endif %}{{ batches_each }} Batch{{ batches_each|pluralize:"es" }} each</span>{% endif %}
-    {% if in_card and may_remind %}<span>{% if semester_groups|length == 1 and fin_n > 1 or batches_each %}. {% endif %}{% if waiting == 1 %}1 Section is waiting for its Mentors to confirm.{% else %}{{ waiting }} Sections are waiting for their Mentors to confirm.{% endif %}</span>{% endif %}
+    {% if semester_groups|length == 1 and fin_done and fin_n > 1 %}<span>{{ fin_done }} / {{ fin_n }} finalised</span>{% endif %}
+    {% if batches_each %}<span>{% if semester_groups|length == 1 and fin_done and fin_n > 1 %} · {% endif %}{{ batches_each }} Batch{{ batches_each|pluralize:"es" }} each</span>{% endif %}
+    {% if in_card and may_remind %}<span>{% if semester_groups|length == 1 and fin_done and fin_n > 1 or batches_each %} · {% endif %}{{ waiting }} awaiting confirmation</span>{% endif %}
   {% endspaceless %}</p>
-{% if in_card and may_remind %}  <button class="btn ms-auto"><i class="ti ti-bell me-1" aria-hidden="true"></i>Remind their Mentors</button>
+{% if in_card and may_remind %}  <button class="btn ms-auto"><i class="ti ti-bell me-1" aria-hidden="true"></i>Remind mentors</button>
 </form>{% elif in_card %}</div>{% endif %}
 {% endif %}

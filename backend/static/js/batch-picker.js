@@ -1,6 +1,6 @@
 // Picking a Batch's students (Form Batches board and Edit Batch).
-// Choosing a Leader ticks that student; ticking picks a Leader when there is none; a live line
-// shows the count and Leader, and the submit button waits for min–max students (T-11).
+// Choosing a Leader ticks that student, and ticking picks a Leader when there is none.
+// The submit button requires a valid student count (T-11).
 // Ticked students also show as chips beside the button (click one to untick it), Shift-click
 // ticks a run of rows, and Enter in the filter ticks the only matching student.
 (function () {
@@ -10,7 +10,7 @@
   var status = form.querySelector('[data-pick-status]');
   var submit = form.querySelector('[data-create]');
   var chips = form.querySelector('[data-pick-chips]');
-  var hint = status.textContent.trim() + ' Shift-click ticks a run of students.';
+  var hint = status.textContent.trim();
   var lastBox = null;
   form.classList.add('is-enhanced');
   function rowOf(el) { return el.closest('.pick-row'); }
@@ -22,15 +22,15 @@
     if (lead && !document.getElementById('m' + lead.value).checked) { lead.checked = false; lead = null; }
     if (!lead && ticked.length) { lead = rowOf(ticked[0]).querySelector('input[name="leader"]'); lead.checked = true; }
     var n = ticked.length;
-    status.textContent = !n ? hint : n + ' ticked · Leader: ' + rowOf(lead).dataset.name +
-      (n < min ? ' · tick at least ' + min : n > max ? ' · at most ' + max + ' in a Batch' : '');
+    status.textContent = !n ? hint : n + ' selected' +
+      (n < min ? ' · minimum ' + min : n > max ? ' · maximum ' + max : '');
     status.classList.toggle('text-danger', n > max);
     if (chips) {
       chips.textContent = '';
       ticked.forEach(function (b) {
         var row = rowOf(b), chip = document.createElement('button');
         chip.type = 'button'; chip.className = 'pick-chip'; chip.dataset.untick = b.id;
-        chip.setAttribute('aria-label', 'Untick ' + row.dataset.name);
+        chip.setAttribute('aria-label', 'Remove ' + row.dataset.name);
         chip.textContent = row.dataset.name + (lead && rowOf(lead) === row ? ' · Leader' : '');
         var x = document.createElement('i'); x.className = 'ti ti-x'; x.setAttribute('aria-hidden', 'true');
         chip.appendChild(x); chips.appendChild(chip);
@@ -80,7 +80,7 @@
       if (!hide) shown++;
     });
     var empty = form.querySelector('[data-filter-empty]');
-    if (empty) { empty.querySelector('span').textContent = filter.value.trim(); empty.classList.toggle('d-none', shown > 0); }
+    if (empty) empty.classList.toggle('d-none', shown > 0);
   });
   update();
 })();

@@ -50,9 +50,9 @@ def test_mentor_dashboard_shows_queue_showcase_and_totals(client, section, batch
     assert "Smart India" in body and "Pending one" in body and "All achievements" in body
 
 
-def test_mentor_sees_section_with_empty_showcase(client, section, batch):
+def test_mentor_dashboard_hides_empty_achievements(client, section, batch):
     body = _dashboard(client, section["kumar"]).content.decode()
-    assert "Achievements" in body and "Nothing verified yet." in body
+    assert '<h2 class="card-title">Achievements</h2>' not in body and "Nothing verified yet." not in body
 
 
 def test_no_active_year_gives_empty_showcase(section, batch):
@@ -111,12 +111,15 @@ def test_achievements_follow_the_work_lists_and_the_batch_list(client, section, 
     _make(section, batch, "Poster")
     body = _dashboard(client, section["kumar"]).content.decode()
     card = body.index('card-title">Achievements')
-    assert body.index("My Evaluations") < body.index(f'href="/projects/{batch.project.pk}/"') < card
+    formation = body.index('<h2 class="card-title">Form batches</h2>')
+    project = body.index(f'href="/projects/{batch.project.pk}/"')
+    assert formation < project < card
 
 
 def test_verify_from_dashboard_returns_to_dashboard(client, section, batch):
     a = _make(section, batch, "Pending", verified=False)
-    client.force_login(section["kumar"])
+    html = _dashboard(client, section["kumar"]).content.decode()
+    assert ">To verify</div>" in html and "Nothing verified yet." not in html
     url = reverse("achievements:detail", args=[a.pk])
     response = client.post(url, {"action": "verify", "next": "/"})
     assert response.status_code == 302 and response.url == "/"

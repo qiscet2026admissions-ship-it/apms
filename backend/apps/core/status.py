@@ -20,6 +20,7 @@ COLOURS = {
     "pending": "yellow",
     "awaiting verification": "yellow",
     "needs your confirmation": "yellow",
+    "confirm batches": "yellow",
     "needs set-up": "yellow",
     "draft": "secondary",
     "configuration": "secondary",

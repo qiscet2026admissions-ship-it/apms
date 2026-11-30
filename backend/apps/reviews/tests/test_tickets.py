@@ -108,7 +108,7 @@ def test_t15_set_up_problems_are_not_labelled_rubric(client, review_world):
     assert re.search(r"<th[^>]*>\s*Status\s*</th>", head)  # set-up problems now sit under the status
     assert not re.search(r"<th[^>]*>\s*(Rubric|Set-up)\s*</th>", head)
     body = html[html.index("<tbody>") : html.index("</tbody>")]
-    assert "Setting up" in body and "to fix · " in body and "Rubric:" not in body
+    assert '?tab=setup#blockers' in body and 'to fix</a>' in body and "Rubric:" not in body
 
 
 # --------------------------------------- T-18 session form labels and inputs

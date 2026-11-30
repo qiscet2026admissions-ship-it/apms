@@ -8,23 +8,23 @@
   <div class="card-body border-bottom d-flex flex-wrap align-items-end gap-3 pick-search">
     <div><label class="form-label" for="number">Batch number</label>
       <input type="number" min="1" name="number" id="number" value="{{ batch.number }}" class="form-control" style="width:6rem"></div>
-    {% if available %}<input type="search" class="form-control form-control-sm flex-fill" style="min-width:12rem" placeholder="Filter students to add" aria-label="Filter students" data-filter-students>{% endif %}
+    {% if available %}<input type="search" class="form-control form-control-sm flex-fill" style="min-width:12rem" placeholder="Search unassigned students" aria-label="Search unassigned students" data-filter-students>{% endif %}
   </div>
   <div class="list-group list-group-flush">
     {% for e in members %}
       {% if e.student_id == batch.leader_id %}{% include "batches/_pick_row.html" with checked=True leader=True %}
       {% else %}{% include "batches/_pick_row.html" with checked=True %}{% endif %}
     {% endfor %}
-    {% if available %}<div class="list-group-item small text-secondary bg-light py-2">Not in a Batch — tick to add</div>{% endif %}
+    {% if available %}<div class="list-group-item small text-secondary bg-light py-2">Unassigned</div>{% endif %}
     {% for e in available %}{% include "batches/_pick_row.html" with filterable=True %}{% endfor %}
-    <div class="list-group-item small text-secondary d-none" data-filter-empty>No student matches “<span></span>”.</div>
+    <div class="list-group-item small text-secondary d-none" data-filter-empty>No matches.</div>
   </div>
   <div class="card-footer pick-foot">
     <div class="d-flex flex-wrap gap-1 mb-2" data-pick-chips hidden></div>
-    <div class="small mb-2" data-pick-status aria-live="polite">Tick {{ min_size }}–{{ max_size }} students; the first one ticked leads unless you choose another.</div>
+    <div class="small mb-2" data-pick-status aria-live="polite">Select {{ min_size }}–{{ max_size }} students.</div>
     <div class="d-flex gap-2">
       <a href="{% url 'batches:board' batch.offering_id %}" class="btn">Cancel</a>
-      <button class="btn btn-ghost-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete Batch {{ batch.number }}? Its students become available again.')">Delete Batch</button>
+      <button class="btn btn-ghost-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete Batch {{ batch.number }} and unassign its students?')">Delete Batch</button>
       <button class="btn btn-primary ms-auto" name="action" value="save" data-create>Save</button>
     </div>
   </div>

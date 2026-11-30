@@ -70,20 +70,13 @@ def _review_badge(user, review, scheduled, total):
 
 
 def _blocker_target(problem):
-    """(anchor on the Set-up tab, button named for the act) where a review-level problem is fixed."""
+    """Set-up anchor for a review-level blocker."""
     text = problem.lower()
     if "document" in text:
-        return "#documents", "Add documents"
-    if "deadline" in text:
-        return "#scoring", "Set deadline"
-    if "some marks" in text:
-        return "#scoring", "Set marks"
-    return "#rubrics", "Edit rubric"
-
-
-def _blocker(problem):
-    target, label = _blocker_target(problem)
-    return {"text": problem, "target": target, "label": label}
+        return "#documents"
+    if "deadline" in text or "some marks" in text:
+        return "#scoring"
+    return "#rubrics"
 
 
 def _rubric_title(review, rubric, shared):
@@ -112,7 +105,7 @@ def review_list(request):
                 return redirect("reviews:detail", review.pk)
             if action == "preset":
                 services.apply_preset(request.user, semester, request.POST.get("preset"))
-                messages.success(request, "Reviews created from the preset. Adjust them as needed.")
+                messages.success(request, "Preset applied.")
             if action == "remove":
                 review = get_object_or_404(Review, pk=request.POST.get("review"), semester=semester)
                 services.remove_review(request.user, review)
@@ -145,6 +138,7 @@ def review_list(request):
         "reviews/list.html",
         {
             "semester": semester,
+            "compact_layout": True,
             "semesters": semesters,
             "semesters_span_years": len({s.academic_year_id for s in semesters}) > 1,
             "reviews": reviews,
@@ -331,11 +325,13 @@ def review_detail(request, pk):
         tab = "sections"
     elif tab not in ("setup", "sections"):
         tab = "setup" if review.is_configurable else "sections"
+    scheduled_count = _scheduled_count(request.user, review)
     return render(
         request,
         "reviews/detail.html",
         {
             **sections,
+            "compact_layout": True,
             "review": review,
             "tab": tab,
             "may_edit": may_edit,
@@ -344,13 +340,11 @@ def review_detail(request, pk):
             "settings_form": settings_form,
             "documents": documents,
             "problems": problems,
-            "blockers": [_blocker(p) for p in problems] if may_edit else [],
+            "blockers": [{"text": p, "target": _blocker_target(p)} for p in problems] if may_edit else [],
             "edit_section": edit_section,
             "may_publish": may_publish,
-            "scheduled_count": _scheduled_count(request.user, review),
-            "review_badge": _review_badge(
-                request.user, review, _scheduled_count(request.user, review), sections["summary"]["total"]
-            ),
+            "scheduled_count": scheduled_count,
+            "review_badge": _review_badge(request.user, review, scheduled_count, sections["summary"]["total"]),
             "docs": docs,
             "may_progress": can(request.user, "review.extend_evaluation", review),
             "shared_rubric": shared_rubric,

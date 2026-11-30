@@ -3,9 +3,11 @@
 import datetime
 import re
 
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.batches import services as batches
 from apps.core import roles
 from apps.dashboard.tests.test_dashboards import page, run  # noqa: F401  (fixture)
 from apps.projects import services as projects
@@ -23,15 +25,21 @@ def test_overdue_milestones_are_charted_not_listed(client, run):  # noqa: F811
     _overdue(run["b1"])
     response = page(client, run["kumar"], roles.MENTOR)
     texts = [a["text"] for a in response.context["attention"]]
-    # The Section bars beside Needs Attention chart them; the attention list does not repeat the count.
+    # The Section summary carries the overdue count.
     assert not any("overdue" in t for t in texts)
     assert '<strong class="text-body">1</strong> overdue' in response.content.decode()
 
 
-def test_every_attention_line_names_its_section(client, run):  # noqa: F811
-    _overdue(run["b1"])
-    for a in page(client, run["kumar"], roles.MENTOR).context["attention"]:
-        assert str(run["o"]) in a["text"], a["text"]
+def test_formation_links_share_one_heading(client, run, master, semester):  # noqa: F811
+    other = batches.assign_mentor(
+        run["head"], semester, master["years"][4], master["cse"], master["sections"]["I"], run["kumar"].faculty
+    ).offering
+    html = page(client, run["kumar"], roles.MENTOR).content.decode()
+    assert html.count('<h2 class="card-title">Form batches</h2>') == 1
+    for offering in (other, run["o"]):
+        assert f'href="{reverse("batches:board", args=[offering.pk])}"' in html
+        assert f'aria-label="Form batches · {offering}"' in html
+        assert f'">IV CSE {offering.section.code}</span>' in html
 
 
 def test_batches_are_one_table_per_section(client, run):  # noqa: F811
@@ -42,10 +50,12 @@ def test_batches_are_one_table_per_section(client, run):  # noqa: F811
     assert '<details class="mentor-section viz">' in html and "<table" in html.split("mentor-section", 1)[1]
 
 
-def test_long_attention_lists_fold_after_six(client, run):  # noqa: F811
-    html = page(client, run["kumar"], roles.MENTOR).content.decode()
-    assert "attention-more" in open("templates/dashboard/_attention.html").read()
-    assert "Nothing needs attention." in html or "Needs Attention" in html
+def test_long_task_lists_fold_after_six():
+    attention = [{"text": f"Task {n}", "link": "/", "level": "warning"} for n in range(1, 8)]
+    html = render_to_string("dashboard/_attention.html", {"attention": attention, "compact": True})
+    visible, folded = html.split('<details class="attention-more">')
+    assert '<h2 class="card-title">Tasks</h2>' in visible and "badge" not in visible
+    assert "Task 6" in visible and "1 more" in folded and "Task 7" in folded
 
 
 def test_mentor_dashboard_queries_stay_flat(client, run, django_assert_max_num_queries):  # noqa: F811

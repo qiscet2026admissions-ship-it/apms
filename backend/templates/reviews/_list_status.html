@@ -1,0 +1,12 @@
+{% load apms %}
+{% if r.problems %}
+  <a href="{% url 'reviews:detail' r.pk %}?tab=setup#blockers" class="small text-warning">{{ r.problems|length }} to fix</a>
+{% elif r.status == "PUBLISHED" and not r.section_total %}
+  <span class="text-secondary">No sections</span>
+{% elif r.status == "PUBLISHED" and not r.scheduled %}
+  {% status_badge "Not scheduled" %}
+{% elif r.status == "PUBLISHED" and r.scheduled < r.section_total %}
+  <span class="text-secondary">{{ r.scheduled|thousands }} / {{ r.section_total|thousands }} scheduled</span>
+{% else %}
+  {% status_badge r.badge %}
+{% endif %}

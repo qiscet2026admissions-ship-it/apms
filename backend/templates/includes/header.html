@@ -8,14 +8,14 @@
     <form method="get" action="{% url 'projects:list' %}" class="header-search-form me-3" role="search">
       <div class="input-icon">
         <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>
-        <input type="search" name="q" class="form-control form-control-sm header-search" placeholder="Search students, Batches, Mentors" aria-label="Search projects">
+        <input type="search" name="q" class="form-control form-control-sm header-search" placeholder="{% if compact_layout %}Search{% else %}Search students, Batches, Mentors{% endif %}" aria-label="Search projects">
       </div>
     </form>
     {% endif %}
     <div class="navbar-nav flex-row order-md-last align-items-center gap-2">
       {% if updates_available %}
       <div class="nav-item">
-        <button type="button" class="nav-link px-2 btn btn-link" data-updates-open title="Your updates" aria-label="Your updates" aria-haspopup="dialog" aria-controls="startup-updates">
+        <button type="button" class="nav-link px-2 btn btn-link" data-updates-open title="{% if compact_layout %}Updates{% else %}Your updates{% endif %}" aria-label="{% if compact_layout %}Updates{% else %}Your updates{% endif %}" aria-haspopup="dialog" aria-controls="startup-updates">
           <i class="ti ti-calendar-event fs-2" aria-hidden="true"></i>
         </button>
       </div>

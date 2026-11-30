@@ -1,11 +1,13 @@
-"""Dashboards: a greeting instead of a role label, linked count tiles, work before showcase, readable activity."""
+"""Dashboard titles, work lists, and layout."""
 
 import datetime
 
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.core import roles
 from apps.core.templatetags.apms import action_label
+from apps.dashboard.tests.test_dashboards import run  # noqa: F401  (fixture)
 from apps.dashboard.views import greeting
 
 
@@ -21,30 +23,37 @@ def test_greeting_follows_the_time_of_day(head):
     assert greeting(head, at(19)).startswith("Good evening")
 
 
-def test_dashboard_title_greets_and_drops_the_role_label(client, section, batch):
-    html = _home(client, section["kumar"])
-    assert '<h1 class="page-title">Good ' in html and '<div class="page-pretitle"></div>' in html
+def test_faculty_dashboard_title_is_dashboard(client, run):  # noqa: F811
+    for user in (run["kumar"], run["shah"]):
+        html = _home(client, user)
+        assert '<h1 class="page-title">Dashboard</h1>' in html
+        assert 'id="assistant"' in html and 'placeholder="Question"' in html
+        assert 'data-assistant-example' not in html and 'Find the evidence' not in html
 
 
-def test_a_single_count_is_not_a_tile(client, section, batch):
-    html = _home(client, section["kumar"])  # a Mentor only: My Batches is the Batches card's header count
+def test_dashboard_links_to_the_work_lists(client, run):  # noqa: F811
+    html = _home(client, run["kumar"])
     assert "stat-tile" not in html
-    assert 'My Batches by Section <span class="text-secondary fw-normal">(1 Section · 1 Batch)</span>' in html
-    # Submitted is the My Evaluations meter, not a tile; the list is linked once, from that card.
+    assert '<h2 class="card-title">Batches</h2>' in html
+    assert f'href="{reverse("projects:list")}" aria-label="All batches">All</a>' in html
     assert f'<a href="{reverse("evaluations:list")}" class="card card-sm' not in html
-    assert html.count(f'href="{reverse("evaluations:list")}">All evaluations</a>') == 1
+    assert html.count(f'href="{reverse("evaluations:list")}" aria-label="All evaluations">All</a>') == 1
 
 
-def test_evaluation_rows_always_show_their_action(client, section, batch):
-    html = _home(client, section["kumar"])
-    work = html.split("My Evaluations", 1)[1].split("My Batches by Section")[0]
-    assert "<table" not in work.split("Upcoming Review Sessions")[0]
+def test_evaluation_rows_always_show_their_action(client, run):  # noqa: F811
+    html = _home(client, run["kumar"])
+    work = html.split('<h2 class="card-title">Evaluations</h2>', 1)[1].split('id="sections"', 1)[0]
+    assert "<table" not in work and ">Evaluate</a>" in work
 
 
-def test_empty_sessions_are_one_line_without_a_card(client, section, batch):
-    html = _home(client, section["kumar"])
-    assert "Upcoming Review Sessions" not in html
-    assert '<p class="small text-secondary mb-3">No review sessions in the next two weeks.</p>' in html
+def test_empty_faculty_sections_are_hidden(client, section, batch, make_faculty):
+    reviewer = make_faculty("EMP1199", roles=[roles.REVIEWER]).user
+    for user in (section["kumar"], reviewer):
+        html = _home(client, user)
+        assert '<h2 class="card-title">Review sessions</h2>' not in html
+        assert "No review sessions" not in html and "needs attention." not in html
+    assert "No evaluations." in html
+    assert '<h2 class="card-title">Evaluations</h2>' not in html
 
 
 def test_session_batches_print_as_ranges():
@@ -55,9 +64,10 @@ def test_session_batches_print_as_ranges():
     assert number_ranges([]) == ""
 
 
-def test_mentor_work_comes_before_the_batch_cards(client, section, batch):
-    html = _home(client, section["kumar"])
-    assert html.index("My Evaluations") < html.index(f'href="/projects/{batch.project.pk}/">Batch 1')
+def test_mentor_work_comes_before_the_batch_cards(client, run):  # noqa: F811
+    html = _home(client, run["kumar"])
+    batch = reverse("projects:detail", args=[run["b1"].project.pk])
+    assert html.index('<h2 class="card-title">Evaluations</h2>') < html.index(f'href="{batch}" aria-label="Batch 1"')
 
 
 def test_activity_codes_read_as_words():
@@ -66,7 +76,7 @@ def test_activity_codes_read_as_words():
     assert action_label("login") == "Login"
 
 
-def test_long_evaluation_lists_show_six_grouped_and_link_to_the_rest(rf, section):
+def test_long_evaluation_lists_show_two_grouped_and_link_to_the_rest(rf, section):
     from django.template.loader import render_to_string
 
     rows = [
@@ -74,7 +84,7 @@ def test_long_evaluation_lists_show_six_grouped_and_link_to_the_rest(rf, section
             "review": type("R", (), {"name": "Review 1", "pk": 1, "evaluation_deadline": None})(),
             "batch": type("B", (), {"number": n, "pk": n, "offering": "IV Year"})(),
             "kind": "MENTOR",
-            "missing": [],
+            "missing": ["Report"],
             "evaluation": None,
             "done": False,
         }
@@ -85,7 +95,9 @@ def test_long_evaluation_lists_show_six_grouped_and_link_to_the_rest(rf, section
     html = render_to_string(
         "dashboard/_evaluations.html", {"evaluations": rows, "evaluation_groups": evaluation_groups(rows)}
     )
-    assert html.count(">Evaluate</a>") == 2 and html.count("All evaluations") == 1  # one link to the full list
+    assert html.count(">Evaluate</a>") == 2 and html.count('aria-label="All evaluations"') == 1
+    assert "7 more" in html and "Documents complete" not in html
+    assert html.count("1 document missing per batch") == 1
     assert html.count("eval-group-head") == 1 and html.count("Review 1 · IV Year") == 1  # one Review · Section header
 
 

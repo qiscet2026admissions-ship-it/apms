@@ -253,13 +253,12 @@ def replace_mentor(request, pk):
 LIST_FILTERS_FROM = 9  # filters appear once a list is longer than a screen
 
 
-STAGES = {  # where a Section is in forming its Batches, in order
-    "no_mentor": "No Mentor",
-    "placing": "Placing students",
-    "waiting": "Waiting for Mentors",
+STAGES = {  # Stages that need a badge.
+    "no_mentor": "No mentor",
+    "waiting": "Awaiting confirmation",
     "final": "Final",
 }
-MINE_PENDING = "Needs your confirmation"  # "waiting", when the viewer is one of the Mentors yet to confirm
+MINE_PENDING = "Confirm batches"
 
 
 def _stage_label(o, stage, mine_pending=False):
@@ -364,6 +363,7 @@ def formation_index(request):
         request,
         "batches/index.html",
         {
+            "compact_layout": True,
             "offerings": page.object_list,
             "semester_groups": semester_groups,
             "batches_each": batches_each,
@@ -442,23 +442,13 @@ def board(request, pk):
                 messages.success(request, f"Batch {batch.number} created.")
             elif action == "confirm":
                 done = services.confirm_formation(request.user, offering)
-                messages.success(
-                    request,
-                    "All Mentors confirmed. These Batches are final."
-                    if done
-                    else "You have confirmed. Waiting for the other Mentors.",
-                )
+                messages.success(request, "Batches finalised." if done else "Confirmed.")
             elif action == "remind":
                 n = services.remind_mentors(request.user, [offering])
                 messages.success(request, f"Reminded {n} Mentor{'s' if n != 1 else ''}.")
             elif action == "reopen":
                 done = services.request_reopen(request.user, offering)
-                messages.success(
-                    request,
-                    "Batches are open for changes again."
-                    if done
-                    else "Your request to reopen is recorded. Waiting for the other Mentors.",
-                )
+                messages.success(request, "Batches reopened." if done else "Reopen requested.")
         except ActionNotAllowed as exc:
             messages.error(request, exc.reason)
             if action == "create":  # show the board again with the choices kept (T-11)
@@ -496,30 +486,33 @@ def _render_board(request, offering, my_assignment, picked=(), picked_leader=Non
         confirmed = sum(1 for m in mentors if confirmations.get(m.pk) and confirmations[m.pk].confirmed)
         stage = "waiting" if confirmed < len(mentors) else "final"
     mine_pending = bool(my_assignment) and not getattr(confirmations.get(my_assignment.pk), "confirmed", False)
+    may_confirm = can(request.user, "batch.confirm", offering) and my_assignment is not None
+    stage_label = _stage_label(offering, stage, mine_pending)
+    if offering.semester.status == "CONFIGURATION" or (stage == "waiting" and mine_pending and may_confirm):
+        stage_label = ""
     used = {b.number for b in batches}
     next_number = next(n for n in range(1, len(used) + 2) if n not in used)
     return render(
         request,
         "batches/board.html",
         {
+            "compact_layout": True,
             "offering": offering,
-            # The same label the list shows; none before the semester starts.
-            "stage_label": ""
-            if offering.semester.status == "CONFIGURATION"
-            else _stage_label(offering, stage, mine_pending),
+            "stage_label": stage_label,
             "available": available,
             "my_batches": mine,
             # One Mentor for every Batch: the header names them, so the rows need not repeat the name.
             "one_mentor": len({b.mentor_assignment_id for b in batches}) == 1,
             "other_batches": [b for b in batches if not my_assignment or b.mentor_assignment_id != my_assignment.pk],
             "mentors": [(m, confirmations.get(m.pk)) for m in mentors],
+            "has_confirmations": any(c.confirmed for c in confirmations.values()),
             "summary": summary,
             "semester_closed": semester_closed(offering),
             # One list, the viewer's own Batches first; the "N not in a Batch" problem is the progress bar.
             "batch_rows": [(b, True) for b in mine] + [(b, False) for b in batches if b not in mine],
             "board_problems": summary.problems[1:] if summary.unassigned else summary.problems,
             "may_create": can(request.user, "batch.create", offering) and my_assignment is not None,
-            "may_confirm": can(request.user, "batch.confirm", offering) and my_assignment is not None,
+            "may_confirm": may_confirm,
             "may_reopen": offering.formation_status == "FINALISED" and can(request.user, "batch.reopen", offering),
             "pending": services.pending_mentors(offering)
             if offering.formation_status == "OPEN" and can(request.user, "batch.remind", offering)
@@ -569,6 +562,7 @@ def batch_edit(request, pk):
         request,
         "batches/edit.html",
         {
+            "compact_layout": True,
             "batch": batch,
             "members": members,
             "available": available,
