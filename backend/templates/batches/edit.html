@@ -1,33 +1,43 @@
 {% extends "base.html" %}
-{% load static %}
+{% load apms static %}
 {% block title %}Edit Batch {{ batch.number }}{% endblock %}
 {% block pretitle %}<a href="{% url 'batches:board' batch.offering_id %}">{{ batch.offering }}</a>{% endblock %}
 {% block page_title %}Edit Batch {{ batch.number }}{% endblock %}
 {% block content %}
-<form method="post" class="card" style="max-width:44rem" data-picker data-min="{{ min_size }}" data-max="{{ max_size }}">{% csrf_token %}
-  <div class="card-body border-bottom d-flex flex-wrap align-items-end gap-3 pick-search">
+<div class="batch-page">
+<div class="card batch-edit">
+<form method="post" id="batch-edit" data-picker data-min="{{ min_size }}">{% csrf_token %}
+  <div class="card-body border-bottom pick-search batch-edit-head">
     <div><label class="form-label" for="number">Batch number</label>
-      <input type="number" min="1" name="number" id="number" value="{{ batch.number }}" class="form-control" style="width:6rem"></div>
-    {% if available %}<input type="search" class="form-control form-control-sm flex-fill" style="min-width:12rem" placeholder="Search unassigned students" aria-label="Search unassigned students" data-filter-students>{% endif %}
+      <input type="number" min="1" name="number" id="number" value="{{ batch.number }}" class="form-control form-control-sm batch-edit-number"></div>
+    {% if available %}<div class="flex-fill"><label class="form-label" for="pick-filter">Add students</label>
+      <input type="search" id="pick-filter" class="form-control form-control-sm" placeholder="Search unassigned students" data-filter-students></div>{% endif %}
   </div>
   <div class="list-group list-group-flush">
+    <div class="list-group-item pick-group">Members</div>
     {% for e in members %}
-      {% if e.student_id == batch.leader_id %}{% include "batches/_pick_row.html" with checked=True leader=True %}
-      {% else %}{% include "batches/_pick_row.html" with checked=True %}{% endif %}
+      {% if e.student_id == batch.leader_id %}{% include "batches/_pick_row.html" with checked=True leader=True actions=True %}
+      {% else %}{% include "batches/_pick_row.html" with checked=True actions=True %}{% endif %}
     {% endfor %}
-    {% if available %}<div class="list-group-item small text-secondary bg-light py-2">Unassigned</div>{% endif %}
+    {% if available %}<div class="list-group-item pick-group">Unassigned</div>{% endif %}
     {% for e in available %}{% include "batches/_pick_row.html" with filterable=True %}{% endfor %}
     <div class="list-group-item small text-secondary d-none" data-filter-empty>No matches.</div>
   </div>
   <div class="card-footer pick-foot">
     <div class="d-flex flex-wrap gap-1 mb-2" data-pick-chips hidden></div>
-    <div class="small mb-2" data-pick-status aria-live="polite">Select {{ min_size }}–{{ max_size }} students.</div>
-    <div class="d-flex gap-2">
-      <a href="{% url 'batches:board' batch.offering_id %}" class="btn">Cancel</a>
-      <button class="btn btn-ghost-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete Batch {{ batch.number }} and unassign its students?')">Delete Batch</button>
-      <button class="btn btn-primary ms-auto" name="action" value="save" data-create>Save</button>
+    <div class="small mb-2" data-pick-status aria-live="polite">Select at least {{ min_size }} students.</div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {# its own form, so Enter in a field saves instead of asking to delete #}
+      <button class="btn btn-ghost-danger" form="delete-batch" onclick="return confirm('Delete Batch {{ batch.number }} and unassign its students?')"><i class="ti ti-trash me-1" aria-hidden="true"></i>Delete Batch</button>
+      <a href="{% url 'batches:board' batch.offering_id %}" class="btn ms-auto">Cancel</a>
+      <button class="btn btn-primary" name="action" value="save" data-create>Save</button>
     </div>
   </div>
 </form>
+<form id="delete-batch" class="d-none" method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"></form>
+{% for e in members %}{% include "batches/_member_actions.html" with mode="forms" enrollment=e %}{% endfor %}
+</div>
+</div>
 {% endblock %}
-{% block extra_js %}<script src="{% static 'js/batch-picker.js' %}"></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/batch-picker.js' %}"></script>
+<script src="{% asset 'js/member-move.js' %}"></script>{% endblock %}

@@ -2,7 +2,7 @@ from django.utils import timezone
 
 from apps.core import permissions, roles
 from apps.core.permissions import deny
-from apps.projects.policies import is_member, is_own_mentor, is_section_mentor
+from apps.projects.policies import historical_access, is_member, is_own_mentor, is_section_mentor, project_open
 
 
 def current_evaluator(review, batch, kind):
@@ -26,6 +26,8 @@ def _is_current_evaluator(user, evaluation):
 
 
 def _review_running(user, evaluation):
+    if evaluation.review.semester.is_closed:
+        return deny("The semester is closed and read-only.")
     status = evaluation.review.status
     if not evaluation.review.is_published_for(evaluation.batch.offering_id):
         return deny(f"{evaluation.review} is not scheduled for this Section yet.")
@@ -56,6 +58,8 @@ def _editable(user, evaluation):
 
 def _may_view(user, evaluation):
     """Reviewers never see Mentor marks; Mentors see the Reviewer's once submitted (BR-184..BR-189)."""
+    if evaluation.review.semester.is_closed:
+        return historical_access(user, evaluation.batch.project)
     if user.has_role(roles.HEAD):
         return None
     if evaluation.evaluator.user_id == user.pk:
@@ -84,9 +88,9 @@ def _submitted(user, evaluation):
 
 
 def _uploads_open(user, project):
-    if project.is_completed:
-        return deny("This project is completed and locked.")
-    return None
+    if project.semester.is_closed:
+        return deny("The semester is closed and read-only.")
+    return project_open(user, project)
 
 
 def _member(user, project):

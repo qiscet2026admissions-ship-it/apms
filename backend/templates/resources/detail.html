@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{{ resource.title }}{% endblock %}
+{% block pretitle %}<a href="{% url 'resources:list' %}">Resources</a>{% endblock %}
+{% block page_title %}{{ resource.title }}{% endblock %}
+{% block page_actions %}
+  {% if may_edit %}
+  <div class="btn-list">
+    <a href="{% url 'resources:edit' resource.pk %}" class="btn"><i class="ti ti-edit me-1" aria-hidden="true"></i>Edit</a>
+    {% if resource.status == "WITHDRAWN" %}
+    <form method="post" action="{% url 'resources:restore' resource.pk %}" onsubmit="return confirm('Publish this resource again?')">
+      {% csrf_token %}<button type="submit" class="btn btn-primary">Restore</button>
+    </form>
+    {% else %}
+    <form method="post" action="{% url 'resources:withdraw' resource.pk %}" onsubmit="return confirm('Withdraw this resource? Mentors and students will no longer see it.')">
+      {% csrf_token %}<button type="submit" class="btn btn-ghost-danger">Withdraw</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="card" style="max-width:52rem">
+  <div class="card-body">
+    <div class="small text-secondary mb-3">
+      {% if resource.status == "WITHDRAWN" %}<span class="badge bg-secondary-lt me-1">Withdrawn</span>{% endif %}
+      {{ resource.get_audience_display }} · {{ resource.semester|default_if_none:"All semesters" }} · {{ resource.published_by.full_name }} · {{ resource.published_at|date:"d M Y" }}
+    </div>
+    {% if resource.summary %}<div>{{ resource.summary|linebreaks }}</div>{% endif %}
+    {% if resource.attachments.all %}
+    <h2 class="h4">Files</h2>
+    <ul class="list-unstyled mb-3">
+      {% for attachment in resource.attachments.all %}
+      <li class="d-flex flex-wrap gap-2 mb-1">
+        <a href="{% url 'files:download' attachment.pk %}"><i class="ti ti-download me-1" aria-hidden="true"></i>{{ attachment.original_file_name }}</a>
+        {% if attachment|viewable %}<a href="{% url 'files:view' attachment.pk %}" target="_blank" rel="noopener" aria-label="Preview {{ attachment.original_file_name }} (opens in a new tab)">Preview</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if resource.links.all %}
+    <h2 class="h4">Links</h2>
+    <ul class="list-unstyled mb-0">
+      {% for link in resource.links.all %}
+      <li><a href="{{ link.url }}" rel="noopener noreferrer" target="_blank"><i class="ti ti-external-link me-1" aria-hidden="true"></i>{{ link.label }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

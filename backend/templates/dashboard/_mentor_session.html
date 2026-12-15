@@ -1,0 +1,13 @@
+{% load dashviz %}
+{% with batches=s.batches.all %}
+<div class="list-group-item dash-mentor-session">
+  <div class="dash-mentor-session-time">
+    {% if show_date %}<time class="small" datetime="{{ s.date|date:'Y-m-d' }}">{{ s.date|date:"D d M" }}</time>{% endif %}
+    <strong>{{ s.start_time|time:"H:i" }}–{{ s.end_time|time:"H:i" }}</strong>
+  </div>
+  <div class="dash-mentor-session-main">
+    <div class="dash-mentor-session-heading"><strong>{{ s.review.name }}</strong><span class="text-secondary">{{ s.offering }}</span></div>
+    <div class="small text-secondary">{{ s.venue.name }} · Batch{{ batches|length|pluralize:"es" }} {{ batches|number_ranges }}</div>
+  </div>
+</div>
+{% endwith %}

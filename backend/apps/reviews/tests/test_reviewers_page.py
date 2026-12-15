@@ -227,9 +227,33 @@ def test_branch_and_section_choices_follow_the_chosen_year():
         pass
 
     y4, y2, cse, ece, s1, s2 = (Row() for _ in range(6))
+    s1.code, s2.code = "I", "II"
     offs = [N(year=y4, branch=cse, section=s1), N(year=y4, branch=ece, section=s2), N(year=y2, branch=cse, section=s2)]
     years, branches, sections = _picker_choices(offs, offs[0])
     assert years == [y4, y2] and branches == [cse, ece] and sections == [s1]
+
+
+def test_prime_stays_selected_in_the_branch_picker():
+    from types import SimpleNamespace as N
+
+    from apps.reviews.views_schedule import _pick_offering, _picker_choices
+
+    class Row:
+        pass
+
+    y4, cse, prime_sec, s1 = (Row() for _ in range(4))
+    prime_sec.code = "PI"
+    s1.code = "V"
+    prime = N(pk=1, year=y4, year_id=4, branch=None, branch_id=None, section=prime_sec, section_id=9, missing=1)
+    cse_off = N(pk=2, year=y4, year_id=4, branch=cse, branch_id=3, section=s1, section_id=5, missing=0)
+    years, branches, sections = _picker_choices([cse_off, prime], prime)
+    assert years == [y4]
+    assert branches[-1].pk == "prime" and branches[-1].code == "Prime" and cse in branches and len(branches) == 2
+    assert sections == [prime_sec]
+    assert _pick_offering([cse_off, prime], year=4, branch="prime", sec=9) is prime
+    assert _pick_offering([cse_off, prime], year=4, branch=3, sec=5) is cse_off
+    _, plain, _ = _picker_choices([cse_off], cse_off)
+    assert plain == [cse]
 
 
 def test_copy_returns_to_the_same_section(client, world):  # noqa: F811

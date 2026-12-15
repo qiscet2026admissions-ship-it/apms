@@ -1,14 +1,11 @@
 """Academic master data, students and faculty (Logical Schema §6–11)."""
 
-import re
-
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Q
+from django.db.models import Case, Q, When
 
 ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X"}
-_ROMAN_CODE = re.compile(r"^(X{0,3})(IX|IV|V?I{0,3})$")
 
 SEMESTERS_PER_YEAR = 2
 
@@ -25,10 +22,59 @@ def term_of(semester_no):
 TERM_CHOICES = [(n, f"Semester {roman(n)}") for n in range(1, SEMESTERS_PER_YEAR + 1)]
 
 
+_SECTION_NUMERALS = ["X" * (number // 10) + roman(number % 10) for number in range(1, 40)]
+_SECTION_ORDER = {
+    code: rank for rank, code in enumerate(_SECTION_NUMERALS + [f"P{numeral}" for numeral in _SECTION_NUMERALS])
+}
+
+
+def prime_numeral(code):
+    if code in _SECTION_ORDER and code.startswith("P"):
+        return code[1:]
+    return ""
+
+
+def section_sort_key(section):
+    code = section if isinstance(section, str) else section.code
+    return _SECTION_ORDER.get(code, len(_SECTION_ORDER)), code
+
+
+def section_order_case(field="code"):
+    return Case(
+        *(When(**{field: code}, then=rank) for code, rank in _SECTION_ORDER.items()),
+        default=len(_SECTION_ORDER),
+    )
+
+
+def section_choices(sections):
+    """Section filter options: Roman numerals, then Prime."""
+    return sorted({s for s in sections if s is not None}, key=section_sort_key)
+
+
+def branch_choices(branches):
+    """Branch filter options. A Prime offering has no Branch."""
+    return sorted({b for b in branches if b is not None}, key=lambda b: b.code)
+
+
+def offering_sort_key(offering):
+    """Year, then each Branch, then Prime; Sections in display order."""
+    prime = offering.branch_id is None
+    return (
+        offering.year.year_number,
+        prime,
+        "" if prime else offering.branch.code,
+        *section_sort_key(offering.section),
+    )
+
+
+class SectionQuerySet(models.QuerySet):
+    def in_display_order(self):
+        return self.order_by(section_order_case(), "code")
+
+
 def validate_section_code(value):
-    """Sections use uppercase Roman numerals (BR-13)."""
-    if not value or not _ROMAN_CODE.match(value):
-        raise ValidationError("Use an uppercase Roman numeral, e.g. I, II, III.")
+    if value not in _SECTION_ORDER:
+        raise ValidationError("Use an uppercase Roman numeral (I, II, III) or a Prime section (PI, PII).")
 
 
 class Department(models.Model):
@@ -72,6 +118,10 @@ class Branch(models.Model):
 class YearDefinition(models.Model):
     year_number = models.PositiveSmallIntegerField(unique=True)
     display_name = models.CharField(max_length=30)
+    project_required = models.BooleanField(
+        default=True,
+        help_text="Untick to make the semester project optional for this year.",
+    )
 
     class Meta:
         ordering = ["year_number"]
@@ -95,11 +145,19 @@ class Section(models.Model):
     display_name = models.CharField(max_length=50)
     active = models.BooleanField(default=True)
 
+    objects = SectionQuerySet.as_manager()
+
     class Meta:
         ordering = ["code"]
 
     def __str__(self):
         return self.display_name
+
+    @property
+    def label(self):
+        """Text after the word Section: 'II', or 'Prime I' for code PI."""
+        numeral = prime_numeral(self.code)
+        return f"Prime {numeral}" if numeral else self.code
 
 
 class Student(models.Model):
@@ -156,7 +214,7 @@ class Student(models.Model):
             return "—"
         return (
             f"{self.current_year} · Sem {roman(self.term)} · "
-            f"{self.branch.code} · Section {self.current_section.code if self.current_section else '—'}"
+            f"{self.branch.code} · Section {self.current_section.label if self.current_section else '—'}"
         )
 
 

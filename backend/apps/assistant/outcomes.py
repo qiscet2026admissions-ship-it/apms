@@ -59,7 +59,7 @@ def opportunities(ctx, semester, purpose="exhibition", section="", project=None)
                 to_attr="outcome_achievements",
             ),
             Prefetch(
-                "progress_logs", queryset=ProgressLog.objects.order_by("-created_at", "-pk")[:1], to_attr="outcome_logs"
+                "progress_logs", queryset=ProgressLog.objects.visible()[:1], to_attr="outcome_logs"
             ),
             Prefetch("challenges", queryset=Challenge.objects.filter(status="UNRESOLVED"), to_attr="outcome_issues"),
         )[:LIMIT]

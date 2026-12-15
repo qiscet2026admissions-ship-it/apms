@@ -1,0 +1,31 @@
+{% load apms %}
+<tr{% if not f.initial and not f.has_changed %} data-spare-milestone{% endif %}{% if f.DELETE.value %} class="opacity-50"{% endif %}>
+  <td data-label="Order">{{ f.id }}{% with l="Row "|add:n|add:" order" %}{{ f.order|labelled:l }}{% endwith %}</td>
+  <td class="setup-main" data-label="Milestone">
+    {% with l="Row "|add:n|add:" milestone name" %}{{ f.name|labelled:l }}{% endwith %}
+    {% if f.initial.id %}{% with c=f.initial.checklist %}<div class="mt-2">
+      <a class="checklist-chip{% if not c %} is-empty{% endif %}" href="{% url 'years:deliverables' semester.pk f.initial.id %}"{% if c.locked %} title="Locked: a Batch has submitted this milestone"{% endif %}>
+        {% if c %}<i class="ti ti-checklist" aria-hidden="true"></i>Deliverables<span class="sep" aria-hidden="true">·</span>{{ c.items }} item{{ c.items|pluralize }}<span class="sep" aria-hidden="true">·</span>{{ c.required }} required{% if c.locked %}<i class="ti ti-lock" aria-hidden="true"></i><span class="visually-hidden">, locked</span>{% endif %}
+        {% else %}<i class="ti ti-checklist" aria-hidden="true"></i>Deliverables<span class="sep" aria-hidden="true">·</span>none yet{% endif %}
+      </a>
+    </div>{% endwith %}{% endif %}
+    {% for e in f.name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+    {% with l="Row "|add:n|add:" description" %}
+      {% if f.description.value or f.description.errors %}<div class="mt-2">{{ f.description|labelled:l }}</div>
+      {% elif may_edit %}<details class="disclosure small mt-1"><summary class="text-secondary"><i class="ti ti-plus me-1" aria-hidden="true"></i>Add description</summary><div class="mt-1">{{ f.description|labelled:l }}</div></details>
+      {% else %}<div class="d-none">{{ f.description|labelled:l }}</div>{% endif %}
+    {% endwith %}
+  </td>
+  <td data-label="{% if semester.status == "ACTIVE" %}Original deadline{% else %}Deadline{% endif %}">
+    {% if semester.status == "ACTIVE" %}{% with l="Row "|add:n|add:" original deadline" %}{{ f.deadline|labelled:l }}{% endwith %}
+    {% else %}{% with l="Row "|add:n|add:" deadline" %}{{ f.deadline|labelled:l }}{% endwith %}{% endif %}
+    {% for e in f.deadline.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+    {% if semester.status == "ACTIVE" and f.initial.extended_to %}<div class="small text-secondary mt-1 text-nowrap">(extended to {{ f.initial.extended_to|date:"d M Y" }})</div>{% endif %}
+  </td>
+  {% if milestones_weighted %}<td data-label="Weight">{% with l="Row "|add:n|add:" weight" %}{{ f.ranking_weight|labelled:l }}{% endwith %}</td>{% else %}<td class="d-none">{{ f.ranking_weight }}</td>{% endif %}
+  <td class="text-center" data-label="Remove">
+    {% if f.initial.id in protected %}<span class="d-inline-block p-2"><i class="ti ti-lock text-secondary" aria-hidden="true"></i><span class="visually-hidden">Cannot be removed: approved for some Batches</span></span>
+    {% else %}<label class="d-inline-block p-2 m-0">{% with l="Remove row "|add:n %}{{ f.DELETE|labelled:l }}{% endwith %}</label>{% endif %}
+  </td>
+  {% if semester.status == "ACTIVE" %}<td>{% if f.initial.id and may_edit %}<a href="{% url 'projects:extend' f.initial.id %}" class="small text-nowrap" aria-label="Extend M{{ f.initial.sequence_no|default:n }} for every Batch">Extend</a>{% endif %}</td>{% endif %}
+</tr>

@@ -9,8 +9,9 @@ from dataclasses import dataclass, field
 
 from django.db.models import Q
 
-from apps.academics.models import Branch, Section, YearDefinition
+from apps.academics.models import Branch, Section, YearDefinition, section_choices
 from apps.core import roles
+from apps.years.access import closed_semesters, visible_semesters
 from apps.years.models import AcademicYear, SemesterProject
 
 from .models import Project
@@ -32,13 +33,17 @@ def scoped(user, qs=None):
     qs = Project.objects.all() if qs is None else qs
     if sees_everything(user):
         return qs
-    qs = qs.filter(batch__offering__semester__academic_year__status=AcademicYear.Status.ACTIVE)
+    historical = closed_semesters("batch__offering__semester__")
     mentor = Q(
         batch__offering__mentor_assignments__faculty__user=user, batch__offering__mentor_assignments__active=True
     )
     reviewer = Q(batch__reviewer_assignments__reviewer__user=user)
     student = Q(batch__members__enrollment__student__user=user)
-    return qs.filter(mentor | reviewer | student).distinct()
+    active = Q(batch__offering__semester__academic_year__status=AcademicYear.Status.ACTIVE)
+    visible = active & ~historical & (mentor | reviewer | student)
+    if user.has_role(roles.MENTOR):
+        visible |= historical & Q(batch__mentor_assignment__faculty__user=user)
+    return qs.filter(visible).distinct()
 
 
 def search(qs, text):
@@ -82,14 +87,21 @@ def context(user, params):
     statuses = [AcademicYear.Status.ACTIVE]
     if sees_everything(user):
         statuses.append(AcademicYear.Status.ARCHIVED)
-    years = list(AcademicYear.objects.filter(status__in=statuses).order_by("-start_year"))
+    visible = Q(status__in=statuses)
+    if user.has_role(roles.MENTOR):
+        visible |= Q(
+            status=AcademicYear.Status.ARCHIVED, semesters__offerings__batches__mentor_assignment__faculty__user=user
+        )
+    years = list(AcademicYear.objects.filter(visible).distinct().order_by("-start_year"))
     ctx = Context(years=years)
     ctx.year = next((y for y in years if y.pk == _int(params.get("ay"))), None) or next(
         (y for y in years if y.status == AcademicYear.Status.ACTIVE), years[0] if years else None
     )
     if ctx.year is None:
         return ctx
-    ctx.semesters = list(ctx.year.semesters.order_by("semester_no"))
+    ctx.semesters = list(visible_semesters(user, ctx.year.semesters.order_by("semester_no")))
+    if not ctx.semesters:
+        return ctx
     ctx.semester = next((s for s in ctx.semesters if s.pk == _int(params.get("sem"))), None) or next(
         (s for s in ctx.semesters if s.status == SemesterProject.Status.ACTIVE),
         next((s for s in reversed(ctx.semesters) if s.offerings.exists()), ctx.semesters[0]),
@@ -99,7 +111,7 @@ def context(user, params):
     offerings = ctx.semester.offerings.filter(pk__in=visible.values("batch__offering"))
     ctx.year_levels = list(YearDefinition.objects.filter(sectionoffering__in=offerings).distinct())
     ctx.branches = list(Branch.objects.filter(sectionoffering__in=offerings).distinct())
-    ctx.sections = list(Section.objects.filter(sectionoffering__in=offerings).distinct())
+    ctx.sections = section_choices(Section.objects.filter(sectionoffering__in=offerings).distinct())
 
     def offered(value, choices):  # a filter left over from another semester shows "All", so it must not apply
         return value if value in {c.pk for c in choices} else None

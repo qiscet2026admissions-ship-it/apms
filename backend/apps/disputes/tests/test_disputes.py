@@ -52,8 +52,9 @@ def test_only_the_assigned_reviewer_raises_and_values_must_differ(ctx, section):
         services.raise_challenge(section["menon"], ctx["r1"], ctx["project"], None, 2)
     with pytest.raises(ActionNotAllowed, match="match the Mentor's"):
         services.raise_challenge(ctx["shah"], ctx["r1"], ctx["project"], ctx["m1"], 4)
-    with pytest.raises(ActionNotAllowed, match="other than the last"):
-        services.raise_challenge(ctx["shah"], ctx["r1"], ctx["project"], ctx["project"].semester.milestones.last(), 4)
+    last = ctx["project"].semester.milestones.last()
+    challenge = services.raise_challenge(ctx["shah"], ctx["r1"], ctx["project"], last, 4)
+    assert challenge.current("REVIEWER").milestone == last
 
 
 def test_open_challenge_blocks_mentor_changes_and_counts(ctx):
@@ -90,6 +91,23 @@ def test_agreeing_on_a_higher_milestone_approves_up_to_it(ctx):
     services.accept(ctx["kumar"], c)
     rows = projects.milestone_rows(ctx["project"])
     assert [r.is_approved for r in rows] == [True, True, False]
+
+
+def test_settlement_stays_open_when_mandatory_evidence_is_missing(ctx):
+    from apps.years.models import DeliverableRequirement
+
+    DeliverableRequirement.objects.create(
+        definition=ctx["m2"], sequence_no=1, name="Design diagram", kind="FILE", required=True
+    )
+    challenge = services.raise_challenge(ctx["shah"], ctx["r1"], ctx["project"], ctx["m2"], 4)
+    before = Notification.objects.count()
+    with pytest.raises(ActionNotAllowed, match="accepted"):
+        services.accept(ctx["kumar"], challenge)
+    challenge.refresh_from_db()
+    assert challenge.is_open
+    assert challenge.final_milestone_id is None
+    assert Notification.objects.count() == before
+    assert [row.is_approved for row in projects.milestone_rows(ctx["project"])] == [True, False, False]
 
 
 def test_agreeing_on_none_revokes_approvals(ctx):

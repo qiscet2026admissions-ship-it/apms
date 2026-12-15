@@ -1,0 +1,5 @@
+<div class="card{% if dashboard %} mb-3{% endif %}">
+  <p class="card-body text-secondary mb-0">
+    {% if project_optional %}Project is optional in {{ student_year }}.{% else %}No current batch.{% endif %}
+  </p>
+</div>

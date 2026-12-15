@@ -1,0 +1,33 @@
+{% load apms %}
+{% with item=entry.item %}
+<div class="rv-panel{% if item.file_id and entry.viewable and not entry.is_image %} opens-on-phone{% endif %}" role="tabpanel" id="doc-{{ item.pk }}" aria-labelledby="doc-tab-{{ item.pk }}" data-doc-panel="{{ item.pk }}"{% if item.pk != focus %} hidden{% endif %}>
+  <div class="rv-panel-head">
+    <i class="ms-file-icon ti {% if item.url and not item.file_id %}ti-world{% elif item.file.mime_type == 'application/pdf' %}ti-file-type-pdf is-pdf{% elif entry.is_image %}ti-photo is-image{% elif item.file_id %}ti-file{% else %}ti-circle-dashed{% endif %}" aria-hidden="true"></i>
+    <div class="ms-file-main">
+      <span class="ms-file-name">{% if item.file_id %}{{ item.file.original_file_name }}{% elif item.url %}{{ item.url }}{% else %}{{ item.name }}{% endif %}</span>
+      <span class="ms-file-meta">{{ item.name }}{% if item.file_id %} · {{ item.file.file_size_bytes|filesizeformat }}{% endif %}{% if item.contributor %} · {{ item.contributor.full_name }}{% endif %}{% if item.contributed_at %} · {{ item.contributed_at|date:"d M, H:i" }}{% endif %}{% if locked %} · accepted earlier{% elif entry.changed and previous %} · revised in V{{ submission.version_no }}{% endif %}</span>
+    </div>
+    <div class="ms-file-actions">
+      {% if item.file_id and entry.viewable %}<a class="btn btn-sm" href="{% url 'files:view' item.file_id %}" data-doc-view data-doc-kind="{{ item.file.mime_type }}" data-doc-title="{{ item.name }} · {{ item.file.original_file_name }}" data-doc-download="{% url 'files:download' item.file_id %}" target="_blank" rel="noopener"><i class="ti ti-arrows-maximize me-1" aria-hidden="true"></i>Full screen</a>{% endif %}
+      {% if item.file_id %}<a class="btn btn-sm" href="{% url 'files:download' item.file_id %}"><i class="ti ti-download me-1" aria-hidden="true"></i>Download</a>{% endif %}
+      {% if item.url %}<a class="btn btn-sm" href="{{ item.url }}" target="_blank" rel="noopener"><i class="ti ti-external-link me-1" aria-hidden="true"></i>Open link</a>{% endif %}
+    </div>
+  </div>
+  <div class="rv-view">
+    {% if item.file_id and entry.is_image %}
+      <img src="{% url 'files:view' item.file_id %}" alt="{{ item.name }}" loading="lazy">
+    {% elif item.file_id and entry.viewable %}
+      <iframe title="{{ item.name }}" src="{% url 'files:view' item.file_id %}" loading="lazy"></iframe>
+      {# Phones rarely show a PDF inside a page: they get the file itself. #}
+      <div class="rv-empty rv-phone-open"><i class="ti {% if item.file.mime_type == 'application/pdf' %}ti-file-type-pdf{% else %}ti-file-text{% endif %}" aria-hidden="true"></i><a class="btn" href="{% url 'files:view' item.file_id %}" target="_blank" rel="noopener"><i class="ti ti-external-link me-1" aria-hidden="true"></i>Open {{ item.file.original_file_name }}</a></div>
+    {% elif item.url %}
+      <div class="rv-empty"><i class="ti ti-world" aria-hidden="true"></i><a class="rv-link" href="{{ item.url }}" target="_blank" rel="noopener">{{ item.url }}</a><p class="mt-2 mb-0">Links open in a new tab.</p></div>
+    {% elif item.file_id %}
+      <div class="rv-empty"><i class="ti ti-file" aria-hidden="true"></i><p>This file type cannot be shown here.</p><a class="btn" href="{% url 'files:download' item.file_id %}"><i class="ti ti-download me-1" aria-hidden="true"></i>Download {{ item.file.original_file_name }}</a></div>
+    {% else %}
+      <div class="rv-empty"><i class="ti ti-circle-dashed" aria-hidden="true"></i><p class="mb-0">Not included in this version.</p></div>
+    {% endif %}
+  </div>
+  {% if item.note %}<div class="rv-panel-note"><p class="ms-quote"><span class="visually-hidden">Note from the Batch: </span>{{ item.note }}</p></div>{% endif %}
+</div>
+{% endwith %}

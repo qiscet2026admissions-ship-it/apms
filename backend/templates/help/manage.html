@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Manage help{% endblock %}
+{% block pretitle %}<a href="{% url 'help:list' %}">Help</a>{% endblock %}
+{% block page_title %}Manage help{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'help:new' %}">New article</a>{% endblock %}
+{% block content %}
+<div class="card" style="max-width:48rem">
+  <div class="list-group list-group-flush">
+    {% for article in articles %}
+    <a class="list-group-item list-group-item-action" href="{% url 'help:edit' article.pk %}">
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <span class="fw-medium">{{ article.title }}</span>
+        <span class="badge bg-secondary-lt">{{ article.get_status_display }}</span>
+        <span class="small text-secondary ms-sm-auto">{{ article.role_labels }}</span>
+      </div>
+    </a>
+    {% empty %}
+    <div class="empty"><p class="empty-title">No articles</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

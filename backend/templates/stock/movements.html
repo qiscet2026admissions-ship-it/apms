@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Movements{% endblock %}
+{% block pretitle %}<a href="{% url 'stock:dashboard' %}">Project rooms</a>{% endblock %}
+{% block page_title %}Movements{% endblock %}
+{% block page_actions %}
+<a class="btn btn-primary" href="{% url 'stock:movement_new' %}">Record a movement</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="list-group list-group-flush">
+    {% for movement in movements %}
+    <div class="list-group-item">
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <a class="fw-medium" href="{% url 'stock:movement_edit' movement.pk %}">{{ movement.quantity }} {{ movement.item.name }}</a>
+        <span>{{ movement.source.code }} to {{ movement.destination.code }}</span>
+        <span class="ms-sm-auto text-secondary">{{ movement.moved_on|date:"d M Y" }}</span>
+      </div>
+      {% if movement.reason or movement.issued_by_name or movement.received_by_name %}
+      <div class="small text-secondary">
+        {{ movement.reason }}
+        {% if movement.issued_by_name %} · Issued by {{ movement.issued_by_name }}{% endif %}
+        {% if movement.received_by_name %} · Received by {{ movement.received_by_name }}{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="empty">
+      <p class="empty-title">No movements</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

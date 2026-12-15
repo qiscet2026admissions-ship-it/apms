@@ -6,7 +6,7 @@
 (function () {
   var form = document.querySelector('[data-picker]');
   if (!form) return;
-  var min = +form.dataset.min, max = +form.dataset.max;
+  var min = +form.dataset.min;
   var status = form.querySelector('[data-pick-status]');
   var submit = form.querySelector('[data-create]');
   var chips = form.querySelector('[data-pick-chips]');
@@ -22,9 +22,7 @@
     if (lead && !document.getElementById('m' + lead.value).checked) { lead.checked = false; lead = null; }
     if (!lead && ticked.length) { lead = rowOf(ticked[0]).querySelector('input[name="leader"]'); lead.checked = true; }
     var n = ticked.length;
-    status.textContent = !n ? hint : n + ' selected' +
-      (n < min ? ' · minimum ' + min : n > max ? ' · maximum ' + max : '');
-    status.classList.toggle('text-danger', n > max);
+    status.textContent = !n ? hint : n + ' selected' + (n < min ? ' · minimum ' + min : '');
     if (chips) {
       chips.textContent = '';
       ticked.forEach(function (b) {
@@ -37,7 +35,7 @@
       });
       chips.hidden = !n;
     }
-    submit.disabled = n < min || n > max;
+    submit.disabled = n < min;
   }
   if (chips) chips.addEventListener('click', function (e) {
     var chip = e.target.closest('[data-untick]');

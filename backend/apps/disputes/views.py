@@ -9,6 +9,7 @@ from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.projects.models import Project
 from apps.reviews.models import Review
+from apps.years.access import closed_semesters
 from apps.years.models import MilestoneDefinition
 
 from . import services
@@ -40,10 +41,14 @@ def challenge_list(request):
         "reviewer__user",
     )
     if not (user.has_role(roles.HEAD) or user.has_role(roles.ADMIN)):
-        qs = qs.filter(
-            Q(reviewer__user=user)
-            | Q(project__batch__mentor_assignment__faculty__user=user, project__batch__mentor_assignment__active=True)
+        closed = closed_semesters("review__semester__")
+        current = Q(reviewer__user=user) | Q(
+            project__batch__mentor_assignment__faculty__user=user, project__batch__mentor_assignment__active=True
         )
+        visible = ~closed & current
+        if user.has_role(roles.MENTOR):
+            visible |= closed & Q(project__batch__mentor_assignment__faculty__user=user)
+        qs = qs.filter(visible)
     challenges = list(qs)
     for c in challenges:
         c.mentor_pair, c.reviewer_pair = c.current("MENTOR"), c.current("REVIEWER")
@@ -71,6 +76,13 @@ def challenge_detail(request, pk):
                 services.propose(request.user, challenge, *_pair(request, project))
             elif action == "accept":
                 services.accept(request.user, challenge)
+            elif action == "cite":
+                from apps.projects.deliverable_models import DeliverableSubmissionItem
+                from apps.projects.deliverables import cite
+
+                source = get_object_or_404(DeliverableSubmissionItem, pk=request.POST.get("source"))
+                cite(request.user, challenge, source)
+                messages.success(request, "Evidence cited.")
             elif action in ("deadline", "remind"):
                 if action == "remind":
                     services.remind(request.user, challenge)
@@ -110,13 +122,23 @@ def challenge_detail(request, pk):
             "history": challenge.proposals.select_related("faculty__user", "milestone").order_by("-proposed_at"),
             "may_propose": can(request.user, "dispute.propose", challenge),
             "may_manage": can(request.user, "dispute.manage_deadline", challenge),
+            "evidence": _evidence(project) if challenge.is_open else [],
         },
     )
+
+
+def _evidence(project):
+    from apps.projects.deliverables import citation_sources
+
+    return list(citation_sources(project))
 
 
 @login_required
 def raise_challenge(request, project_id):
     project = get_object_or_404(Project.objects.select_related("batch__offering__semester"), pk=project_id)
+    require(request.user, "project.view", project)
+    if project.is_closed or project.semester.is_closed:
+        raise ActionNotAllowed("This project is closed to new challenges.")
     reviews = [
         a.review
         for a in project.batch.reviewer_assignments.filter(reviewer__user=request.user).select_related("review")

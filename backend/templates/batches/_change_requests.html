@@ -1,0 +1,36 @@
+{% comment %}Batch change requests: what moves where, why, and whose turn it is. A pending request shows its
+decision buttons to the person who decides it and "Waiting for …" to everyone else.{% endcomment %}
+<ul class="list-group list-group-flush">
+  {% for change, may_decide in requests %}
+  <li class="list-group-item change-req" id="request-{{ change.pk }}">
+    <span class="change-req-icon" aria-hidden="true"><i class="ti ti-{% if change.kind == "TRANSFER" %}arrows-exchange{% else %}user-share{% endif %}"></i></span>
+    <div class="change-req-main">
+      <div class="change-req-head">
+        <span class="change-req-kind">{{ change.get_kind_display }}</span>
+        {% if change.status == "PENDING" %}<span class="ms-pill tone-wait"><i class="ti ti-hourglass" aria-hidden="true"></i>Pending</span>
+        {% elif change.status == "APPROVED" %}<span class="ms-pill tone-ok"><i class="ti ti-circle-check" aria-hidden="true"></i>Approved</span>
+        {% elif change.status == "DECLINED" %}<span class="ms-pill tone-bad"><i class="ti ti-circle-x" aria-hidden="true"></i>Declined</span>
+        {% else %}<span class="ms-pill tone-quiet"><i class="ti ti-clock-off" aria-hidden="true"></i>{{ change.get_status_display }}</span>{% endif %}
+      </div>
+      {% if change.enrollment_id %}<div class="change-req-student"><span class="member-roll">{{ change.enrollment.student.roll_number }}</span> <span class="member-name">{{ change.enrollment.student.user.full_name }}</span></div>{% endif %}
+      <div class="change-req-route">
+        <span class="change-req-stop"><span class="change-req-batch">Batch {{ change.batch_number }}</span> {{ change.outgoing.faculty.user.full_name }}</span>
+        <i class="ti ti-arrow-right" aria-hidden="true"></i><span class="visually-hidden">to</span>
+        <span class="change-req-stop">{% if change.destination_number %}<span class="change-req-batch">Batch {{ change.destination_number }}</span> {% endif %}{{ change.incoming.faculty.user.full_name }}</span>
+      </div>
+      <p class="ms-quote change-req-reason">{{ change.reason }}</p>
+      <div class="change-req-when">
+        Requested {{ change.requested_at|date:"j M" }}{% if change.status == "PENDING" and not may_decide %} · Waiting for {% if change.kind == "TRANSFER" %}{{ change.incoming.faculty.user.full_name }}{% else %}the Head{% endif %}{% elif change.decided_at %} · {{ change.get_status_display }} {{ change.decided_at|date:"j M" }}{% endif %}
+      </div>
+    </div>
+    {% if may_decide %}
+    <form method="post" action="{% url 'batches:decide_change' change.pk %}" class="change-req-decide">
+      {% csrf_token %}
+      {% if return_to %}<input type="hidden" name="return" value="{{ return_to }}">{% endif %}
+      <button class="btn" name="decision" value="decline"><i class="ti ti-x me-1" aria-hidden="true"></i>Decline</button>
+      <button class="btn btn-primary" name="decision" value="approve"><i class="ti ti-check me-1" aria-hidden="true"></i>Approve</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>

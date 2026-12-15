@@ -45,7 +45,7 @@ def test_optional_profile_is_collapsed_until_problem_complete(client, section, b
     html = client.get(url).content.decode()
     assert '<details class="disclosure" id="project-profile">' in html
     assert '<span class="h4 m-0">Project profile</span><span class="small text-secondary">Optional</span>' in html
-    assert "No Mentor approval needed." in html
+    assert "Profile changes take effect when you save." in html
     assert '<button class="btn">Save Profile</button>' in html
     assert html.count("data-unsaved-peers") == 2 and "js/unsaved.js" in html
     project.title, project.description, project.objectives = "Title", "Description", "Objectives"
@@ -58,14 +58,14 @@ def test_read_only_problem_and_profile_hide_empty_values(client, head, batch):
     project = batch.project
     url = reverse("projects:detail", args=[project.pk]) + "?tab=problem"
     html = client.get(url).content.decode()
-    assert "No problem definition yet." in html and "No profile details yet." in html
+    assert "No problem definition yet." in html and "No profile details." in html
     assert "<dt>Keywords</dt>" not in html and "<dt>Scope</dt>" not in html
     project.title, project.technologies = "Only title", "Django"
     project.repository_url = "https://example.com/repo"
     project.save()
     html = client.get(url).content.decode()
     assert "Only title" in html and "<dt>Technologies</dt><dd>Django</dd>" in html
-    assert "No profile details yet." not in html and "<dt>Keywords</dt>" not in html
+    assert "No profile details." not in html and "<dt>Keywords</dt>" not in html
     assert "<dt>Scope</dt>" not in html and "opens in a new tab" in html
 
 

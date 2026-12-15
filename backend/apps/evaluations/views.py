@@ -1,20 +1,24 @@
 import datetime
+from contextlib import nullcontext
 from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Q, prefetch_related_objects
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.academics.models import branch_choices, offering_sort_key, section_choices
 from apps.batches.models import Batch, SectionOffering
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.reviews.models import Review, ReviewDocument, ReviewSession
 from apps.reviews.scheduling import marking_closed, reviewer_for
+from apps.years.services import lock_semester
 
 from . import services
 from .models import Evaluation
@@ -42,9 +46,16 @@ def project_reviews_tab(request, project):
         review = get_object_or_404(Review, pk=request.POST.get("review"), semester=batch.offering.semester)
         document = get_object_or_404(ReviewDocument, pk=request.POST.get("document"), review=review)
         try:
-            if "file" not in request.FILES:
+            if request.POST.get("source"):
+                from apps.projects.deliverable_models import DeliverableSubmissionItem
+                from apps.projects.deliverables import use_in_review
+
+                source = get_object_or_404(DeliverableSubmissionItem, pk=request.POST.get("source"))
+                version = use_in_review(request.user, review, batch, document, source)
+            elif "file" not in request.FILES:
                 raise ActionNotAllowed("Choose a file to upload.")
-            version = services.upload(request.user, review, batch, document, request.FILES["file"])
+            else:
+                version = services.upload(request.user, review, batch, document, request.FILES["file"])
             messages.success(request, f"{document.name} uploaded (version {version.version_no}).")
         except ActionNotAllowed as exc:
             messages.error(request, exc.reason)
@@ -75,7 +86,18 @@ def project_reviews_tab(request, project):
                 "missing": [doc.name for doc, _, current in rows if doc.required and current is None],  # BR-149
             }
         )
-    return {"reviews": reviews, "may_upload": can(request.user, "submission.upload", project)}
+    may_upload = can(request.user, "submission.upload", project)
+    reusable = []
+    if may_upload:
+        from apps.projects.deliverables import reusable_files
+
+        reusable = reusable_files(project)
+    return {
+        "reviews": reviews,
+        "may_upload": may_upload,
+        "has_review_documents": any(item["docs"] for item in reviews),
+        "reusable": reusable,
+    }
 
 
 # ------------------------------------------------------------ worklists
@@ -164,8 +186,8 @@ def progress(request, review_id):
         SectionOffering.objects.filter(batches__in=batches)
         .distinct()
         .select_related("year", "branch", "section")
-        .order_by("year__year_number", "branch__code", "section__code")
     )
+    offerings.sort(key=offering_sort_key)
     published = set(review.publications.values_list("offering_id", flat=True))
     keep = _section_filters(request, offerings, published)
     for key, field in FILTER_FIELDS:
@@ -245,8 +267,8 @@ def progress(request, review_id):
             "filter_query": urlencode({k: v for k, v in keep.items() if v}),
             "querystring": query,
             "years": list(dict.fromkeys(o.year for o in offerings)),
-            "branches": sorted({o.branch for o in in_year}, key=lambda b: b.code),
-            "sections": sorted({o.section for o in in_year}, key=lambda x: x.code),
+            "branches": branch_choices(o.branch for o in in_year),
+            "sections": section_choices(o.section for o in in_year),
         },
     )
 
@@ -277,6 +299,39 @@ def _section_filters(request, offerings, published=()):
 # ------------------------------------------------------------ the form
 
 
+def _save_evaluation(request, evaluation):
+    marks, absent = _posted_marks(request.POST), request.POST.getlist("absent")
+    remarks = request.POST.get("remarks", "")
+    autosave = request.headers.get("X-Autosave") == "1"
+    try:
+        if request.POST.get("action") == "submit":
+            services.submit(request.user, evaluation, marks, absent, remarks)
+            nxt = services.next_to_evaluate(request.user, evaluation.review, evaluation.batch, evaluation.kind)
+            if nxt is None:
+                messages.success(request, "Evaluation submitted and locked.")
+                return redirect("evaluations:list")
+            messages.success(
+                request,
+                f"Evaluation submitted and locked. Next: {nxt['review']} · Batch {nxt['batch'].number} "
+                f"({nxt['kind'].title()}).",
+            )
+            return redirect(
+                "evaluations:form",
+                nxt["review"].pk,
+                nxt["batch"].pk,
+                {"MENTOR": "mentor", "REVIEWER": "reviewer"}[nxt["kind"]],
+            )
+        services.save_draft(request.user, evaluation, marks, absent, remarks)
+        if autosave:
+            return JsonResponse({"ok": True, "missing": services.missing_marks(evaluation)})
+        messages.success(request, "Draft saved.")
+    except ActionNotAllowed as exc:
+        if autosave:
+            return JsonResponse({"ok": False, "error": exc.reason}, status=400)
+        messages.error(request, exc.reason)
+    return redirect(request.path)
+
+
 @login_required
 def evaluation_form(request, review_id, batch_id, kind):
     if kind not in KINDS:
@@ -287,59 +342,43 @@ def evaluation_form(request, review_id, batch_id, kind):
         pk=batch_id,
         offering__semester=review.semester,
     )
+    batch.offering.semester = review.semester
     kind = KINDS[kind]
-    evaluation = Evaluation.objects.filter(review=review, batch=batch, kind=kind).first()
-    if evaluation is None or can(request.user, "evaluation.edit", evaluation) or request.method == "POST":
-        start = services.get_or_start if request.method == "POST" else services.find_or_new
-        try:
-            evaluation = start(request.user, review, batch, kind)
-        except ActionNotAllowed:
-            if evaluation is None:
-                raise
-    require(request.user, "evaluation.view", evaluation)
+    saving = request.method == "POST"
+    with transaction.atomic() if saving else nullcontext():
+        if saving:
+            review.semester = lock_semester(review.semester_id)
+            batch.offering.semester = review.semester
+            if review.semester.is_closed:
+                raise ActionNotAllowed("The semester is closed and read-only.")
+            SectionOffering.objects.select_for_update(no_key=True).get(pk=batch.offering_id)
+            batch.refresh_from_db(fields=["mentor_assignment"])
+        if review.semester.is_closed:
+            require(request.user, "project.view", batch.project)
+        evaluation = Evaluation.objects.filter(review=review, batch=batch, kind=kind).first()
+        if evaluation is not None:
+            evaluation.review, evaluation.batch = review, batch
+        if evaluation is None or can(request.user, "evaluation.edit", evaluation) or saving:
+            start = services.get_or_start if saving else services.find_or_new
+            try:
+                evaluation = start(request.user, review, batch, kind)
+            except ActionNotAllowed:
+                if evaluation is None:
+                    raise
+        evaluation.review, evaluation.batch = review, batch
+        require(request.user, "evaluation.view", evaluation)
+        if saving:
+            return _save_evaluation(request, evaluation)
+
     may_edit = can(request.user, "evaluation.edit", evaluation)
     opens = marking_closed(review, batch) if evaluation.status != "SUBMITTED" else None
 
-    if request.method == "POST":
-        marks, absent = _posted_marks(request.POST), request.POST.getlist("absent")
-        remarks = request.POST.get("remarks", "")
-        autosave = request.headers.get("X-Autosave") == "1"
-        try:
-            if request.POST.get("action") == "submit":
-                services.submit(request.user, evaluation, marks, absent, remarks)
-                nxt = services.next_to_evaluate(request.user, review, batch, kind)
-                if nxt is None:
-                    messages.success(request, "Evaluation submitted and locked. Nothing else is waiting for you.")
-                    return redirect("evaluations:list")
-                messages.success(
-                    request,
-                    f"Evaluation submitted and locked. Next: {nxt['review']} · Batch {nxt['batch'].number} "
-                    f"({nxt['kind'].title()}).",
-                )
-                return redirect(
-                    "evaluations:form",
-                    nxt["review"].pk,
-                    nxt["batch"].pk,
-                    {"MENTOR": "mentor", "REVIEWER": "reviewer"}[nxt["kind"]],
-                )
-            else:
-                services.save_draft(request.user, evaluation, marks, absent, remarks)
-                if autosave:
-                    return JsonResponse({"ok": True, "missing": services.missing_marks(evaluation)})
-                messages.success(request, "Draft saved.")
-        except ActionNotAllowed as exc:
-            if autosave:
-                return JsonResponse({"ok": False, "error": exc.reason}, status=400)
-            messages.error(request, exc.reason)
-        return redirect(request.path)
-
     if evaluation.pk:  # marks, absences and the rubric load once for every helper below
         prefetch_related_objects([evaluation], "marks", "absences", "rubric__sections__criteria")
-    evaluation.batch = batch  # the same Batch object, so its students load once
-    members = services.members(batch)
     saved = services.saved_marks(evaluation)
-    marks = {(m.criterion_id, m.member_id): m.score for m in saved}
     absent = services.absent_ids(evaluation)
+    members = services.score_roster(evaluation, saved, absent)
+    marks = {(m.criterion_id, m.member_id): m.score for m in saved}
     sections = []
     for s in evaluation.rubric.sections.all():
         criteria = []
@@ -370,6 +409,11 @@ def evaluation_form(request, review_id, batch_id, kind):
         from apps.projects import services as projects
 
         milestones = projects.milestone_rows(project)
+        from apps.projects.deliverables import reviewer_evidence
+
+        evidence = {row["progress"].pk: row["items"] for row in reviewer_evidence(project)}
+        for milestone in milestones:
+            milestone.reviewer_items = evidence.get(milestone.pk, [])
         challenge = Challenge.objects.filter(review=review, project=project, status=Challenge.Status.UNRESOLVED).first()
         progress = {
             "project": project,
@@ -384,7 +428,8 @@ def evaluation_form(request, review_id, batch_id, kind):
             # The link shows only to whoever the raise page lets in: this Batch's Reviewer for an open review.
             "may_challenge": challenge is None
             and kind == "REVIEWER"
-            and not project.is_completed
+            and not project.is_closed
+            and not review.semester.is_closed
             and review.status != Review.Status.COMPLETED
             and review.is_published_for(batch.offering_id)
             and review.reviewer_assignments.filter(batch=batch, reviewer__user=request.user).exists()
@@ -392,8 +437,19 @@ def evaluation_form(request, review_id, batch_id, kind):
         }
     files = services.submissions_for(review, batch)  # the Files card and the missing-documents warning
     register = None
+    hour_attendance = None
     if project is not None and can(request.user, "progress.view", project):
         register = services.progress_register(review, batch, project)
+        if kind == "REVIEWER":
+            from apps.projects.services import attendance_counts
+
+            students = [member.enrollment.student for member in members]
+            counts = attendance_counts(project, students)
+            if counts:
+                hour_attendance = [
+                    {"name": student.user.full_name, "roll": student.roll_number, "attendance": counts.get(student.pk)}
+                    for student in students
+                ]
     scores = services.student_scores(evaluation, saved, absent)
     return render(
         request,
@@ -401,6 +457,7 @@ def evaluation_form(request, review_id, batch_id, kind):
         {
             "progress": progress,
             "register": register,
+            "hour_attendance": hour_attendance,
             "earlier": services.earlier_remarks(review, batch, kind),
             "review": review,
             "batch": batch,

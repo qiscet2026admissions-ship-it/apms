@@ -258,7 +258,7 @@ def test_trl_levels_all_nine_must_be_described(as_head, draft):
 
 def test_reviews_from_preset_once_only(as_head, draft):
     page = _text(_reviews(as_head, draft, action="preset", preset="agreed-2026"))
-    assert "Reviews created from the preset." in page
+    assert "Preset applied." in page
     assert list(draft.reviews.values_list("number", flat=True)) == [1, 2, 3]
     again = _text(_reviews(as_head, draft, action="preset", preset="agreed-2026"))
     assert "already has reviews" in again

@@ -18,7 +18,7 @@ def test_milestones_tab_has_one_approve_through_control(client, batch, section):
     assert html.count('id="approve-through"') == 1 and "Approve up to here" not in html
     rows = services.milestone_rows(batch.project)
     options = html.split('id="approve-through"')[1].split("</select>")[0]
-    assert options.count("<option") == len(rows) - 1  # the last milestone goes with the final submission
+    assert options.count("<option") == len(rows)
 
 
 def test_approving_the_current_milestone_through_the_control_is_the_single_approval(client, batch, section):
@@ -63,7 +63,7 @@ def test_problem_tab_offers_the_whole_form_while_a_required_part_is_missing(clie
     project.title = "Smart lights"
     project.save(update_fields=["title"])
     html = _tab(client, section["students"][0].user, project, "problem")
-    assert "Complete your problem" in html and 'value="propose_problem"' in html
+    assert "Complete the problem definition" in html and 'value="propose_problem"' in html
 
 
 def test_overview_is_a_summary_not_a_copy_of_the_problem(client, batch, section):
@@ -95,4 +95,4 @@ def test_problem_tab_shows_only_the_define_form_to_an_admin(client, batch, secti
     assert can(admin, "project.define", project) and can(admin, "project.propose", project)
     html = _tab(client, admin, project, "problem")
     assert 'value="define"' in html and "Save Problem Definition" in html
-    assert 'value="propose_problem"' not in html and "Complete your problem" not in html
+    assert 'value="propose_problem"' not in html and "Complete the problem definition" not in html

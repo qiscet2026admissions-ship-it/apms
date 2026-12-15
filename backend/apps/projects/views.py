@@ -1,21 +1,23 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from apps.academics.services import optional_project_year
+from apps.batches import changes as batch_changes
 from apps.batches import services as batch_services
-from apps.batches.models import BatchMember
+from apps.batches.models import BatchChangeRequest, BatchMember
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.reviews.models import ReviewSession, Venue
 from apps.years.models import MilestoneDefinition
 
-from . import finder, services
-from .forms import DefinitionForm, ExtensionForm, ProfileForm, ProposalForm
+from . import deliverables, finder, services
+from .forms import DefinitionForm, ExtensionForm, ProfileForm, ProjectHourDatesForm, ProposalForm
 from .models import PROFILE_FIELDS, DefinitionChange, MilestoneProgress, ProgressComment, ProgressLog, Project
-from .policies import is_own_mentor
+from .policies import is_assigned_mentor, is_member, is_own_mentor
 
 TABS = [
     ("overview", "Overview"),
@@ -26,6 +28,12 @@ TABS = [
     ("discussion", "Discussion"),
 ]
 TAB_PERMISSION = {"progress": "progress.view", "discussion": "discussion.view"}
+PROGRESS_MUTATIONS = {
+    "add_progress": "progress.create",
+    "edit_progress": "progress.edit",
+    "correct_attendance": "progress.correct_attendance",
+    "withdraw_progress": "progress.withdraw",
+}
 
 # Other modules add tabs: key -> {"label", "permission", "after", "view": fn(request, project) -> context
 # or HttpResponse}. The tab's template is "<app>/project_tab_<key>.html".
@@ -40,6 +48,124 @@ def _int(value):
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _attendance_fields(roster, data=None):
+    selected = set(data.getlist("present")) if data is not None else None
+    return [
+        {"student": student, "present": present if selected is None else str(student.pk) in selected}
+        for student, present in roster
+    ]
+
+
+def _progress_form(choices, members, *, log=None, previous=None, data=None, admin_edit=False):
+    if data is not None:
+        values = {field: data.get(field, "") for field in services.PROGRESS_FIELDS}
+    elif log is not None:
+        values = {field: getattr(log, field) for field in services.PROGRESS_FIELDS}
+    else:
+        values = {field: getattr(previous, field, "") for field in ("work_completed", "pending_work")}
+    roster = (
+        [(row.student, row.present) for row in log.attendance_rows]
+        if log is not None else [(student, True) for student in members]
+    )
+    link_groups = [
+        _progress_link_group(name, label, options, log, data) for name, label, options in choices if options
+    ]
+    return {
+        "values": values,
+        "attendance": [] if admin_edit else _attendance_fields(roster, data),
+        "link_groups": link_groups,
+        "links_open": any(option["checked"] for group in link_groups for option in group["options"]),
+        "notify_batch": data is None or data.get("notify_batch", "1") == "1",
+    }
+
+
+def _progress_link_group(name, label, options, log, data):
+    if data is not None:
+        selected = set(data.getlist(name))
+    elif log is not None:
+        selected = {str(item.pk) for item in getattr(log, name).all()}
+    else:
+        selected = set()
+    return {
+        "name": name,
+        "label": label,
+        "options": [{**option, "checked": str(option["pk"]) in selected} for option in options],
+    }
+
+
+def _progress_context(request, project, ctx, milestones, bound):
+    available_milestones = project.milestones.filter(definition__active=True).select_related("definition")
+    available_reviews = services.progress_reviews(project)
+    logs = list(services.prepare_attendance(
+        project.progress_logs.visible().select_related("mentor__user").prefetch_related(
+            "comments__author", "attendance__student__user",
+            Prefetch("milestones", queryset=available_milestones),
+            Prefetch("reviews", queryset=available_reviews),
+        ),
+        project.batch.leader_id,
+    ))
+    action = bound.get("action") if bound is not None else None
+    bound_id = _int(bound.get("log")) if bound is not None else None
+    editing_id = bound_id if action == "edit_progress" else _int(request.GET.get("edit"))
+    admin = ctx["may"]["admin_progress"]
+    editing = None
+    for log in logs:
+        log.may_edit = can(request.user, "progress.edit", log)
+        if log.may_edit and log.pk == editing_id:
+            editing = log
+        if admin:
+            corrected = bound if action == "correct_attendance" and bound_id == log.pk else None
+            log.correction_open = corrected is not None
+            log.correction_fields = _attendance_fields(
+                [(row.student, row.present) for row in log.attendance_rows], corrected
+            )
+            log.withdrawal_open = action == "withdraw_progress" and bound_id == log.pk
+            log.admin_reason = bound.get("reason", "") if log.correction_open or log.withdrawal_open else ""
+    ctx.update(logs=logs, editing_log=editing, editing_comment=_int(request.GET.get("edit_comment")))
+    if ctx["may"]["add_progress"] or editing:
+        current = ctx["progress"]["current"]
+        upcoming, completed = services.progress_review_suggestions(project)
+        choices = (
+            ("milestones", "Milestones", [
+                {"pk": row.pk, "label": str(row.definition),
+                 "suggestion": "Current Milestone" if current and row.pk == current.pk else ""}
+                for row in milestones
+            ]),
+            ("reviews", "Reviews", [
+                {"pk": review.pk, "label": review.name,
+                 "suggestion": "Next scheduled Review" if review.pk == upcoming else
+                 "Most recent completed Review" if review.pk == completed else ""}
+                for review in available_reviews
+            ]),
+        )
+        if ctx["may"]["add_progress"]:
+            ctx["add_hour_form"] = _progress_form(
+                choices, ctx["members"], previous=logs[0] if logs else None,
+                data=bound if action == "add_progress" else None,
+            )
+        if editing:
+            ctx["edit_hour_form"] = _progress_form(
+                choices, ctx["members"], log=editing,
+                data=bound if action == "edit_progress" else None, admin_edit=admin,
+            )
+    ctx["add_hour_open"] = action == "add_progress" or not logs
+
+
+def _advice_context(project, tab, item, params):
+    dates = ProjectHourDatesForm(params if "date_from" in params or "date_to" in params else None)
+    logs = project.progress_logs.visible().exclude(next_action="").select_related("mentor__user")
+    if dates.is_bound and dates.is_valid():
+        if dates.cleaned_data["date_from"]:
+            logs = logs.filter(created_at__date__gte=dates.cleaned_data["date_from"])
+        if dates.cleaned_data["date_to"]:
+            logs = logs.filter(created_at__date__lte=dates.cleaned_data["date_to"])
+    linked_ids = set(item.project_hours.values_list("pk", flat=True))
+    return {
+        "item_id": item.pk, "tab": tab, "dates": dates,
+        "entries": [{"log": log, "linked": log.pk in linked_ids} for log in logs],
+    }
 
 
 PROJECTS_PER_PAGE = 50
@@ -104,19 +230,28 @@ def project_list(request):
 def my_project(request):
     member = (
         BatchMember.objects.filter(
-            enrollment__student__user=request.user, batch__offering__semester__academic_year__status="ACTIVE"
+            enrollment__student__user=request.user,
+            batch__offering__semester__academic_year__status="ACTIVE",
+            batch__offering__semester__status="ACTIVE",
         )
         .select_related("batch__project")
         .order_by("-batch__offering__semester__semester_no")
         .first()
     )
     if member is None:
-        return render(request, "projects/none.html")
+        year = optional_project_year(request.user)
+        return render(
+            request,
+            "projects/none.html",
+            {"project_optional": year is not None, "student_year": year},
+        )
     return redirect("projects:detail", member.batch.project.pk)
 
 
 @login_required
 def project_detail(request, pk):
+    from apps.submissions.services import opens_after
+
     project = get_object_or_404(
         Project.objects.select_related(
             "domain",
@@ -140,9 +275,10 @@ def project_detail(request, pk):
     keys = dict(tabs)
     # Released marks sit on the Reviews tab, under the reviews; old ?tab=results links land there.
     merged = {"results": "reviews"} if "results" in keys and "reviews" in keys else {}
-    # Final Submission is a tab only once it opens; until then the Milestones tab states when it opens.
-    final_opens_after = _final_opens_after(project) if "final" in keys else None
-    if final_opens_after is not None:
+    final_opens_after = opens_after(project) if "final" in keys else None
+    if final_opens_after is not None and not (
+        project.is_closed or is_own_mentor(user, project) or finder.sees_everything(user)
+    ):
         merged["final"] = "milestones"
     tabs = [(k, label) for k, label in tabs if k not in merged]
     tab = request.GET.get("tab", "overview")
@@ -160,8 +296,10 @@ def project_detail(request, pk):
         provider_ctx = None
 
     bound_profile_form = None
+    bound_progress = None
     if request.method == "POST":
         action = request.POST.get("action")
+        submitted_log = None
         try:
             if action == "define":
                 form = DefinitionForm(request.POST)
@@ -211,19 +349,22 @@ def project_detail(request, pk):
                     messages.success(request, f"M{progress.definition.sequence_no} approved.")
                 else:
                     first = current.definition.sequence_no if current else progress.definition.sequence_no
-                    count = services.approve_milestones_up_to(user, project, progress)
-                    last = progress.definition.sequence_no
-                    if count:
-                        messages.success(
-                            request, f"M{first} approved." if count == 1 else f"M{first}–M{last} approved."
-                        )
+                    result = services.approve_milestones_up_to(user, project, progress)
+                    last = result.last_sequence or progress.definition.sequence_no
+                    if result:
+                        text = f"M{first} approved." if result.count == 1 else f"M{first}–M{last} approved."
+                        if result.blocker:
+                            text = f"{text} {result.blocker}"
+                        messages.success(request, text)
             elif action in ("approve_milestone", "revoke_milestone", "note", "extend"):
                 progress = get_object_or_404(MilestoneProgress, pk=request.POST.get("progress"), project=project)
                 if action == "approve_milestone":
-                    services.approve_milestone(user, progress)
+                    services.approve_milestone(
+                        user, progress, exception_reason=request.POST.get("exception_reason", "")
+                    )
                     messages.success(request, f"M{progress.definition.sequence_no} approved.")
                 elif action == "revoke_milestone":
-                    services.revoke_milestone(user, progress)
+                    services.revoke_milestone(user, progress, request.POST.get("reason", ""))
                     messages.success(request, f"M{progress.definition.sequence_no} returned to Pending.")
                 elif action == "note":
                     services.save_note(user, progress, request.POST.get("note", ""))
@@ -239,17 +380,34 @@ def project_detail(request, pk):
                 services.set_trl(user, project, int(request.POST.get("level", 0)))
                 messages.success(request, f"TRL set to {project.current_trl}.")
             elif action == "add_progress":
-                services.add_progress(user, project, request.POST)
+                log = services.add_progress(user, project, request.POST)
                 messages.success(request, "Progress entry added.")
-            elif action == "edit_progress":
-                log = get_object_or_404(ProgressLog, pk=request.POST.get("log"), project=project)
-                services.edit_progress(user, log, request.POST)
-                messages.success(request, "Progress entry saved.")
+                return redirect(log.get_absolute_url())
+            elif action in ("edit_progress", "correct_attendance", "withdraw_progress"):
+                submitted_log = get_object_or_404(
+                    ProgressLog.objects.visible(), pk=request.POST.get("log"), project=project
+                )
+                if action == "edit_progress":
+                    services.edit_progress(user, submitted_log, request.POST)
+                    messages.success(request, "Progress entry saved.")
+                elif action == "correct_attendance":
+                    services.correct_progress_attendance(user, submitted_log, request.POST)
+                    messages.success(request, "Attendance corrected.")
+                else:
+                    services.withdraw_progress(user, submitted_log, request.POST.get("reason", ""))
+                    messages.success(request, "Project Hour withdrawn.")
+                    return redirect(services.url(project, "progress"))
+                return redirect(submitted_log.get_absolute_url())
             elif action == "comment":
-                log = get_object_or_404(ProgressLog, pk=request.POST.get("log"), project=project)
+                log = get_object_or_404(ProgressLog.objects.visible(), pk=request.POST.get("log"), project=project)
                 services.add_comment(user, log, request.POST.get("text", ""))
             elif action in ("edit_comment", "delete_comment"):
-                comment = get_object_or_404(ProgressComment, pk=request.POST.get("comment"), log__project=project)
+                comment = get_object_or_404(
+                    ProgressComment,
+                    pk=request.POST.get("comment"),
+                    log__project=project,
+                    log__withdrawn_at__isnull=True,
+                )
                 if action == "edit_comment":
                     services.edit_comment(user, comment, request.POST.get("text", ""))
                 else:
@@ -265,14 +423,34 @@ def project_detail(request, pk):
                 services.post_message(user, project, request.POST.get("text", ""))
         except (ActionNotAllowed, ValueError) as exc:
             messages.error(request, getattr(exc, "reason", "Enter a valid value."))
-        if bound_profile_form is None:
+            if action in PROGRESS_MUTATIONS and can(user, PROGRESS_MUTATIONS[action], submitted_log or project):
+                bound_progress = request.POST
+                tab, provider_ctx = "progress", None
+        if bound_profile_form is None and bound_progress is None:
             return redirect(f"{request.path}?tab={tab}")
 
     may_set_venue = can(user, "batch.set_venue", project.batch)
+    roster = list(project.batch.members.select_related("enrollment__student__user"))
+    for row in roster:
+        row.enrollment.student.batch_enrollment = row.enrollment
     members = sorted(  # Batch Leader first, then by Roll Number
-        (m.enrollment.student for m in project.batch.members.select_related("enrollment__student__user")),
+        (row.enrollment.student for row in roster),
         key=lambda s: (s.pk != project.batch.leader_id, s.roll_number),
     )
+    roster_actions = batch_changes.roster_controls(user, project.batch, [row.enrollment for row in roster])
+    incoming = project.batch.offering.change_requests.filter(
+        destination=project.batch,
+        kind=BatchChangeRequest.Kind.TRANSFER,
+        status=BatchChangeRequest.Status.PENDING,
+    ).select_related(
+        "offering",
+        "enrollment__student__user",
+        "outgoing__faculty__user",
+        "incoming__faculty__user",
+        "destination",
+    )
+    incoming_moves = [(change, True) for change in incoming if can(user, "batch.decide_change", change)]
+    milestones = services.milestone_rows(project)
     ctx = {
         "notes": [n for n in (note(user, project) for note in PROJECT_NOTES) if n],
         "project": project,
@@ -280,7 +458,7 @@ def project_detail(request, pk):
         "tabs": tabs,
         "members": members,
         "members_have_contacts": any(s.user.phone or s.user.email for s in members),
-        "progress": services.progress_summary(project),
+        "progress": services.summarize_progress(milestones),
         "trl_levels": project.semester.academic_year.trl_levels.all(),
         "may": {
             "define": can(user, "project.define", project),
@@ -292,11 +470,16 @@ def project_detail(request, pk):
             "extend": can(user, "milestone.extend", project),
             "trl": can(user, "trl.update", project),
             "add_progress": can(user, "progress.create", project),
-            "edit_progress": can(user, "progress.edit", project),
+            "admin_progress": can(user, "progress.withdraw", project),
             "comment": can(user, "progress.comment", project),
             "post": can(user, "discussion.post", project),
         },
         "may_set_venue": may_set_venue,
+        "may_set_leader": roster_actions["may_set_leader"],
+        "move_destinations": roster_actions["destinations"],
+        "move_needs_reason": roster_actions["needs_reason"],
+        "leader_replacements": roster_actions["replacements"],
+        "incoming_moves": incoming_moves,
         "venues": Venue.objects.filter(Q(active=True) | Q(pk=project.batch.venue_id)).order_by("name"),
     }
     if tab == "overview":
@@ -316,7 +499,7 @@ def project_detail(request, pk):
         )
         ctx["show_latest_log"] = "progress" in dict(tabs)
         if ctx["show_latest_log"]:
-            ctx["latest_log"] = project.progress_logs.first()
+            ctx.update(services.latest_project_hour(project))
     if tab == "problem":
         ctx["profile_form"] = (
             bound_profile_form
@@ -339,17 +522,36 @@ def project_detail(request, pk):
             "proposed_by", "reviewed_by"
         )[:30]
     if tab == "milestones":
-        rows = ctx["rows"] = services.milestone_rows(project)
-        approved = [r for r in rows if r.is_approved]
+        deliverables.annotate_rows(milestones)
+        ctx["rows"] = milestones
+        approved = [r for r in milestones if r.is_approved]
         ctx["latest_approved"] = approved[-1].pk if approved else None  # revoked first (BR-92)
-        ctx["approvable"] = [r for r in rows if not r.is_approved and not r.is_last]  # in order, up to any of these
+        ctx["approvable"] = [r for r in milestones if not r.is_approved]
+        if is_member(user, project) or is_assigned_mentor(user, project):
+            chosen = deliverables.choose_progress(milestones, user, project, _int(request.GET.get("milestone")))
+            if chosen is not None and chosen.deliverable_count:
+                ctx["work"] = deliverables.student_panel(
+                    chosen, milestones, for_member=is_member(user, project)
+                )
+                ctx["can_guide"] = is_assigned_mentor(user, project)
+                if request.method == "GET":
+                    focus = ctx["work"]["focus"]
+                    requirement = next(
+                        (item["requirement"] for item in ctx["work"]["items"] if item["requirement"].pk == focus),
+                        None,
+                    )
+                    deliverables.remember_place(user, project, chosen, requirement)
     own_mentor = project.batch.mentor_assignment.faculty.user_id == user.pk
     if own_mentor or user.has_role(roles.HEAD) or user.has_role(roles.ADMIN):
-        ctx["prev_project"], ctx["next_project"] = services.sibling_projects(user, project)
+        ctx["prev_project"], ctx["next_project"], choices = services.batch_navigation(user, project)
+        if own_mentor and roles.current_role(request) == roles.MENTOR and len(choices) > 1:
+            ctx["batch_choices"] = choices
     if tab == "progress":
-        ctx["logs"] = project.progress_logs.select_related("mentor__user").prefetch_related("comments__author")
-        ctx["editing_log"] = _int(request.GET.get("edit"))
-        ctx["editing_comment"] = _int(request.GET.get("edit_comment"))
+        counts = services.attendance_counts(project, members)
+        for student in members:
+            student.project_hour_attendance = counts.get(student.pk)
+        ctx["has_attendance_totals"] = bool(counts)
+        _progress_context(request, project, ctx, milestones, bound_progress)
     if tab == "discussion":
         ctx["posts"] = project.discussion.select_related("author")
     ctx["final_opens_after"] = final_opens_after
@@ -359,16 +561,16 @@ def project_detail(request, pk):
     if tab == "reviews" and "results" in merged and request.method == "GET":
         ctx.update(TAB_PROVIDERS["results"]["view"](request, project))
         ctx["results_template"] = TAB_PROVIDERS["results"]["template"]
+    if tab in ("milestones", "reviews") and "progress" in keys:
+        ctx["may_see_advice"] = True
+        advice_for = _int(request.GET.get("advice_for"))
+        items = milestones if tab == "milestones" else [row["review"] for row in ctx.get("reviews", [])]
+        item = next((item for item in items if item.pk == advice_for), None)
+        if item is not None:
+            ctx["hour_advice"] = _advice_context(project, tab, item, request.GET)
     # The summary card does not name the viewer as Mentor of their own Batch.
     ctx["viewer_is_mentor"] = own_mentor
     return render(request, "projects/detail.html", ctx)
-
-
-def _final_opens_after(project):
-    """The review whose release opens final submission, or None once it is open (display only)."""
-    from apps.submissions.services import opens_after
-
-    return opens_after(project)
 
 
 @login_required

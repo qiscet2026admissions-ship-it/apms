@@ -21,7 +21,7 @@ def _cohort(branch, section, year=4):
 
 def test_every_year_branch_and_section_is_filled(client, demo):
     call_command("create_demo_cohorts", per_section=20, verbosity=0)
-    assert Branch.objects.count() == 10 and Section.objects.count() == 5
+    assert Branch.objects.count() == 10 and Section.objects.count() == 7  # I–V, plus seeded Prime I and Prime II
     branches = Branch.objects.values_list("code", flat=True)
     for year in (1, 2, 3, 4):
         assert all(_cohort(b, s, year).count() == 20 for b in branches for s in "I II III IV V".split())

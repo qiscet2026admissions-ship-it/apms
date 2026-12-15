@@ -58,6 +58,11 @@ INSTALLED_APPS = [
     "apps.rankings",
     "apps.submissions",
     "apps.announcements",
+    "apps.feedback",
+    "apps.resources",
+    "apps.questions",
+    "apps.stock",
+    "apps.help",
     "apps.reports",
     "apps.dashboard",
     "apps.assistant",
@@ -130,6 +135,13 @@ LANGUAGE_CODE = "en-gb"
 TIME_ZONE = env("APMS_TIME_ZONE", "Asia/Kolkata")
 USE_I18N = False
 USE_TZ = True
+
+APMS_FEEDBACK_ENABLED = env_bool("APMS_FEEDBACK_ENABLED", default=False)
+# Mentor and Head dashboard plan, rollout: the previous Mentor landing page stays one switch away, and
+# targeted reminders can be turned off on their own. Saved entries, decisions, marks and reminder history
+# are kept either way.
+APMS_MENTOR_DASHBOARD_V2 = env_bool("APMS_MENTOR_DASHBOARD_V2", default=True)
+APMS_TARGETED_REMINDERS = env_bool("APMS_TARGETED_REMINDERS", default=True)
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]

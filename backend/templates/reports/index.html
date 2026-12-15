@@ -6,8 +6,7 @@
 {% block content %}
 {% if not semester %}<div class="card card-body text-secondary">No academic year has started yet.</div>{% else %}
 <div class="card mb-3">
-<div class="card-header d-block"><h2 class="card-title mb-1"><i class="ti ti-report-analytics me-2" aria-hidden="true"></i>Projects and reviews</h2>
-  <p class="text-secondary small mb-0">Batches, Mentors, review results and progress logs for the semester and scope chosen here.</p></div>
+<div class="card-header"><h2 class="card-title mb-0"><i class="ti ti-report-analytics me-2" aria-hidden="true"></i>Projects and reviews</h2></div>
 <details class="filter-fold border-bottom" data-filter-fold><summary class="filter-fold-bar"><span class="btn btn-sm"><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i>Filters <span class="badge bg-primary-lt ms-1" data-filter-count></span></span><span class="filter-chips" data-filter-chips></span></summary>
 <form method="get" class="card-body pt-2">
   <div class="row g-2 align-items-end">
@@ -23,7 +22,7 @@
         {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == scope.branch %} selected{% endif %}>{{ b.code }}</option>{% endfor %}</select></div>
     <div class="col-4 col-md-2"><label class="form-label small" for="r-section">Section</label>
       <select id="r-section" name="section" class="form-select" data-auto-submit><option value="">All</option>
-        {% for s in sections %}<option value="{{ s.pk }}"{% if s.pk == scope.section %} selected{% endif %}>{{ s.code }}</option>{% endfor %}</select></div>
+        {% for s in sections %}<option value="{{ s.pk }}"{% if s.pk == scope.section %} selected{% endif %}>{{ s.label }}</option>{% endfor %}</select></div>
     <div class="col-auto"><button class="btn" data-auto-submit-button>Show</button></div>
   </div>
 </form>
@@ -46,6 +45,10 @@
         <span class="text-secondary mx-1" aria-hidden="true">·</span>
         <a href="{% url 'reports:review' r.pk %}?{{ scope_query }}" target="_blank">Print/PDF<span class="visually-hidden"> for {{ r.name }}</span></a></td></tr>
     {% endfor %}
+    <tr><th scope="row" class="fw-normal text-wrap"><div class="fw-medium">Milestone deliverables</div><div class="small text-secondary">Submissions, on-time work, waiting approvals, resubmissions and exceptions.</div></th>
+      <td class="text-end text-nowrap report-links"><a href="{% url 'reports:deliverables' %}?semester={{ semester.pk }}&amp;{{ scope_query }}&amp;format=xlsx">Excel<span class="visually-hidden"> for Milestone deliverables</span></a>
+        <span class="text-secondary mx-1" aria-hidden="true">·</span>
+        <a href="{% url 'reports:deliverables' %}?semester={{ semester.pk }}&amp;{{ scope_query }}">Print/PDF<span class="visually-hidden"> for Milestone deliverables</span></a></td></tr>
     <tr><th scope="row" class="fw-normal text-wrap"><div class="fw-medium">Progress logs</div><div class="small text-secondary">Every project-hour entry with its four fields and number of comments.</div></th>
       <td class="text-end text-nowrap report-links"><a href="{% url 'reports:progress' semester.pk %}?{{ scope_query }}&format=xlsx">Excel<span class="visually-hidden"> for Progress logs</span></a>
         <span class="text-secondary mx-1" aria-hidden="true">·</span>

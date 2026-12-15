@@ -30,6 +30,32 @@
   {% if tab == "milestones" %}
     {{ formset.management_form }}
     {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+    {% if clock_fields %}
+    <div class="row g-3 mb-3">
+      <div class="col-sm-5 col-lg-3">
+        <label class="form-label" for="milestone-clock-start">Semester start date</label>
+        <input class="form-control" type="date" id="milestone-clock-start" name="milestone_clock_start"
+               value="{{ clock_fields.milestone_clock_start }}"
+               data-stored="{{ stored_clock.milestone_clock_start }}">
+      </div>
+      <div class="col-sm-5 col-lg-3">
+        <label class="form-label" for="milestone-lead-days">M1 lead time (days)</label>
+        <input class="form-control" type="number" id="milestone-lead-days" name="milestone_lead_days" step="1"
+               value="{{ clock_fields.milestone_lead_days|default_if_none:'' }}"
+               data-stored="{{ stored_clock.milestone_lead_days|default_if_none:'' }}">
+      </div>
+    </div>
+    {% if fixed_schedule %}
+      <div class="alert alert-warning">This semester uses fixed milestone dates. Later dues stay on those dates when a milestone is approved.</div>
+    {% endif %}
+    {% if past_milestones %}
+      <div class="alert alert-warning">
+        {% for number in past_milestones %}
+          <div>M{{ number }} is already due. Approving it now counts as late. Later milestones restart when this approval is on time, or when the Batch first submitted the required deliverables on time.</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% endif %}
     {% if protected or semester.status == "ACTIVE" %}
       <p class="text-secondary mb-3">
         {% if protected %}<i class="ti ti-lock me-1" aria-hidden="true"></i>Milestones marked with a lock are approved for some Batches, so they stay first, in order, and cannot be removed.{% endif %}
@@ -40,33 +66,38 @@
       <table class="table table-vcenter setup-table">
         <thead><tr><th style="width:4.5rem">Order</th><th style="min-width:20rem">Milestone</th><th style="width:11rem">{% if semester.status == "ACTIVE" %}Original deadline{% else %}Deadline{% endif %}</th>
           {% if milestones_weighted %}<th class="w-1">Weight</th>{% endif %}<th class="w-1">Remove</th>{% if semester.status == "ACTIVE" %}<th class="w-1">Extension</th>{% endif %}</tr></thead>
-        <tbody>
+        <tbody id="milestone-rows">
         {% for f in formset %}
-          {% with n=forloop.counter|stringformat:"s" %}
-          <tr>
-            <td data-label="Order">{{ f.id }}{% with l="Row "|add:n|add:" order" %}{{ f.order|labelled:l }}{% endwith %}</td>
-            <td class="setup-main" data-label="Milestone">{% with l="Row "|add:n|add:" milestone name" %}{{ f.name|labelled:l }}{% endwith %}{% for e in f.name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
-              {% comment %}An empty description folds behind "Add description" (no empty box on every row).{% endcomment %}
-              {% with l="Row "|add:n|add:" description" %}{% if f.description.value or f.description.errors %}<div class="mt-2">{{ f.description|labelled:l }}</div>
-              {% elif may_edit %}<details class="disclosure small mt-1"><summary class="text-secondary"><i class="ti ti-plus me-1" aria-hidden="true"></i>Add description</summary><div class="mt-1">{{ f.description|labelled:l }}</div></details>
-              {% else %}<div class="d-none">{{ f.description|labelled:l }}</div>{% endif %}{% endwith %}</td>
-            <td data-label="{% if semester.status == "ACTIVE" %}Original deadline{% else %}Deadline{% endif %}">{% if semester.status == "ACTIVE" %}{% with l="Row "|add:n|add:" original deadline" %}{{ f.deadline|labelled:l }}{% endwith %}{% else %}{% with l="Row "|add:n|add:" deadline" %}{{ f.deadline|labelled:l }}{% endwith %}{% endif %}{% for e in f.deadline.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
-              {% if semester.status == "ACTIVE" and f.initial.extended_to %}<div class="small text-secondary mt-1 text-nowrap">(extended to {{ f.initial.extended_to|date:"d M Y" }})</div>{% endif %}</td>
-            {% if milestones_weighted %}<td data-label="Weight">{% with l="Row "|add:n|add:" weight" %}{{ f.ranking_weight|labelled:l }}{% endwith %}</td>{% else %}<td class="d-none">{{ f.ranking_weight }}</td>{% endif %}
-            <td class="text-center" data-label="Remove">{% if f.initial.id in protected %}<span class="d-inline-block p-2"><i class="ti ti-lock text-secondary" aria-hidden="true"></i><span class="visually-hidden">Cannot be removed: approved for some Batches</span></span>{% else %}<label class="d-inline-block p-2 m-0">{% with l="Remove row "|add:n %}{{ f.DELETE|labelled:l }}{% endwith %}</label>{% endif %}</td>
-            {% if semester.status == "ACTIVE" %}<td>{% if f.initial.id and may_edit %}<a href="{% url 'projects:extend' f.initial.id %}" class="small text-nowrap" aria-label="Extend M{{ f.initial.sequence_no|default:n }} for every Batch">Extend</a>{% endif %}</td>{% endif %}
-          </tr>
-          {% endwith %}
+          {% include "years/_milestone_row.html" with n=forloop.counter|stringformat:"s" %}
         {% endfor %}
         </tbody>
       </table>
     </div>
+    {% if may_edit %}
+    <template id="milestone-row-template">
+      {% include "years/_milestone_row.html" with f=formset.empty_form n="__row__" %}
+    </template>
+    <div id="milestone-row-controls" class="mt-3" hidden>
+      <div class="d-flex flex-wrap align-items-end gap-2">
+        <div>
+          <label class="form-label" for="milestone-add-count">Milestones to add</label>
+          <input class="form-control" type="number" id="milestone-add-count" min="1" step="1" value="1" style="width:8rem">
+        </div>
+        <button type="button" class="btn" id="add-milestones" aria-controls="milestone-rows">
+          <i class="ti ti-plus me-1" aria-hidden="true"></i>Add milestones
+        </button>
+        <div class="text-secondary small align-self-center" id="milestone-count-status" role="status"></div>
+      </div>
+    </div>
+    {% endif %}
     <p class="small text-secondary mt-3 mb-0">
       Change the Order numbers to rearrange; milestones are renumbered M1, M2… when saved.
       {% if may_edit and not formset.initial_form_count %}<a href="?template=1">Start from the standard eight milestones</a>.{% endif %}</p>
 
   {% elif tab == "submission" %}
     <div style="max-width:16rem">{% include "includes/field.html" with field=form.deadline %}</div>
+    {% include "includes/field.html" with field=form.no_reviews_planned %}
+    {% if plan_locked %}<p class="text-secondary small">The first final upload locks the review plan.</p>{% endif %}
     {{ formset.management_form }}
     <div class="form-label">Checklist</div>
     <div class="table-responsive position-relative">
@@ -83,7 +114,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small text-secondary mt-3 mb-0">Students upload these items for Mentor approval after the final review results are released. Late submissions are still accepted and marked Late.</p>
+    <p class="small text-secondary mt-3 mb-0">Final submission opens after final review results are released. Select No reviews planned to open it without a review. Students can submit late.</p>
 
   {% elif tab == "ranking" %}
     {% include "includes/form_errors.html" %}
@@ -134,19 +165,132 @@
 {% block extra_js %}
 <script src="{% static 'js/tab-scroll.js' %}"></script>
 <script>
-  // One-line textareas grow with their text; CSS field-sizing does this where supported, this covers the rest.
-  // Single-line fields (names) take no line breaks.
   (function () {
     var supported = window.CSS && CSS.supports && CSS.supports('field-sizing', 'content');
-    document.querySelectorAll('textarea[data-autogrow]').forEach(function (t) {
-      if (t.hasAttribute('data-single-line')) t.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
-      if (supported) return;
-      function fit() { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
-      t.addEventListener('input', fit); fit();
+    function wireFields(root) {
+      root.querySelectorAll('textarea[data-autogrow]').forEach(function (textarea) {
+        if (textarea.hasAttribute('data-single-line')) {
+          textarea.addEventListener('keydown', function (event) { if (event.key === 'Enter') event.preventDefault(); });
+        }
+        if (supported) return;
+        function fit() {
+          textarea.style.height = 'auto';
+          textarea.style.height = textarea.scrollHeight + 2 + 'px';
+        }
+        textarea.addEventListener('input', fit);
+        fit();
+      });
+      root.querySelectorAll('details.disclosure').forEach(function (details) {
+        details.addEventListener('toggle', function () {
+          var field = details.open && details.querySelector('textarea, input');
+          if (field) field.focus();
+        });
+      });
+    }
+    wireFields(document);
+
+    var controls = document.getElementById('milestone-row-controls');
+    if (!controls) return;
+    var form = controls.closest('form');
+    var body = document.getElementById('milestone-rows');
+    var template = document.getElementById('milestone-row-template');
+    var total = form.elements.namedItem('m-TOTAL_FORMS');
+    var max = Number(form.elements.namedItem('m-MAX_NUM_FORMS').value);
+    var quantity = document.getElementById('milestone-add-count');
+    var status = document.getElementById('milestone-count-status');
+    var clockFields = [
+      document.getElementById('milestone-clock-start'),
+      document.getElementById('milestone-lead-days')
+    ].filter(Boolean);
+
+    function clockChanged() {
+      return clockFields.some(function (field) {
+        return field.value !== '' && field.value !== field.dataset.stored;
+      });
+    }
+    form.addEventListener('submit', function (event) {
+      if (clockChanged() && !window.confirm(
+        'Saving recalculates college due dates from the semester start and M1 lead. ' +
+        'Later milestones keep their configured gaps. Approved milestones keep their recorded dates. ' +
+        'Offset changes move pending dates on batches that a Mentor has restarted. Continue?'
+      )) event.preventDefault();
     });
-    document.querySelectorAll('details.disclosure').forEach(function (d) {
-      d.addEventListener('toggle', function () { var f = d.open && d.querySelector('textarea, input'); if (f) f.focus(); });
+
+    function fieldFor(row, name) {
+      return row.querySelector('[name$="-' + name + '"]');
+    }
+    function keptRows() {
+      return Array.from(body.rows).filter(function (row) {
+        var remove = fieldFor(row, 'DELETE');
+        return !row.hidden && !(remove && remove.checked);
+      });
+    }
+    function updateCount() {
+      var count = keptRows().length;
+      status.textContent = count + (count === 1 ? ' milestone in this form' : ' milestones in this form');
+    }
+    function addRows() {
+      var count = quantity.valueAsNumber;
+      if (!Number.isInteger(count) || count < 1) {
+        status.textContent = 'Enter a whole number of milestones to add.';
+        return;
+      }
+      var spare = Array.from(body.querySelectorAll('[data-spare-milestone]'));
+      var available = max - Number(total.value) + spare.length;
+      if (count > available) {
+        status.textContent = 'This form has room for ' + Math.max(0, available) + ' more milestones.';
+        return;
+      }
+
+      var rows = keptRows();
+      var ordered = rows.map(function (row, index) {
+        var order = fieldFor(row, 'order').valueAsNumber;
+        return { row: row, order: order > 0 ? order : rows.length + count + 1 + index };
+      }).sort(function (a, b) { return a.order - b.order; });
+      var lastOrder = ordered.length ? ordered[ordered.length - 1].order : 0;
+      var dates = ordered.map(function (entry) { return fieldFor(entry.row, 'deadline').valueAsNumber; });
+      var gap = dates[1] - dates[0];
+      var continueDates = !clockChanged() && gap > 0 && dates.every(function (due, index) {
+        return Number.isFinite(due) && (index === 0 || due - dates[index - 1] === gap);
+      });
+      var lastDate = dates[dates.length - 1];
+
+      var firstNewRow;
+      for (var i = 0; i < count; i++) {
+        var row = spare.shift();
+        if (!row) {
+          var prefix = Number(total.value);
+          body.insertAdjacentHTML('beforeend', template.innerHTML.replace(/__prefix__/g, prefix).replace(/__row__/g, prefix + 1));
+          total.value = prefix + 1;
+          row = body.lastElementChild;
+          wireFields(row);
+        }
+        row.removeAttribute('data-spare-milestone');
+        row.hidden = false;
+        fieldFor(row, 'order').value = lastOrder + i + 1;
+        if (continueDates) fieldFor(row, 'deadline').valueAsNumber = lastDate + gap * (i + 1);
+        if (!firstNewRow) firstNewRow = row;
+      }
+      updateCount();
+      fieldFor(firstNewRow, 'name').focus();
+    }
+
+    body.querySelectorAll('[data-spare-milestone]').forEach(function (row) { row.hidden = true; });
+    document.getElementById('add-milestones').addEventListener('click', addRows);
+    quantity.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addRows();
+      }
     });
+    body.addEventListener('change', function (event) {
+      if (event.target.matches('[name$="-DELETE"]')) {
+        event.target.closest('tr').classList.toggle('opacity-50', event.target.checked);
+        updateCount();
+      }
+    });
+    controls.hidden = false;
+    updateCount();
   })();
 </script>
 {% if tab == "ranking" %}

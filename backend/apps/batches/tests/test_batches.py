@@ -13,6 +13,18 @@ def enr(offering, *rolls):
     return [offering.enrollments.get(student__roll_number=r).pk for r in rolls]
 
 
+def test_optional_year_is_left_out_of_project_cohorts(semester, master, make_student):
+    make_student("25CS001", year=1, semester=1, section="I")
+    make_student("24CS001", year=2, semester=3, section="I")
+    names = [year.display_name for year, *_rest in services.cohorts(semester)]
+    assert names == ["II Year"]
+    year = master["years"][1]
+    year.project_required = True
+    year.save(update_fields=["project_required"])
+    names = [year.display_name for year, *_rest in services.cohorts(semester)]
+    assert "I Year" in names and "II Year" in names
+
+
 def test_only_active_students_of_the_cohort_are_eligible(section):
     rolls = set(section["offering"].enrollments.values_list("student__roll_number", flat=True))
     assert rolls == {f"22CS0{n:02d}" for n in range(1, 7)}
@@ -44,7 +56,7 @@ def test_mentors_cannot_assign_mentors(section, semester, master):
 def test_batch_rules(section):
     o, kumar, menon = section["offering"], section["kumar"], section["menon"]
     one = enr(o, "22CS001")
-    with pytest.raises(ActionNotAllowed, match="needs 2–6 students"):
+    with pytest.raises(ActionNotAllowed, match="needs at least 2 students"):
         services.create_batch(kumar, o, 1, one, one[0])
     b1 = services.create_batch(kumar, o, 1, enr(o, "22CS001", "22CS002", "22CS003"), enr(o, "22CS001")[0])
     with pytest.raises(ActionNotAllowed, match="Batch 1 already exists in Section II"):

@@ -342,7 +342,8 @@ class Command(BaseCommand):
             by_section.setdefault(p.batch.offering_id, []).append(p)
         changed = []
         for offering_id, projects in by_section.items():
-            pool = list(TOPICS.get(projects[0].batch.offering.branch.code, fallback))
+            code = projects[0].batch.offering.branch.code if projects[0].batch.offering.branch_id else ""
+            pool = list(TOPICS.get(code, fallback))
             taken = set(
                 Project.objects.filter(batch__offering_id=offering_id).exclude(title="").values_list("title", flat=True)
             )

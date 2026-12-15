@@ -42,13 +42,17 @@ class Command(BaseCommand):
         branches, sections = Branch.objects.in_bulk(), Section.objects.in_bulk()
         made_sections = made_batches = skipped = 0
         for year, branch_id, section_id, _n in batches.cohorts(semester):
-            offering = batches.offering_for(semester, year, branches[branch_id], sections[section_id])
+            offering = batches.offering_for(semester, year, branches.get(branch_id), sections[section_id])
             if offering.batches.exists() or offering.formation_status != "OPEN":
                 skipped += 1
                 continue
             assigned = list(offering.mentor_assignments.filter(active=True).select_related("faculty__user"))
             if not assigned:
-                own = [f for f in mentors if f.department_id == offering.branch.department_id] or mentors
+                own = (
+                    [f for f in mentors if f.department_id == offering.branch.department_id]
+                    if offering.branch_id
+                    else mentors
+                ) or mentors
                 for faculty in sorted(own, key=lambda f: (load[f.pk], f.user.full_name))[:MENTORS_PER_SECTION]:
                     assigned.append(
                         batches.assign_mentor(head, semester, year, offering.branch, offering.section, faculty)

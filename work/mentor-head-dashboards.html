@@ -1,0 +1,459 @@
+<div id="apms-plan" aria-label="APMS dashboard proposal">
+  <div class="viz-row" style="padding:4px 0 14px;gap:10px">
+    <div class="viz-row" role="group" aria-label="Dashboard preview" style="gap:4px">
+      <button type="button" class="btn" data-role="mentor" aria-pressed="true">Mentor</button>
+      <button type="button" class="btn" data-role="head" aria-pressed="false">Head</button>
+    </div>
+    <button type="button" class="btn" data-phone aria-pressed="false"><i data-lucide="smartphone" aria-hidden="true"></i>Mobile</button>
+    <span class="text-small text-muted">Preview · Sample data</span>
+  </div>
+  <div id="apms-stage">
+    <div id="apms-window" aria-label="Dashboard layout">
+      <div id="apms-screen"></div>
+      <div id="apms-live" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+<style>
+#apms-stage {border-radius:16px}
+#apms-stage.ap-phone {padding:10px 0}
+#apms-window {
+  --paper:light-dark(#ffffff,#1c2531);--ground:light-dark(#f5f7fb,#141b25);
+  --ink:light-dark(#172840,#edf3ff);--dim:light-dark(#53657b,#aec0d5);
+  --line:light-dark(#dde5ee,#354356);--em:light-dark(#195bb2,#91beff);
+  --fill:light-dark(#195bb2,#275fa9);--on:light-dark(#fff,#fff);
+  --tint:light-dark(#eaf2fc,#233950);--rose:light-dark(#b22c33,#ff9c9e);
+  --gold:light-dark(#925406,#ffca70);--ok:light-dark(#137250,#6bdbb0);
+  --violet:light-dark(#7244ae,#cab1ff);
+  container:ap/inline-size; margin:auto; width:100%; color:var(--ink);background:var(--ground);
+  border:1px solid var(--line); border-radius:14px;overflow:clip;box-sizing:border-box;
+  font:14px/1.42 "Segoe UI",system-ui,sans-serif; font-variant-numeric:tabular-nums;
+}
+#apms-stage.ap-phone #apms-window {max-width:390px}
+#apms-window * {box-sizing:border-box}
+#apms-window {
+  & h1,& h2,& h3,& p {margin:0;color:inherit;font:inherit}
+  & h1 {font-size:23px;line-height:1.2;letter-spacing:-.035em;font-weight:680}
+  & h2 {font-size:16px;font-weight:650;letter-spacing:-.015em}
+  & h3,& strong {font-weight:630}
+  & small,.sub {color:var(--dim);font-size:12.5px;font-weight:400}
+  & button,& input,& select,& textarea {font:inherit;max-width:100%;margin:0}
+  & button {display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--em);font-size:13px;
+    background:var(--paper);font-weight:600;line-height:1.25;padding:8px 12px;border:1px solid var(--line);border-radius:7px;min-height:35px}
+  & button:hover {background:var(--tint)}
+  & button.solid {background:var(--fill);color:var(--on);border-color:var(--fill);padding:10px 14px}
+  & button.solid:hover {filter:brightness(1.12)}
+  & button.plain {border:0;background:transparent;padding:5px 0;text-align:left}
+  & button.plain:hover,& button.link:hover {text-decoration:underline}
+  & button.link {border:none;padding:0;min-width:36px;min-height:34px;background:transparent;font-size:14px}
+  & button:disabled {color:var(--dim);background:var(--ground)}
+  & :focus-visible {outline:2px solid var(--em);outline-offset:1px}
+  & svg {width:17px;height:17px;flex:none}
+  & .flex,& .bar,& .top,& .section,& .entry,& .tools,& .brand {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  & .top,& .section,& .bar,& .entry,& .tools {justify-content:space-between}
+  & .top {background:var(--paper);border-bottom:1px solid var(--line);padding:9px 24px}
+  & .brand {font-weight:720;font-size:16px;letter-spacing:.01em;gap:8px}
+  & .brand svg {width:26px;height:26px;color:var(--em)}
+  & .semester {color:var(--dim);font-size:13px;font-weight:450;letter-spacing:normal;border-left:1px solid var(--line);padding-left:12px;margin-left:5px}
+  & .area {display:grid;gap:16px;padding:21px 24px 24px}
+  & .bar p {margin-top:4px}
+  & .box {background:var(--paper);border:1px solid var(--line);border-radius:11px;min-width:0}
+  & .section,& .entry,& .inside {padding:13px 17px}
+  & .section + *,& .entry + .entry,& .foot {border-top:1px solid var(--line)}
+  & .entry {flex-wrap:nowrap;gap:14px}
+  & .entry .copy {flex:1;min-width:0;overflow-wrap:anywhere}
+  & .entry .copy small {display:block;margin-top:2px}
+  & .entry .issue {color:var(--tone);display:grid;place-items:center;width:33px;height:33px;border-radius:50%;background:color-mix(in srgb,var(--tone) 10%,var(--paper));flex:none}
+  & .entry button {min-width:85px}
+  & .pair {display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  & .count {background:var(--tint);font-weight:650;color:var(--em);border-radius:6px;min-width:24px;padding:2px 7px;font-size:12px;text-align:center}
+  & .note {color:var(--ok);font-weight:550}
+  & .when {padding:11px 15px;background:var(--tint);border-radius:9px;display:flex;align-items:center;gap:10px;font-size:13px}
+  & .when svg {color:var(--em)}
+  & .over {--tone:var(--rose)}
+  & .wait {--tone:var(--gold)}
+  & .block {--tone:var(--violet)}
+  & .due {--tone:var(--em)}
+  & .ok {--tone:var(--ok)}
+  & .tone {color:var(--tone);font-weight:600}
+  & .nums {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  & button.metric {display:flex;justify-content:space-between;align-items:center;text-align:left;color:var(--ink);
+    border-radius:10px;padding:14px 16px;gap:7px}
+  & .metric b {font-size:26px;font-weight:660;color:var(--tone);letter-spacing:-.035em;line-height:1}
+  & .metric span {display:flex;align-items:center;gap:8px}
+  & .metric svg {color:var(--tone)}
+  & .modes {display:flex;background:var(--ground);padding:3px;border-radius:8px;gap:3px;max-width:100%}
+  & .modes button {border:1px solid transparent;font-weight:500;min-height:30px;padding:6px 11px;background:transparent;color:var(--dim)}
+  & .modes button[aria-pressed=true] {background:var(--paper);border-color:var(--line);color:var(--em);font-weight:650}
+  & .tools {padding:10px 17px;justify-content:flex-start;gap:8px;border-bottom:1px solid var(--line)}
+  & input:not([type=checkbox]),& textarea,& select {min-width:0;border:1px solid var(--line);border-radius:7px;padding:7px 10px;background:var(--paper);color:var(--ink)}
+  & select {font-size:13px}
+  & label {font-weight:550;display:grid;gap:5px}
+  & label input,& label textarea {font-weight:400;width:100%}
+  & label.person {display:flex;align-items:center;gap:8px;font-weight:450;min-height:34px}
+  & input[type=checkbox] {accent-color:var(--fill);width:17px;height:17px}
+  & .pad {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  & .stack {display:grid;gap:14px;min-width:0}
+  & .plainlist {margin:0;padding-left:17px}
+  & table {width:100%;border-collapse:collapse;font-size:13px;color:var(--ink)}
+  & td,& th {padding:7px 13px;text-align:left;font-weight:400;border-top:1px solid var(--line);vertical-align:middle}
+  & thead th {font-size:12px;background:var(--ground);color:var(--dim);border-top:0;padding:9px 13px;font-weight:550}
+  & td:first-child,& th:first-child {padding-left:17px}
+  & td:last-child,& th:last-child {padding-right:17px}
+  & tbody tr:hover {background:color-mix(in srgb,var(--tint) 44%,var(--paper))}
+  & td.n,& th.n {text-align:center}
+  & .muted {color:var(--dim)}
+  & .cellname {font-weight:570}
+  & .cellname small {display:inline;margin-left:9px;font-size:12.5px}
+  & .numbers {display:inline-flex;align-items:center;gap:9px}
+  & .track {display:inline-flex;align-items:center;gap:3px}
+  & .track i {height:6px;width:11px;border-radius:2px;background:var(--line)}
+  & .track i.pass {background:var(--ok)}
+  & .track i.active {background:var(--tone)}
+  & .foot {padding:9px 17px;font-size:12px;color:var(--dim)}
+  & details summary {padding:12px 17px;font-weight:570;font-size:13px}
+  & .back {justify-self:start}
+  & .short {display:none}
+  & .rowmsg {font-size:13px;line-height:1.5}
+  & #apms-live {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@container ap (max-width:740px) {
+  #apms-window {
+    & .area {padding:17px 14px;gap:13px}
+    & .top {padding:8px 14px}
+    & .cellname small {display:block;margin-left:0}
+    & .metric span {gap:4px}
+    & .metric svg {display:none}
+    & button.metric {padding:12px 10px;flex-direction:column-reverse;align-items:flex-start;font-size:12px}
+    & .metric b {font-size:23px}
+    & .nums {gap:6px}
+    & td,& th,& thead th {padding:6px 7px}
+    & .track i {width:8px}
+  }
+}
+@container ap (max-width:648px) {
+  #apms-window {
+    & .area {padding:15px 11px}
+    & h1 {font-size:21px}
+    & h2 {font-size:15px}
+    & .brand {font-size:14px;gap:6px}
+    & .semester {font-size:12px;padding-left:8px;margin-left:2px}
+    & .section,& .entry,& .inside {padding:12px}
+    & .entry {gap:9px}
+    & .entry .issue {background:transparent;width:18px;height:22px;align-self:flex-start}
+    & .entry .copy {font-size:13px}
+    & .entry .copy small {font-size:12px}
+    & .entry button {min-width:0;padding:9px;font-size:12.5px}
+    & .pad {grid-template-columns:1fr}
+    & .bar button.solid {width:100%}
+    & .nums button.metric {padding:11px 8px}
+    & .tools {padding:10px 12px}
+    & .tools select {flex:1}
+    & .track {display:none}
+    & .foot {padding:9px 12px}
+    & td:first-child,& th:first-child {padding-left:12px}
+    & td:last-child,& th:last-child {padding-right:12px}
+    & .reg,& .reg tbody {display:block}
+    & .reg thead {display:none}
+    & .reg tr {display:flex;align-items:center;flex-wrap:wrap;padding:8px 12px;gap:3px 14px;border-top:1px solid var(--line)}
+    & .reg tbody tr:first-child {border:0}
+    & .reg tr td {padding:0;border:0;display:flex;gap:4px;align-items:center;font-size:12px}
+    & .reg tr td:before {content:attr(data-col);color:var(--dim)}
+    & .reg tr td:first-child {flex:1 1 100%;font-size:13px;gap:0}
+    & .reg tr td:first-child button {font-size:14px}
+    & .reg .cellname small {display:inline;margin-left:6px}
+    & .reg button.link {min-width:26px;font-size:13px}
+    & .reg .n button.link {background:var(--tint);border-radius:6px}
+    & .reg .n {min-height:34px}
+    & .entry {overflow-wrap:anywhere}
+  }
+}
+@media (pointer:coarse) {
+  #apms-window {
+    & button,& .modes button,& .reg button.link,& .plain,& details summary,& label.person,& select {min-height:44px}
+    & button.link,& .reg button.link {min-width:44px}
+    & input,& textarea,& select {font-size:16px}
+  }
+}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('apms-plan')
+  const stage = document.getElementById('apms-stage')
+  const box = document.getElementById('apms-window')
+  const screen = document.getElementById('apms-screen')
+  const live = document.getElementById('apms-live')
+  const icons = {
+    brand:'M2 7 12 2l10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5',
+    bell:'M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
+    over:'M12 3 2 21h20L12 3Zm0 6v5m0 3v.2',
+    wait:'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0ZM12 6v6l4 2',
+    ok:'m5 12 4 4L19 6',
+    block:'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0ZM5 5l14 14',
+    due:'M7 3v4m10-4v4M3 10h18M3 5h18v16H3zM7 14h2m4 0h2m-8 3h2',
+    book:'M8 5H4v16h16V5h-4M9 3h6v4H9zM8 12h8m-8 4h5',
+    left:'M20 12H4m7-7-7 7 7 7',
+    right:'M5 12h14m-7-7 7 7-7 7'
+  }
+  const icon = key => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[key]+'"/></svg>'
+  const sections = [
+    ['III','CSE','A','A. Rao'],['III','ECE','A','N. Das'],['II','IT','B','I. Shah'],['II','Prime','1','L. Nair']
+  ]
+  const groups = [
+    [['Water quality monitor','wait',4],['Campus shuttle','over',2],['Soil sensor','ok',0],['Solar tracker','ok',0],['Library assistant','due',1],['Smart irrigation','ok',0]],
+    [['Power meter','block',0],['Solar dryer','wait',8],['Smart locker','over',3],['Weather probe','ok',0],['Indoor navigation','ok',0]],
+    [['Room finder','over',1],['Study planner','ok',0],['Lab inventory','wait',2],['Campus map','due',2]],
+    [['Waste sorting','ok',0],['Energy audit','wait',1],['Crop health','ok',0]]
+  ]
+  const rows = groups.flatMap((group,g) => group.map(([title,status,days],i) => {
+    const [year,branch,sec,mentor] = sections[g]
+    const num = String(i+1).padStart(2,'0')
+    return {id:g*10+i,g,year,branch,section:year+' '+branch+' '+sec,mentor,num,title,status,days,
+      milestone:year==='III'?3:2,trl:[3,2,4,3,2,3][i],mark:g===0&&i===3,late:g===1&&i===4,
+      hour:[1,4,2,6][g]+i}
+  }))
+  const mine = rows.filter(r=>r.g===0)
+  const get = id => rows.find(r=>r.id===Number(id))
+  const demo = {reviewDay:true, showHours:true}
+  const state = {role:'mentor',phone:false,mode:'section',year:'All',branch:'All'}
+  let page = 'home', selection = [], heading = '', focus = mine[0], history = [], notice = ''
+  const logged = new Set()
+  const reminders = new Set()
+  const saved = {}
+  const tasks = new Set()
+  const labels = {over:'Overdue submissions',wait:'Awaiting Mentor',block:'Blocked',ok:'On track',due:'Due soon',late:'Overdue marks'}
+  const day = n => n===1?'1 day':n+' days'
+  const last = r => logged.has(r.id)?'Today':r.hour===1?'Yesterday':day(r.hour)+' ago'
+  const matches = (list,key) => list.filter(r=>key==='late'?r.late:key==='all'||r.status===key)
+  const visible = () => rows.filter(r=>(state.year==='All'||r.year===state.year)&&(state.branch==='All'||r.branch===state.branch))
+  const tip = r => ({over:'Student submission overdue by '+day(r.days),wait:'Awaiting Mentor for '+day(r.days),block:'Open milestone dispute',ok:'On track',due:'Due in '+day(r.days)})[r.status]
+  const identity = r => r.section+' · Batch '+r.num
+  const sectionName = g => sections[g].slice(0,3).join(' ')
+  const b = (action,label,cls='',aria='') => '<button type="button" class="cursor-interaction '+cls+'" data-act="'+action+'"'+(aria?' aria-label="'+aria+'"':'')+'>'+label+'</button>'
+  const entry = (type,title,desc,action='') => '<div class="entry '+type+'"><span class="issue">'+icon(type)+'</span><div class="copy"><strong>'+title+'</strong><small>'+desc+'</small></div>'+action+'</div>'
+  const panel = (name,body,extra='') => '<section class="box"><div class="section"><h2>'+name+'</h2>'+extra+'</div>'+body+'</section>'
+  const title = (text,sub,act='') => '<div class="bar"><div><h1>'+text+'</h1><p class="sub">'+sub+'</p></div>'+act+'</div>'
+  const back = () => b('back',icon('left')+(history.length>1?'Back':'Dashboard'),'plain back')
+  const isMentor = () => state.role==='mentor'
+  const when = () => demo.reviewDay?'<div class="when">'+icon('due')+'<span><strong>Today</strong> · Review 2 · 10 am – 1 pm · III CSE A · Lab 204</span></div>':''
+  const count = n => '<span class="count">'+n+'</span>'
+  const word = (n,name) => n+' '+name+(n===1?'':'es')
+  function simpleTable(headers,body) {
+    return '<table class="reg"><thead><tr>'+headers.map((h,i)=>'<th scope="col" class="'+(i?'n':'')+'">'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table>'
+  }
+  const td = (label,content) => '<td class="n" data-col="'+label+'">'+content+'</td>'
+  function mentor() {
+    const actions = []
+    if (demo.reviewDay&&!tasks.has('mark')) actions.push(entry('due','Batch 04 · Review 2 marks','Due today by 4 pm',b('grade:3','Evaluate')))
+    if (!tasks.has('review')) actions.push(entry('wait','Batch 01 · M3 submitted','Waiting for your decision · 4 days',b('review:0','Review')))
+    if (!reminders.has('mentor:1')) actions.push(entry('over','Batch 02 · M3 missing','Student submission overdue by 2 days',b('notify:1','Remind')))
+    const list = mine.map(r=>{
+      const done = r.milestone-(r.status==='ok'?0:1)
+      const ticks = Array.from({length:6},(_,i)=>'<i class="'+(i<done?'pass':i===done&&r.status!=='ok'?'active':'')+'"></i>').join('')
+      return '<tr><td class="cellname">'+b('batch:'+r.id,'Batch '+r.num,'plain')+'<small>'+r.title+'</small></td>'+
+        td('Milestones','<span class="numbers '+r.status+'"><span class="track" aria-hidden="true">'+ticks+'</span>'+done+' of 6</span>')+
+        td('TRL',r.trl)+(demo.showHours?td('Last hour',last(r)):'')+'</tr>'
+    }).join('')
+    const complete = [...tasks].map(item=>item==='mark'?'Batch 04 · Evaluation recorded':'Batch 01 · Submission reviewed')
+    if (reminders.has('mentor:1')) complete.push('Batch 02 · Reminder previewed')
+    return title('Mentor dashboard','III CSE A · 6 assigned batches',b('hour',icon('book')+(logged.size&&logged.size<6?'Resume project hour':'Start project hour'),'solid'))+
+      (actions.length?panel('Needs your attention',actions.join(''),count(actions.length)):'<div class="when">'+icon('ok')+'You’re up to date.</div>')+
+      when()+panel('My batches',simpleTable(['Batch & project','Milestones','TRL',...(demo.showHours?['Last project hour']:[])],list),
+        '<small>'+matches(mine,'ok').length+' on track · '+matches(mine,'due').length+' due soon</small>')+
+      (complete.length?'<details class="box"><summary class="cursor-interaction">Completed today · '+complete.length+'</summary>'+complete.map(x=>entry('ok',x,'Sample session')).join('')+'</details>':'')
+  }
+  function choice(field,items,all) {
+    return '<select class="cursor-interaction" aria-label="'+all+'" data-field="'+field+'">'+items.map(x=>'<option value="'+x+'"'+(state[field]===x?' selected':'')+'>'+(x==='All'?all:x)+'</option>').join('')+'</select>'
+  }
+  function countLink(list,key,g,context) {
+    const n = matches(list,key).length
+    return n?b('group:'+g+':'+key,n,'link',context+' · '+(labels[key]||'Batches')+' · '+n):'<span class="muted">0</span>'
+  }
+  function head() {
+    const data = visible()
+    const byMentor = state.mode==='mentor'
+    const metrics = ['over','wait','block'].map(key=>b('group:all:'+key,'<span>'+icon(key)+labels[key]+'</span><b>'+matches(rows,key).length+'</b>','metric '+key)).join('')
+    const toggle = '<div class="modes" role="group" aria-label="Group by">'+['section','mentor'].map(k=>'<button class="cursor-interaction" type="button" data-act="mode:'+k+'" aria-pressed="'+(state.mode===k)+'">'+(k==='mentor'?'Mentors':'Sections')+'</button>').join('')+'</div>'
+    const table = sections.map((s,g)=>{
+      const subset = data.filter(r=>r.g===g)
+      if (!subset.length) return ''
+      const who = byMentor?s[3]:sectionName(g)
+      const cell = key => countLink(subset,key,g,who)
+      const lastHour = subset.reduce((p,r)=>logged.has(r.id)||r.hour<p.hour&&!logged.has(p.id)?r:p,subset[0])
+      return '<tr><td class="cellname">'+b('group:'+g+':all',who,'plain')+(byMentor?'<small>'+sectionName(g)+'</small>':'')+'</td>'+
+        td('Batches',cell('all'))+(byMentor?td('Approvals',cell('wait'))+td('Late marks',cell('late'))+td('Last hour',last(lastHour)):
+        td('Overdue',cell('over'))+td('Approvals',cell('wait'))+td('Blocked',cell('block'))+td('Due soon',cell('due'))+td('On track',cell('ok')))+'</tr>'
+    }).join('')
+    const years = ['All','II','III']
+    const branches = ['All',...new Set(rows.filter(r=>state.year==='All'||r.year===state.year).map(r=>r.branch))]
+    const headers = byMentor?['Mentor','Batches','Approvals','Late marks','Last hour']:['Section','Batches','Overdue','Approvals','Blocked','Due soon','On track']
+    const waiting = !reminders.has('head:11')?entry('wait','III ECE A · Batch 02','N. Das · Submission waiting 8 days',b('notify:11','Remind')):''
+    const issue = entry('block','III ECE A · Batch 01','Milestone dispute · Resolution date needed',b('batch:10','Open issue'))
+    return title('Head of Projects','Institution overview · '+sections.length+' sections · '+rows.length+' batches')+
+      '<div class="nums">'+metrics+'</div>'+panel('Needs your attention',issue+waiting)+when()+
+      panel(byMentor?'Mentor workload':'Milestone progress','<div class="tools">'+choice('year',years,'All years')+choice('branch',branches,'All branches')+
+      '<small>'+word(data.length,'batch')+'</small></div>'+simpleTable(headers,table),toggle)
+  }
+  function affected() {
+    const subset = selection.map(get)
+    const ready = subset.filter(r=>r.status==='wait'&&!reminders.has('head:'+r.id))
+    const body = subset.map(r=>entry(r.status,identity(r)+' · '+r.mentor,'M'+r.milestone+' · '+tip(r)+(r.late?' · Overdue evaluation':''),
+      r.status==='wait'&&!reminders.has('head:'+r.id)?b('notify:'+r.id,'Remind'):b('batch:'+r.id,'View'))).join('')
+    return title(heading,word(subset.length,'batch'),ready.length>1?b('notify:many','Remind Mentors','solid'):'')+
+      (body?'<div class="box">'+body+'</div>':'<div class="when">'+icon('ok')+'No matching batches.</div>')
+  }
+  const advice = ['Test the sensor with two water samples.','Compare the two campus routes.','Check moisture readings in dry soil.','Record the panel angle at noon.','Test three search phrases.','Check the irrigation timer.']
+  const members = ['Student A','Student B','Student C']
+  function hour() {
+    const r = focus
+    const current = saved[r.id]||{present:[true,true,true]}
+    const field = (id,label) => '<label>'+label+'<input autocomplete="off" data-log="'+id+'"></label>'
+    const roster = members.map((m,i)=>'<label class="person"><input class="cursor-interaction" type="checkbox" data-person="'+i+'" '+(current.present[i]?'checked':'')+'>'+m+'</label>').join('')
+    const choose = '<select data-field="batch" aria-label="Select batch" class="cursor-interaction">'+mine.map(x=>'<option value="'+x.id+'" '+(x===r?'selected':'')+'>Batch '+x.num+(logged.has(x.id)?' · Covered':'')+'</option>').join('')+'</select>'
+    return title('Project hour','III CSE A · '+logged.size+' of 6 covered',choose)+
+      panel('Batch '+r.num+' · '+r.title,'<div class="inside stack"><div class="when">'+icon('book')+'<span><strong>Last advice</strong> · '+advice[r.id]+'</span></div>'+
+      '<div><strong>Attendance</strong><div class="flex">'+roster+'</div></div><div class="pad">'+field('work','Work completed')+field('pending','Pending work')+
+      field('issues','Issues (optional)')+field('next','Next action')+'</div><div role="alert" class="tone over" data-validation hidden></div>'+
+      '<div class="bar"><small>Sample entry · No student notifications</small>'+b('log',logged.size===6||logged.size===5&&!logged.has(r.id)?'Save & finish':'Save & next '+icon('right'),'solid')+'</div></div>')
+  }
+  function notify() {
+    const list = selection.map(get)
+    const mentor = isMentor()
+    const recipients = new Set(list.map(r=>mentor?identity(r):r.mentor))
+    const howMany = recipients.size+' '+(mentor?(recipients.size===1?'batch':'batches'):(recipients.size===1?'Mentor':'Mentors'))
+    return title('Reminder preview','In-app · '+howMany)+panel('Recipients',list.map(r=>entry(r.status,mentor?identity(r)+' · Students':r.mentor,
+      (mentor?'':identity(r)+' · ')+'M'+r.milestone+' · '+tip(r))).join(''))+
+      '<div class="box inside stack"><p>'+(mentor?'Please submit your outstanding milestone work or let me know what is blocking you.':'Please review the pending milestone submission for your batch.')+'</p>'+
+      '<div class="bar"><small>Repeat reminders blocked for 24 hours</small>'+b('simulate','Simulate reminder','solid')+'</div></div>'
+  }
+  function preview() {
+    const r = focus
+    if (page==='review') return title('Review M3 submission',identity(r)+' · '+r.title)+
+      panel('Evidence · Sample',entry('book','Test report','Two water samples were measured against the reference readings. Both were within the agreed tolerance.'))+
+      '<div class="bar"><small>Preview only · No decision will be submitted</small>'+b('finish:review','Simulate approval','solid')+'</div>'
+    if (page==='grade') return title('Review 2 evaluation',identity(r)+' · '+r.title)+
+      panel('Evaluation preview','<div class="inside stack"><div class="when">'+icon('due')+'Marks due today by 4 pm</div><p>Attendance · Individual marks · Overall remarks</p>'+
+      '<div class="bar"><small>Sample evaluation</small>'+b('finish:mark','Simulate submission','solid')+'</div></div>')
+    if (page==='updates') return title('Updates','Semester II')+panel('Upcoming',entry('due','Review 2 · III CSE A',demo.reviewDay?'Today · 10 am – 1 pm · Lab 204':'Tomorrow · 10 am – 1 pm · Lab 204'))+
+      panel('Announcements',entry('book','Project exhibition','Registration opens next week.'))
+    const canRemind = (isMentor()?r.status==='over':r.status==='wait')&&!reminders.has(state.role+':'+r.id)
+    return title('Batch '+r.num+' · '+r.title,r.section+' · Mentor '+r.mentor,canRemind?b('notify:'+r.id,'Remind','solid'):'')+
+      panel('Progress',entry(r.status,'M'+r.milestone+' · '+tip(r),'TRL '+r.trl+' · Last project hour '+last(r))+
+      (r.status==='block'?entry('block','Milestone dispute · Resolution date needed','The Mentor and Reviewer must agree. The Head sets the resolution deadline.'):'')+
+      (r.late?entry('over','Overdue evaluation','Mentor marks pending'):'')+
+      (r.g===0?entry('book','Previous advice',advice[r.id],isMentor()?b('hour:'+r.id,'Log hour'):''):''))
+  }
+  function draw() {
+    stage.className = state.phone?'ap-phone viz-dotted-background':''
+    root.querySelectorAll('[data-role]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.role===state.role)))
+    root.querySelector('[data-phone]').setAttribute('aria-pressed',String(state.phone))
+    const top = '<div class="top"><div class="brand">'+icon('brand')+'APMS<span class="semester">Semester II</span></div>'+b(page==='updates'?'back':'updates',icon('bell')+(page==='updates'?'Close':'Updates'),'plain')+'</div>'
+    const content = page==='home'?(isMentor()?mentor():head()):page==='hour'?hour():page==='list'?affected():page==='notify'?notify():preview()
+    screen.innerHTML = top+'<div class="area">'+(page==='home'?'':back())+(notice?'<div class="when note">'+icon('ok')+notice+'</div>':'')+content+'</div>'
+    if (page==='hour') screen.querySelectorAll('[data-log]').forEach(el=>el.value=saved[focus.id]?.[el.dataset.log]||'')
+    live.textContent=notice||screen.querySelector('h1')?.textContent||''
+  }
+  function go(next) {
+    history.push({page,selection,heading,focus})
+    page=next
+  }
+  function home() {history=[];page='home';selection=[]}
+  function remember() {
+    const host = window.openai
+    if (host?.setWidgetState) host.setWidgetState({modelContent:{dashboard:state.role,mobile:state.phone},privateContent:{...state}}).catch(()=>{})
+  }
+  function restore(data) {
+    const p = data?.privateContent
+    if (!p) return
+    if (['mentor','head'].includes(p.role)) state.role=p.role
+    if (typeof p.phone==='boolean') state.phone=p.phone
+    if (['section','mentor'].includes(p.mode)) state.mode=p.mode
+    if (['All','II','III'].includes(p.year)) state.year=p.year
+    state.branch=rows.some(r=>(state.year==='All'||r.year===state.year)&&r.branch===p.branch)?p.branch:'All'
+  }
+  function draft() {
+    const values = {present:[...screen.querySelectorAll('[data-person]')].map(el=>el.checked)}
+    screen.querySelectorAll('[data-log]').forEach(el=>values[el.dataset.log]=el.value.trim())
+    saved[focus.id]=values
+    return values
+  }
+  root.addEventListener('input',e=>{if (page==='hour'&&e.target.matches('input')) draft()})
+  root.addEventListener('change',e=>{
+    const field=e.target.dataset.field
+    if (!field) return
+    if (field==='batch') focus=get(e.target.value)
+    else {state[field]=e.target.value;if(field==='year') state.branch='All'}
+    notice='';draw();remember()
+    screen.querySelector('[data-field="'+field+'"]')?.focus({preventScroll:true})
+  })
+  root.addEventListener('click',e=>{
+    const btn = e.target.closest('button')
+    if (!btn) return
+    notice=''
+    if (btn.hasAttribute('data-phone')) {state.phone=!state.phone;draw();remember();return}
+    if (btn.dataset.role) {state.role=btn.dataset.role;home();draw();remember();return}
+    if (!btn.dataset.act) return
+    const [act,arg,key] = btn.dataset.act.split(':')
+    if (act==='back') {
+      if (history.length) ({page,selection,heading,focus}=history.pop())
+      else home()
+    } else if (act==='mode') state.mode=arg
+    else if (act==='group') {
+      go('list')
+      const all=arg==='all'
+      const list=all?rows:visible().filter(r=>r.g===Number(arg))
+      selection=matches(list,key).map(r=>r.id)
+      heading=(all?'':(state.mode==='mentor'?list[0].mentor:sectionName(Number(arg)))+' · ')+(labels[key]||'All batches')
+    } else if (act==='notify') {
+      go('notify')
+      selection=arg==='many'?selection.filter(id=>get(id).status==='wait'&&!reminders.has('head:'+id)):[Number(arg)]
+    } else if (act==='simulate') {
+      selection.forEach(id=>reminders.add(state.role+':'+id))
+      if (history.length) ({page,selection,heading,focus}=history.pop())
+      else home()
+      notice='Reminder simulated. No messages sent.'
+    } else if (act==='hour') {
+      go('hour')
+      focus=arg!==undefined?get(arg):mine.find(r=>!logged.has(r.id))||mine[0]
+    } else if (act==='log') {
+      const data=draft()
+      if (!data.work||!data.pending||(!data.next&&data.present.some(Boolean))) {
+        const alert=screen.querySelector('[data-validation]')
+        alert.textContent='Enter completed and pending work. Include a next action if anyone attended.'
+        alert.hidden=false
+        return
+      }
+      logged.add(focus.id)
+      const n=focus.num
+      if (logged.size===mine.length) {home(); notice='All six batches covered in this preview.'}
+      else {
+        const i=mine.indexOf(focus)
+        focus=mine.slice(i+1).concat(mine.slice(0,i)).find(r=>!logged.has(r.id))
+        notice='Batch '+n+' covered in this preview.'
+      }
+    } else if (act==='finish') {
+      tasks.add(arg)
+      if (arg==='review') get(0).status='ok'
+      home();notice='Sample task completed.'
+    } else if (act==='updates') go('updates')
+    else {go(act);focus=get(arg)}
+    draw()
+    if (act==='mode') screen.querySelector('[data-act="mode:'+arg+'"]')?.focus({preventScroll:true})
+    remember()
+  })
+  restore(window.openai?.widgetState)
+  draw()
+  window.addEventListener('openai:set_globals',e=>{
+    const next=e.detail?.globals?.widgetState
+    if (!next) return
+    const old=JSON.stringify(state)
+    restore(next)
+    if (old!==JSON.stringify(state)) {home();draw()}
+  })
+  if (globalThis.Tweak) {
+    const controls=new Tweak({container:box,onChange:draw})
+    controls.addToggle(demo,'reviewDay',{label:'Review day'})
+    controls.addToggle(demo,'showHours',{label:'Show last project hour'})
+  }
+})()
+</script>

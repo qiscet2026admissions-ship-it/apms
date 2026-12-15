@@ -43,7 +43,7 @@ def _to_course_semester(data):
 class PlacementMixin(forms.Form):
     year = forms.ModelChoiceField(YearDefinition.objects.all())
     semester_no = forms.TypedChoiceField(label="Semester", coerce=int)
-    section = forms.ModelChoiceField(Section.objects.filter(active=True))
+    section = forms.ModelChoiceField(Section.objects.filter(active=True).in_display_order())
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -82,7 +82,7 @@ class SectionForm(TablerModelForm):
     class Meta:
         model = Section
         fields = ["code", "display_name"]
-        help_texts = {"code": "Uppercase Roman numeral, e.g. IV."}
+        help_texts = {"code": "Roman numeral, e.g. IV. A Prime section is P plus the numeral: PI, PII."}
 
     def clean_code(self):
         return self.cleaned_data["code"].strip().upper()
@@ -91,7 +91,7 @@ class SectionForm(TablerModelForm):
 class YearForm(TablerModelForm):
     class Meta:
         model = YearDefinition
-        fields = ["year_number", "display_name"]
+        fields = ["year_number", "display_name", "project_required"]
 
 
 # --------------------------------------------------------------- students
@@ -131,7 +131,7 @@ class StudentStatusForm(TablerForm):
     status = forms.ChoiceField()
     year = forms.ModelChoiceField(YearDefinition.objects.all(), required=False)
     semester_no = forms.TypedChoiceField(label="Semester", coerce=int, required=False, empty_value=None)
-    section = forms.ModelChoiceField(Section.objects.filter(active=True), required=False)
+    section = forms.ModelChoiceField(Section.objects.filter(active=True).in_display_order(), required=False)
 
     def __init__(self, student, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -209,7 +209,9 @@ class PromotionFilterForm(TablerForm):
     branch = forms.ModelChoiceField(Branch.objects.filter(active=True), empty_label="Choose a branch")
     year = forms.ModelChoiceField(YearDefinition.objects.all(), required=False, empty_label="All Years")
     semester_no = forms.TypedChoiceField(label="Semester", coerce=int, required=False, empty_value=None)
-    section = forms.ModelChoiceField(Section.objects.filter(active=True), required=False, empty_label="All Sections")
+    section = forms.ModelChoiceField(
+        Section.objects.filter(active=True).in_display_order(), required=False, empty_label="All Sections"
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

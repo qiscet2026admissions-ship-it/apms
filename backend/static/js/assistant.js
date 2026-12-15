@@ -90,22 +90,13 @@
     group.className = 'assistant-suggestions';
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', 'Suggested follow-up questions');
-    const heading = document.createElement('p');
-    heading.className = 'assistant-suggestions-title';
-    heading.textContent = 'Explore next';
-    group.appendChild(heading);
     choices.forEach(question => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'assistant-suggestion';
       button.setAttribute('data-assistant-followup', '');
       button.disabled = busy || loading || !loaded || allowance === 0;
-      const text = document.createElement('span');
-      text.textContent = question;
-      const icon = document.createElement('i');
-      icon.className = 'ti ti-arrow-up-right';
-      icon.setAttribute('aria-hidden', 'true');
-      button.append(text, icon);
+      button.textContent = question;
       button.addEventListener('click', () => ask(question));
       group.appendChild(button);
     });
@@ -139,7 +130,7 @@
       loaded = true;
       loadStatus.hidden = true;
     } catch (_) {
-      loadMessage.textContent = 'Could not load your chat. Retry or start a new one.';
+      loadMessage.textContent = 'Could not load this chat.';
       retry.hidden = false;
     } finally {
       loading = false;
@@ -152,12 +143,12 @@
     busy = true; syncControls(); box.value = '';
     bubble('user', null, text);
     const waiting = bubble('assistant', '<span class="assistant-typing"><span></span><span></span><span></span></span>');
-    waiting.setAttribute('aria-label', 'Looking it up');
+    waiting.setAttribute('aria-label', 'Preparing an answer');
     post(panel.dataset.askUrl, { text, conversation: conversation || '' })
       .then(({ ok, json }) => {
         waiting.remove();
         if (!ok) {
-          bubble('assistant', null, json.error || 'Something went wrong.').classList.add('assistant-failed');
+          bubble('assistant', null, json.error || 'Could not get an answer.').classList.add('assistant-failed');
           if (!box.value.trim()) box.value = text;
         }
         else { conversation = json.conversation; addAnswer(json.answer); }

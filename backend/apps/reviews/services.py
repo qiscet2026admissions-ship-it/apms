@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.audit.services import record
 from apps.core.permissions import ActionNotAllowed, require
-from apps.years.services import end_of_day
+from apps.years.services import end_of_day, lock_semester
 
 from .models import Review, ReviewDocument, Rubric, RubricCriterion, RubricSection
 from .presets import PRESETS
@@ -119,7 +119,7 @@ def review_problems(review, named=True):
 
 def semester_review_problems(semester):
     """Semester activation readiness (years.readiness_checks)."""
-    return [] if semester.reviews.exists() else ["Add at least one review."]
+    return [] if semester.no_reviews_planned or semester.reviews.exists() else ["Add at least one review."]
 
 
 # ----------------------------------------------------------- configuration
@@ -177,9 +177,20 @@ def _clone(source, semester, number, years_offset=0, keep_trl=True):
     return review
 
 
+def lock_review(review):
+    semester = lock_semester(review.semester_id)
+    try:
+        review.refresh_from_db()
+    except Review.DoesNotExist:
+        raise ActionNotAllowed("This review no longer exists.") from None
+    review.semester = semester
+    return review
+
+
 @transaction.atomic
 def add_review(actor, semester, copy_from=None):
     """Add the next review (Review N). Optionally start from another review's settings."""
+    semester = lock_semester(semester.pk)
     require(actor, "review.add", semester)
     number = (semester.reviews.order_by("-number").values_list("number", flat=True).first() or 0) + 1
     if copy_from is not None:
@@ -193,6 +204,7 @@ def add_review(actor, semester, copy_from=None):
 @transaction.atomic
 def remove_review(actor, review):
     """Only the last review can be removed, so names stay Review 1…N (BR-122)."""
+    lock_review(review)
     require(actor, "review.configure", review)
     last = review.semester.reviews.order_by("-number").first()
     if last.pk != review.pk:
@@ -214,6 +226,7 @@ def update_settings(
     ranking_weight=None,
     score_decimals=None,
 ):
+    lock_review(review)
     require(actor, "review.configure", review)
     if mentor_score_max < 0 or reviewer_score_max < 0:
         raise ActionNotAllowed("Marks cannot be negative.")
@@ -245,7 +258,7 @@ def save_section(actor, rubric, section, *, code, name, kind, weight_pct, criter
 
     criteria: list of (name, max_marks) in order; max_marks whole numbers ≥ 0.
     """
-    require(actor, "review.configure", rubric.review)
+    require(actor, "review.configure", lock_review(rubric.review))
     if not 0 <= weight_pct <= 100:
         raise ActionNotAllowed("Part weight must be between 0 and 100%.")
     if any(m < 0 or int(m) != m for _, m in criteria):
@@ -271,7 +284,7 @@ def save_rubric(actor, rubric, sections):
     existing RubricSection or None for a new one. Sections of the rubric that are left out are removed.
     Each section is checked exactly as save_section checks it; one refusal saves nothing.
     """
-    require(actor, "review.configure", rubric.review)
+    require(actor, "review.configure", lock_review(rubric.review))
     if any(s["section"] is not None and s["section"].rubric_id != rubric.pk for s in sections):
         raise ActionNotAllowed("A part belongs to another rubric.")
     keep = [s["section"].pk for s in sections if s["section"] is not None]
@@ -287,7 +300,7 @@ def save_rubric(actor, rubric, sections):
 
 @transaction.atomic
 def delete_section(actor, section):
-    require(actor, "review.configure", section.rubric.review)
+    require(actor, "review.configure", lock_review(section.rubric.review))
     rubric = section.rubric
     section.delete()
     for n, s in enumerate(rubric.sections.order_by("order"), start=1):
@@ -298,7 +311,7 @@ def delete_section(actor, section):
 @transaction.atomic
 def move_section(actor, section, step):
     """Swap a section with its neighbour above (step -1) or below (step +1)."""
-    require(actor, "review.configure", section.rubric.review)
+    require(actor, "review.configure", lock_review(section.rubric.review))
     sections = list(section.rubric.sections.order_by("order"))
     i = next(n for n, s in enumerate(sections) if s.pk == section.pk)
     j = i + step
@@ -313,7 +326,7 @@ def move_section(actor, section, step):
 @transaction.atomic
 def save_documents(actor, review, rows):
     """rows: list of (name, required) in order (BR-148)."""
-    require(actor, "review.configure", review)
+    require(actor, "review.configure", lock_review(review))
     review.documents.all().delete()
     ReviewDocument.objects.bulk_create(
         ReviewDocument(review=review, order=n, name=name.strip(), required=req)
@@ -333,6 +346,7 @@ def copy_documents(actor, review, source):
 @transaction.atomic
 def apply_preset(actor, semester, key):
     """Create reviews from a preset; only when the semester has none yet."""
+    semester = lock_semester(semester.pk)
     require(actor, "review.add", semester)
     if semester.reviews.exists():
         raise ActionNotAllowed("This semester already has reviews. Presets are for an empty semester.")
@@ -360,6 +374,8 @@ def apply_preset(actor, semester, key):
 
 def copy_reviews(source_semester, target_semester, years_offset):
     """years.copy_handlers: copy a previous year's reviews; expected TRL is not copied (SRS §22)."""
+    if target_semester.no_reviews_planned:
+        return
     for review in source_semester.reviews.all():
         _clone(review, target_semester, review.number, years_offset=years_offset, keep_trl=False)
 

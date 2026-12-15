@@ -9,5 +9,6 @@ class ReportsConfig(AppConfig):
         from apps.core import permissions, roles
 
         permissions.register("report.export", [roles.ADMIN, roles.HEAD])  # BR-305, Permission Matrix §29
+        permissions.register("report.deliverables", [roles.ADMIN, roles.HEAD, roles.MENTOR])
         permissions.register("report.users", [roles.ADMIN])
         permissions.register("report.project_titles", roles.ALL_ROLES)  # open to every role, no scope

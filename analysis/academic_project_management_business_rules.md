@@ -237,7 +237,7 @@ Semester II shall normally retain the same Section-level Mentor assignments from
 The term **Batch** shall be used instead of Group.
 
 ### BR-58 — Batch Size
-Each Batch shall contain a minimum of 2 and a maximum of 6 students.
+Each Batch shall contain at least 2 students.
 
 ### BR-59 — Batch Academic Uniformity
 All students in one Batch shall belong to the same:
@@ -281,7 +281,7 @@ Finalised Batch formation may be reopened before Review 1 only through agreement
 After the first formal review begins, Batch composition shall remain permanently locked for that semester.
 
 ### BR-71 — Cross-Mentor Transfer
-Students shall not be transferred between Batches owned by different Mentors.
+During open formation, a Mentor can request a transfer to another Mentor’s Batch in the same Section Offering. The receiving Mentor must approve it. Finalising formation expires pending requests. Mentors in that Section Offering can add eligible students from its unassigned pool.
 
 ### BR-72 — Fresh Semester II Batches
 Semester II shall use fresh Batch formation.
@@ -378,8 +378,8 @@ Approval of the current milestone shall automatically unlock the next milestone.
 ### BR-94 — Deadline Only
 Milestones require a deadline but do not require a start date.
 
-### BR-95 — No Mandatory Milestone Files
-Milestones shall not require mandatory document uploads.
+### BR-95 — Milestone Deliverables
+A milestone may have no deliverables, in which case the Mentor approves it directly. When the Head configures deliverables, each item is a file, a link, or either, and may be required or optional. Missing optional items never block approval. One shared submission belongs to the Batch. Any member may contribute. The formal submitter is recorded separately. The first formal submission locks that milestone's checklist structure for the semester. Instruction clarifications and deadline extensions remain allowed.
 
 ### BR-96 — Optional Student Note
 Students may add an optional milestone completion note.
@@ -430,11 +430,13 @@ A project-hour progress entry shall contain:
 - Issues/blockers
 - Next action
 
+Record the Mentor’s guidance and agreed next step under Next action. Leave it blank only if every student was absent.
+
 ### BR-108 — Meeting Evidence
-The progress entry itself shall serve as evidence of the project-hour interaction.
+A Project Hour entry records the meeting and attendance. The Mentor can log a missed meeting with everyone marked absent.
 
 ### BR-109 — Progress Editing
-The Mentor may edit an existing progress entry.
+The assigned Mentor may edit their own progress entry. After reassignment, the incoming Mentor records corrections to earlier advice in the next Project Hour.
 
 ### BR-110 — Progress Versioning
 Only the latest version of an edited progress entry is required.
@@ -452,7 +454,7 @@ Head and assigned Reviewer may view progress comments but shall not reply.
 After project completion, no new progress entry may be added.
 
 ### BR-115 — Existing Progress Edit After Completion
-Existing progress entries may be edited until academic-year archive.
+Mentors can edit entries until the semester closes. Before the academic year is archived, Admins can correct attendance or withdraw a wrong-Batch entry. Record the reason in the audit log.
 
 ### BR-116 — No Ranking Contribution
 Project-hour logs shall not contribute to ranking.
@@ -1107,10 +1109,10 @@ Each uploaded file shall record:
 Download tracking is not required.
 
 ### BR-287 — File Type Restriction
-The application shall not impose special file-type restrictions.
+The application shall not impose special file-type restrictions by default. The Head may limit the formats accepted for a milestone deliverable. A blank format list means every type is accepted.
 
 ### BR-288 — File Size Restriction
-File size shall be governed by server/storage capability.
+File size shall be governed by server/storage capability. Milestone deliverables default to 20 MB per file. The Head may set a lower semester limit or a lower limit on one item, within the server limit.
 
 ---
 

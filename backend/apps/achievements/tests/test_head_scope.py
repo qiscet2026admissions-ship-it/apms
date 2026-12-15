@@ -49,7 +49,7 @@ def test_head_lists_every_achievement_read_only(client, head, batch):
     html = page.content.decode()
     assert page.status_code == 200 and "All achievements" in html
     assert a.title in html and other.title in html
-    assert "To verify" not in html and "Record an achievement" not in html
+    assert "To verify" not in html and f'href="{reverse("achievements:new")}"' not in html
     assert f'href="{reverse("reports:index")}#achievements"' in html
     filtered = client.get(reverse("achievements:list"), {"status": "VERIFIED"}).content.decode()
     assert "Hackathon" not in filtered

@@ -214,12 +214,12 @@ CASES = [
     ),
     Case(
         "M-pending",
-        "kumar",
+        "iyer",
         M,
         "Which evaluations have I not submitted?",
         tools=("pending_evaluations", "my_tasks"),
         call=("pending_evaluations", {}),
-        data_has=("Section I",),
+        data_has=("Section I", '"as": "Mentor"'),
         answer_any=("Section I",),
     ),
     # ------------------------------------------------------------ co-Mentor who reviews a colleague's Batch

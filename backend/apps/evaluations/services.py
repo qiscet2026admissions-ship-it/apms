@@ -9,13 +9,15 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.audit.services import record
+from apps.batches.models import BatchMember, SectionOffering
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.files import services as files
 from apps.notifications.services import notify, remind_once
+from apps.projects.services import lock_milestone_project
 from apps.reviews import services as review_services
 from apps.reviews.models import Review, RubricSection, SectionPublication
-from apps.years.services import end_of_day
+from apps.years.services import end_of_day, lock_semester
 
 from .models import Absence, EvaluatedFile, Evaluation, EvaluationMark, ReviewSubmission, SubmissionVersion
 from .policies import current_evaluator
@@ -26,9 +28,11 @@ E = Evaluation.Status
 # ------------------------------------------------------------ submissions
 
 
+@transaction.atomic
 def upload(actor, review, batch, document, uploaded_file):
     """A Batch member uploads or replaces a review document; every version is kept (BR-150..BR-151)."""
-    require(actor, "submission.upload", batch.project)
+    project = lock_milestone_project(batch.project)
+    require(actor, "submission.upload", project)
     if not review.is_published_for(batch.offering_id):
         raise ActionNotAllowed(f"{review} is not scheduled for {batch.offering} yet.")
     if document.review_id != review.pk:
@@ -87,7 +91,10 @@ def missing_documents_bulk(rows):
 def may_open_review_file(user, record):
     """files.access_rules['review-files']: Batch, its Mentor, assigned Reviewer and Head (Permission Matrix §19)."""
     version = SubmissionVersion.objects.filter(file=record).select_related("submission__batch__project").first()
-    return bool(version) and can(user, "progress.view", version.submission.batch.project)
+    if version is None:
+        return record.uploaded_by_id == user.pk
+    project = version.submission.batch.project
+    return can(user, "progress.view", project) or (not project.semester.is_closed and record.uploaded_by_id == user.pk)
 
 
 # ------------------------------------------------------------- evaluation
@@ -108,8 +115,12 @@ def find_or_new(actor, review, batch, kind):
     return evaluation
 
 
+@transaction.atomic
 def get_or_start(actor, review, batch, kind):
     """The evaluation the actor is responsible for; a replaced evaluator's draft passes to the new one (BR-181)."""
+    review.semester = lock_semester(review.semester_id)
+    if review.semester.is_closed:
+        raise ActionNotAllowed("The semester is closed and read-only.")
     evaluation = find_or_new(actor, review, batch, kind)
     who = current_evaluator(review, batch, kind)
     if evaluation.pk is None:
@@ -119,6 +130,13 @@ def get_or_start(actor, review, batch, kind):
         evaluation.evaluator = who
         evaluation.save(update_fields=["evaluator", "updated_at"])
     return evaluation
+
+
+def reassign_mentor_drafts(batch, faculty):
+    """Give the incoming Mentor access to open work as soon as responsibility changes (BR-181)."""
+    Evaluation.objects.filter(batch=batch, kind=Evaluation.Kind.MENTOR, status__in=[E.DRAFT, E.REOPENED]).update(
+        evaluator=faculty
+    )
 
 
 def members(batch):
@@ -154,10 +172,16 @@ def save_draft(actor, evaluation, marks, absent_ids, remarks=""):
     marks: {(criterion_id, member_id or None): value}; blank values clear a mark.
     absent_ids: member ids marked AB; their Individual marks are discarded.
     """
+    semester = lock_semester(evaluation.review.semester_id)
+    evaluation.refresh_from_db()
+    evaluation.review.semester = semester
     require(actor, "evaluation.edit", evaluation)
     criteria = {c.pk: (c, s.kind) for s in evaluation.rubric.sections.all() for c in s.criteria.all()}
     member_ids = {m.pk for m in members(evaluation.batch)}
     absent_ids = {int(m) for m in absent_ids if int(m) in member_ids}
+    # A student who already left keeps the marks recorded on this evaluation.
+    kept_marks = list(evaluation.marks.filter(member_id__isnull=False).exclude(member_id__in=member_ids))
+    kept_absences = list(evaluation.absences.exclude(member_id__in=member_ids).values_list("member_id", flat=True))
     keep = []
     for (crit_id, member_id), value in marks.items():
         if crit_id not in criteria:
@@ -170,10 +194,16 @@ def save_draft(actor, evaluation, marks, absent_ids, remarks=""):
         number = _validate_mark(criterion, value)
         if number is not None:
             keep.append(EvaluationMark(evaluation=evaluation, criterion=criterion, member_id=member_id, score=number))
+    keep.extend(
+        EvaluationMark(evaluation=evaluation, criterion_id=old.criterion_id, member_id=old.member_id, score=old.score)
+        for old in kept_marks
+    )
     evaluation.marks.all().delete()
     EvaluationMark.objects.bulk_create(keep)
     evaluation.absences.all().delete()
-    Absence.objects.bulk_create(Absence(evaluation=evaluation, member_id=m) for m in absent_ids)
+    Absence.objects.bulk_create(
+        Absence(evaluation=evaluation, member_id=m) for m in set(absent_ids) | set(kept_absences)
+    )
     evaluation.remarks = remarks.strip()[:4000]
     evaluation.save(update_fields=["remarks", "updated_at"])
     return evaluation
@@ -215,6 +245,10 @@ def submit(actor, evaluation, marks, absent_ids, remarks=""):
     evaluation.status, evaluation.submitted_by, evaluation.submitted_at = E.SUBMITTED, actor, timezone.now()
     evaluation.reopened_until = None
     evaluation.save()
+    # Who was in the Batch at this submit. A later move must not change it.
+    if hasattr(evaluation.batch, "_members"):
+        del evaluation.batch._members
+    evaluation.roster.set(members(evaluation.batch))
     evaluation.evaluated_files.all().delete()
     for _, submission, current in submissions_for(evaluation.review, evaluation.batch):
         if current is not None:
@@ -235,12 +269,18 @@ def submit(actor, evaluation, marks, absent_ids, remarks=""):
 @transaction.atomic
 def reopen(actor, evaluation, until_date):
     """Head lets the evaluator correct a submitted evaluation; the Head never edits marks (BR-176..BR-178)."""
+    semester = lock_semester(evaluation.review.semester_id)
+    SectionOffering.objects.select_for_update(no_key=True).get(pk=evaluation.batch.offering_id)
+    evaluation.refresh_from_db()
+    evaluation.review.semester = semester
     require(actor, "evaluation.reopen", evaluation)
     until = end_of_day(until_date)
     if until < timezone.now():
         raise ActionNotAllowed("Choose a correction deadline in the future.")
     evaluation.status, evaluation.reopened_until = E.REOPENED, until
-    evaluation.save(update_fields=["status", "reopened_until", "updated_at"])
+    current = current_evaluator(evaluation.review, evaluation.batch, evaluation.kind)
+    evaluation.evaluator = current or evaluation.evaluator
+    evaluation.save(update_fields=["status", "reopened_until", "evaluator", "updated_at"])
     record(actor, "evaluation.reopen", evaluation, new={"until": until_date.isoformat()})
     notify(
         [evaluation.evaluator.user],
@@ -254,7 +294,10 @@ def reopen(actor, evaluation, until_date):
 @transaction.atomic
 def extend_deadline(actor, review, new_date):
     """Head sets a new evaluation deadline so pending evaluations can be submitted (BR-193)."""
+    review.semester = lock_semester(review.semester_id)
     require(actor, "review.extend_evaluation", review)
+    if review.semester.is_closed:
+        raise ActionNotAllowed("The semester is closed and read-only.")
     old = review.evaluation_deadline
     review.evaluation_deadline = end_of_day(new_date)
     review.save(update_fields=["evaluation_deadline"])
@@ -293,19 +336,70 @@ class StudentScore:
     by_section: dict = field(default_factory=dict)
 
 
+def _locked_members(evaluation):
+    cached = getattr(evaluation, "_prefetched_objects_cache", {})
+    if "roster" in cached:
+        rows = list(evaluation.roster.all())
+    else:
+        rows = list(evaluation.roster.select_related("enrollment__student__user"))
+    rows.sort(key=lambda member: member.enrollment.student.roll_number)
+    return rows
+
+
+def score_roster(evaluation, mark_rows=None, absent=None):
+    """Who this evaluation counts.
+
+    A submit records the roster. Stored marks alone do not put a student who had
+    already left back onto a later submission's group score. With no snapshot, a
+    leaver counts only when they left after the submission, and a student who
+    has come back counts when this evaluation already has their mark or absence.
+    """
+    current = members(evaluation.batch)
+    if not evaluation.pk or evaluation.status == E.DRAFT or not evaluation.submitted_at:
+        return current
+    locked = _locked_members(evaluation)
+    if locked:
+        if evaluation.status != E.REOPENED:
+            return locked
+        have = {member.pk for member in locked}
+        return locked + [member for member in current if member.pk not in have]
+    submitted = evaluation.submitted_at
+    if mark_rows is None:
+        mark_rows = saved_marks(evaluation)
+    if absent is None:
+        absent = absent_ids(evaluation)
+    marked_ids = {row.member_id for row in mark_rows if row.member_id}
+    marked_ids.update(member_id for member_id in absent if member_id)
+    stayed = [
+        member for member in current if member.joined_at <= submitted or member.pk in marked_ids
+    ]
+    current_ids = {member.pk for member in current}
+    extra_ids = marked_ids - current_ids
+    if not extra_ids:
+        return stayed
+    departed = list(
+        BatchMember.objects.filter(pk__in=extra_ids, joined_at__gt=submitted).select_related(
+            "enrollment__student__user"
+        )
+    )
+    departed.sort(key=lambda member: member.enrollment.student.roll_number)
+    return stayed + departed
+
+
 def student_scores(evaluation, saved=None, absent=None):
     """Per student: weighted total and evaluator score (see reviews.services.score).
 
     The form passes the marks (saved_marks) and AB set (absent_ids) it has already loaded.
     """
     prefetch_related_objects([evaluation.rubric], "sections__criteria")  # no-op when already loaded
+    mark_rows = list(saved_marks(evaluation) if saved is None else saved)
     marks = {}
-    for m in saved_marks(evaluation) if saved is None else saved:
+    for m in mark_rows:
         marks.setdefault(m.member_id, {})[m.criterion_id] = m.score
     absent = absent_ids(evaluation) if absent is None else absent
     group = marks.get(None, {})
     out = []
-    for member in members(evaluation.batch):
+    for member in score_roster(evaluation, mark_rows, absent):
         mine = {**group, **marks.get(member.pk, {})}
         s = review_services.score(
             evaluation.rubric,
@@ -380,7 +474,7 @@ def progress_register(review, batch, project):
     previous = review.semester.reviews.filter(number__lt=review.number).order_by("-number").first()
     since = _previous_review_day(previous, batch) if previous else None
     logs = list(
-        project.progress_logs.select_related("mentor__user")
+        project.progress_logs.visible().select_related("mentor__user")
         .annotate(comment_count=Count("comments"))
         .order_by("-created_at", "-id")  # a grouped query drops Meta.ordering
     )
@@ -412,7 +506,7 @@ def my_worklist(user, review=None):
     """Evaluations this faculty member must do in published reviews of the active year; one review when given."""
     rows = []
     reviews = (
-        Review.objects.filter(semester__academic_year__status="ACTIVE")
+        Review.objects.filter(semester__academic_year__status="ACTIVE", semester__status="ACTIVE")
         .exclude(status__in=[Review.Status.CONFIGURATION, Review.Status.COMPLETED])
         .select_related("semester")
     )

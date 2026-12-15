@@ -25,6 +25,9 @@ LOOKS = {
     STUDENT: ("student", "backpack"),
 }
 
+# Updates never opens by itself for these roles: their dashboard leads with the same task list.
+MANUAL_UPDATES = frozenset({HEAD, MENTOR})
+
 # The Head's login never mentors or reviews; a Head who also does that work uses a separate faculty login.
 NOT_WITH_HEAD = frozenset({MENTOR, REVIEWER})
 HEAD_CONFLICT = "The Head of Projects login cannot be a Mentor or Reviewer. Use a separate faculty login for that work."

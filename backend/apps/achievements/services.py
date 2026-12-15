@@ -13,6 +13,8 @@ from apps.core.permissions import ActionNotAllowed, can, require
 from apps.dashboard.services import active_semester
 from apps.files.services import store
 from apps.notifications.services import notify
+from apps.projects.services import lock_milestone_project
+from apps.years.access import closed_semesters
 from apps.years.models import AcademicYear
 
 from .models import Achievement
@@ -149,6 +151,13 @@ def _need_proof(proof_file, proof_url):
 @transaction.atomic
 def submit(actor, data, students, proof_file=None, project=None):
     require(actor, "achievement.submit")
+    if project is not None:
+        project = lock_milestone_project(project)
+    year = _year_for(project)
+    if project is not None:
+        require(actor, "project.view", project)
+        if project.semester.is_closed:
+            raise ActionNotAllowed("This project's records are closed and read-only.")
     _need_proof(proof_file, data.get("proof_url"))
     _check_duplicates(data, students, project)
     scope = Scope.PROJECT if project else Scope.PERSONAL
@@ -157,7 +166,7 @@ def submit(actor, data, students, proof_file=None, project=None):
         **data,
         scope=scope,
         project=project,
-        academic_year=_year_for(project),
+        academic_year=year,
         submitted_by=actor,
         verifier=verifier_for(scope, students[0] if students else None, project),
     )
@@ -171,6 +180,7 @@ def submit(actor, data, students, proof_file=None, project=None):
 
 @transaction.atomic
 def update(actor, achievement, data, students, proof_file=None):
+    _lock_project(achievement)
     require(actor, "achievement.edit_own", achievement)
     data = {k: v for k, v in data.items() if k in EDITABLE}
     _check_duplicates(data, students, achievement.project, exclude=achievement)
@@ -193,19 +203,30 @@ def update(actor, achievement, data, students, proof_file=None):
 
 @transaction.atomic
 def withdraw(actor, achievement):
+    _lock_project(achievement)
     require(actor, "achievement.edit_own", achievement)
     achievement.delete()
 
 
 def mentor_scope(user):
     """Achievements a Mentor verifies, or that credit a student in one of their active Batches."""
-    return Achievement.objects.filter(
+    qs = Achievement.objects.filter(
         Q(verifier__user=user)
         | Q(
             students__enrollments__membership__batch__mentor_assignment__faculty__user=user,
             students__enrollments__membership__batch__mentor_assignment__active=True,
         )
-    ).distinct()
+    )
+    return visible_project_records(user, qs).distinct()
+
+
+def visible_project_records(user, qs):
+    if user.role_codes() & {roles.HEAD, roles.ADMIN}:
+        return qs
+    visible = ~closed_semesters("project__batch__offering__semester__")
+    if user.has_role(roles.MENTOR):
+        visible |= Q(project__batch__mentor_assignment__faculty__user=user)
+    return qs.filter(visible)
 
 
 def queue_for(user):
@@ -217,7 +238,9 @@ def queue_for(user):
         queue |= Q(verifier__user=user) & active
     if user.has_role(roles.ADMIN):
         queue |= Q(verifier__isnull=True) | ~active
-    return submitted.filter(queue).order_by("submitted_at", "pk")
+    return submitted.filter(queue).exclude(closed_semesters("project__batch__offering__semester__")).order_by(
+        "submitted_at", "pk"
+    )
 
 
 def _decide(actor, achievement, status, code, reason=""):
@@ -234,8 +257,14 @@ def _notify_students(achievement, notification_type, title, message=""):
     notify(users, notification_type, title, message=message, related=achievement, link=detail_link(achievement))
 
 
+def _lock_project(achievement):
+    if achievement.project_id:
+        achievement.project = lock_milestone_project(achievement.project)
+
+
 @transaction.atomic
 def verify(actor, achievement):
+    _lock_project(achievement)
     require(actor, "achievement.verify", achievement)
     _decide(actor, achievement, Achievement.Status.VERIFIED, "achievement.verify")
     _notify_students(achievement, "achievement.verified", "Achievement verified", achievement.title)
@@ -244,6 +273,7 @@ def verify(actor, achievement):
 
 @transaction.atomic
 def reject(actor, achievement, reason):
+    _lock_project(achievement)
     require(actor, "achievement.verify", achievement)
     reason = (reason or "").strip()
     if not reason:
@@ -255,6 +285,7 @@ def reject(actor, achievement, reason):
 
 @transaction.atomic
 def reopen(actor, achievement):
+    _lock_project(achievement)
     require(actor, "achievement.reopen", achievement)
     achievement.status = Achievement.Status.SUBMITTED
     achievement.decided_by = None

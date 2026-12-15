@@ -61,24 +61,30 @@ def test_student_proposal_needs_mentor_approval(section, project):
         services.propose(student(section, "22CS004"), project, "title", "Not my Batch")
 
 
-def test_milestones_in_order_and_last_one_waits_for_final_submission(section, project):
+def test_milestones_in_order_including_the_last(section, project, monkeypatch):
     m1, m2, m3 = services.milestone_rows(project)
+    now = m2.effective_deadline + datetime.timedelta(seconds=1)
+    monkeypatch.setattr(timezone, "now", lambda: now)
     kumar = section["kumar"]
     with pytest.raises(ActionNotAllowed, match="Approve M1 first"):
         services.approve_milestone(kumar, m2)
     services.approve_milestone(kumar, m1)
     services.approve_milestone(kumar, m2)
-    with pytest.raises(ActionNotAllowed, match="final submission"):
-        services.approve_milestone(kumar, m3)
     with pytest.raises(ActionNotAllowed, match="Revoke M2 first"):
-        services.revoke_milestone(kumar, m1)
-    services.revoke_milestone(kumar, m2)
+        services.revoke_milestone(kumar, m1, "Returned to pending")
+    services.approve_milestone(kumar, m3)
+    assert all(row.is_approved for row in services.milestone_rows(project))
+    services.revoke_milestone(kumar, m3, "Returned to pending")
+    services.revoke_milestone(kumar, m2, "Returned to pending")
     assert [r.display for r in services.milestone_rows(project)] == ["Approved", "Overdue", "Not started"]
 
 
-def test_overdue_is_derived_and_late_approval_allowed(section, project):
+def test_overdue_is_derived_and_late_approval_allowed(section, project, monkeypatch):
+    deadline = project.semester.milestones.first().default_deadline
+    now = deadline + datetime.timedelta(seconds=1)
+    monkeypatch.setattr(timezone, "now", lambda: now)
     m1 = services.milestone_rows(project)[0]
-    assert m1.display == "Overdue"  # deadline 10 Aug 2026 has passed
+    assert m1.display == "Overdue"
     services.approve_milestone(section["kumar"], m1)
     m1.refresh_from_db()
     assert m1.status == "APPROVED" and m1.approved_late

@@ -29,7 +29,11 @@ def test_each_role_has_its_own_accent():
     css = open(finders.find("css/app.css")).read()
     for theme in ("admin", "head", "mentor", "reviewer", "student"):
         assert f".role-{theme} {{ --role:" in css, theme
-    assert ".navbar-vertical .nav-item.active > .nav-link, .navbar-vertical .nav-link.active { background: color-mix(in oklab, var(--role" in css  # the active item carries the role colour
+    active = (
+        ".navbar-vertical .nav-item.active > .nav-link, .navbar-vertical .nav-link.active "
+        "{ background: color-mix(in oklab, var(--role"
+    )
+    assert active in css  # the active item carries the role colour
 
 
 def test_people_with_two_roles_get_a_coloured_switcher_instead_of_a_chip(client, make_user):

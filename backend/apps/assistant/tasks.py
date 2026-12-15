@@ -1,14 +1,13 @@
 """Personal work for the assistant, without dashboard display side effects."""
 
-import datetime
-
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.academics.services import optional_project_year
 from apps.batches.models import Batch, BatchMember
 from apps.core import roles
 from apps.core.permissions import decide
-from apps.core.updates import _attention, _events
+from apps.core.updates import _events, tasks
 from apps.dashboard.services import active_semester
 from apps.evaluations.models import Evaluation
 from apps.evaluations.services import deadline_for, missing_documents, my_worklist
@@ -22,10 +21,7 @@ def current_tasks(ctx):
     if semester is None:
         return {"summary": "No semester is running."}
     now = timezone.now()
-    attention = _attention(ctx.user, ctx.role, semester, now)
-    attention.sort(
-        key=lambda item: (item["level"] != "danger", item["deadline"] or now + datetime.timedelta(days=3650))
-    )
+    attention = tasks(ctx.user, ctx.role, semester, now)  # the dashboard's own order
     out = {
         "semester": f"{semester.academic_year.name} {semester.label}",
         "needs_attention": [
@@ -58,7 +54,11 @@ def current_tasks(ctx):
             .first()
         )
         if member is None:
-            out["summary"] = "You are not in a Batch yet. Your Mentor adds you to one."
+            year = optional_project_year(ctx.user)
+            if year is not None:
+                out["summary"] = f"The project is optional in {year}. You do not need a batch."
+            else:
+                out["summary"] = "You are not in a Batch yet. Your Mentor adds you to one."
             return out
         batch = member.batch
         project = getattr(batch, "project", None)

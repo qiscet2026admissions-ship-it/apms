@@ -27,7 +27,7 @@
         <tr{% if s.status != "ACTIVE" %} class="text-secondary"{% endif %}>
           <td>{% if s.status == "ACTIVE" %}<input class="form-check-input pick" type="checkbox" name="students" value="{{ s.pk }}" checked>{% endif %}</td>
           <td>{{ s.roll_number }}</td><td>{{ s.user.full_name }}</td>
-          <td>{{ s.current_year }} · Sem {{ s.term|roman }} · Section {{ s.current_section.code }}</td>
+          <td>{{ s.current_year }} · Sem {{ s.term|roman }} · Section {{ s.current_section.label }}</td>
           <td>{% if s.status != "ACTIVE" %}Not promoted{% elif s.current_semester_no >= final_semester %}Passed Out{% else %}{{ s.next_placement }}{% endif %}</td>
           <td>{% status_badge s.get_status_display %}</td>
         </tr>
@@ -42,7 +42,7 @@
     <label class="form-label mb-0" for="target_section">Section after promotion</label>
     <select name="target_section" id="target_section" class="form-select w-auto">
       <option value="">Keep current Section</option>
-      {% for sec in sections %}<option value="{{ sec.pk }}">Section {{ sec.code }}</option>{% endfor %}
+      {% for sec in sections %}<option value="{{ sec.pk }}">Section {{ sec.label }}</option>{% endfor %}
     </select>
     <button class="btn btn-primary ms-auto" onclick="return confirm('Promote the selected students?')"><i class="ti ti-arrow-right me-1"></i>Promote Selected</button>
   </div>

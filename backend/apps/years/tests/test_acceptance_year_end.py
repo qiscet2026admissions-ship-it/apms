@@ -56,6 +56,11 @@ def _action(client, year, action):
     return client.post(reverse("years:action", args=[year.pk]), {"action": action}, follow=True)
 
 
+def _close(client, semester):
+    url = reverse("years:closure", args=[semester.pk])
+    return client.post(url, {"confirm": "yes", "confirm_warnings": "yes"}, follow=True)
+
+
 def _login(client, login_id):
     client.force_login(User.objects.get(login_id=login_id))
 
@@ -132,10 +137,9 @@ def test_user_lists_are_for_the_admin_and_reports_not_for_mentors(client, ended)
 def test_semester_one_cannot_end_with_unfinished_work(client, ended):
     Project.objects.filter(batch__number=4).update(status="IN_PROGRESS")
     page = _text(client.get(reverse("years:detail", args=[ended["year"].pk])))
-    assert "1 project is not completed." in page
-    assert "Semester I is not complete: 1 project is not completed." in _text(
-        _action(client, ended["year"], "start_two")
-    )
+    assert "1 project is still open." in page
+    assert "Semester I is not complete: 1 project is still open." in _text(_close(client, ended["one"]))
+    assert "Close Semester I before starting Semester II." in _text(_action(client, ended["year"], "start_two"))
     ended["one"].refresh_from_db()
     assert ended["one"].status == "ACTIVE"
 
@@ -151,14 +155,17 @@ def test_head_copies_semester_one_settings_to_semester_two(client, ended):
 
 
 def test_head_completes_semester_one_and_starts_semester_two(client, ended):
-    page = _text(client.get(reverse("years:detail", args=[ended["year"].pk])))
-    assert 'id="complete-semester-1">' in page
-    page = _text(_action(client, ended["year"], "start_two"))
-    assert "Semester I is complete and read-only. Semester II is active" in page
     one, two = ended["one"], ended["two"]
+    page = _text(client.get(reverse("years:detail", args=[ended["year"].pk])))
+    assert "Semester Closure" in page and 'value="start_two"' not in page
+    assert "Semester I is closed." in _text(_close(client, one))
+    two.refresh_from_db()
+    assert two.status == "CONFIGURATION"
+    page = _text(_action(client, ended["year"], "start_two"))
+    assert "Semester II is active" in page
     one.refresh_from_db()
     two.refresh_from_db()
-    assert (one.status, two.status) == ("READ_ONLY", "ACTIVE")
+    assert (one.status, two.status) == ("COMPLETED", "ACTIVE")
     # The same Mentors carry forward to the same Section.
     carried = MentorAssignment.objects.filter(offering__semester=two, active=True)
     assert set(carried.values_list("faculty__employee_id", flat=True)) == {"EMP1088", "EMP1021F"}
@@ -174,6 +181,7 @@ def test_head_completes_semester_one_and_starts_semester_two(client, ended):
 
 
 def test_semester_two_is_set_up_while_active(client, ended):
+    _close(client, ended["one"])
     _action(client, ended["year"], "start_two")
     two = ended["two"]
     assert "Semester II setup is not finished" in _text(client.get(reverse("dashboard:home")))
@@ -189,6 +197,7 @@ def test_semester_two_is_set_up_while_active(client, ended):
 
 
 def test_admin_promotes_students_into_semester_two_batches(client, ended):
+    _close(client, ended["one"])
     _action(client, ended["year"], "start_two")
     students = Student.objects.filter(current_semester_no=7)
     _login(client, "EMP0001")
@@ -210,6 +219,7 @@ def test_head_cannot_promote(client, ended):
 
 
 def test_archive_waits_for_semester_two(client, ended):
+    _close(client, ended["one"])
     _action(client, ended["year"], "start_two")
     page = _text(_action(client, ended["year"], "archive"))
     assert "Cannot archive yet: Semester II is not completed." in page
@@ -219,8 +229,9 @@ def test_archive_waits_for_semester_two(client, ended):
 
 def test_head_completes_semester_two_and_archives_the_year(client, ended):
     year = ended["year"]
+    _close(client, ended["one"])
     _action(client, year, "start_two")
-    assert "Semester II is complete." in _text(_action(client, year, "complete_two"))
+    assert "Semester II is closed." in _text(_close(client, ended["two"]))
     assert f"{year.name} is archived and read-only." in _text(_action(client, year, "archive"))
     year.refresh_from_db()
     assert year.status == "ARCHIVED"
@@ -240,8 +251,9 @@ def test_head_completes_semester_two_and_archives_the_year(client, ended):
 
 def test_head_can_unarchive_when_no_other_year_is_active(client, ended):
     year = ended["year"]
+    _close(client, ended["one"])
     _action(client, year, "start_two")
-    _action(client, year, "complete_two")
+    _close(client, ended["two"])
     _action(client, year, "archive")
     assert "is active again. Its records stay read-only." in _text(_action(client, year, "unarchive"))
     year.refresh_from_db()
@@ -250,6 +262,7 @@ def test_head_can_unarchive_when_no_other_year_is_active(client, ended):
 
 def test_mentor_cannot_end_a_semester_or_archive(client, ended):
     _login(client, "EMP1088")
+    assert _close(client, ended["one"]).status_code == 403
     _action(client, ended["year"], "start_two")
     ended["one"].refresh_from_db()
     assert ended["one"].status == "ACTIVE"

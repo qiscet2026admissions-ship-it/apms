@@ -73,6 +73,7 @@ class SubmissionDeadlineForm(TablerForm):
         label="Final submission deadline",
         widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
     )
+    no_reviews_planned = forms.BooleanField(required=False, label="No reviews planned")
 
 
 class RankingForm(TablerForm):

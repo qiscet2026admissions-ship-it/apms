@@ -51,7 +51,7 @@ def test_every_icon_on_the_form_is_hidden_from_screen_readers(client, review_wor
 
 
 def test_narrow_header_keeps_icon_links_on_one_row():
-    css = Path(settings.BASE_DIR, "static/css/app.css").read_text()
+    css = Path(settings.BASE_DIR, "static/css/app.css").read_text(encoding="utf-8")
     rule = css.split("@container header-bar (max-width: 16rem) {", 1)[1].split("\n", 1)[0]
     assert "header .navbar-nav .nav-link.px-2 { padding-inline: 4px !important; min-width: 44px;" in rule
 
@@ -92,22 +92,22 @@ def test_navigation_queries_do_not_grow_with_batches(review_world, django_assert
 
 
 def test_phone_css():
-    css = Path(settings.BASE_DIR, "static/css/app.css").read_text()
+    css = Path(settings.BASE_DIR, "static/css/app.css").read_text(encoding="utf-8")
     assert "@media (pointer: coarse) {\n  .eval-nav .btn, .eval-nav .form-select { min-height: 2.75rem; }" in css
     assert "@media (max-width: 767.98px) {\n  .eval-nav { flex: 0 0 100%;" in css
     assert Path(settings.BASE_DIR, "static/js/batch-jump.js").exists()
 
 
 def test_tablet_puts_nav_on_its_own_row_under_the_title():
-    css = Path(settings.BASE_DIR, "static/css/app.css").read_text()
+    css = Path(settings.BASE_DIR, "static/css/app.css").read_text(encoding="utf-8")
     rule = css.split("@media (min-width: 768px) and (max-width: 1439.98px) {", 1)[1].split("\n}", 1)[0]
     assert ".page-actions-wide { flex: 0 0 100%; width: 100%; margin-left: 0 !important; }" in rule
-    form = Path(settings.BASE_DIR, "templates/evaluations/form.html").read_text()
+    form = Path(settings.BASE_DIR, "templates/evaluations/form.html").read_text(encoding="utf-8")
     assert "{% if nav.prev or nav.next %} page-actions-wide{% endif %}" in form  # no :has(), for older browsers
 
 
 def test_large_text_on_phones_keeps_only_the_chevrons():
-    css = Path(settings.BASE_DIR, "static/css/app.css").read_text()
+    css = Path(settings.BASE_DIR, "static/css/app.css").read_text(encoding="utf-8")
     rule = css.split("@container (max-width: 20em) {", 1)[1].split("\n}", 1)[0]
     assert ".eval-nav .eval-nav-word { position: absolute; width: 1px;" in rule
     assert "display: none" not in rule
@@ -147,7 +147,7 @@ def test_groups_span_sections_in_order(client, review_world):
 
 def test_a_pick_from_the_open_batch_list_goes_there():
     # The open list's Enter never reaches the select, so the key that opened it must not hold the change back.
-    js = Path(settings.BASE_DIR, "static/js/batch-jump.js").read_text()
+    js = Path(settings.BASE_DIR, "static/js/batch-jump.js").read_text(encoding="utf-8")
     assert "e.key === ' ' || e.key === 'F4' || (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp'))" in js
     assert "else if (opens(e)) keyed = false;" in js
     assert "s.addEventListener('change', function () { if (!keyed) go(); });" in js

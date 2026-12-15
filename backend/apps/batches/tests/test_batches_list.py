@@ -62,8 +62,10 @@ def test_filters_show_only_for_long_lists(client, head, many, make_faculty):
 
     views.LIST_FILTERS_FROM = 3
     try:
-        html = _text(client.get(URL))
+        response = client.get(URL)
+        html = _text(response)
         assert 'name="branch"' in html and 'name="year"' in html and 'name="sec"' in html
+        assert response.context["branches"] == [m["cse"], m["ece"]]
     finally:
         views.LIST_FILTERS_FROM = 9
 

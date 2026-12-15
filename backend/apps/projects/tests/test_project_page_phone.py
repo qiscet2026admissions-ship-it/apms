@@ -34,22 +34,26 @@ def test_other_tabs_fold_the_summary_to_one_line_at_every_width(client, batch, s
     assert 'class="row row-cards mb-3">' in overview and "column-gap-3" not in overview.split("Batch Members")[0]
 
 
-def test_the_mentor_is_not_named_to_themselves(client, batch, section):
+def test_students_see_the_mentor_name_on_overview(client, batch, section):
     for tab in ("overview", "discussion"):
         summary = _page(client, batch, section, tab=tab).split('<ul class="nav nav-tabs')[0]  # signed in as the Mentor
         assert "Mentor <span" not in summary and '<div class="text-secondary small">Mentor</div>' not in summary
     client.force_login(section["students"][0].user)
-    html = client.get(reverse("projects:detail", args=[batch.project.pk]) + "?tab=discussion").content.decode()
-    assert "Mentor <span" in html.split('<ul class="nav nav-tabs')[0]
+    url = reverse("projects:detail", args=[batch.project.pk])
+    overview = client.get(url).content.decode()
+    assert '<div class="text-secondary small">Mentor</div>' in overview
+    assert section["kumar"].full_name in overview
+    discussion = client.get(url + "?tab=discussion").content.decode()
+    assert "Mentor <span" not in discussion.split('<ul class="nav nav-tabs')[0]
 
 
-def test_results_fold_into_reviews_and_closed_final_submission_is_not_a_tab(client, batch, section):
+def test_results_fold_into_reviews_and_mentor_can_see_the_final_submission_gate(client, batch, section):
     html = _page(client, batch, section, tab="results")
-    assert ">Results</a>" not in html and ">Final Submission</a>" not in html
+    assert ">Results</a>" not in html and ">Final Submission</a>" in html
     assert 'aria-current="page">Reviews' in html
     final = _page(client, batch, section, tab="final")
-    assert 'aria-current="page">Milestones' in final
-    assert "which opens when" in final
+    assert 'aria-current="page">Final Submission' in final
+    assert "Final submission opens when Review 3 results are released." in final
 
 
 def test_trl_options_list_levels_by_number(client, batch, section):

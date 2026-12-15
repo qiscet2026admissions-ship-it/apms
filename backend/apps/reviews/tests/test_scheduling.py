@@ -2,8 +2,10 @@ import datetime
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.academics import services as academics
+from apps.batches import changes
 from apps.batches import services as batches
 from apps.batches.models import SectionOffering
 from apps.core import roles
@@ -189,6 +191,43 @@ def test_review_one_starting_locks_batches(head, setup):
     assert setup["o"].formation_status == "LOCKED"
     with pytest.raises(ActionNotAllowed, match="Review 1 has begun"):
         batches.request_reopen(setup["kumar"].user, setup["o"])
+
+
+def test_cancelling_a_started_review_one_session_keeps_the_roster_locked(head, setup):
+    yesterday = timezone.localdate() - datetime.timedelta(days=1)
+    started = session(head, setup, "o", [setup["b1"], setup["b2"]], day=yesterday)
+    mark_published(setup["r1"])
+
+    scheduling.cancel_session(head, started)
+
+    with pytest.raises(ActionNotAllowed, match="Review 1 has begun"):
+        batches.request_reopen(setup["kumar"].user, setup["o"])
+
+
+def test_assigning_a_reviewer_rechecks_ownership_after_a_batch_reassignment(head, setup):
+    batch = setup["b1"]
+    request = changes.request_reassignment(setup["kumar"].user, batch, setup["b2"].mentor_assignment, "Reassign Batch")
+    changes.decide_change(head, request, approve=True)
+
+    with pytest.raises(ActionNotAllowed, match="mentors Batch 1 and cannot review it"):
+        scheduling.assign_reviewer(head, setup["r1"], batch, setup["menon"])
+
+
+def test_reassignment_approval_rejects_overlapping_upcoming_sessions(head, setup):
+    tomorrow = timezone.localdate() + datetime.timedelta(days=1)
+    session(head, setup, "o", [setup["b1"]], day=tomorrow)
+    session(head, setup, "o", [setup["b2"]], day=tomorrow, venue="lab4")
+    request = changes.request_reassignment(
+        setup["kumar"].user, setup["b1"], setup["b2"].mentor_assignment, "Reassign Batch"
+    )
+
+    with pytest.raises(ActionNotAllowed, match="User EMP1090 is already in Review 1"):
+        changes.decide_change(head, request, approve=True)
+
+    setup["b1"].refresh_from_db()
+    assert setup["b1"].mentor == setup["kumar"]
+    request.refresh_from_db()
+    assert request.status == "PENDING"
 
 
 def test_assigned_reviewer_sees_project_and_log_not_discussion(client, head, setup):

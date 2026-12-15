@@ -42,7 +42,7 @@ def test_project_tab_lists_verified_and_my_pending(client, section, batch):
 
 def test_empty_state_without_verified_achievements(client, section, batch):
     client.force_login(_student().user)
-    assert "No verified achievements yet." in _tab(client, batch).content.decode()
+    assert "No verified achievements." in _tab(client, batch).content.decode()
 
 
 def test_record_button_only_for_members(client, section, batch):

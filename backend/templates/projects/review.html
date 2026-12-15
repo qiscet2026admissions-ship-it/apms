@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load apms static %}
+{% block title %}Review {{ project.batch.offering }} Batch {{ project.batch.number }}{% endblock %}
+{% block pretitle %}<a href="{% url 'projects:inbox' %}">Pending approvals</a> · {{ position }} of {{ total }}{% endblock %}
+{% block page_title %}Batch {{ project.batch.number }} · {{ project.title|default:"Untitled project" }}{% endblock %}
+{% block page_meta %}
+  <span class="ms-pill tone-role">M{{ submission.progress.definition.sequence_no }} · {{ submission.progress.definition.name }}</span>
+  <span>Version {{ submission.version_no }}</span><span aria-hidden="true">·</span>
+  <span>{{ change }}</span><span aria-hidden="true">·</span>
+  <span>Waiting {{ wait }}</span>
+  {% if timeliness %}<span class="ms-pill {% if timeliness == 'Late' %}tone-bad{% else %}tone-ok{% endif %}">{{ timeliness }}</span>{% endif %}
+{% endblock %}
+{% block page_actions %}<a class="btn" href="{% url 'projects:detail' project.pk %}?tab=milestones"><i class="ti ti-folder me-1" aria-hidden="true"></i>Open project</a>{% endblock %}
+{% block content %}
+<form method="post" class="rv-page rv-layout" data-review data-decision-form
+  data-save-url="{% url 'projects:review' submission.pk %}"
+  data-request-key="{{ request_key }}">{% csrf_token %}
+  <input type="hidden" name="request_key" value="{{ request_key }}">
+  {# Enter in a field must not approve, return or skip: the first submit button is a disabled stop. #}
+  <button type="submit" disabled hidden aria-hidden="true" tabindex="-1"></button>
+
+  <section class="rv-doc min-w-0" aria-label="Evidence">
+    <div class="rv-tabs" role="tablist" aria-label="Items in version {{ submission.version_no }}">
+      {% for entry in items %}
+        <button type="button" class="rv-tab" role="tab" id="doc-tab-{{ entry.item.pk }}" aria-controls="doc-{{ entry.item.pk }}" aria-selected="{% if entry.item.pk == focus %}true{% else %}false{% endif %}"{% if entry.item.pk != focus %} tabindex="-1"{% endif %} data-doc="{{ entry.item.pk }}">
+          <span class="rv-dot" data-dot="{{ entry.item.requirement_id }}" data-state="{{ entry.outcome }}" aria-hidden="true"></span>{{ entry.item.name }}{% if entry.changed and previous %} <span class="rv-tab-tag">revised</span>{% endif %}
+        </button>
+      {% endfor %}
+      {% for entry in accepted %}
+        <button type="button" class="rv-tab" role="tab" id="doc-tab-{{ entry.item.pk }}" aria-controls="doc-{{ entry.item.pk }}" aria-selected="false" tabindex="-1" data-doc="{{ entry.item.pk }}">
+          <span class="rv-dot" data-state="ACCEPTED" aria-hidden="true"></span>{{ entry.item.name }}<span class="visually-hidden"> (accepted earlier)</span>
+        </button>
+      {% endfor %}
+    </div>
+    {% for entry in items %}{% include "projects/_review_doc.html" %}{% endfor %}
+    {% for entry in accepted %}{% include "projects/_review_doc.html" with locked=True %}{% endfor %}
+  </section>
+
+  <aside class="rv-side" aria-label="Decision">
+    <div class="rv-box">
+      <h2 class="rv-box-title">Objective</h2>
+      <p class="mb-0">{{ objective }}</p>
+    </div>
+    {% for entry in items %}
+      <fieldset class="rv-decide{% if entry.item.pk == focus %} is-active{% endif %}{% if entry.outcome == "CORRECTION" or entry.feedback %} shows-feedback{% endif %}" data-outcome-row data-requirement="{{ entry.item.requirement_id }}" data-decide-for="{{ entry.item.pk }}" data-name="{{ entry.item.name }}">
+        <legend><button type="button" class="rv-decide-name" data-doc="{{ entry.item.pk }}" aria-controls="doc-{{ entry.item.pk }}"><i class="ti ti-file-text" aria-hidden="true"></i>{{ entry.item.name }}{% if previous %}<small>{% if entry.changed %}Revised{% else %}Unchanged{% endif %}</small>{% endif %}</button></legend>
+        {% if entry.previous_feedback %}
+          <div class="ms-callout tone-quiet"><i class="ti ti-history" aria-hidden="true"></i>
+            <div><span class="ms-callout-from">You asked in V{{ previous.version_no }}</span><p>{{ entry.previous_feedback|linebreaksbr }}</p></div></div>
+        {% endif %}
+        <div class="ms-choice">
+          <input type="radio" id="ok-{{ entry.item.requirement_id }}" name="outcome-{{ entry.item.requirement_id }}" value="ACCEPTED" data-outcome{% if entry.outcome == "ACCEPTED" %} checked{% endif %}>
+          <label class="is-ok" for="ok-{{ entry.item.requirement_id }}"><i class="ti ti-check" aria-hidden="true"></i>Accepted</label>
+          <input type="radio" id="fix-{{ entry.item.requirement_id }}" name="outcome-{{ entry.item.requirement_id }}" value="CORRECTION" data-outcome{% if entry.outcome == "CORRECTION" %} checked{% endif %}>
+          <label class="is-bad" for="fix-{{ entry.item.requirement_id }}"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Correction required</label>
+        </div>
+        <div class="rv-feedback">
+          <label class="visually-hidden" for="feedback-{{ entry.item.requirement_id }}">Feedback for {{ entry.item.name }}</label>
+          <textarea class="form-control" id="feedback-{{ entry.item.requirement_id }}" name="feedback-{{ entry.item.requirement_id }}" data-feedback rows="3" placeholder="What should the Batch change?" aria-describedby="feedback-hint-{{ entry.item.requirement_id }}">{{ entry.feedback }}</textarea>
+          <div class="rv-feedback-hint" id="feedback-hint-{{ entry.item.requirement_id }}">Needed to return the item. The Batch sees it beside the item.</div>
+        </div>
+      </fieldset>
+    {% endfor %}
+    {% if accepted %}
+      <div class="rv-box">
+        <h2 class="rv-box-title">Accepted earlier</h2>
+        <ul class="ms-done-list">
+          {% for entry in accepted %}<li><i class="ti ti-circle-check" aria-hidden="true"></i><button type="button" class="btn btn-link p-0" data-doc="{{ entry.item.pk }}" aria-controls="doc-{{ entry.item.pk }}">{{ entry.item.name }}</button></li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+    <details class="disclosure ms-fold">
+      <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Project details</summary>
+      <div class="ms-fold-body small">
+        {% if project.abstract %}<p>{{ project.abstract|linebreaksbr }}</p>{% endif %}
+        {% if project.description %}<p>{{ project.description|linebreaksbr }}</p>{% endif %}
+        <ul class="rv-facts">
+          <li><i class="ti ti-users" aria-hidden="true"></i><span>{% for person in members %}{{ person.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>
+          {% if earlier %}<li><i class="ti ti-history" aria-hidden="true"></i><span>Earlier: {% for version in earlier %}M{{ version.progress.definition.sequence_no }} V{{ version.version_no }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>{% endif %}
+          {% if advice %}<li><i class="ti ti-bulb" aria-hidden="true"></i><span>Project Hour advice: {{ advice }}</span></li>{% endif %}
+          <li><i class="ti ti-stairs-up" aria-hidden="true"></i><span>TRL {{ project.current_trl }}</span></li>
+        </ul>
+      </div>
+    </details>
+  </aside>
+
+  <div class="rv-actions">
+    <div class="rv-hint" data-decision-hint aria-live="polite">{% if can_approve %}<i class="ti ti-circle-check" aria-hidden="true"></i>Every item is accepted.{% elif can_return %}<i class="ti ti-arrow-back-up" aria-hidden="true"></i>Return sends your feedback to the Batch.{% else %}<i class="ti ti-list-check" aria-hidden="true"></i>Accept each item or ask for a correction.{% endif %}</div>
+    <span class="ms-save" data-save-status aria-live="polite"></span>
+    <button class="btn btn-ghost-secondary" name="action" value="skip"><i class="ti ti-player-skip-forward me-1" aria-hidden="true"></i>Skip<span class="rv-wide-only"> for now</span></button>
+    <button class="btn" name="action" value="return" data-return {% if not can_return %}disabled{% endif %}><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Return &amp; Next</button>
+    <button class="btn btn-success" name="action" value="approve" data-approve {% if not can_approve %}disabled{% endif %}><i class="ti ti-check me-1" aria-hidden="true"></i>Approve &amp; Next</button>
+  </div>
+</form>
+
+<details class="disclosure ms-fold mt-3 rv-page">
+  <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Approve with an exception <span class="ms-fold-meta">When the evidence cannot be submitted</span></summary>
+  <form method="post" class="ms-fold-body" onsubmit="return confirm('Approve this milestone with an exception?')">{% csrf_token %}
+    <input type="hidden" name="request_key" value="{{ request_key }}">
+    <input type="hidden" name="action" value="exception">
+    <label class="form-label" for="exception-reason">Reason</label>
+    <textarea class="form-control mb-2" id="exception-reason" name="reason" required maxlength="4000" rows="2" placeholder="Why this milestone is approved without the full checklist"></textarea>
+    <button class="btn">Approve with exception</button>
+  </form>
+</details>
+
+<dialog class="doc-viewer" id="doc-viewer" aria-labelledby="doc-viewer-title">
+  <div class="doc-viewer-head d-flex flex-wrap align-items-center gap-2">
+    <strong id="doc-viewer-title" class="flex-fill"></strong>
+    <a class="btn btn-sm" id="doc-viewer-tab" target="_blank" rel="noopener">Open in new tab</a>
+    <a class="btn btn-sm" id="doc-viewer-download">Download</a>
+    <button type="button" class="btn btn-sm btn-primary" id="doc-viewer-close">Close</button>
+  </div>
+  <div class="doc-viewer-body" id="doc-viewer-body"></div>
+</dialog>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/deliverables.js' %}"></script><script src="{% static 'js/doc-viewer.js' %}"></script>{% endblock %}

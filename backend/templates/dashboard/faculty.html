@@ -5,6 +5,7 @@
 {% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
 {% block content %}
 {% if not semester %}{% include "dashboard/_no_semester.html" %}{% else %}
+{% if is_mentor %}<p class="mb-3"><a href="{% url 'projects:inbox' %}">Pending approvals{% if pending_approvals %} ({{ pending_approvals }}){% endif %}</a></p>{% endif %}
 {% if stats|length > 1 %}{% include "dashboard/_stats.html" %}{% endif %}
 {% if evaluations and task_count > 2 %}
 <div class="row row-cards">
@@ -62,4 +63,5 @@
 {% include "dashboard/_achievements.html" with compact=True %}
 {% if not evaluations or task_count <= 2 %}{% include "dashboard/_sessions.html" %}{% endif %}
 {% endif %}
+{% if is_mentor %}{% include "dashboard/_resources.html" %}{% endif %}
 {% endblock %}

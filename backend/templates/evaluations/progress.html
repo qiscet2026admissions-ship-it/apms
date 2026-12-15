@@ -26,7 +26,7 @@
     </select>
     <select name="sec" class="form-select w-auto" aria-label="Section" data-auto-submit>
       <option value="">All Sections</option>
-      {% for x in sections %}<option value="{{ x.pk }}"{% if filters.sec == x.pk|stringformat:"s" %} selected{% endif %}>Section {{ x.code }}</option>{% endfor %}
+      {% for x in sections %}<option value="{{ x.pk }}"{% if filters.sec == x.pk|stringformat:"s" %} selected{% endif %}>Section {{ x.label }}</option>{% endfor %}
     </select>
     <button class="btn" data-auto-submit-button>Show</button>
     <nav class="ms-md-auto d-flex flex-wrap align-items-center gap-1" aria-label="Filter Batches by evaluation status">

@@ -848,6 +848,8 @@ batch.finalise
 
 project.edit
 milestone.approve
+milestone.note
+report.deliverables
 trl.update
 
 review.configure

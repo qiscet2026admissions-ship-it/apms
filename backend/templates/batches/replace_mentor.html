@@ -7,7 +7,7 @@
   <div class="card-body">
     <p>{% if moving %}{{ moving }} Batch{{ moving|pluralize:"es" }} of {{ assignment.faculty.user.full_name }} move{{ moving|pluralize:"s," }} to the new Mentor, who sees the full project record.{% else %}{{ assignment.faculty.user.full_name }} has no Batches yet; the new Mentor takes their place in this Section.{% endif %}</p>
     <label class="form-label" for="faculty">New Mentor</label>
-    {% include "includes/faculty_select.html" with name="faculty" select_id="faculty" label="New Mentor" choices=choices first=assignment.offering.branch.department.code unit="Section" placeholder="Choose a Mentor…" select_class="w-100" large=True %}
+    {% include "includes/faculty_select.html" with name="faculty" select_id="faculty" label="New Mentor" choices=choices first=assignment.offering.branch.department.code|default:"" unit="Section" placeholder="Choose a Mentor…" select_class="w-100" large=True %}
   </div>
   <div class="card-footer d-flex">
     <a href="{{ back }}" class="btn">Cancel</a>

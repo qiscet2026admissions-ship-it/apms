@@ -60,7 +60,7 @@ Page conventions:
 
 Interactive behaviour (client-side only):
 
-- **Batch formation** — 2–6 size check, unique Batch number, unassigned count, Mentor confirmation.
+- **Batch formation** — minimum of two students, unique Batch number, unassigned count, Mentor confirmation.
 - **Evaluation** — whole-number 0..max validation, AB disables individual criteria, live totals, auto-save indicator, submit lock.
 - **Rankings** — Student/Batch × Review/Final, dense ranking with tie-breaks; filters do not change rank.
 - **Result release** — Section readiness and release confirmation.

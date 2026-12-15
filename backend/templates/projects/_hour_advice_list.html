@@ -1,0 +1,35 @@
+<section class="w-100 mt-3 border-top pt-3" id="project-hour-advice" aria-labelledby="project-hour-advice-heading">
+  <h4 class="h5 mb-2" id="project-hour-advice-heading">Project Hour advice</h4>
+  <form method="get" action="#project-hour-advice" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <input type="hidden" name="tab" value="{{ hour_advice.tab }}">
+    <input type="hidden" name="advice_for" value="{{ hour_advice.item_id }}">
+    <div>
+      <label class="form-label" for="{{ hour_advice.dates.date_from.id_for_label }}">From</label>
+      {{ hour_advice.dates.date_from }}
+    </div>
+    <div>
+      <label class="form-label" for="{{ hour_advice.dates.date_to.id_for_label }}">To</label>
+      {{ hour_advice.dates.date_to }}
+    </div>
+    <button class="btn btn-sm">Filter dates</button>
+    {% if hour_advice.dates.is_bound %}<a class="btn btn-sm btn-ghost-secondary" href="?tab={{ hour_advice.tab }}&amp;advice_for={{ hour_advice.item_id }}#project-hour-advice">Clear dates</a>{% endif %}
+  </form>
+  {% if hour_advice.dates.errors %}
+    <div class="alert alert-warning" role="alert">
+      {{ hour_advice.dates.date_from.errors }}{{ hour_advice.dates.date_to.errors }}{{ hour_advice.dates.non_field_errors }}
+    </div>
+  {% endif %}
+  <ul class="list-group list-group-flush small">
+    {% for entry in hour_advice.entries %}
+      <li class="list-group-item px-0">
+        <div class="d-flex align-items-baseline flex-wrap gap-2 mb-1">
+          <a href="{{ entry.log.get_absolute_url }}">{{ entry.log.created_at|date:"d M Y" }}</a>
+          {% if entry.linked %}<span class="badge bg-blue-lt">For this {% if hour_advice.tab == 'milestones' %}milestone{% else %}review{% endif %}</span>{% endif %}
+        </div>
+        <div class="text-break">{{ entry.log.next_action|linebreaksbr }}</div>
+      </li>
+    {% empty %}
+      <li class="list-group-item px-0 text-secondary">{% if hour_advice.dates.is_bound %}No advice in this date range.{% else %}No advice yet.{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>

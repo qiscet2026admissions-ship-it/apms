@@ -1,14 +1,10 @@
 """Dashboard titles, work lists, and layout."""
 
-import datetime
-
 from django.urls import reverse
-from django.utils import timezone
 
 from apps.core import roles
 from apps.core.templatetags.apms import action_label
 from apps.dashboard.tests.test_dashboards import run  # noqa: F401  (fixture)
-from apps.dashboard.views import greeting
 
 
 def _home(client, user):
@@ -16,11 +12,10 @@ def _home(client, user):
     return client.get(reverse("dashboard:home")).content.decode()
 
 
-def test_greeting_follows_the_time_of_day(head):
-    at = lambda h: timezone.make_aware(datetime.datetime(2026, 10, 8, h, 0))  # noqa: E731
-    assert greeting(head, at(9)) == f"Good morning, {head.full_name}"
-    assert greeting(head, at(14)).startswith("Good afternoon")
-    assert greeting(head, at(19)).startswith("Good evening")
+def test_admin_and_head_dashboard_title_is_dashboard(client, head, make_user):
+    for user in (head, make_user("EMP0001", roles=[roles.ADMIN])):
+        html = _home(client, user)
+        assert '<h1 class="page-title">Dashboard</h1>' in html and "Good " not in html  # no greeting
 
 
 def test_faculty_dashboard_title_is_dashboard(client, run):  # noqa: F811
@@ -34,16 +29,17 @@ def test_faculty_dashboard_title_is_dashboard(client, run):  # noqa: F811
 def test_dashboard_links_to_the_work_lists(client, run):  # noqa: F811
     html = _home(client, run["kumar"])
     assert "stat-tile" not in html
-    assert '<h2 class="card-title">Batches</h2>' in html
-    assert f'href="{reverse("projects:list")}" aria-label="All batches">All</a>' in html
-    assert f'<a href="{reverse("evaluations:list")}" class="card card-sm' not in html
-    assert html.count(f'href="{reverse("evaluations:list")}" aria-label="All evaluations">All</a>') == 1
+    assert '<h2 class="card-title" id="batches-title">My Batches</h2>' in html
+    assert f'<a href="{reverse("projects:list")}">All Batches</a>' in html
+    # The evaluation is one task in the list, not a second card (plan: offer the action once).
+    assert '<h2 class="card-title">Evaluations</h2>' not in html
 
 
-def test_evaluation_rows_always_show_their_action(client, run):  # noqa: F811
+def test_evaluation_task_opens_the_form(client, run):  # noqa: F811
     html = _home(client, run["kumar"])
-    work = html.split('<h2 class="card-title">Evaluations</h2>', 1)[1].split('id="sections"', 1)[0]
-    assert "<table" not in work and ">Evaluate</a>" in work
+    form = reverse("evaluations:form", args=[run["r1"].pk, run["b1"].pk, "mentor"])
+    work = html.split('id="tasks-title"', 1)[1].split('id="my-batches"', 1)[0]
+    assert html.count(f'href="{form}"') == 1 and f'href="{form}"' in work
 
 
 def test_empty_faculty_sections_are_hidden(client, section, batch, make_faculty):
@@ -67,7 +63,7 @@ def test_session_batches_print_as_ranges():
 def test_mentor_work_comes_before_the_batch_cards(client, run):  # noqa: F811
     html = _home(client, run["kumar"])
     batch = reverse("projects:detail", args=[run["b1"].project.pk])
-    assert html.index('<h2 class="card-title">Evaluations</h2>') < html.index(f'href="{batch}" aria-label="Batch 1"')
+    assert html.index('id="tasks-title"') < html.index(f'href="{batch}">Batch 1</a>')
 
 
 def test_activity_codes_read_as_words():

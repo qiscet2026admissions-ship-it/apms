@@ -1,15 +1,14 @@
 {% extends "base.html" %}
 {% load apms %}
-{% block title %}{% if achievement %}Edit achievement{% else %}Record an achievement{% endif %}{% endblock %}
+{% block title %}{% if achievement %}Edit achievement{% else %}Add achievement{% endif %}{% endblock %}
 {% block pretitle %}<a href="{% url 'achievements:list' %}">Achievements</a>{% endblock %}
-{% block page_title %}{% if achievement %}Edit achievement{% else %}Record an achievement{% endif %}{% endblock %}
+{% block page_title %}{% if achievement %}Edit achievement{% else %}Add achievement{% endif %}{% endblock %}
 {% block content %}
 {% if not achievement and projects %}
-<div class="mb-3 d-flex flex-wrap gap-2 align-items-center small">
-  <span class="text-secondary">For</span>
-  <a href="{% url 'achievements:new' %}" class="btn btn-sm{% if not project %} btn-primary{% endif %}"{% if not project %} aria-current="true"{% endif %}>Me only</a>
+<nav class="mb-3 d-flex flex-wrap gap-2 align-items-center small" aria-label="Achievement scope">
+  <a href="{% url 'achievements:new' %}" class="btn btn-sm{% if not project %} btn-primary{% endif %}"{% if not project %} aria-current="true"{% endif %}>Personal</a>
   {% for p in projects %}<a href="{% url 'achievements:new' %}?project={{ p.pk }}" class="btn btn-sm{% if project.pk == p.pk %} btn-primary{% endif %}"{% if project.pk == p.pk %} aria-current="true"{% endif %}>Batch {{ p.batch.number }}</a>{% endfor %}
-</div>
+</nav>
 {% endif %}
 <form method="post" enctype="multipart/form-data" class="card" style="max-width:44rem" novalidate>{% csrf_token %}
   <div class="card-body">

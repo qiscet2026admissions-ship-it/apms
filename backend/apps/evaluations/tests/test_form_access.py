@@ -36,7 +36,7 @@ def test_phone_cells_carry_their_criterion_name(client, review_world):
 
 
 def test_phone_and_touch_css():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".eval-grid tbody tr { display: flex;" in css
     assert ".score-input { min-height: 2.75rem; }" in css
 
@@ -98,12 +98,12 @@ def test_only_reviewers_get_the_challenge_link_and_mentors_get_the_project_link(
 
 
 def test_documents_stay_openable_on_a_submitted_evaluation():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert "fieldset:disabled .doc-actions .btn { pointer-events: auto; opacity: 1; }" in css
 
 
 def test_dialog_buttons_get_touch_height():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     touch = css.split("/* Touch: 44px hit areas without changing what is drawn */", 1)[1].split("\n}", 1)[0]
     assert ".photo-zoom-bar .btn, .doc-viewer-head .btn { min-height: 2.75rem; min-width: 2.75rem; }" in touch
 
@@ -122,7 +122,7 @@ def test_the_marks_then_files_then_the_side_cards_in_the_markup(client, review_w
         < html.index("eval-files")
         < html.index("eval-attendance")
     )
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".eval-layout .eval-files { order" not in css and ".eval-layout .eval-marks { order" not in css
     # From lg the grid puts the side cards beside the marks.
     assert ".eval-layout > .eval-main { grid-column: 1; grid-row: 1 / -1; }" in css
@@ -134,7 +134,7 @@ def test_two_columns_and_header_search_need_room_measured_in_text_size(client, r
     assert 'id="eval-form" class="eval-form"' in html
     assert 'class="container-xl header-bar"' in html
     assert 'class="header-search-form me-3" role="search"' in html and "d-lg-flex me-3" not in html
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".eval-form { container: eval-form / inline-size; }" in css
     assert "@container eval-form (min-width: 44rem)" in css
     assert "@container header-bar (min-width: 44rem) { .header-search-form { display: flex; } }" in css
@@ -156,7 +156,7 @@ def test_icon_glyphs_are_hidden_from_the_accessible_name(client, published):  # 
 def test_autosave_reason_is_announced():
     from django.template.loader import get_template
 
-    src = open(get_template("evaluations/form.html").origin.name).read()
+    src = open(get_template("evaluations/form.html").origin.name, encoding="utf-8").read()
     assert "alert.setAttribute('role', 'alert');" in src and "alert.textContent = res.error;" in src
     assert "'<div class=\"alert alert-danger\">' + res.error" not in src
 
@@ -202,7 +202,7 @@ def test_sidebar_brand_sits_inside_a_landmark(client, published):  # noqa: F811
 
 
 def test_remaining_touch_targets_are_44px():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert (
         ".eval-attendance .form-check, .doc-actions .btn, .eval-progress .card-footer a, "
         ".eval-register .card-footer a, .eval-finish .btn" in css
@@ -233,7 +233,7 @@ def test_typed_marks_are_saved_when_the_page_is_left_mid_pause():
 
 
 def test_only_saving_forms_switch_off_the_leave_warning():
-    js = open(finders.find("js/unsaved.js")).read()
+    js = open(finders.find("js/unsaved.js"), encoding="utf-8").read()
     assert "e.target.hasAttribute('data-unsaved-form')" in js
     assert "submitting = true;  // any save on the page may leave it" not in js
 
@@ -294,7 +294,7 @@ def test_photos_are_cached_privately(make_user, file_root):
 
 
 def test_large_text_and_phone_labels_wrap():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert (
         ".eval-grid tbody td[data-label], .eval-grid td[data-label]::before, "
         ".eval-group tbody td:first-child { white-space: normal; }" in css
@@ -304,24 +304,24 @@ def test_large_text_and_phone_labels_wrap():
 
 
 def test_focus_rings_are_solid_primary():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".btn:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 2px; }" in css
     assert ".disclosure > summary:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--tblr-primary); }" in css
 
 
 def test_milestones_summary_and_header_icons_are_44px_on_touch():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".eval-milestones > summary { min-height: 2.75rem;" in css
     assert "header .user-menu-toggle::after" in css and ".role-select { min-height: 2.75rem; }" in css
 
 
 def test_the_pdf_viewer_takes_focus_back_from_the_plugin():
-    js = open(finders.find("js/doc-viewer.js")).read()
+    js = open(finders.find("js/doc-viewer.js"), encoding="utf-8").read()
     assert "view.tabIndex = -1" in js and "window.addEventListener('blur'" in js and "setTimeout(refocus, 400)" in js
 
 
 def test_link_buttons_answer_space():
-    js = open(finders.find("js/photo-zoom.js")).read()
+    js = open(finders.find("js/photo-zoom.js"), encoding="utf-8").read()
     assert "e.key !== ' '" in js and 'a[role="button"].photo-remove' in js
 
 
@@ -367,7 +367,7 @@ def test_draft_remarks_stay_an_optional_textarea(client, review_world):
 
 
 def test_round1_touch_and_focus_css():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".navbar-vertical .navbar-toggler:focus-visible { outline: 2px solid #fff;" in css
     assert ".eval-register .card-footer a" in css
     assert ".eval-attendance .form-check { min-width: 2.75rem; justify-content: center; }" in css
@@ -410,12 +410,12 @@ def test_ab_and_score_stay_together_beside_the_name(client, review_world):
     # AB sits beside each student's marks, with their share and total; the sidebar list is gone.
     assert "eval-att-name" not in html and 'class="form-check-input absent-mirror' in html
     assert "data-score=" in html and "data-total=" in html
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".eval-attendance .eval-att-name { flex: 1 1 8rem; min-width: 0; }" in css
 
 
 def test_phone_marks_go_to_one_column_with_large_text():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".eval-grid td[data-label] { flex: 1 1 max(calc(50% - .5rem), 9rem); }" in css
 
 
@@ -431,13 +431,13 @@ def test_the_reviewers_remarks_keep_their_line_breaks(client, published):  # noq
 
 
 def test_empty_marks_and_ab_boxes_have_a_visible_boundary():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".score-input:enabled:not(:focus):not(.is-invalid), .eval-attendance .absent-toggle:enabled" in css
     assert ".student-avatar-none { color: var(--tblr-secondary);" in css
 
 
 def test_remarks_box_has_a_visible_boundary():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     rule = next(line for line in css.splitlines() if line.startswith(".score-input:enabled:not(:focus)"))
     assert "textarea#remarks:enabled:not(:focus):not(.is-invalid)" in rule
     assert rule.endswith("{ border-color: oklch(0.62 0 0); }")
@@ -458,9 +458,9 @@ def test_the_user_menu_is_kept_inside_a_phone_window(client, review_world):
     """At large text sizes the wrapped toggle sits near the left edge; menu-fit.js slides the menu back inside."""
     html = _page(client, review_world)
     assert "js/menu-fit.js" in html
-    js = open(finders.find("js/menu-fit.js")).read()
+    js = open(finders.find("js/menu-fit.js"), encoding="utf-8").read()
     assert "'shown.bs.dropdown'" in js and "'hidden.bs.dropdown'" in js and "classList.add('is-fitted')" in js
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".navbar .dropdown-menu.is-fitted, .navbar .dropdown-menu.is-fitted .dropdown-item { min-width: 0;" in css
 
 
@@ -475,33 +475,33 @@ def test_the_user_menu_toggle_is_named_by_its_visible_text(client, review_world)
 
 
 def test_user_menu_items_get_touch_height():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".navbar .dropdown-menu .dropdown-item { min-height: 2.75rem; display: flex; align-items: center; }" in css
 
 
 def test_the_milestones_show_hide_cue_stays_out_of_the_summary_name():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert 'content: " · Show" / ""' in css and 'content: " · Hide" / ""' in css
 
 
 def test_ab_toggle_holds_typed_marks_instead_of_erasing_them():
     from django.template.loader import get_template
 
-    src = open(get_template("evaluations/form.html").origin.name).read()
+    src = open(get_template("evaluations/form.html").origin.name, encoding="utf-8").read()
     body = src.split("function applyAbsence()", 1)[1].split("function send(", 1)[0]
     assert "if (ab) el.value = '';" not in body
     assert "el.dataset.held = el.value" in body and "el.value = el.dataset.held" in body
 
 
 def test_register_link_stays_on_one_line_for_its_touch_area():
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     rule = next(line for line in css.splitlines() if line.startswith(".eval-register-line a {"))
     assert "white-space: nowrap" in rule
 
 
 def test_register_title_wraps_beside_its_chevron():
     """At large text the title shrinks to whole words next to the chevron; only this card, not every disclosure."""
-    css = open(finders.find("css/app.css")).read()
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
     rule = next(line for line in css.splitlines() if line.startswith(".eval-register > summary .card-title {"))
     assert "flex: 1 1 0; min-width: min-content;" in rule
 

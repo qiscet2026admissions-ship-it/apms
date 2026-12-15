@@ -62,7 +62,9 @@ def test_head_sees_open_work_and_the_progress_matrix(client, run):
     response = page(client, run["head"], roles.HEAD)
     html = response.content.decode()
     # The open Section is named with the reviews it holds up (Review 1 is already scheduled for it).
-    assert "1 Section blocks Review 2–3: Batches not finalised (IV Year · CSE · Section II)." in html
+    tasks = {t["text"]: t for t in response.context["tasks"]["rows"]}
+    assert tasks["Finalise Batches"]["detail"] == "IV Year · CSE · Section II · holds up Review 2, 3"
+    assert "Finalise Batches" in html
     stats = {s["label"]: s["value"] for s in response.context["stats"]}
     assert stats["Batches"] == 2 and stats["Students"] == 6
     matrix = response.context["matrix"]
@@ -75,28 +77,34 @@ def test_head_is_told_when_results_can_be_released(client, run):
     for b, mentor in ((run["b1"], run["kumar"]), (run["b2"], run["menon"])):
         submit(mentor, run["r1"], b, "MENTOR")
         submit(run["shah"], run["r1"], b, "REVIEWER")
-    html = page(client, run["head"], roles.HEAD).content.decode()
-    assert "Review 1: results ready to release for 1 Section." in html
+    from django.urls import reverse
+
+    response = page(client, run["head"], roles.HEAD)
+    release = [t for t in response.context["tasks"]["rows"] if t["text"] == "Release Review 1 results"]
+    assert [t["detail"] for t in release] == ["IV Year · CSE · Section II"]  # one task per Section
+    assert release[0]["link"].startswith(reverse("results:release"))
 
 
 def test_mentor_sees_only_own_batches_and_pending_work(client, run):
     response = page(client, run["kumar"], roles.MENTOR)
-    assert [c["batch"].number for c in response.context["cards"]] == [1]
-    assert [task["text"] for task in response.context["formation_tasks"]] == ["IV CSE II"]
-    assert [(r["batch"].number, r["done"]) for r in response.context["evaluations"]] == [(1, False)]
+    batches = [c["batch"].number for s in response.context["sections"] for c in s["active"]]
+    assert batches == [1]
+    tasks = [(t["text"], t["detail"]) for t in response.context["tasks"]["rows"]]
+    assert ("Form and confirm batches", "IV Year · CSE · Section II") in tasks
+    assert [t for t, d in tasks if "evaluation" in t] == ["Review 1: submit evaluation"]
+    assert all("Batch 2" not in d for t, d in tasks)  # Menon's Batch is not Kumar's work
     submit(run["kumar"], run["r1"], run["b1"], "MENTOR")
     response = page(client, run["kumar"], roles.MENTOR)
-    assert [(r["batch"].number, r["done"]) for r in response.context["evaluations"]] == [(1, True)]
+    assert not [t for t in response.context["tasks"]["rows"] if "evaluation" in t["text"]]
 
 
 def test_the_selected_role_decides_what_the_dashboard_shows(client, run, head):
     """Faculty holding both roles see only the work of the role they selected (replaces BR-22's combined view)."""
     scheduling.assign_reviewer(head, run["r1"], run["b2"], run["kumar"].faculty)  # Kumar reviews Menon's Batch
     as_mentor = page(client, run["kumar"], roles.MENTOR).context
-    assert [c["batch"].number for c in as_mentor["cards"]] == [1]
-    assert [(r["batch"].number, r["kind"]) for r in as_mentor["evaluations"]] == [(1, "MENTOR")]
-    assert {s["label"]: s["value"] for s in as_mentor["stats"]} == {"My Batches": 1}
-    assert as_mentor["to_evaluate"] == 1
+    assert [c["batch"].number for s in as_mentor["sections"] for c in s["active"]] == [1]
+    links = [t["link"] for t in as_mentor["tasks"]["rows"] if "evaluation" in t["text"]]
+    assert links == [f"/evaluations/{run['r1'].pk}/{run['b1'].pk}/mentor/"]  # not the Reviewer's Batch 2
     as_reviewer = page(client, run["kumar"], roles.REVIEWER).context
     assert as_reviewer["cards"] == [] and not as_reviewer["is_mentor"]
     assert [(r["batch"].number, r["kind"]) for r in as_reviewer["evaluations"]] == [(2, "REVIEWER")]
@@ -145,7 +153,17 @@ def test_student_summary_shows_released_marks_only(client, run):
 def test_student_without_a_batch(client, section):
     student = section["students"][5].user
     html = page(client, student, roles.STUDENT).content.decode()
-    assert "You are not in a Batch yet" in html
+    assert "No current batch." in html
+    assert "No current batch." in client.get("/projects/mine/").content.decode()
+
+
+def test_first_year_student_sees_an_optional_project(client, semester, make_student):
+    user = make_student("25CS001", year=1, semester=1).user
+    html = page(client, user, roles.STUDENT).content.decode()
+    assert "Project is optional in I Year" in html
+    assert "No current batch." not in html
+    mine = client.get("/projects/mine/").content.decode()
+    assert "Project is optional in I Year" in mine
 
 
 def test_admin_dashboard(client, make_user, monkeypatch, tmp_path):
@@ -172,20 +190,20 @@ def test_assigned_batches_lists_the_batches_a_reviewer_reviews(client, run, head
 
 
 def test_head_is_told_about_review_setup_not_overdue_batches_the_chart_shows(client, run):
-    items = {a["text"]: a["link"] for a in page(client, run["head"], roles.HEAD).context["attention"]}
-    # Overdue milestones are charted in "Where Batches Are" on the same dashboard, so they are not an item.
+    rows = page(client, run["head"], roles.HEAD).context["tasks"]["rows"]
+    items = {t["text"]: t["detail"] for t in rows}
+    # Overdue milestones are charted in the register on the same dashboard, so they are not an item.
     assert not any("overdue milestone" in t for t in items)
-    assert any(t.startswith("Review 2: Set the evaluation deadline.") for t in items)
+    assert items["Finish Review 2 set-up"].startswith("Set the evaluation deadline.")
     # Review 1 is scheduled for the only Section, so nothing blocks it.
-    assert not any(t.startswith("Review 1 cannot be scheduled") for t in items)
+    assert "Finish Review 1 set-up" not in items
 
 
 def test_head_set_up_steps_need_action_and_the_matrix_says_a_uniform_section_once(client, run):
     response = page(client, run["head"], roles.HEAD)
-    levels = {a["text"]: a["level"] for a in response.context["attention"]}
+    levels = {a["text"]: a["level"] for a in response.context["tasks"]["rows"]}
     assert all(level != "info" for level in levels.values()), levels  # the Head's own steps, not information
-    formation = next(t for t in levels if "Batches not finalised" in t)
-    assert levels[formation] == "danger"  # a real blocker: red, as on the review page
+    assert levels["Finalise Batches"] == "danger"  # a real blocker: red, as on the review page
     assert "<optgroup label=" in response.content.decode()  # Section choices grouped by Year
 
 

@@ -25,7 +25,7 @@ def updates(request):
         request.session[SEEN_KEY] = list(dict.fromkeys([*seen, shown_role]))
         return JsonResponse({"ok": True})
     data = feed(request.user, role)
-    data["auto_show"] = role not in seen
+    data["auto_show"] = role not in seen and role not in roles.MANUAL_UPDATES
     response = JsonResponse(data)
     response["Cache-Control"] = "no-store, private"
     return response

@@ -6,6 +6,7 @@ app_name = "reports"
 
 urlpatterns = [
     path("reports/", views.index, name="index"),
+    path("reports/deliverables/", views.deliverables_report, name="deliverables"),
     path("reports/projects/<int:semester_id>/", views.projects_report, name="projects"),
     path("reports/review/<int:review_id>/", views.review_report, name="review"),
     path("reports/progress/<int:semester_id>/", views.progress_report, name="progress"),

@@ -22,15 +22,18 @@ def test_each_role_gets_updates_and_only_acknowledgement_consumes_auto_display(c
     client.force_login(user)
     url = reverse("core:updates")
     first = client.get(url)
+    manual = role in roles.MANUAL_UPDATES  # Mentor and Head: Updates opens only on request
     assert first.status_code == 200 and first.json()["role"] == role
-    assert first.json()["auto_show"]
-    assert client.get(url).json()["auto_show"]  # fetching is read-only
+    assert first.json()["auto_show"] is not manual
+    assert client.get(url).json()["auto_show"] is not manual  # fetching is read-only
     assert "no-store" in first["Cache-Control"]
     dashboard = client.get("/").content.decode()
     assert "data-updates-open" in dashboard
     if role in (roles.MENTOR, roles.REVIEWER):
         assert 'data-auto="false" data-compact="true"' in dashboard
         assert 'id="updates-title">Updates</h2>' in dashboard and "Closes in 40s" not in dashboard
+    elif manual:
+        assert 'data-auto="false" data-compact="false"' in dashboard
     else:
         assert 'data-auto="true" data-compact="false"' in dashboard
     assert client.post(url, {"role": role}).json() == {"ok": True}
@@ -43,15 +46,18 @@ def test_switching_roles_and_signing_in_again(client, make_user):
     user = make_user("EMP9000", roles=[roles.MENTOR, roles.REVIEWER])
     client.force_login(user)
     url = reverse("core:updates")
+    assert not client.get(url).json()["auto_show"]  # Mentor: never opens by itself
     client.post(url, {"role": roles.MENTOR})
     client.post(reverse("accounts:switch_role"), {"role": roles.REVIEWER})
-    assert client.get(url).json()["auto_show"]
+    assert client.get(url).json()["auto_show"]  # the Reviewer keeps its behaviour
     client.post(url, {"role": roles.REVIEWER})
     client.post(reverse("accounts:switch_role"), {"role": roles.MENTOR})
     assert not client.get(url).json()["auto_show"]
     assert client.post(url, {"role": roles.ADMIN}).status_code == 403
     client.post(reverse("accounts:logout"))
     client.post(reverse("accounts:login"), {"username": user.login_id, "password": "pass-12345"})
+    assert not client.get(url).json()["auto_show"]  # signed in again as Mentor
+    client.post(reverse("accounts:switch_role"), {"role": roles.REVIEWER})
     assert client.get(url).json()["auto_show"]
 
 

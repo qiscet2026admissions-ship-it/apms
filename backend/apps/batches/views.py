@@ -1,19 +1,33 @@
+from collections import Counter
 from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Prefetch, Q
+from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
-from apps.academics.models import Branch, Faculty, Section, YearDefinition
+from apps.academics.models import (
+    Branch,
+    Faculty,
+    Section,
+    YearDefinition,
+    branch_choices,
+    offering_sort_key,
+    prime_numeral,
+    section_choices,
+    section_sort_key,
+)
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.years.models import SemesterProject
 
-from . import services
-from .models import Batch, MentorAssignment, SectionOffering
+from . import changes, services
+from .forms import BatchReassignmentForm, StudentTransferForm
+from .models import Batch, BatchChangeRequest, MentorAssignment, SectionOffering
 from .policies import mentor_assignment_for, semester_closed
 
 
@@ -24,6 +38,31 @@ def _int(value):
         return None
 
 
+def _return_to(request, batch):
+    """Send the mentor back to the roster they acted from."""
+    target = request.POST.get("return")
+    if target == "edit":
+        return redirect("batches:edit", batch.pk)
+    if target == "project":
+        return redirect("projects:detail", batch.project.pk)
+    return redirect("batches:board", batch.offering_id)
+
+
+def _form_errors(form):
+    parts = [str(err) for err in form.non_field_errors()]
+    parts.extend(str(err) for field in form for err in field.errors)
+    return " ".join(parts) or "Check the move and try again."
+
+
+def _apply_roster_controls(user, batch, enrollments):
+    controls = changes.roster_controls(user, batch, enrollments)
+    batch.may_set_leader = controls["may_set_leader"]
+    batch.move_destinations = controls["destinations"]
+    batch.move_needs_reason = controls["needs_reason"]
+    batch.leader_replacements = controls["replacements"]
+    return controls
+
+
 # ------------------------------------------------------- mentor assignment
 
 
@@ -32,15 +71,15 @@ def _semesters():
 
 
 def _row_anchor(year_id, branch_id, section_id):
-    return f"row-{year_id}-{branch_id}-{section_id}"
+    return f"row-{year_id}-{branch_id or 0}-{section_id}"
 
 
 PER_PAGE = 50
 
 
 def _group_label(year, branch, one_year):
-    """A Branch group-header row; it names the Year too unless every row shown is in one Year."""
-    return branch.code if one_year else f"{year} · {branch.code}"
+    code = branch.code if branch is not None else "Prime"
+    return code if one_year else f"{year} · {code}"
 
 
 @login_required
@@ -61,9 +100,11 @@ def mentor_assignment(request):
             action = request.POST.get("action")
             if action == "assign":
                 year = get_object_or_404(YearDefinition, pk=request.POST.get("year"))
-                branch = get_object_or_404(Branch, pk=request.POST.get("branch"))
                 section = get_object_or_404(Section, pk=request.POST.get("section"))
-                anchor = _row_anchor(year.pk, branch.pk, section.pk)
+                branch = Branch.objects.filter(pk=_int(request.POST.get("branch"))).first()
+                if branch is None and not prime_numeral(section.code):
+                    raise ActionNotAllowed("Choose a Branch.")
+                anchor = _row_anchor(year.pk, branch.pk if branch else None, section.pk)
                 faculty = Faculty.objects.filter(pk=_int(request.POST.get("faculty"))).first()
                 if faculty is None:
                     raise ActionNotAllowed("Choose a Mentor.")
@@ -119,6 +160,11 @@ def mentor_assignment(request):
         offering = offerings.get((year.pk, branch_id, section_id))
         return offering.active_mentors if offering else []
 
+    def row_name(year, branch, section):
+        if branch is None:
+            return f"{year} · {section.label}"
+        return f"{year} · {branch.code} · Section {section.code}"
+
     # Years with their count of Sections still without a Mentor; the page opens on the first year with any.
     gaps = {}
     for year, branch_id, section_id, _n in all_cohorts:
@@ -137,6 +183,7 @@ def mentor_assignment(request):
             continue
         if filters["section"] and str(section_id) != filters["section"]:
             continue
+        branch = branches.get(branch_id)
         offering = offerings.get((year.pk, branch_id, section_id))
         mentors = mentors_of(year, branch_id, section_id)
         anchor = _row_anchor(year.pk, branch_id, section_id)
@@ -146,17 +193,25 @@ def mentor_assignment(request):
         rows.append(
             {
                 "year": year,
-                "branch": branches[branch_id],
+                "branch": branch,
                 "section": sections[section_id],
+                "department": branch.department.code if branch is not None else "",
                 "students": n,
                 "offering": offering,
                 "mentors": mentors,
                 "anchor": anchor,
-                "name": f"{year} · {branches[branch_id].code} · Section {sections[section_id].code}",
+                "name": row_name(year, branch, sections[section_id]),
                 "choices": [f for f in faculty if f.pk not in assigned],
             }
         )
-    rows.sort(key=lambda r: (r["year"].year_number, r["branch"].code, r["section"].code))
+    rows.sort(
+        key=lambda r: (
+            r["year"].year_number,
+            r["branch"] is None,
+            "" if r["branch"] is None else r["branch"].code,
+            *section_sort_key(r["section"]),
+        )
+    )
     # Forms post back to the filters on screen, so the redirect keeps the same year.
     here = urlencode({"semester": semester.pk, **{k: v for k, v in filters.items() if v}})
     keep_row = request.GET.get("keep")
@@ -191,9 +246,9 @@ def mentor_assignment(request):
             "filters": filters,
             "years": [(y, gaps[y]) for y in years],
             "here": here,
-            "branches": sorted(branches.values(), key=lambda b: b.code),
+            "branches": branch_choices(branches.values()),
             # Only the Section codes that have students this semester.
-            "sections": sorted({sections[c[2]] for c in all_cohorts}, key=lambda s: s.code),
+            "sections": section_choices(sections[c[2]] for c in all_cohorts),
             "total": len(all_cohorts),
         },
     )
@@ -287,7 +342,7 @@ def formation_index(request):
     oversees = request.user.has_role(roles.ADMIN) or request.user.has_role(roles.HEAD)
     if not oversees:
         mine = MentorAssignment.objects.filter(faculty__user=request.user, active=True).values("offering")
-        offerings = offerings.filter(pk__in=mine)
+        offerings = offerings.filter(pk__in=mine).exclude(semester__status__in=SemesterProject.CLOSED_STATUSES)
     offerings = list(
         offerings.select_related("semester__academic_year", "year", "branch", "section")
         .annotate(
@@ -303,8 +358,8 @@ def formation_index(request):
             mentor_count=Count("mentor_assignments", filter=Q(mentor_assignments__active=True), distinct=True),
             confirmed=Count("confirmations", filter=Q(confirmations__confirmed=True), distinct=True),
         )
-        .order_by("semester__semester_no", "year__year_number", "branch__code", "section__code")
     )
+    offerings.sort(key=lambda o: (o.semester.semester_no, *offering_sort_key(o)))
     total = len(offerings)
     students = {}  # Active students now placed in each Section, counted before anyone opens its board
     for semester in {o.semester for o in offerings}:
@@ -347,6 +402,14 @@ def formation_index(request):
 
     if total == 1 and not filtered and "list" not in request.GET:  # "list": the board's back link shows the list
         return redirect("batches:board", offerings[0].pk)
+    pending_changes = (
+        changes.visible_requests(request.user)
+        .filter(offering__in=offerings, offering__semester__status="ACTIVE", status=BatchChangeRequest.Status.PENDING)
+        .select_related("offering__semester__academic_year", "incoming__faculty", "destination")
+    )
+    pending_counts = Counter(
+        change.offering_id for change in pending_changes if can(request.user, "batch.decide_change", change)
+    )
     query = urlencode({k: v for k, v in filters.items() if v})
     page = Paginator(placed, PER_PAGE).get_page(request.GET.get("page"))
     one_year = len({o.year_id for o in placed}) <= 1
@@ -377,9 +440,10 @@ def formation_index(request):
             "waiting": len(waiting),
             "query": query,
             "may_remind": oversees and waiting and can(request.user, "batch.remind"),
+            "pending_change_sections": [(o, pending_counts[o.pk]) for o in offerings if o.pk in pending_counts],
             "years": list(dict.fromkeys(o.year for o in offerings)),
-            "branches": sorted({o.branch for o in offerings}, key=lambda b: b.code),
-            "sections": sorted({o.section for o in offerings}, key=lambda x: x.code),
+            "branches": branch_choices(o.branch for o in offerings),
+            "sections": section_choices(o.section for o in offerings),
             "total": total,
         },
     )
@@ -460,7 +524,7 @@ def board(request, pk):
 def _render_board(request, offering, my_assignment, picked=(), picked_leader=None, picked_number=None):
     """The Section board; after a failed Create the ticked students, Leader and number are kept."""
     batches = list(
-        offering.batches.select_related("mentor_assignment__faculty__user", "leader__user").prefetch_related(
+        offering.batches.select_related("mentor_assignment__faculty__user", "leader__user", "project").prefetch_related(
             "members__enrollment__student__user"
         )
     )
@@ -473,9 +537,14 @@ def _render_board(request, offering, my_assignment, picked=(), picked_leader=Non
     mine = [b for b in batches if my_assignment and b.mentor_assignment_id == my_assignment.pk]
     for b in batches:  # flagged on the collapsed row, so a problem is seen without opening it
         b.has_ineligible = any(m.enrollment.eligibility != "ELIGIBLE" for m in b.members.all())
+        _apply_roster_controls(request.user, b, [m.enrollment for m in b.members.all()])
     summary = services.summary(offering)
     mentors = list(offering.mentor_assignments.filter(active=True).select_related("faculty__user"))
     confirmations = {c.mentor_assignment_id: c for c in offering.confirmations.all()}
+    for b in mine:
+        b.may_request_reassignment = (
+            can(request.user, "batch.request_reassignment", b) and changes.reassignment_candidates(b).exists()
+        )
     if offering.formation_status != SectionOffering.Status.OPEN:
         stage = "final"
     elif not mentors:
@@ -492,6 +561,15 @@ def _render_board(request, offering, my_assignment, picked=(), picked_leader=Non
         stage_label = ""
     used = {b.number for b in batches}
     next_number = next(n for n in range(1, len(used) + 2) if n not in used)
+    requests = changes.visible_requests(request.user).filter(offering=offering).select_related(
+        "offering__semester__academic_year",
+        "destination",
+        "enrollment__student__user",
+        "outgoing__faculty__user",
+        "incoming__faculty__user",
+    )
+    requests = [(change, can(request.user, "batch.decide_change", change)) for change in requests]
+    pending_requests = [r for r in requests if r[0].status == BatchChangeRequest.Status.PENDING]
     return render(
         request,
         "batches/board.html",
@@ -510,6 +588,11 @@ def _render_board(request, offering, my_assignment, picked=(), picked_leader=Non
             "semester_closed": semester_closed(offering),
             # One list, the viewer's own Batches first; the "N not in a Batch" problem is the progress bar.
             "batch_rows": [(b, True) for b in mine] + [(b, False) for b in batches if b not in mine],
+            "has_transfer_destination": sum(b.mentor_assignment.active for b in batches) > 1,
+            # Open requests lead the page, where their decider acts; decided ones fold away at the end.
+            "pending_requests": pending_requests,
+            "past_requests": [r for r in requests if r[0].status != BatchChangeRequest.Status.PENDING],
+            "decide_count": sum(1 for _, may_decide in pending_requests if may_decide),
             "board_problems": summary.problems[1:] if summary.unassigned else summary.problems,
             "may_create": can(request.user, "batch.create", offering) and my_assignment is not None,
             "may_confirm": may_confirm,
@@ -523,7 +606,6 @@ def _render_board(request, offering, my_assignment, picked=(), picked_leader=Non
             "picked": set(picked),
             "picked_leader": picked_leader,
             "min_size": services.MIN_SIZE,
-            "max_size": services.MAX_SIZE,
         },
     )
 
@@ -552,6 +634,7 @@ def batch_edit(request, pk):
             return redirect("batches:edit", batch.pk)
         return redirect("batches:board", offering.pk)
     members = [m.enrollment for m in batch.members.select_related("enrollment__student__user")]
+    controls = _apply_roster_controls(request.user, batch, members)
     taken = set(offering.batches.exclude(pk=batch.pk).values_list("members__enrollment", flat=True))
     available = [
         e
@@ -567,6 +650,118 @@ def batch_edit(request, pk):
             "members": members,
             "available": available,
             "min_size": services.MIN_SIZE,
-            "max_size": services.MAX_SIZE,
+            "may_set_leader": controls["may_set_leader"],
+            "destinations": controls["destinations"],
+            "needs_reason": controls["needs_reason"],
+            "replacements": controls["replacements"],
+            "return_to": "edit",
         },
     )
+
+
+@login_required
+@require_POST
+def batch_set_leader(request, pk):
+    batch = get_object_or_404(
+        Batch.objects.select_related("offering", "mentor_assignment__faculty", "project"), pk=pk
+    )
+    try:
+        batch = services.set_leader(request.user, batch, _int(request.POST.get("leader")))
+    except ActionNotAllowed as exc:
+        messages.error(request, exc.reason)
+    else:
+        messages.success(request, f"{batch.leader.user.full_name} is the Leader of Batch {batch.number}.")
+    return _return_to(request, batch)
+
+
+@login_required
+def batch_transfer(request, pk):
+    batch = get_object_or_404(
+        Batch.objects.select_related("offering", "mentor_assignment__faculty", "project"), pk=pk
+    )
+    require(request.user, "batch.move_member", batch)
+    posted = request.method == "POST"
+    inline = posted and request.POST.get("return")
+    form = StudentTransferForm(batch, request.POST if posted else None)
+    if posted and form.is_valid():
+        data = form.cleaned_data
+        destination = data["destination"]
+        try:
+            change = changes.transfer_student(
+                request.user,
+                batch,
+                destination,
+                data["student"].pk,
+                getattr(data["replacement"], "pk", None),
+                data["reason"],
+            )
+        except ActionNotAllowed as exc:
+            if inline:
+                messages.error(request, exc.reason)
+                return _return_to(request, batch)
+            form.add_error(None, exc.reason)
+        else:
+            message = "Transfer requested." if change else f"Student transferred to Batch {destination.number}."
+            messages.success(request, message)
+            return _return_to(request, batch)
+    elif inline:
+        messages.error(request, _form_errors(form))
+        return _return_to(request, batch)
+    return render(
+        request,
+        "batches/change_form.html",
+        {
+            "batch": batch,
+            "form": form,
+            "title": "Transfer student",
+            "submit_label": "Save transfer",
+            "form_hint": (
+                "Transfers between your Batches are immediate. "
+                "Transfers to another Mentor need their approval."
+            ),
+        },
+    )
+
+
+@login_required
+def batch_reassign(request, pk):
+    batch = get_object_or_404(Batch.objects.select_related("offering", "mentor_assignment__faculty"), pk=pk)
+    require(request.user, "batch.request_reassignment", batch)
+    form = BatchReassignmentForm(batch, request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            changes.request_reassignment(request.user, batch, form.cleaned_data["mentor"], form.cleaned_data["reason"])
+        except ActionNotAllowed as exc:
+            form.add_error(None, exc.reason)
+        else:
+            messages.success(request, "Reassignment requested.")
+            return redirect("batches:board", batch.offering_id)
+    return render(
+        request,
+        "batches/change_form.html",
+        {"batch": batch, "form": form, "title": "Reassign Batch", "submit_label": "Request reassignment"},
+    )
+
+
+@login_required
+@require_POST
+def batch_change_decision(request, pk):
+    change = get_object_or_404(BatchChangeRequest.objects.select_related("offering"), pk=pk)
+    require(request.user, "batch.view_section", change.offering)
+    require(request.user, "batch.decide_change", change)
+    decision = request.POST.get("decision")
+    if decision not in ("approve", "decline"):
+        return HttpResponseBadRequest("Choose Approve or Decline.")
+    try:
+        change = changes.decide_change(request.user, change, approve=decision == "approve")
+    except ActionNotAllowed as exc:
+        messages.error(request, exc.reason)
+    else:
+        messages.success(request, f"Change {change.get_status_display().lower()}.")
+    if request.POST.get("return") == "project":
+        from apps.projects.models import Project
+
+        project = Project.objects.filter(batch_id=change.destination_id or change.batch_id).only("pk").first()
+        if project is not None:
+            return redirect("projects:detail", project.pk)
+    return redirect("batches:board", change.offering_id)

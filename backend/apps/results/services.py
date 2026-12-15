@@ -13,24 +13,36 @@ from apps.evaluations.services import student_scores
 from apps.notifications.services import notify
 from apps.reviews import scheduling
 from apps.reviews.models import Review
+from apps.reviews.services import lock_review
 
 from .models import ResultRelease
 
 
-def unreleased_results(semester):
-    """years.completion_checks: every review released for every Section with Batches (BR-261)."""
+def release_status(semester):
+    """Missing releases for each review, counting only sections with batches."""
     released = set(ResultRelease.objects.filter(review__semester=semester).values_list("review_id", "offering_id"))
-    problems = []
     offerings = list(
         SectionOffering.objects.filter(semester=semester, batches__isnull=False)
         .distinct()
         .select_related("year", "branch", "section")
     )
+    status = []
     for review in semester.reviews.order_by("number"):
-        missing = [str(o) for o in offerings if (review.pk, o.pk) not in released]
+        missing = [o for o in offerings if (review.pk, o.pk) not in released]
+        status.append(
+            {"review": review, "missing": missing, "total": len(offerings), "released": len(offerings) - len(missing)}
+        )
+    return status
+
+
+def unreleased_results(semester):
+    """years.completion_checks: every review released for every Section with Batches (BR-261)."""
+    problems = []
+    for item in release_status(semester):
+        missing = item["missing"]
         if missing:
-            where = ", ".join(missing) if len(missing) <= 3 else f"{len(missing)} of {len(offerings)} Sections"
-            problems.append(f"{review} results not released for {where}.")
+            where = ", ".join(map(str, missing)) if len(missing) <= 3 else f"{len(missing)} of {item['total']} Sections"
+            problems.append(f"{item['review']} results not released for {where}.")
     return problems
 
 
@@ -124,7 +136,11 @@ def reopen_for_late_section(offering):
 @transaction.atomic
 def release(actor, review, offering):
     """Release one Section's results; other Sections are unaffected (BR-213, BR-214, BR-217)."""
-    require(actor, "results.release", review)
+    require(actor, "results.release", lock_review(review))
+    if review.semester.is_closed:
+        raise ActionNotAllowed("The semester is closed and read-only.")
+    if offering.semester_id != review.semester_id:
+        raise ActionNotAllowed("Choose a Section in the review's semester.")
     row = next(iter(readiness(review, SectionOffering.objects.filter(pk=offering.pk, batches__isnull=False))), None)
     if row is None:
         raise ActionNotAllowed("This Section has no Batches in the review.")
@@ -189,8 +205,18 @@ def batch_results(review, batch, member=None, include_mentor=True):
     per_kind = {kind: {s.member.pk: s for s in student_scores(ev)} for kind, ev in evaluations.items()}
     marks = {kind: {(m.criterion_id, m.member_id): m.score for m in ev.marks.all()} for kind, ev in evaluations.items()}
     absent = {kind: {a.member_id for a in ev.absences.all()} for kind, ev in evaluations.items()}
+    if evaluations:
+        roster = {}
+        for scores in per_kind.values():
+            for score in scores.values():
+                roster.setdefault(score.member.pk, score.member)
+        ordered = sorted(roster.values(), key=lambda m: m.enrollment.student.roll_number)
+    else:
+        ordered = list(
+            batch.members.select_related("enrollment__student__user").order_by("enrollment__student__roll_number")
+        )
     rows = []
-    for m in batch.members.select_related("enrollment__student__user").order_by("enrollment__student__roll_number"):
+    for m in ordered:
         if member is not None and m.pk != member.pk:
             continue
         row = {"member": m, "scores": {}, "total": 0, "criteria": []}
@@ -198,7 +224,9 @@ def batch_results(review, batch, member=None, include_mentor=True):
         # criterion name, show Mentor and Reviewer side by side (T-14).
         by_criterion = {}
         for kind, ev in evaluations.items():
-            score = per_kind[kind][m.pk]
+            score = per_kind[kind].get(m.pk)
+            if score is None:
+                continue
             row["scores"][kind] = score
             row["total"] += score.scaled
             for section in ev.rubric.sections.all():

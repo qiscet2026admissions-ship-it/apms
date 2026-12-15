@@ -25,6 +25,7 @@ class FinalSubmission(models.Model):
     submitted_at = models.DateTimeField(null=True, blank=True)
     is_late = models.BooleanField(default=False)
     mentor_comment = models.TextField(blank=True)
+    closing_note = models.TextField(blank=True)
     approved_by = models.ForeignKey(Faculty, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     approved_at = models.DateTimeField(null=True, blank=True)
 
@@ -41,7 +42,7 @@ class FinalSubmission(models.Model):
 
 
 class FinalFile(models.Model):
-    """The latest file for one checklist item; replacing it keeps only the newest (BR-255)."""
+    """The current file for one checklist item."""
 
     submission = models.ForeignKey(FinalSubmission, on_delete=models.CASCADE, related_name="files")
     item = models.ForeignKey(ChecklistItem, on_delete=models.PROTECT, related_name="final_files")
@@ -52,3 +53,14 @@ class FinalFile(models.Model):
 
     def __str__(self):
         return f"{self.item}: {self.file}"
+
+
+class PreviousFinalFile(models.Model):
+    item_file = models.ForeignKey(FinalFile, on_delete=models.PROTECT, related_name="previous_files")
+    file = models.ForeignKey(FileRecord, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["-pk"]
+
+    def __str__(self):
+        return f"{self.item_file.item}: {self.file}"

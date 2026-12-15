@@ -22,7 +22,7 @@ def test_each_document_is_a_row_with_its_own_upload_control(client, published): 
 def test_missing_documents_read_not_uploaded_and_optional_ones_optional(client, published):  # noqa: F811
     docs = _tab(client, published["students"][0], published)
     slides, video = docs.split("Demo video", 1)
-    assert "Not uploaded" not in slides  # the note above the rows says it once
+    assert "missing" not in slides  # the note above the rows says it once
     assert "Optional" in video
     assert ">Pending<" not in docs
 
@@ -49,4 +49,4 @@ def test_missing_documents_note_drops_once_the_review_is_released():
     item = {"review": review, "session": None, "reviewer": None, "missing": ["Slides"], "docs": []}
     open_html = render_to_string("evaluations/project_tab_reviews.html", {"reviews": [{**item, "released": False}]})
     released_html = render_to_string("evaluations/project_tab_reviews.html", {"reviews": [{**item, "released": True}]})
-    assert "not uploaded yet" in open_html and "not uploaded yet" not in released_html
+    assert "1 required file missing" in open_html and "1 required file missing" not in released_html

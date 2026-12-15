@@ -40,14 +40,14 @@ def test_other_problems_still_show(client, board):
     batch = _batch(board, "kumar", 1, ["22CS001", "22CS002"])
     batch.members.filter(enrollment__student__roll_number="22CS002").delete()  # leaves a 1-student Batch
     html = _html(client, board["kumar"], board["url"])
-    assert "Batch 1 has 1 student; it needs 2–6." in html
+    assert "Batch 1 has 1 student and needs at least 2." in html
     assert o.formation_status == "OPEN"
 
 
 def test_new_batch_picker_has_one_leader_choice_per_row_shown_only_when_ticked(client, board):
     html = _html(client, board["kumar"], board["url"])
     assert html.count('class="small text-secondary pick-leader text-nowrap"') == 6
-    assert "data-picker" in html and "data-pick-status" in html and 'data-min="2"' in html and 'data-max="6"' in html
+    assert "data-picker" in html and "data-pick-status" in html and 'data-min="2"' in html
     css = reverse("dashboard:home") and open("static/css/app.css").read()
     assert ".is-enhanced .pick-row:not(.is-picked) .pick-leader { visibility: hidden; }" in css
 
@@ -93,7 +93,7 @@ def test_finalised_board_offers_reopen_and_no_picker(client, board):
 
 def test_empty_board_shows_only_the_picker(client, board):
     html = _html(client, board["kumar"], board["url"])
-    assert "New Batch</h2>" in html and "Select 2–6 students." in html
+    assert "New Batch</h2>" in html and "Select at least 2 students." in html
     assert "No Batches yet" not in html and 'card-title">Batches</h2>' not in html
 
 
@@ -125,7 +125,7 @@ def test_a_failed_create_keeps_the_number_field_open(client, board):
     html = client.post(
         board["url"], {"action": "create", "number": 7, "members": ids, "leader": ids[0]}
     ).content.decode()
-    assert "A Batch needs 2–6 students" in html
+    assert "A Batch needs at least 2 students" in html
     assert re.search(r'<details class="disclosure mt-2 small" open>', html)
     assert "Create Batch <span data-number-label>7</span>" in html
 
@@ -156,7 +156,7 @@ def test_ineligible_member_is_flagged_once_on_the_closed_row(client, board):
 def test_edit_batch_uses_the_same_picker(client, board):
     batch = _batch(board, "kumar", 1, ["22CS001", "22CS002"])
     html = _html(client, board["kumar"], reverse("batches:edit", args=[batch.pk]))
-    assert 'data-picker data-min="2" data-max="6"' in html and "data-pick-status" in html and "data-create" in html
+    assert 'data-picker data-min="2"' in html and "data-pick-status" in html and "data-create" in html
     assert html.count('class="small text-secondary pick-leader text-nowrap"') == 6  # 2 members + 4 who can be added
     assert "data-filter-students" in html and "Unassigned</div>" in html
     assert 'data-auto="false" data-compact="true"' in html

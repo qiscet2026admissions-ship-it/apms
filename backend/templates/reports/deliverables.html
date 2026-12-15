@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Milestone deliverables{% endblock %}
+{% block page_title %}Milestone deliverables{% endblock %}
+{% block content %}
+{% if not semester %}
+  <div class="card card-body text-secondary">No academic year has started yet.</div>
+{% else %}
+  {% if storage_warning %}<div class="alert alert-warning">Stored deliverable files have reached the warning threshold ({{ storage_files }} files).</div>{% endif %}
+  <div class="row row-cards mb-3">
+    <div class="col-6 col-md"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Submitted</div><div class="h3 mb-0">{{ summary.submitted_label }}</div></div></div></div>
+    <div class="col-6 col-md"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">On time</div><div class="h3 mb-0">{{ summary.on_time_label }}</div></div></div></div>
+    <div class="col-6 col-md"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Waiting</div><div class="h3 mb-0">{{ summary.pending }}</div></div></div></div>
+    <div class="col-6 col-md"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Average approval</div><div class="h3 mb-0">{{ summary.average }}</div></div></div></div>
+    <div class="col-6 col-md"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Resubmissions</div><div class="h3 mb-0">{{ summary.resubmissions }}</div></div></div></div>
+    <div class="col-6 col-md"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Exceptions</div><div class="h3 mb-0">{{ summary.exceptions }}</div></div></div></div>
+  </div>
+  {% if summary.suspended %}<p class="small text-secondary">{{ summary.suspended }} later milestone{{ summary.suspended|pluralize }} paused until an earlier approval is restored.</p>{% endif %}
+  <form method="get" class="row g-2 align-items-end mb-3">
+    <input type="hidden" name="semester" value="{{ semester.pk }}">
+    {% for key, value in scope.items %}
+      <input type="hidden" name="{{ key }}" value="{{ value }}">
+    {% endfor %}
+    {% if scoped %}
+    <div class="col-md-4">
+      <label class="form-label" for="report-mentor">Mentor</label>
+      <select class="form-select" id="report-mentor" name="mentor">
+        <option value="">All mentors</option>
+        {% for mentor in mentors %}
+          <option value="{{ mentor.pk }}" {% if mentor.pk == mentor_id %}selected{% endif %}>{{ mentor.user.full_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="col-md-4">
+      <label class="form-label" for="report-milestone">Milestone</label>
+      <select class="form-select" id="report-milestone" name="milestone">
+        <option value="">All milestones</option>
+        {% for definition in milestones %}
+          <option value="{{ definition.pk }}" {% if definition.pk == milestone_id %}selected{% endif %}>M{{ definition.sequence_no }} {{ definition.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto"><button class="btn">Apply</button></div>
+  </form>
+  {% if scoped %}<p class="small"><a href="?semester={{ semester.pk }}{% for key, value in scope.items %}&amp;{{ key }}={{ value }}{% endfor %}{% if mentor_id %}&amp;mentor={{ mentor_id }}{% endif %}{% if milestone_id %}&amp;milestone={{ milestone_id }}{% endif %}&amp;format=xlsx">Excel</a></p>{% endif %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>Section</th><th>Batch</th><th>Milestone</th><th>Submitted</th><th>On time</th><th>Waiting</th><th>Missing</th><th>Exception</th></tr></thead>
+      <tbody>
+        {% for row in detail %}
+          <tr>
+            <td>{{ row.section }}</td><td>{{ row.batch }}</td><td>{{ row.milestone }}</td>
+            <td>{{ row.submitted }}</td><td>{{ row.on_time }}</td><td>{{ row.pending|default:"—" }}</td>
+            <td>{{ row.missing|default:"—" }}</td><td>{{ row.exception|default:"—" }}</td>
+          </tr>
+        {% empty %}<tr><td colspan="8" class="text-secondary">No reached milestones.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

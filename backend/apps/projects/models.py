@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.validators import URLValidator
 from django.db import models
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.academics.models import Faculty
@@ -42,6 +43,9 @@ class Project(models.Model):
         ACTIVE = "ACTIVE", "Active"
         FINAL_SUBMISSION = "FINAL_SUBMISSION", "Final Submission"
         COMPLETED = "COMPLETED", "Completed"
+        INCOMPLETE = "INCOMPLETE", "Incomplete"
+
+    CLOSED_STATUSES = (Status.COMPLETED, Status.INCOMPLETE)
 
     batch = models.OneToOneField(Batch, on_delete=models.PROTECT, related_name="project")
     title = models.CharField("problem title", max_length=500, blank=True)
@@ -62,6 +66,9 @@ class Project(models.Model):
     trl_updated_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=30, choices=Status.choices, default=Status.ACTIVE)
     completed_at = models.DateTimeField(null=True, blank=True)
+    milestone_clock_origin = models.DateField(null=True, blank=True)
+    milestone_clock_anchor_sequence = models.PositiveIntegerField(null=True, blank=True)
+    milestone_clock_anchor_offset = models.IntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ["batch__offering", "batch__number"]
@@ -79,6 +86,10 @@ class Project(models.Model):
     @property
     def is_completed(self):
         return self.status == self.Status.COMPLETED
+
+    @property
+    def is_closed(self):
+        return self.status in self.CLOSED_STATUSES
 
 
 class DefinitionChange(models.Model):
@@ -120,6 +131,9 @@ class MilestoneProgress(models.Model):
     student_note = models.TextField(blank=True)
     approved_by = models.ForeignKey(Faculty, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     approved_at = models.DateTimeField(null=True, blank=True)
+    mentor_guidance = models.TextField(blank=True)
+    submissions_suspended = models.BooleanField(default=False)
+    suspended_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["project", "definition__sequence_no"]
@@ -142,6 +156,39 @@ class MilestoneProgress(models.Model):
         return self.is_approved and self.approved_at and self.approved_at > self.effective_deadline
 
 
+class MilestoneClockFrame(models.Model):
+    """A project schedule restart and the origin it replaced."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="milestone_clock_frames")
+    origin_date = models.DateField()
+    anchor_sequence = models.PositiveIntegerField()
+    anchor_offset_days = models.IntegerField()
+    previous_origin_date = models.DateField(null=True, blank=True)
+    previous_anchor_sequence = models.PositiveIntegerField(null=True, blank=True)
+    previous_anchor_offset_days = models.IntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"Project {self.project_id} clock restart at M{self.anchor_sequence}"
+
+
+class MilestoneClockFrameRow(models.Model):
+    frame = models.ForeignKey(MilestoneClockFrame, on_delete=models.CASCADE, related_name="rows")
+    progress = models.ForeignKey(MilestoneProgress, on_delete=models.CASCADE, related_name="clock_frame_rows")
+    previous_effective_deadline = models.DateTimeField()
+    written_effective_deadline = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["frame", "progress"], name="one_progress_per_clock_frame")]
+
+    def __str__(self):
+        return f"Clock frame {self.frame_id} milestone progress {self.progress_id}"
+
+
 class DeadlineExtension(models.Model):
     """Head extends a milestone deadline for one project or, with project empty, for everyone (BR-97)."""
 
@@ -158,6 +205,11 @@ class DeadlineExtension(models.Model):
         return f"M{self.definition.sequence_no} → {self.new_deadline:%d %b %Y}"
 
 
+class ProgressLogQuerySet(models.QuerySet):
+    def visible(self):
+        return self.filter(withdrawn_at__isnull=True)
+
+
 class ProgressLog(models.Model):
     """Project-hour entry by the Mentor; the entry itself is evidence of the meeting (BR-106..BR-110)."""
 
@@ -166,9 +218,16 @@ class ProgressLog(models.Model):
     work_completed = models.TextField()
     pending_work = models.TextField()
     issues_blockers = models.TextField(blank=True)
-    next_action = models.TextField()
+    next_action = models.TextField(blank=True)
+    milestones = models.ManyToManyField(MilestoneProgress, blank=True, related_name="project_hours")
+    reviews = models.ManyToManyField("reviews.Review", blank=True, related_name="project_hours")
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    # One form submission makes one entry: a repeated Save & next returns the entry it already made.
+    client_token = models.CharField(max_length=40, null=True, blank=True, unique=True, editable=False)
+
+    objects = ProgressLogQuerySet.as_manager()
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -176,9 +235,27 @@ class ProgressLog(models.Model):
     def __str__(self):
         return f"{self.project.batch} · {self.created_at:%d %b %Y}"
 
+    def get_absolute_url(self):
+        return f"{reverse('projects:detail', args=[self.project_id])}?tab=progress#project-hour-{self.pk}"
+
     @property
     def was_edited(self):
         return (self.updated_at - self.created_at).total_seconds() > 60
+
+
+class ProgressAttendance(models.Model):
+    """Who was at this project hour. Stored with the entry, not recomputed from later membership."""
+
+    log = models.ForeignKey(ProgressLog, on_delete=models.CASCADE, related_name="attendance")
+    student = models.ForeignKey("academics.Student", on_delete=models.PROTECT, related_name="+")
+    present = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["log", "student"], name="progress_attendance_one_student")]
+
+    def __str__(self):
+        state = "present" if self.present else "absent"
+        return f"{self.student} {state} on {self.log_id}"
 
 
 class ProgressComment(models.Model):
@@ -220,3 +297,21 @@ class DiscussionPost(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValueError("Discussion posts cannot be deleted.")
+
+
+from .deliverable_models import (  # noqa: E402,F401
+    ActionReceipt,
+    DeliverableConflict,
+    DeliverableDraft,
+    DeliverableDraftItem,
+    DeliverableItemOutcome,
+    DeliverableSubmission,
+    DeliverableSubmissionItem,
+    EvidenceUse,
+    MentorReviewDraft,
+    MentorReviewDraftItem,
+    MilestoneDecision,
+    ReviewSession,
+    ReviewSessionMark,
+    WorkspacePlace,
+)

@@ -18,16 +18,6 @@ def test_attention_severity_is_an_icon_shape_with_hidden_text():
     assert all("status-dot" not in h and "visually-hidden" in h for h in html.values())
 
 
-def test_blocked_reviews_are_bars_not_attention_lines(semester, monkeypatch):
-    semester.reviews.filter(number__in=[1, 2]).update(status=Review.Status.PUBLISHED)
-
-    def blockers(_semester, reviews):
-        return {r.pk: ({1: ["no sessions"], 2: ["no sessions"]} if r.number in (1, 2) else {}, [], 0) for r in reviews}
-
-    monkeypatch.setattr(services, "_section_blockers", blockers)
-    assert not any("cannot be scheduled" in a["text"] for a in services._review_items(semester))
-
-
 def test_head_has_no_overdue_tile_and_a_phone_milestone_summary(client, run):  # noqa: F811
     response = page(client, run["head"], roles.HEAD)
     assert "Batches Overdue" not in [s["label"] for s in response.context["stats"]]

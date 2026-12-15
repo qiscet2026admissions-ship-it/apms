@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load apms static %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_actions %}
+  {% if hour_resume %}<a class="btn btn-primary dash-mentor-hour" href="{% url 'projects:hours' hour_resume.pk %}">Resume project hour</a>
+  {% elif hour_open %}<a class="btn btn-primary dash-mentor-hour" href="{% url 'projects:hours_start' %}">Start project hour</a>{% endif %}
+{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block content %}
+<div class="role-dashboard role-dashboard--mentor" data-dashboard-state="mentor-{{ semester.pk|default:0 }}-{{ user.pk }}">
+{% include "dashboard/_tasks.html" %}
+
+{% if not semester %}
+<div class="dash-empty">{% include "dashboard/_no_semester.html" %}</div>
+{% else %}
+
+{% if today_sessions or next_session %}
+<section class="card dash-panel" aria-labelledby="today-title">
+  <div class="card-header dash-panel-heading">
+    <h2 class="card-title" id="today-title">{% if today_sessions %}Today{% else %}Next review session{% endif %}</h2>
+    <div class="card-actions"><a href="{% url 'reviews:sessions' %}{% if today_sessions %}?review={{ today_sessions.0.review_id }}{% elif next_session %}?review={{ next_session.review_id }}{% endif %}">Full schedule</a></div>
+  </div>
+  <div class="list-group list-group-flush">
+    {% for s in today_sessions %}{% include "dashboard/_mentor_session.html" %}{% empty %}{% with s=next_session %}{% include "dashboard/_mentor_session.html" with show_date=True %}{% endwith %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if sections %}
+<section class="card dash-panel batch-page" id="my-batches" aria-labelledby="batches-title">
+  <div class="card-header dash-panel-heading">
+    <h2 class="card-title" id="batches-title">My Batches</h2>
+    <div class="card-actions"><a href="{% url 'projects:list' %}">All Batches</a></div>
+  </div>
+  {% for sec in sections %}
+  <details class="mentor-section" id="sec-{{ sec.offering.pk }}" data-keep-open open>
+    <summary class="viz-section"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i><span class="card-title">{{ sec.offering }}</span></summary>
+    {% if sec.active %}
+    <ul class="list-group list-group-flush mentor-batch-list">
+      {% for c in sec.active %}{% include "dashboard/_mentor_batch.html" %}{% endfor %}
+    </ul>
+    {% endif %}
+    {% if sec.closed %}
+    <details class="dash-mentor-completed" id="sec-{{ sec.offering.pk }}-closed" data-keep-open>
+      <summary>{{ sec.closed|length }} completed</summary>
+      <ul class="list-group list-group-flush mentor-batch-list">
+        {% for c in sec.closed %}{% include "dashboard/_mentor_batch.html" %}{% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </details>
+  {% endfor %}
+  {% if any_remindable and reminders_on %}
+  <form method="get" action="{% url 'dashboard:remind' %}" id="remind-batches" class="card-footer dash-mentor-reminders">
+    <button class="btn">Remind selected Batches</button>
+  </form>
+  {% endif %}
+</section>
+{% elif not tasks.count %}
+<p class="dash-empty">No Batches yet.</p>
+{% endif %}
+{% endif %}
+</div>
+<script src="{% static 'js/dashboard-state.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_meta %}{% if semester %}<span data-count="{{ count }}">{{ count }} {% if state == "late_marks" %}evaluation{{ count|pluralize }}{% elif state == "unformed" %}Section{{ count|pluralize }}{% else %}Batch{{ count|pluralize:"es" }}{% endif %} · {{ semester.label }}{% if mentor_filter %} · Mentor {{ mentor_filter.user.full_name }}{% endif %}</span>{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn" href="{% url 'dashboard:home' %}">Dashboard</a>{% endblock %}
+{% block content %}
+{% if not semester %}{% include "dashboard/_no_semester.html" %}{% else %}
+<div class="card batch-page">
+  {% if rows %}{# each Batch: number and title, where it sits and who mentors it, then its state and how long it has waited #}
+  <ul class="list-group list-group-flush">
+    {% for s in rows %}
+    <li class="list-group-item hb-row">
+      {% if s.batch.project %}<a class="batch-label" href="{% url 'projects:detail' s.batch.project.pk %}">Batch {{ s.batch.number }}</a>{% else %}<span class="batch-label">Batch {{ s.batch.number }}</span>{% endif %}
+      <div class="hb-main">
+        <div class="hb-title">{% if s.batch.project.title %}{{ s.batch.project.title }}{% else %}<span class="text-secondary fw-normal">No title yet</span>{% endif %}</div>
+        <div class="hb-sub">
+          <span>{{ s.batch.offering }}</span>
+          <span><i class="ti ti-user" aria-hidden="true"></i>{% if s.mentor %}<span class="visually-hidden">Mentor </span>{{ s.mentor.full_name }}{% else %}<a href="{% url 'batches:mentor_assignment' %}?semester={{ semester.pk }}&amp;without=1">No Mentor assigned</a>{% endif %}</span>
+          {% if s.deadline and not s.since %}<span><i class="ti ti-calendar-due" aria-hidden="true"></i>Deadline {{ s.deadline|date:"d M, H:i" }}</span>{% endif %}
+        </div>
+        {% if s.reason %}<p class="hb-reason">{{ s.reason }}</p>{% endif %}
+      </div>
+      <div class="hb-state">
+        {% include "dashboard/_batch_state.html" with state=s %}
+        {% if s.since %}<span class="wait-chip{% if s.wait_days >= 7 %} is-late{% elif s.wait_days >= 3 %} is-slow{% endif %}"><i class="ti {% if s.wait_days >= 3 %}ti-clock-exclamation{% else %}ti-clock{% endif %}" aria-hidden="true"></i><span class="visually-hidden">Waiting </span>{{ s.wait_days }} day{{ s.wait_days|pluralize }}</span>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif late %}
+  <ul class="list-group list-group-flush">
+    {% for batch, review, evaluation in late %}
+    <li class="list-group-item hb-row">
+      <span class="batch-label">Batch {{ batch.number }}</span>
+      <div class="hb-main">
+        <div class="hb-title">{{ review.name }}</div>
+        <div class="hb-sub">
+          <span>{{ batch.offering }}</span>
+          <span><i class="ti ti-user" aria-hidden="true"></i>{% if batch.mentor_assignment.active %}<span class="visually-hidden">Mentor </span>{{ batch.mentor_assignment.faculty.user.full_name }}{% else %}No Mentor assigned{% endif %}</span>
+        </div>
+      </div>
+      <div class="hb-state">
+        <span class="ms-pill {% if evaluation %}tone-wait{% else %}tone-bad{% endif %}"><i class="ti ti-clock-exclamation" aria-hidden="true"></i>{% if evaluation %}{{ evaluation.get_status_display }}{% else %}Not started{% endif %}</span>
+        <a class="btn btn-sm" href="{% url 'evaluations:progress' review.pk %}">Evaluation progress</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif unformed %}
+  <div class="list-group list-group-flush">
+    {% for o in unformed %}<a class="list-group-item list-group-item-action sec-todo" href="{% url 'batches:board' o.pk %}"><span class="sec-todo-name">{{ o }}</span><span class="small text-secondary">Form Batches</span><i class="ti ti-chevron-right sec-row-go" aria-hidden="true"></i></a>{% endfor %}
+  </div>
+  {% else %}
+  <div class="card-body hb-empty"><p class="mb-0">None.</p></div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

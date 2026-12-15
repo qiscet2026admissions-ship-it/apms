@@ -9,8 +9,9 @@ Uploaders (students) see no review status badge; the rows already say what is st
     </div>
     <div class="small text-secondary mb-2">
       {% if item.session %}{% if item.session.is_scheduled %}{{ item.session.date|date:"D d M Y" }} · {{ item.session.start_time|time:"H:i" }}–{{ item.session.end_time|time:"H:i" }} · {{ item.session.venue }}{% else %}Session cancelled{% endif %}{% else %}Not scheduled{% endif %}{% if item.reviewer %} · Reviewer {{ item.reviewer.user.full_name }}{% endif %}
-      {% if item.missing and not item.released %}<div>{{ item.missing|length }} required document{{ item.missing|length|pluralize }} not uploaded yet. Evaluation can still go ahead.</div>{% endif %}
+      {% if item.missing and not item.released %}<div>{{ item.missing|length }} required file{{ item.missing|length|pluralize }} missing. Evaluation can proceed.</div>{% endif %}
     </div>
+    {% if may_see_advice and hour_advice.item_id != item.review.pk %}<a class="small d-inline-block mb-2" href="?tab=reviews&amp;advice_for={{ item.review.pk }}#project-hour-advice">Project Hour advice</a>{% endif %}
     <ul class="list-group list-group-flush list-bleed" data-review-docs>
       {% for d in item.docs %}
         <li class="list-group-item d-flex flex-wrap align-items-center column-gap-3 row-gap-2">
@@ -20,7 +21,7 @@ Uploaders (students) see no review status badge; the rows already say what is st
               {% if d.current %}
                 <a href="{% url 'files:download' d.current.file_id %}" class="text-break">v{{ d.current.version_no }} · {{ d.current.file.original_file_name }}</a>
                 · {{ d.current.uploaded_by.full_name }} · {{ d.current.uploaded_at|date:"d M H:i" }}
-              {% elif not d.doc.required %}<span class="badge bg-secondary-lt">Optional</span> Not uploaded{% endif %}
+              {% elif not d.doc.required %}<span class="badge bg-secondary-lt">Optional</span>{% endif %}
             </div>
             {% if d.history %}
               <details class="disclosure small mt-1">
@@ -36,21 +37,32 @@ Uploaders (students) see no review status badge; the rows already say what is st
               <input type="file" name="file" class="form-control" aria-label="File for {{ d.doc.name }}" required>
               <button class="btn" data-upload-btn hidden>{% if d.current %}Replace{% else %}Upload{% endif %}</button>
             </form>
+            {% if reusable %}
+            <form method="post" class="d-flex flex-wrap gap-2">{% csrf_token %}
+              <input type="hidden" name="action" value="upload"><input type="hidden" name="review" value="{{ item.review.pk }}"><input type="hidden" name="document" value="{{ d.doc.pk }}">
+              <label class="visually-hidden" for="reuse-{{ item.review.pk }}-{{ d.doc.pk }}">Select from Milestone Deliverables</label>
+              <select class="form-select" id="reuse-{{ item.review.pk }}-{{ d.doc.pk }}" name="source">
+                {% for source in reusable %}<option value="{{ source.pk }}">M{{ source.submission.progress.definition.sequence_no }} · {{ source.name }} · {{ source.file.original_file_name }}</option>{% endfor %}
+              </select>
+              <button class="btn">Select from Milestone Deliverables</button>
+            </form>
+            {% endif %}
           {% endif %}
         </li>
       {% empty %}
-        <li class="list-group-item text-secondary">This review asks for no documents.</li>
+        <li class="list-group-item text-secondary">No documents.</li>
       {% endfor %}
     </ul>
     {% for r in result_items %}{% if r.review.pk == item.review.pk %}{# released marks sit under their own review #}
     <div class="mt-3">{% include "results/_released_item.html" with item=r %}</div>
     {% endif %}{% endfor %}
+    {% if hour_advice.item_id == item.review.pk %}{% include "projects/_hour_advice_list.html" %}{% endif %}
   </section>
 {% empty %}
-  <p class="text-secondary">No review is scheduled yet.</p>
+  <p class="text-secondary">No scheduled reviews.</p>
 {% endfor %}
 {% if result_items and not include_mentor %}<p class="small text-secondary mt-3 mb-0"><i class="ti ti-lock me-1" aria-hidden="true"></i>Mentor marks are not shown to Reviewers.</p>{% endif %}
-{% if reviews and may_upload %}<p class="small text-secondary mt-3 mb-0">You can replace a file at any time; evaluations keep the exact version they assessed.</p>{% endif %}
+{% if has_review_documents and may_upload %}<p class="small text-secondary mt-3 mb-0">Each evaluation keeps the file version it used.</p>{% endif %}
 {% if reviews and may_upload %}<noscript><style>[data-upload-btn][hidden] { display: inline-block; }</style></noscript>
 <script>
 document.addEventListener('change', function (e) {  // the button appears once a file is chosen

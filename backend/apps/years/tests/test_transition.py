@@ -90,9 +90,9 @@ def finish_semester_one(w):
 
 def test_completion_lists_what_is_missing(year_one):
     problems = services.completion_problems(year_one["semester"])
-    assert "1 project is not completed." in problems
+    assert "1 project is still open." in problems
     assert any(p.startswith("Review 1 results not released for IV Year · CSE · Section II") for p in problems)
-    with pytest.raises(ActionNotAllowed, match="Semester I is not complete"):
+    with pytest.raises(ActionNotAllowed, match="Close Semester I"):
         services.start_semester_two(year_one["head"], year_one["year"])
 
 
@@ -102,6 +102,7 @@ def test_semester_two_starts_before_its_setup_and_copies_the_reviewer_pattern(ye
 
     w = year_one
     finish_semester_one(w)
+    services.complete_semester(w["head"], w["semester"])
     two = services.start_semester_two(w["head"], w["year"])
     assert two.status == "ACTIVE" and services.readiness(two)  # nothing set up yet
     client.force_login(w["head"])
@@ -129,10 +130,11 @@ def test_full_year_to_archive_and_back(year_one, client):
     assert two.milestones.count() == 3 and two.reviews.count() == 1 and hasattr(two, "ranking")
     with pytest.raises(ActionNotAllowed, match="already has settings"):
         services.copy_semester_settings(w["head"], w["semester"], two)
+    services.complete_semester(w["head"], w["semester"])
     services.start_semester_two(w["head"], w["year"])
     w["semester"].refresh_from_db()
     two.refresh_from_db()
-    assert (w["semester"].status, two.status) == ("READ_ONLY", "ACTIVE")
+    assert (w["semester"].status, two.status) == ("COMPLETED", "ACTIVE")
     assert not can(w["head"], "semester.configure", w["semester"])  # Semester I read-only (BR-06)
     carried = SectionOffering.objects.get(semester=two)
     assert set(carried.mentor_assignments.values_list("faculty__user", flat=True)) == {
@@ -144,10 +146,11 @@ def test_full_year_to_archive_and_back(year_one, client):
 
     with pytest.raises(ActionNotAllowed, match="Semester II is not completed"):
         services.archive_year(w["head"], w["year"])
-    services.complete_semester(w["head"], two)
+    services.complete_semester(w["head"], two, confirmed_warnings=True)
     services.archive_year(w["head"], w["year"])
     w["year"].refresh_from_db()
     assert w["year"].status == "ARCHIVED" and set(w["year"].semesters.values_list("status", flat=True)) == {"READ_ONLY"}
+    w["b1"].project.refresh_from_db()
     assert not can(w["kumar"], "progress.edit", w["b1"].project)  # read-only after archive (BR-273)
 
     other = AcademicYear.objects.create(
@@ -180,7 +183,8 @@ def test_year_page_shows_the_next_step(client, year_one):
     client.force_login(year_one["head"])
     url = reverse("years:detail", args=[year_one["year"].pk])
     page = client.get(url).content.decode()
-    assert "Needed before completion" in page and "Complete Semester I &amp; Start Semester II" in page
+    assert "Needed before completion" in page and "Semester Closure" in page
+    assert 'value="start_two"' not in page
     # Archiving is not possible yet: no card with a disabled button, and no line repeating the Semester cards.
     assert "Archive Academic Year" not in page and "can be archived once" not in page
 

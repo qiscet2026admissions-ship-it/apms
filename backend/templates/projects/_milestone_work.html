@@ -1,0 +1,202 @@
+{% load apms %}
+{% comment %}The open milestone. Students work through the checklist; the assigned Mentor sees what was sent.
+One primary action, whose turn it is in words, corrections first and accepted work folded away.{% endcomment %}
+<section class="ms-work" id="deliverable-work"
+  data-deliverable-work
+  data-progress="{{ work.progress.pk }}"
+  data-draft-revision="{{ work.draft_revision }}"
+  data-save-url="{% url 'projects:deliverable_save' project.pk %}"
+  data-submit-url="{% url 'projects:deliverable_submit' project.pk %}"
+  data-conflict-url="{% url 'projects:deliverable_conflict' project.pk %}"
+  aria-labelledby="deliverable-work-title">
+  <nav class="ms-nav" aria-label="Milestones">
+    {% if work.previous %}<a class="ms-nav-step" href="?tab=milestones&amp;milestone={{ work.previous.pk }}#deliverable-work" aria-label="Previous milestone: M{{ work.previous.definition.sequence_no }} {{ work.previous.definition.name }}"><i class="ti ti-chevron-left" aria-hidden="true"></i>M{{ work.previous.definition.sequence_no }}</a>{% endif %}
+    <span class="ms-nav-now">M{{ work.position }} of {{ work.total }}</span>
+    {% if work.following %}<a class="ms-nav-step" href="?tab=milestones&amp;milestone={{ work.following.pk }}#deliverable-work" aria-label="Next milestone: M{{ work.following.definition.sequence_no }} {{ work.following.definition.name }}">M{{ work.following.definition.sequence_no }}<i class="ti ti-chevron-right" aria-hidden="true"></i></a>{% endif %}
+    <a class="ms-nav-step ms-nav-all" href="#milestone-list">All milestones<i class="ti ti-arrow-down ms-1" aria-hidden="true"></i></a>
+  </nav>
+
+  <h2 class="ms-title" id="deliverable-work-title">{{ work.progress.definition.name }}</h2>
+  <div class="ms-facts">
+    <span><i class="ti ti-calendar-due" aria-hidden="true"></i>Due {{ work.progress.effective_deadline|date:"d M Y" }}</span>
+    {% if work.required_total %}<span><i class="ti ti-checklist" aria-hidden="true"></i>{{ work.required_total }} required{% if work.optional_total %} · {{ work.optional_total }} optional{% endif %}</span>{% endif %}
+    {% if work.version %}<span><i class="ti ti-history" aria-hidden="true"></i>Version {{ work.version.version_no }}</span>{% endif %}
+    {% if work.timeliness %}<span class="ms-pill {% if work.timeliness == 'Late' %}tone-bad{% else %}tone-ok{% endif %}"><i class="ti {% if work.timeliness == 'Late' %}ti-clock-exclamation{% else %}ti-clock-check{% endif %}" aria-hidden="true"></i>{{ work.timeliness }}</span>{% endif %}
+  </div>
+  {% if work.objective %}<p class="ms-objective"><span class="ms-objective-label">Objective.</span> {{ work.objective }}</p>{% endif %}
+
+  {% comment %}Whose turn it is: the one sentence that says what happens next.{% endcomment %}
+  {% with state=work.state %}
+  <div class="ms-turn {% if state == 'approved' %}tone-ok{% elif state == 'changes' and work.for_member %}tone-bad{% elif state == 'submitted' and work.for_member or state == 'suspended' %}tone-wait{% elif state == 'direct' %}tone-quiet{% else %}tone-role{% endif %}">
+    <span class="ms-turn-icon" aria-hidden="true"><i class="ti {% if state == 'approved' %}ti-circle-check{% elif state == 'changes' and work.for_member %}ti-alert-triangle{% elif state == 'submitted' and work.for_member %}ti-hourglass-high{% elif state == 'suspended' %}ti-player-pause{% elif state == 'direct' %}ti-checklist{% elif state == 'submitted' %}ti-eye-check{% elif work.for_member and state == 'ready' or work.for_member and state == 'resubmit' %}ti-send{% elif work.for_member %}ti-upload{% else %}ti-users{% endif %}"></i></span>
+    <div class="ms-turn-text">
+      {% if state == "approved" %}
+        <span class="ms-turn-who">{% if work.decision.kind == "EXCEPTION" %}Approved with an exception{% else %}Approved{% endif %}</span>
+        <span class="ms-turn-what">{% if work.decision.actor %}By {{ work.decision.actor.full_name }} {% endif %}{% if work.progress.approved_at %}on {{ work.progress.approved_at|date:"d M Y" }}{% else %}on {{ work.decision.created_at|date:"d M Y" }}{% endif %}.{% if work.decision.kind == "EXCEPTION" and work.decision.reason %} {{ work.decision.reason }}{% endif %}</span>
+      {% elif state == "suspended" %}
+        <span class="ms-turn-who">Paused</span>
+        <span class="ms-turn-what">This milestone is paused until the earlier milestone is approved again.</span>
+      {% elif state == "direct" %}
+        <span class="ms-turn-who">No checklist</span>
+        <span class="ms-turn-what">The Mentor approves this milestone directly.</span>
+      {% elif work.for_member %}
+        {% if state == "submitted" %}
+          <span class="ms-turn-who">Awaiting Mentor{% if work.waiting %} · {{ work.waiting }}{% endif %}</span>
+          <span class="ms-turn-what">Version {{ work.version.version_no }} was sent on {{ work.version.submitted_at|date:"d M Y, H:i" }}. The decision will show here.</span>
+        {% elif state == "changes" %}
+          <span class="ms-turn-who">Your turn · corrections</span>
+          <span class="ms-turn-what">Your Mentor returned {{ work.corrections }} item{{ work.corrections|pluralize }}. Replace {{ work.corrections|pluralize:"it,them" }}, then resubmit.</span>
+        {% elif state == "resubmit" %}
+          <span class="ms-turn-who">Your turn · resubmit</span>
+          <span class="ms-turn-what">The corrections are saved. Resubmit so your Mentor can check them.</span>
+        {% elif state == "ready" %}
+          <span class="ms-turn-who">Your turn · submit</span>
+          <span class="ms-turn-what">Every required item is saved. Submit them for approval.</span>
+        {% else %}
+          <span class="ms-turn-who">Your turn · add the evidence</span>
+          <span class="ms-turn-what">Add each required item. Items save as you add them.</span>
+        {% endif %}
+      {% else %}
+        {% if state == "submitted" %}
+          <span class="ms-turn-who">Your turn · review</span>
+          <span class="ms-turn-what">Version {{ work.version.version_no }} has waited {{ work.waiting|default:"under a minute" }}.</span>
+        {% elif state == "changes" or state == "resubmit" %}
+          <span class="ms-turn-who">With the Batch · corrections</span>
+          <span class="ms-turn-what">You returned version {{ work.version.version_no }}{% if work.decision %} on {{ work.decision.created_at|date:"d M Y" }}{% endif %}.</span>
+        {% else %}
+          <span class="ms-turn-who">With the Batch</span>
+          <span class="ms-turn-what">Nothing has been submitted for this milestone yet.</span>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% if work.meter and state != "direct" %}
+      <div class="ms-meter" data-meter data-meter-text=" of {{ work.meter|length }} required item{{ work.meter|length|pluralize }} {% if state == 'changes' or state == 'resubmit' %}accepted or fixed{% else %}ready{% endif %}">
+        <div class="ms-meter-bar" aria-hidden="true">{% for part in work.meter %}<span data-meter-for="{{ part.pk }}" data-status="{{ part.status }}" title="{{ part.name }}"></span>{% endfor %}</div>
+        <div class="ms-meter-label" data-meter-label>{{ work.meter_label }}</div>
+      </div>
+    {% endif %}
+  </div>
+  {% endwith %}
+
+  <div class="ms-callouts">
+    {% if work.changed_notice %}
+      <div class="ms-callout tone-wait" role="status"><i class="ti ti-refresh-alert" aria-hidden="true"></i>
+        <div><span class="ms-callout-from">The checklist changed</span><p>Review each item, then save or submit again.</p></div></div>
+    {% endif %}
+    {% if work.guidance and not can_guide %}
+      <div class="ms-callout tone-role"><i class="ti ti-message-2" aria-hidden="true"></i>
+        <div><span class="ms-callout-from">Guidance from your Mentor</span><p>{{ work.guidance|linebreaksbr }}</p></div></div>
+    {% endif %}
+  </div>
+
+  {% if work.items %}
+    <h3 class="ms-section-title">{% if work.read_only and work.version and work.state != "changes" and work.state != "resubmit" %}{% if work.for_member %}What was sent{% else %}Submitted evidence{% endif %}{% else %}Checklist{% endif %} <small>{{ work.items|length }} item{{ work.items|pluralize }}{% if work.accepted %} open · {{ work.accepted|length }} accepted{% endif %}</small></h3>
+    <div class="ms-items">
+      {% for entry in work.items %}
+        {% include "projects/_deliverable_item.html" %}
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if work.accepted or work.history or can_guide %}
+  <div class="mt-3">
+    {% if work.accepted %}
+      <details class="disclosure ms-fold">
+        <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Accepted <span class="ms-fold-meta">{{ work.accepted|length }} item{{ work.accepted|pluralize }}</span></summary>
+        <div class="ms-fold-body">
+          <ul class="ms-done-list">
+            {% for entry in work.accepted %}
+              <li><i class="ti ti-circle-check" aria-hidden="true"></i><strong>{{ entry.requirement.name }}</strong>
+                {% if entry.submitted.file_id %}<a href="{% url 'files:download' entry.submitted.file_id %}">{{ entry.submitted.file.original_file_name }}</a>
+                {% elif entry.submitted.url %}<a href="{{ entry.submitted.url }}" rel="noopener" target="_blank">{{ entry.submitted.url }}</a>{% endif %}
+                {% if entry.submitted.contributor %}<span class="small text-secondary">{{ entry.submitted.contributor.full_name }}</span>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </details>
+    {% endif %}
+    {% if work.history %}
+      <details class="disclosure ms-fold">
+        <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Version history <span class="ms-fold-meta">{{ work.history|length }} version{{ work.history|pluralize }}</span></summary>
+        <div class="ms-fold-body">
+          <ol class="ms-history">
+            {% for version in work.history %}
+              <li>
+                <span class="ms-version">V{{ version.version_no }}</span>
+                <span class="ms-history-who">{{ version.submitted_by.full_name }}<small>{{ version.submitted_at|date:"d M Y, H:i" }}{% if version.is_first_complete %} · {% if version.on_time %}On time{% else %}Late{% endif %}{% endif %}</small></span>
+                {% if version.decision_label %}<span class="ms-pill tone-{{ version.decision_tone }}">{{ version.decision_label }}</span>{% else %}<span></span>{% endif %}
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+      </details>
+    {% endif %}
+    {% if can_guide %}
+      <details class="disclosure ms-fold"{% if work.guidance %} open{% endif %}>
+        <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Guidance for the Batch <span class="ms-fold-meta">{% if work.guidance %}Shown to the Batch{% else %}Optional{% endif %}</span></summary>
+        <form method="post" action="{% url 'projects:deliverable_guidance' project.pk %}" class="ms-fold-body">{% csrf_token %}
+          <input type="hidden" name="progress" value="{{ work.progress.pk }}">
+          <label class="visually-hidden" for="guidance-{{ work.progress.pk }}">Guidance for the Batch</label>
+          <textarea class="form-control mb-2" id="guidance-{{ work.progress.pk }}" name="guidance" rows="3" maxlength="4000" placeholder="What should the Batch focus on for this milestone?">{{ work.guidance }}</textarea>
+          <button class="btn"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Save guidance</button>
+        </form>
+      </details>
+    {% endif %}
+    {% if can_guide and work.can_exception %}
+      <details class="disclosure ms-fold">
+        <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Approve with an exception <span class="ms-fold-meta">When the evidence cannot be submitted</span></summary>
+        <form method="post" class="ms-fold-body" onsubmit="return confirm('Approve this milestone with an exception?')">{% csrf_token %}
+          <input type="hidden" name="action" value="approve_milestone">
+          <input type="hidden" name="progress" value="{{ work.progress.pk }}">
+          <label class="form-label" for="exception-reason-{{ work.progress.pk }}">Reason</label>
+          <textarea class="form-control mb-2" id="exception-reason-{{ work.progress.pk }}" name="exception_reason" required maxlength="4000" rows="2" placeholder="Why this milestone is approved without the full checklist"></textarea>
+          <button class="btn">Approve with exception</button>
+        </form>
+      </details>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if work.advice %}<p class="small text-secondary mt-3 mb-0"><i class="ti ti-bulb me-1" aria-hidden="true"></i>Project Hour advice: {{ work.advice }}</p>{% endif %}
+
+  {% if may.note and not work.read_only %}
+  <div class="ms-actions">
+    <div class="ms-actions-hint">
+      <span class="ms-save" data-save-status aria-live="polite"></span>
+      <span class="ms-idle">{% if work.state == "ready" %}Submitting sends every saved item to your Mentor.{% elif work.state == "resubmit" %}Resubmitting sends the corrected items to your Mentor.{% elif work.state == "changes" %}Replace each item marked Needs a correction.{% else %}Items save as you add them.{% endif %}</span>
+    </div>
+    <form method="post" action="{% url 'projects:deliverable_submit' project.pk %}" data-submit-form{% if work.primary_action != "submit" and work.primary_action != "resubmit" %} hidden{% endif %}>{% csrf_token %}
+      <input type="hidden" name="progress" value="{{ work.progress.pk }}">
+      <input type="hidden" name="expected_revision" value="{{ work.draft_revision }}" data-expected-revision>
+      <input type="hidden" name="request_key" value="">
+      {% if work.primary_action == "submit" or work.primary_action == "resubmit" %}
+        <button class="btn btn-primary" type="submit" data-primary data-action="{{ work.primary_action }}">{{ work.primary_label }}</button>
+      {% else %}
+        <button type="submit" hidden data-submit-proxy>Submit</button>
+      {% endif %}
+    </form>
+    {% if work.primary_action != "submit" and work.primary_action != "resubmit" %}
+      {% if work.primary_action == "next" and work.following %}
+        <a class="btn btn-primary" href="?tab=milestones&amp;milestone={{ work.following.pk }}#deliverable-work">{{ work.primary_label }}<i class="ti ti-arrow-right ms-1" aria-hidden="true"></i></a>
+      {% elif work.primary_label %}
+        <button type="button" class="btn btn-primary" data-primary data-action="{{ work.primary_action }}">{{ work.primary_label }}</button>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% elif work.state == "submitted" and can_guide and work.version %}
+  <div class="ms-actions">
+    <div class="ms-actions-hint">Accept each item or ask for a correction, side by side with the files.</div>
+    <a class="btn btn-primary" href="{% url 'projects:review' work.version.pk %}"><i class="ti ti-eye-check me-1" aria-hidden="true"></i>Review this submission</a>
+  </div>
+  {% elif work.primary_action == "next" and work.following %}
+  <div class="ms-actions">
+    <div class="ms-actions-hint"></div>
+    <a class="btn btn-primary" href="?tab=milestones&amp;milestone={{ work.following.pk }}#deliverable-work">{{ work.primary_label }}<i class="ti ti-arrow-right ms-1" aria-hidden="true"></i></a>
+  </div>
+  {% elif work.primary_label %}
+  <div class="ms-actions">
+    <div class="ms-actions-hint">{% if work.state == "submitted" %}Your Mentor has been told. Nothing more to do until the decision.{% endif %}</div>
+    <button type="button" class="btn btn-primary" data-primary data-action="{{ work.primary_action }}">{{ work.primary_label }}</button>
+  </div>
+  {% endif %}
+</section>

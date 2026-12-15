@@ -280,6 +280,20 @@ def test_active_year_cannot_be_discarded(semester, head):
         services.discard_draft(head, year)
 
 
+def test_the_deliverable_editor_is_one_row_per_item(client, head, semester):
+    definition = semester.milestones.order_by("sequence_no").first()
+    client.force_login(head)
+    html = client.get(reverse("years:deliverables", args=[semester.pk, definition.pk])).content.decode()
+    assert html.count('name="r0-name"') == 1
+    assert "data-add-item" in html
+    assert "data-item-name" in html
+    assert "Add items" not in html
+    assert 'aria-label="More options"' in html
+    assert "File limits" in html
+    assert 'name="max_mb"' in html
+    assert "Confirm an empty checklist" not in html
+
+
 def test_milestone_lock_is_explained_once_above_the_table(client, head, semester, monkeypatch):
     first = semester.milestones.first()
     monkeypatch.setattr(services, "protected_milestones", lambda s: {first.pk})

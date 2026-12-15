@@ -5,8 +5,8 @@
 {% block page_title %}Project Titles{% endblock %}
 {% block page_actions %}{% endblock %}
 {% block content %}
-{% if not semester %}<div class="card card-body text-secondary">No Batches match these filters.</div>{% else %}
-{% if defaulted %}<p class="text-secondary small">Showing your own Section. Choose All in Year, Branch and Section to see every Batch.</p>{% endif %}
+{% if not semester %}<div class="card card-body text-secondary">No semester available.</div>{% else %}
+{% if all_sections_query %}<p class="text-secondary small">Your section · <a href="?{{ all_sections_query }}">Show all sections</a></p>{% endif %}
 <details class="filter-fold card mb-3" data-filter-fold><summary class="filter-fold-bar"><span class="btn btn-sm"><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i>Filters <span class="badge bg-primary-lt ms-1" data-filter-count></span></span><span class="filter-chips" data-filter-chips></span></summary>
 <form method="get" class="card-body pt-2 border-top">
   <div class="row g-2 align-items-end">
@@ -22,7 +22,7 @@
         {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == chosen.branch %} selected{% endif %}>{{ b.code }}</option>{% endfor %}</select></div>
     <div class="col-6 col-md-2"><label class="form-label small" for="t-section">Section</label>
       <select id="t-section" name="section" class="form-select" data-auto-submit><option value="">All</option>
-        {% for s in sections %}<option value="{{ s.pk }}"{% if s.pk == chosen.section %} selected{% endif %}>{{ s.code }}</option>{% endfor %}</select></div>
+        {% for s in sections %}<option value="{{ s.pk }}"{% if s.pk == chosen.section %} selected{% endif %}>{{ s.label }}</option>{% endfor %}</select></div>
     <div class="col-6 col-md-2"><label class="form-label small" for="t-venue">Venue</label>
       <select id="t-venue" name="venue" class="form-select" data-auto-submit><option value="">All</option>
         {% for v in venues %}<option value="{{ v.pk }}"{% if v.pk == chosen.venue %} selected{% endif %}>{{ v.name }}{% if not v.active %} (inactive){% endif %}</option>{% endfor %}

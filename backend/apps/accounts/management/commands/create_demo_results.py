@@ -213,7 +213,7 @@ class Command(BaseCommand):
     def _finish(self, batch):
         project, mentor = batch.project, batch.mentor_assignment.faculty.user
         for row in projects.milestone_rows(project):
-            if not row.is_approved and not row.is_last:
+            if not row.is_approved:
                 projects.approve_milestone(mentor, row)
         projects.set_trl(mentor, project, FINAL_TRL[batch.number])
         leader = (batch.leader or evaluations.members(batch)[0].enrollment.student).user

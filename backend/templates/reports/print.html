@@ -34,7 +34,7 @@
   {% endfor %}{% else %}<tr><td>No data</td></tr>{% endif %}</tbody>
 </table>
 {% else %}
-{% if not rows %}<p class="text-secondary">{{ empty_note|default:"Nothing to report for this selection." }}</p>{% elif groups %}{% comment %}Rows grouped under a header row per Section, instead of repeating the Section on every row.{% endcomment %}
+{% if not rows %}<p class="text-secondary">{{ empty_note|default:"No results." }}</p>{% elif groups %}{% comment %}Rows grouped under a header row per Section.{% endcomment %}
 <table class="table table-sm table-bordered {% if headers|length > 7 %}stack-lg{% else %}stack-sm{% endif %}">
   <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
   {% for label, lines in groups %}<tbody>

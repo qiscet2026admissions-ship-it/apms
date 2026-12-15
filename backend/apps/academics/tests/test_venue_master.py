@@ -38,9 +38,10 @@ def test_admin_adds_and_edits_a_venue(client, admin, db):
 def test_venue_form_rejects_duplicates_and_zero_seats(client, admin, db, data, message):
     Venue.objects.create(name="Lab 3")
     client.force_login(admin)
+    before = Venue.objects.count()
     response = client.post(reverse("academics:master_add", args=["venue"]), data)
     assert message in response.content.decode()
-    assert Venue.objects.count() == 1
+    assert Venue.objects.count() == before
 
 
 def test_admin_deactivates_and_deletes_an_unused_venue(client, admin, db):

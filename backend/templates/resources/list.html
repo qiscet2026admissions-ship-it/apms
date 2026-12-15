@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Resources{% endblock %}
+{% block page_title %}Resources{% endblock %}
+{% block page_actions %}
+  {% if may_create %}<a href="{% url 'resources:create' %}" class="btn btn-primary"><i class="ti ti-plus me-1" aria-hidden="true"></i>Publish resource</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="list-group list-group-flush">
+    {% for resource in page %}
+    <a href="{% url 'resources:detail' resource.pk %}" class="list-group-item list-group-item-action">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        {% if resource.pinned %}<i class="ti ti-pin text-secondary" aria-hidden="true"></i><span class="visually-hidden">Pinned</span>{% endif %}
+        <span class="fw-medium">{{ resource.title }}</span>
+        {% if resource.status == "WITHDRAWN" %}<span class="badge bg-secondary-lt">Withdrawn</span>{% endif %}
+        <span class="ms-auto small text-secondary">{{ resource.published_at|date:"d M Y" }}</span>
+      </div>
+      <div class="small text-secondary">
+        {{ resource.published_by.full_name }}
+        {% if current_role != "STUDENT" %} · {{ resource.get_audience_display }}{% endif %}
+        {% if resource.semester %} · {{ resource.semester }}{% elif current_role != "STUDENT" %} · All semesters{% endif %}
+        {% with files=resource.attachments.count links=resource.links.count %}
+        {% if files %} · {{ files }} file{{ files|pluralize }}{% endif %}{% if links %} · {{ links }} link{{ links|pluralize }}{% endif %}
+        {% endwith %}
+      </div>
+    </a>
+    {% empty %}
+    <div class="list-group-item text-secondary">No resources.</div>
+    {% endfor %}
+  </div>
+  {% include "includes/pagination.html" %}
+</div>
+{% endblock %}

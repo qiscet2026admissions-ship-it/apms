@@ -19,8 +19,14 @@ def _review_in_configuration(user, review):
     return deny(f"{review.name} is {review.get_status_display()}; its scoring and rubric are fixed.")
 
 
+def _reviews_planned(user, semester):
+    if semester.no_reviews_planned:
+        return deny("Clear No reviews planned in Final Submission setup before adding reviews.")
+    return None
+
+
 # Permission Matrix §9 and §17.
-permissions.register("review.add", MANAGERS, state=[_semester_editable])
+permissions.register("review.add", MANAGERS, state=[_semester_editable, _reviews_planned])
 permissions.register("review.configure", MANAGERS, state=[_semester_editable, _review_in_configuration])
 permissions.register("review.view_config", [roles.ADMIN, roles.HEAD, roles.MENTOR, roles.REVIEWER])
 

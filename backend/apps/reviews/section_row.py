@@ -268,7 +268,7 @@ def panel(request, review, row, may_schedule, may_assign):
         for f in reviewers:
             f.load = load.get(f.pk, 0)
             f.same_name = names[f.user.full_name] > 1  # the employee ID only tells two of the same name apart
-        options = by_department(reviewers, offering.branch.department.code)
+        options = by_department(reviewers, offering.branch.department.code if offering.branch_id else "")
     typed = {k: request.GET[k] for k in TYPED if request.GET.get(k)}
     unscheduled = [b for b in batches if b.pk not in in_session]
     no_reviewer = sum(1 for b in batches if b.reviewer is None)

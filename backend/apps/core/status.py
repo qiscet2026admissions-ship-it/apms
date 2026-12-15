@@ -42,6 +42,7 @@ COLOURS = {
     "granted": "green",
     "filed": "blue",
     "overdue": "red",
+    "incomplete": "orange",
     "unresolved": "red",
     "blocked": "red",
     "late": "orange",

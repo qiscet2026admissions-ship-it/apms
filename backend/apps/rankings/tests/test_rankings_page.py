@@ -12,7 +12,7 @@ URL = reverse("rankings:index")
 def test_no_top_three_cards_repeat_the_table(client, ended):  # noqa: F811
     html = client.get(URL).content.decode()
     assert "card-sm" not in html and "rank-medal" not in html
-    assert sum(html.count(f'aria-label="Rank {n}"') for n in (1, 2, 3)) >= 3  # the medal sits beside ranks 1–3 in the table
+    assert sum(html.count(f'aria-label="Rank {n}"') for n in (1, 2, 3)) >= 3
 
 
 def test_the_table_is_paged_and_the_count_is_shown(client, ended, monkeypatch):  # noqa: F811
@@ -33,7 +33,7 @@ def test_a_student_starts_on_the_page_with_their_own_row(client, ended, monkeypa
     assert response.context["page"].number == 4
     html = response.content.decode()
     assert 'id="me" class="rank-me" aria-current="true"' in html and ">You</span>" in html
-    assert f"Your rank: <strong>{rows[-1].rank}</strong>" in html and "page=4#me" in html
+    assert f"Your rank <strong>{rows[-1].rank}</strong>" in html and "page=4#me" in html
 
 
 def test_one_section_drops_the_repeated_section_line(client, ended):  # noqa: F811

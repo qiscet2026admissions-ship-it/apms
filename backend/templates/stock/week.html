@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ week.room.code }} · {{ week.ending_on|date:"d M Y" }}{% endblock %}
+{% block pretitle %}<a href="{% url 'stock:dashboard' %}">Project rooms</a>{% endblock %}
+{% block page_title %}{{ week.room.code }}{% endblock %}
+{% block page_meta %}Week ending {{ week.ending_on|date:"d M Y" }}{% if week.signed_at %} · Signed {{ week.signed_at|date:"d M Y H:i" }}{% endif %}{% endblock %}
+{% block content %}
+<form method="post" style="max-width:52rem">{% csrf_token %}
+  {% for line in lines %}
+  <fieldset class="card mb-3">
+    <div class="card-body">
+      <legend class="h3">{{ line.item.name }}{% if not line.item.active %} <span class="badge bg-secondary-lt">Retired</span>{% endif %}</legend>
+      <div class="row g-2">
+        <div class="col-6 col-md-3"><label class="form-label" for="opening-{{ line.item_id }}">Opening</label><input class="form-control" inputmode="numeric" id="opening-{{ line.item_id }}" name="opening-{{ line.item_id }}" value="{% if line.opening is not None %}{{ line.opening }}{% endif %}"></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="received-{{ line.item_id }}">Received</label><input class="form-control" inputmode="numeric" id="received-{{ line.item_id }}" name="received-{{ line.item_id }}" value="{% if line.received is not None %}{{ line.received }}{% endif %}"></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="issued-{{ line.item_id }}">Issued</label><input class="form-control" inputmode="numeric" id="issued-{{ line.item_id }}" name="issued-{{ line.item_id }}" value="{% if line.issued is not None %}{{ line.issued }}{% endif %}"></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="transfer_in-{{ line.item_id }}">Transfer in</label><input class="form-control" inputmode="numeric" id="transfer_in-{{ line.item_id }}" name="transfer_in-{{ line.item_id }}" value="{% if line.transfer_in is not None %}{{ line.transfer_in }}{% endif %}"></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="transfer_out-{{ line.item_id }}">Transfer out</label><input class="form-control" inputmode="numeric" id="transfer_out-{{ line.item_id }}" name="transfer_out-{{ line.item_id }}" value="{% if line.transfer_out is not None %}{{ line.transfer_out }}{% endif %}"></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="damaged-{{ line.item_id }}">Damaged</label><input class="form-control" inputmode="numeric" id="damaged-{{ line.item_id }}" name="damaged-{{ line.item_id }}" value="{% if line.damaged is not None %}{{ line.damaged }}{% endif %}"></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="closing-{{ line.item_id }}">Closing</label><input class="form-control" inputmode="numeric" id="closing-{{ line.item_id }}" name="closing-{{ line.item_id }}" value="{% if line.closing is not None %}{{ line.closing }}{% endif %}"></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="physical_count-{{ line.item_id }}">Physical count</label><input class="form-control" inputmode="numeric" id="physical_count-{{ line.item_id }}" name="physical_count-{{ line.item_id }}" value="{% if line.physical_count is not None %}{{ line.physical_count }}{% endif %}"></div>
+      </div>
+      <p class="mt-3 mb-2">
+        Formula closing {{ line.formula }}.
+        {% if line.gap is not None %}Difference {{ line.gap }}.{% else %}Closing count missing.{% endif %}
+        {% if line.variance is not None %}Variance {{ line.variance }}.{% endif %}
+      </p>
+      <label class="form-label" for="remarks-{{ line.item_id }}">Remarks</label>
+      <input class="form-control" id="remarks-{{ line.item_id }}" name="remarks-{{ line.item_id }}" maxlength="500" value="{{ line.remarks }}">
+    </div>
+  </fieldset>
+  {% endfor %}
+  <div class="card">
+    <div class="card-body">
+      <label class="form-label" for="signer_name">In-charge</label>
+      <input class="form-control" id="signer_name" name="signer_name" maxlength="200" value="{{ week.signer_name }}">
+      <div class="form-hint">You can edit the week after signing.</div>
+    </div>
+    <div class="card-footer d-flex flex-wrap gap-2">
+      <a class="btn" href="{% url 'stock:dashboard' %}">Back</a>
+      <button class="btn btn-primary ms-sm-auto" type="submit">Save week</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

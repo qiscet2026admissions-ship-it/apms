@@ -1,6 +1,6 @@
 from apps.core import permissions, roles
 from apps.core.permissions import deny
-from apps.projects.policies import is_own_mentor
+from apps.projects.policies import historical_access, is_own_mentor
 
 
 def side_of(user, challenge):
@@ -14,6 +14,8 @@ def side_of(user, challenge):
 
 
 def _involved_or_head(user, challenge):
+    if challenge.project.semester.is_closed:
+        return historical_access(user, challenge)
     if user.has_role(roles.HEAD) or side_of(user, challenge):
         return None
     return deny("Only the Mentor, the Reviewer and the Head of Projects can see the proposals.")  # BR-205
@@ -24,6 +26,8 @@ def _participant(user, challenge):
 
 
 def _open(user, challenge):
+    if challenge.project.semester.is_closed or challenge.project.is_closed:
+        return deny("This project is closed and read-only.")
     return None if challenge.is_open else deny("This challenge is resolved; the agreed values are fixed.")
 
 

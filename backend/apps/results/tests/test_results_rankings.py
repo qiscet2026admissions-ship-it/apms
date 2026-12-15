@@ -133,6 +133,7 @@ def test_students_see_only_their_own_marks_after_release(client, world):
     assert "Review 1: 10 / 10" in page and page.count("<tfoot>") == 1  # only her own marks table
     review = page.split('<h3 class="m-0">Review 1</h3>', 1)[1].split("</section>", 1)[0]
     assert "Released marks" in review and "<tfoot>" in review  # under its own review
+    assert "<details" not in review  # the student's marks are already shown in the table
     printed = client.get(reverse("results:print", args=[w["r1"].pk, w["b1"].project.pk])).content.decode()
     assert "Print / Save as PDF" in printed
     client.force_login(w["shah"])
@@ -241,7 +242,7 @@ def test_batches_rank_by_average_and_filters_keep_rank(client, world, make_user)
     assert client.get(reverse("rankings:index") + "?export=xlsx").status_code == 403
     client.force_login(world["head"])
     page = client.get(reverse("rankings:index")).content.decode()
-    assert "Formula:" in page
+    assert "<strong>Formula</strong>" in page
     xlsx = client.get(reverse("rankings:index") + "?export=xlsx")
     assert xlsx.status_code == 200 and xlsx["Content-Type"].startswith("application/vnd.openxml")
 

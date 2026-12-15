@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Feedback{% endblock %}
+{% block page_title %}Feedback{% endblock %}
+{% block page_actions %}
+  <a href="{% url 'feedback:create' %}" class="btn btn-primary">New feedback</a>
+{% endblock %}
+{% block content %}
+{% if admin or page.paginator.count or filters.kind %}
+<form method="get" class="card mb-3">
+  <div class="card-body row g-3 align-items-end m-0">
+    {% if admin %}
+      <div class="col-6 col-xl-2">
+        <label class="form-label" for="feedback-status">Status</label>
+        <select class="form-select" id="feedback-status" name="status" data-auto-submit>
+          {% for code, label in statuses %}<option value="{{ code }}"{% if filters.status == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    <div class="{% if admin %}col-6 col-xl-3{% else %}col col-md-4{% endif %}">
+      <label class="form-label" for="feedback-kind">Type</label>
+      <select class="form-select" id="feedback-kind" name="kind" data-auto-submit>
+        <option value="">All types</option>
+        {% for code, label in kinds %}<option value="{{ code }}"{% if filters.kind == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if admin %}
+      <div class="col-6 col-xl-2">
+        <label class="form-label" for="feedback-role">Submitted as</label>
+        <select class="form-select" id="feedback-role" name="role" data-auto-submit>
+          <option value="">Any role</option>
+          {% for code, label in roles %}<option value="{{ code }}"{% if filters.role == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-xl-auto pb-2">
+        <label class="form-check mb-0"><input type="checkbox" class="form-check-input" name="mine" value="1"{% if filters.mine %} checked{% endif %}><span class="form-check-label">My reports</span></label>
+      </div>
+      <div class="col-12 col-xl">
+        <label class="form-label" for="feedback-search">Search</label>
+        <div class="input-group">
+          <input type="search" class="form-control" id="feedback-search" name="q" value="{{ filters.q }}" placeholder="Title or description">
+          <button class="btn" type="submit">Show</button>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-auto"><button class="btn" type="submit">Show</button></div>
+    {% endif %}
+  </div>
+</form>
+{% endif %}
+
+<div class="card">
+  <div class="list-group list-group-flush">
+    {% for report in page %}
+      <a href="{% url 'feedback:detail' report.pk %}" class="list-group-item list-group-item-action">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          <span class="fw-medium text-break">{{ report.title }}</span>
+          {% include "feedback/_badges.html" %}
+          {% if report.attachments.all %}<i class="ti ti-paperclip text-secondary" title="Has attachments" aria-label="Has attachments" role="img"></i>{% endif %}
+        </div>
+        <div class="small text-secondary mt-1">
+          #{{ report.pk }} · <time datetime="{{ report.created_at|date:'c' }}">{{ report.created_at|date:"d M Y" }}</time>
+          {% if admin %} · {{ report.submitted_by.full_name }} · {{ report.submitted_by.login_id }}{% endif %}
+        </div>
+      </a>
+    {% empty %}
+      <div class="list-group-item text-secondary">{% if filters.kind or filters.status or filters.q %}No matching feedback.{% else %}No feedback yet.{% endif %}</div>
+    {% endfor %}
+  </div>
+  {% include "includes/pagination.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Edit answer{% endblock %}
+{% block pretitle %}<a href="{% url 'questions:detail' answer.question_id %}#answer-{{ answer.pk }}">{{ answer.question.title }}</a>{% endblock %}
+{% block page_title %}Edit answer{% endblock %}
+{% block content %}
+<form method="post" class="card" style="max-width:52rem">{% csrf_token %}
+  <div class="card-body">
+    <label class="form-label required" for="body">Answer</label>
+    <textarea class="form-control" id="body" name="body" rows="12" maxlength="20000" required>{{ form.body }}</textarea>
+  </div>
+  <div class="card-footer d-flex">
+    <a href="{% url 'questions:detail' answer.question_id %}#answer-{{ answer.pk }}" class="btn">Cancel</a>
+    <button type="submit" class="btn btn-primary ms-auto">Save</button>
+  </div>
+</form>
+{% endblock %}

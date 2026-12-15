@@ -3,7 +3,7 @@
 so titles wrap on phones and the Verified group does not repeat a Verified badge on every row.{% endcomment %}
 {% if may_record or batch_report_link %}
   <div class="btn-list mb-3">
-    {% if may_record %}<a href="{% url 'achievements:new' %}?project={{ project.pk }}" class="btn btn-primary"><i class="ti ti-plus me-1" aria-hidden="true"></i>Record an achievement</a>{% endif %}
+    {% if may_record %}<a href="{% url 'achievements:new' %}?project={{ project.pk }}" class="btn btn-primary">Add achievement</a>{% endif %}
     {% if batch_report_link %}<a href="{{ batch_report_link }}" class="btn" target="_blank"><i class="ti ti-printer me-1" aria-hidden="true"></i>Batch report</a>{% endif %}
   </div>
 {% endif %}
@@ -18,6 +18,6 @@ so titles wrap on phones and the Verified group does not repeat a Verified badge
   {% if verified %}
     <div class="list-group list-group-flush list-bleed">{% for a in verified %}{% include "achievements/_project_tab_row.html" with show_status=False %}{% endfor %}</div>
   {% else %}
-    <p class="text-secondary mb-0">No verified achievements yet.</p>
+    <p class="text-secondary mb-0">No verified achievements.</p>
   {% endif %}
 </section>

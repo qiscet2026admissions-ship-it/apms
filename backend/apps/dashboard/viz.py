@@ -436,7 +436,7 @@ def section_grid(offerings, batches, late, completed, blocked, selected=None):
                         "selected": selected is not None and o.pk == selected.pk,
                     }
                 )
-            branches.append({"code": branch.code, "cells": cells})
+            branches.append({"code": branch.code if branch is not None else "Prime", "cells": cells})
         years.append({"year": year, "branches": branches})
     present = {c["state"] for y in years for b in y["branches"] for c in b["cells"]}
     legend = [{"state": k, "text": v[0].upper() + v[1:]} for k, v in GRID_STATES.items() if k in present]

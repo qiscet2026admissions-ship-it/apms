@@ -225,7 +225,7 @@ def test_mentor_creates_a_batch_with_a_leader(client, section):
 @pytest.mark.parametrize(
     "number, rolls, leader, message",
     [
-        (1, ROLLS[:1], ROLLS[0], "A Batch needs 2–6 students (selected 1)."),
+        (1, ROLLS[:1], ROLLS[0], "A Batch needs at least 2 students (selected 1)."),
         (1, ROLLS[:3], None, "Choose a Batch Leader."),
         (1, ROLLS[:2], ROLLS[2], "The Leader must be one of the ticked students."),
         (0, ROLLS[:2], ROLLS[0], "Batch numbers start at 1."),
@@ -243,12 +243,27 @@ def test_batch_rules_are_explained(client, section, number, rolls, leader, messa
     assert not Batch.objects.exists()
 
 
-def test_batch_of_more_than_six_is_refused(client, section, make_student):
+def test_large_batch_can_be_created_edited_and_finalised(client, section, make_student):
     make_student("22CS007")
+    make_student("22CS008")
     o = section["offering"]
     services.sync_enrollments(o)
     client.force_login(section["kumar"].user)
-    assert "A Batch needs 2–6 students (selected 7)." in _text(_create(client, o, 1, [*ROLLS, "22CS007"], ROLLS[0]))
+    rolls = [*ROLLS, "22CS007", "22CS008"]
+    assert "Batch 1 created." in _text(_create(client, o, 1, rolls[:7], ROLLS[0]))
+    batch = o.batches.get(number=1)
+    assert batch.members.count() == 7
+
+    edit = reverse("batches:edit", args=[batch.pk])
+    data = {"number": 1, "members": _ids(o, *rolls), "leader": _ids(o, ROLLS[0])[0]}
+    assert "Batch 1 saved." in _text(client.post(edit, data, follow=True))
+    assert batch.members.count() == 8
+
+    for mentor in ("kumar", "menon"):
+        client.force_login(section[mentor].user)
+        _act(client, o, "confirm")
+    batch.refresh_from_db()
+    assert batch.formation_status == Batch.Status.FINALISED
 
 
 def test_numbers_and_students_cannot_be_taken_twice(client, section):
@@ -334,7 +349,8 @@ def test_reopen_needs_every_mentor(client, section):
     assert "Reopen requested." in _text(_act(client, o, "reopen"))
 
     client.force_login(section["head"])
-    assert f"Mentors ask to reopen Batches in {o}." in _text(client.get(reverse("dashboard:home")))
+    page = _text(client.get(reverse("dashboard:home")))
+    assert "Review request to reopen batches" in page and str(o) in page
 
     client.force_login(section["menon"].user)
     assert "Batches reopened." in _text(_act(client, o, "reopen"))
@@ -409,10 +425,11 @@ def test_head_cannot_form_confirm_or_reopen(client, section):
 
 def test_head_dashboard_tracks_formation(client, section):
     client.force_login(section["head"])
-    assert "Batches not finalised in IV Year · CSE · Section II." in _text(client.get(reverse("dashboard:home")))
+    rows = client.get(reverse("dashboard:home")).context["tasks"]["rows"]
+    assert [r["detail"] for r in rows if r["text"] == "Finalise Batches"][0].startswith("IV Year · CSE · Section II")
     _finalise(client, section)
     client.force_login(section["head"])
-    assert "Batches not finalised" not in _text(client.get(reverse("dashboard:home")))
+    assert "Finalise Batches" not in _text(client.get(reverse("dashboard:home")))
 
 
 def test_head_login_is_not_offered_or_assignable_as_mentor(client, head, cohort):

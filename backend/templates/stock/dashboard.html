@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Project rooms{% endblock %}
+{% block page_title %}Project rooms{% endblock %}
+{% block page_actions %}
+<div class="btn-list">
+  <a class="btn" href="{% url 'stock:movements' %}">Movements</a>
+  <a class="btn" href="{% url 'stock:week_new' %}">Add a week</a>
+  {% if may_manage %}<a class="btn" href="{% url 'stock:catalog' %}">Rooms and items</a>{% endif %}
+</div>
+{% endblock %}
+{% block content %}
+<p class="text-secondary">Latest closing counts. Blank cells have no recorded count.</p>
+<div class="table-responsive">
+  <table class="table table-vcenter card-table">
+    <thead>
+      <tr>
+        <th>Room</th>
+        {% for item in items %}<th>{{ item.name }}</th>{% endfor %}
+        <th>Week ending</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>
+          {% if row.room.active %}{{ row.room.code }}{% else %}<span class="text-secondary">{{ row.room.code }} retired</span>{% endif %}
+        </td>
+        {% for value in row.cells %}
+        <td>{% if value is not None %}{{ value }}{% endif %}</td>
+        {% endfor %}
+        <td>
+          {% if row.week %}
+          <a href="{% url 'stock:week' row.room.pk row.week.pk %}">{{ row.week.ending_on|date:"d M Y" }}</a>
+          {% else %}
+          <a href="{% url 'stock:week_new' %}?room={{ row.room.pk }}">Add a week</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      <tr>
+        <th>Total</th>
+        {% for total in totals %}<td>{{ total }}</td>{% endfor %}
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

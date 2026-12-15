@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Rooms and items{% endblock %}
+{% block pretitle %}<a href="{% url 'stock:dashboard' %}">Project rooms</a>{% endblock %}
+{% block page_title %}Rooms and items{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-12 col-lg-6">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Rooms</h2></div>
+      <div class="list-group list-group-flush">
+        {% for room in rooms %}
+        <div class="list-group-item">
+          <form method="post" action="{% url 'stock:rename_room' room.pk %}" class="d-flex flex-wrap gap-2">{% csrf_token %}
+            <label class="visually-hidden" for="room-{{ room.pk }}">Code for {{ room.code }}</label>
+            <input class="form-control" style="max-width:12rem" id="room-{{ room.pk }}" name="code" value="{{ room.code }}" maxlength="20" required>
+            <button class="btn" type="submit">Rename</button>
+            {% if room.active %}
+            <button class="btn btn-ghost-danger" type="submit" form="retire-room-{{ room.pk }}" onclick="return confirm('Retire {{ room.code }}? Existing weeks stay. New weeks and movements cannot use it.')">Retire</button>
+            {% else %}<span class="badge bg-secondary-lt align-self-center">Retired</span>{% endif %}
+          </form>
+          {% if room.active %}<form id="retire-room-{{ room.pk }}" method="post" action="{% url 'stock:retire_room' room.pk %}">{% csrf_token %}</form>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <form method="post" action="{% url 'stock:add_room' %}" class="card-footer d-flex flex-wrap gap-2">{% csrf_token %}
+        <label class="visually-hidden" for="new-room">New room code</label>
+        <input class="form-control" style="max-width:12rem" id="new-room" name="code" maxlength="20" placeholder="Room code" required>
+        <button class="btn btn-primary" type="submit">Add room</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-12 col-lg-6">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Items</h2></div>
+      <div class="list-group list-group-flush">
+        {% for item in items %}
+        <div class="list-group-item">
+          <form method="post" action="{% url 'stock:rename_item' item.pk %}" class="d-flex flex-wrap gap-2">{% csrf_token %}
+            <label class="visually-hidden" for="item-{{ item.pk }}">Name for {{ item.name }}</label>
+            <input class="form-control" id="item-{{ item.pk }}" name="name" value="{{ item.name }}" maxlength="80" required>
+            <button class="btn" type="submit">Rename</button>
+            {% if item.active %}
+            <button class="btn btn-ghost-danger" type="submit" form="retire-item-{{ item.pk }}" onclick="return confirm('Retire {{ item.name }}? It stays on saved weeks and cannot be used for a new movement.')">Retire</button>
+            {% else %}<span class="badge bg-secondary-lt align-self-center">Retired</span>{% endif %}
+          </form>
+          {% if item.active %}<form id="retire-item-{{ item.pk }}" method="post" action="{% url 'stock:retire_item' item.pk %}">{% csrf_token %}</form>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <form method="post" action="{% url 'stock:add_item' %}" class="card-footer d-flex flex-wrap gap-2">{% csrf_token %}
+        <label class="visually-hidden" for="new-item">New item name</label>
+        <input class="form-control" id="new-item" name="name" maxlength="80" placeholder="Item name" required>
+        <button class="btn btn-primary" type="submit">Add item</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

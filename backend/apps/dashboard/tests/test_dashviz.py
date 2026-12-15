@@ -51,7 +51,7 @@ def test_head_page_is_one_sections_register_with_a_review_column(client, run):  
     cells = [r["review_cell"] for r in response.context["matrix"]]
     assert len(cells) == 2 and all({"date", "reviewer", "needs_reviewer", "evaluated"} <= set(c) for c in cells)
     assert 'id="positions"' not in html and 'id="scheduling"' not in html  # the old cards are gone from the Head page
-    assert not any("cannot be scheduled" in a["text"] for a in response.context["attention"])
+    assert not any("cannot be scheduled" in a["text"] for a in response.context["tasks"]["rows"])
 
 
 def test_review_scheduling_rows_link_to_what_unblocks_them(semester):
@@ -101,10 +101,10 @@ def test_mentor_sections_show_bars_and_milestone_icons(client, run):  # noqa: F8
     response = page(client, run["kumar"], roles.MENTOR)
     html = response.content.decode()
     (sec,) = response.context["sections"]
-    assert f'aria-label="{sec["aria"]}"' not in html and sec["overdue"] == 1  # no split, no bar: the count says it once
-    (card,) = sec["cards"]
+    (card,) = sec["active"]
     assert card["milestones_aria"].startswith("Milestones: 0 of ") and "M1 overdue" in card["milestones_aria"]
-    assert 'class="ms-grid" role="img"' in html and "0 of 8 ·" not in html
+    # Icons plus the same fact in words, so the state never relies on colour alone.
+    assert 'class="ms-grid" role="img"' in html and "M1 overdue</span>" in html
 
 
 def test_evaluations_meter_counts_submitted():

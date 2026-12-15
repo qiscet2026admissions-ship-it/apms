@@ -8,15 +8,16 @@ import datetime
 from itertools import groupby
 
 from django.core.paginator import Paginator
-from django.db.models import Count, F, Q
+from django.db.models import Count, F, Max, Q
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.academics.models import Faculty, Student, roman
+from apps.academics.models import Faculty, Student, offering_sort_key, roman
+from apps.academics.services import optional_project_year
 from apps.accounts.models import User
 from apps.audit.models import AuditLog
 from apps.batches.models import Batch, BatchConfirmation, BatchMember, MentorAssignment, SectionOffering
-from apps.batches.services import cohorts, cohorts_without_mentor
+from apps.batches.services import cohorts
 from apps.core import roles
 from apps.core.backup import list_backups
 from apps.disputes.models import Challenge
@@ -24,17 +25,15 @@ from apps.evaluations.models import Evaluation
 from apps.evaluations.services import missing_documents, my_worklist, submissions_for
 from apps.notifications.models import Notification
 from apps.projects.models import DefinitionChange, Project
-from apps.projects.services import _summary, milestone_rows, progress_summaries
+from apps.projects.services import latest_project_hour, milestone_rows, progress_summaries, summarize_progress
+from apps.resources.services import latest_for_dashboard
 from apps.results import services as results
 from apps.reviews.models import Review, ReviewerAssignment, ReviewSession, SessionBatch
 from apps.reviews.scheduling import reviewer_for
-from apps.reviews.services import review_problems
 from apps.submissions.models import FinalSubmission
 from apps.years.models import AcademicYear, SemesterProject
-from apps.years.services import readiness
 
 from . import viz
-from .templatetags.dashviz import number_ranges
 
 UPCOMING_DAYS = 14
 
@@ -56,7 +55,7 @@ def _achievements(user, scope):
         "mentor": lambda: achievements.mentor_scope(user),
         "own": lambda: Achievement.objects.filter(students__user=user),
     }[scope]()
-    return achievements.dashboard_block(user, queryset)
+    return achievements.dashboard_block(user, achievements.visible_project_records(user, queryset))
 
 
 def _item(text, link, level="warning"):
@@ -131,6 +130,18 @@ def admin(user):
                 reverse("achievements:list"),
             )
         )
+    from apps.feedback.models import Report
+    from apps.feedback.services import enabled as feedback_on
+
+    if feedback_on():
+        reports = Report.objects.filter(status__in=[Report.Status.OPEN, Report.Status.NEEDS_INFO])
+        count = reports.count()
+        if count:
+            verb = "needs" if count == 1 else "need"
+            level = "warning" if reports.filter(status=Report.Status.OPEN).exists() else "info"
+            attention.append(
+                _item(f"{_plural(count, 'feedback report')} {verb} a look.", reverse("feedback:list"), level)
+            )
     if head is None:
         attention.append(_item("No Head of Projects is assigned.", reverse("accounts:user_list"), "danger"))
     if last_backup is None or timezone.now() - last_backup > datetime.timedelta(days=7):
@@ -175,99 +186,6 @@ def admin(user):
 
 
 # ------------------------------------------------------------------- Head
-
-
-def head_attention(semester, reviews=None, sections=None):
-    """Open work across the semester, most urgent first (BR-215, BR-261)."""
-    items = []
-    setup = readiness(semester)  # Semester II may start before its setup is finished (BR-262)
-    if setup:
-        items.append(
-            _item(
-                f"{semester.label} setup is not finished: {setup[0]}"
-                + (f" (+{len(setup) - 1} more)" if len(setup) > 1 else ""),
-                reverse("years:semester", args=[semester.pk, "milestones"]),
-                "danger",
-            )
-        )
-    offerings = SectionOffering.objects.filter(semester=semester).select_related("year", "branch", "section")
-    no_mentor = len(cohorts_without_mentor(semester))
-    if no_mentor:
-        items.append(
-            _item(
-                f"{_plural(no_mentor, 'Section')} {'has' if no_mentor == 1 else 'have'} students but no Mentor.",
-                reverse("batches:mentor_assignment") + f"?semester={semester.pk}&without=1",
-                "danger",
-            )
-        )
-    # Overdue milestones are not an item here: "Where Batches Are" on the same dashboard charts them.
-    reopen = BatchConfirmation.objects.filter(offering__semester=semester, reopen_requested=True).select_related(
-        "offering__year", "offering__branch", "offering__section"
-    )
-    for c in {c.offering_id: c for c in reopen}.values():
-        items.append(
-            _item(f"Mentors ask to reopen Batches in {c.offering}.", reverse("batches:board", args=[c.offering_id]))
-        )
-    open_formation = offerings.filter(
-        formation_status=SectionOffering.Status.OPEN, mentor_assignments__active=True
-    ).distinct()
-    if open_formation:
-        only = open_formation[0] if len(open_formation) == 1 else None
-        where = only or _plural(len(open_formation), "Section")
-        # Say which reviews these Sections hold up (the "blocked" part of the Review Scheduling bars).
-        open_ids = {o.pk for o in open_formation}
-        held = [
-            r.number
-            for r in (reviews or [])
-            if sections and any("Batches not finalised" in why for o, why in sections[r.pk][0].items() if o in open_ids)
-        ]
-        if held:
-            n = len(open_ids)
-            label = f"Review {number_ranges(held)}" if len(held) > 1 else f"Review {held[0]}"
-            text = f"{_plural(n, 'Section')} {'blocks' if n == 1 else 'block'} {label}: Batches not finalised" + (
-                f" ({only})." if only else "."
-            )
-        else:
-            text = f"Batches not finalised in {where}."
-        items.append(  # a real blocker: red, as on the review page
-            _item(text, reverse("batches:board", args=[only.pk]) if only else reverse("batches:formation"), "danger")
-        )
-    challenges = Challenge.objects.filter(
-        project__batch__offering__semester=semester, status=Challenge.Status.UNRESOLVED
-    )
-    no_deadline = challenges.filter(resolution_deadline__isnull=True).count()
-    if challenges:
-        text = f"{_plural(challenges.count(), 'Milestone/TRL issue')} unresolved"
-        text += f", {no_deadline} without a resolve-by date." if no_deadline else "."
-        items.append(_item(text, reverse("disputes:list"), "danger" if no_deadline else "warning"))
-    now = timezone.now()
-    for review in semester.reviews.exclude(status__in=[Review.Status.CONFIGURATION, Review.Status.COMPLETED]):
-        released, ready, pending = 0, 0, 0
-        for row in results.readiness(review):
-            if row["release"]:
-                released += 1
-            elif row["problems"]:
-                pending += sum(1 for p in row["problems"] if "evaluation" in p)
-            else:
-                ready += 1
-        if ready:
-            items.append(
-                _item(
-                    f"{review}: results ready to release for {_plural(ready, 'Section')}.",
-                    reverse("results:release") + f"?review={review.pk}",
-                    "success",
-                )
-            )
-        if pending and review.evaluation_deadline and review.evaluation_deadline < now:
-            items.append(
-                _item(
-                    f"{review}: evaluations still pending after the deadline.",
-                    reverse("evaluations:progress", args=[review.pk]),
-                    "danger",
-                )
-            )
-    items.extend(_review_items(semester, reviews, sections))
-    return items
 
 
 def _section_blockers(semester, reviews):
@@ -318,34 +236,6 @@ def _section_blockers(semester, reviews):
 
 def _open_reviews(semester):
     return list(semester.reviews.exclude(status=Review.Status.COMPLETED).order_by("number"))
-
-
-def _review_items(semester, reviews=None, sections=None):
-    """Per open review: set-up problems and Sections ready to schedule.
-
-    Sections that cannot be scheduled are shown by the Review Scheduling bars (viz.review_scheduling),
-    not as attention lines.
-    """
-    items = []
-    reviews = _open_reviews(semester) if reviews is None else reviews
-    for review in reviews:
-        detail = reverse("reviews:detail", args=[review.pk])
-        setup = list(review_problems(review)) if review.is_configurable else []
-        if setup:
-            more = f" (+{len(setup) - 1} more)" if len(setup) > 1 else ""
-            items.append(_item(f"{setup[0]}{more}", detail))  # the Head's own set-up step: needs action
-        if sections is None:
-            sections = _section_blockers(semester, reviews)
-        ready = sections[review.pk][1]
-        if ready and not setup:
-            items.append(
-                _item(
-                    f"{review} can be scheduled for {_plural(len(ready), 'Section')}.",
-                    detail + "?tab=sections",
-                    "success",  # ready to act: teal, like "Ready to schedule" in the bars
-                )
-            )
-    return items
 
 
 def _late_by_section(semester):
@@ -578,15 +468,65 @@ def today_block(semester, reviews, params):
     }
 
 
+def _shared_tasks(user, role, semester):
+    from apps.core.updates import tasks
+
+    return tasks(user, role, semester)
+
+
+def _param_int(params, name):
+    try:
+        return int(params.get(name))
+    except (TypeError, ValueError):
+        return None
+
+
+def _head_progress(semester, params):
+    """Institution overview counts (institution-wide) and the Sections or Mentors progress view.
+
+    Year and branch filters apply to the Mentors list only; unknown values fall back to all.
+    """
+    from apps.academics.models import Branch, YearDefinition
+
+    from . import overview
+
+    counts = overview.overview(semester)
+    here = SectionOffering.objects.filter(semester=semester)
+    years = list(YearDefinition.objects.filter(pk__in=here.values("year_id")).order_by("year_number"))
+    branches = list(Branch.objects.filter(pk__in=here.values("branch_id")).order_by("code"))
+    year = _param_int(params, "year")
+    branch = _param_int(params, "branch")
+    year = year if any(y.pk == year for y in years) else None
+    branch = branch if any(b.pk == branch for b in branches) else None
+    has_prime = here.filter(branch__isnull=True).exists()
+    if params.get("branch") == "prime" and has_prime:
+        branch = "prime"  # shared Prime Sections: one offering with no branch
+    view = "mentors" if params.get("view") == "mentors" else "sections"
+    return {
+        "overview": counts,
+        "progress_view": view,
+        "filter_years": years,
+        "filter_branches": branches,
+        "filter_year": year,
+        "filter_branch": branch,
+        "filter_prime": has_prime,
+        "mentor_rows": (
+            overview.mentor_rows(semester, counts["states"], counts["late_mark_rows"], year=year, branch=branch)
+            if view == "mentors"
+            else []
+        ),
+    }
+
+
 def head(user, section_id=None, params=None):
     semester = active_semester()
     if semester is None:
         return {"semester": None}
-    offerings = list(
+    offerings = sorted(
         SectionOffering.objects.filter(semester=semester, batches__isnull=False)
         .distinct()
-        .select_related("year", "branch", "section", "semester")
-        .order_by("year__year_number", "branch__code", "section__code")
+        .select_related("year", "branch", "section", "semester"),
+        key=offering_sort_key,
     )
     params = params or {}
     reviews = _open_reviews(semester)
@@ -646,8 +586,9 @@ def head(user, section_id=None, params=None):
         "next_session": next_session,
         "today": today,
         "sessions": sessions,
-        # What needs the Head (e.g. a Section with no Mentor) stays, as one compact list below the register.
-        "attention": head_attention(semester, reviews, _section_blockers(semester, reviews)),
+        # Priority work: the same decisions as Updates, three rows first (plan phase 1).
+        "tasks": _task_rows(_shared_tasks(user, roles.HEAD, semester)),
+        **_head_progress(semester, params),
         "offerings": offerings,
         "selected": selected,
         "selected_mentor": next(
@@ -759,7 +700,11 @@ def mentor(user):
         offering = assignment.offering
         formation_tasks.append(
             {
-                "text": f"{roman(offering.year.year_number)} {offering.branch.code} {offering.section.code}",
+                "text": (
+                    f"{roman(offering.year.year_number)} "
+                    + (f"{offering.branch.code} " if offering.branch_id else "")
+                    + offering.section.label
+                ),
                 "label": f"Form batches · {offering}",
                 "link": reverse("batches:board", args=[offering.pk]),
             }
@@ -801,6 +746,90 @@ def mentor(user):
             ReviewSession.objects.filter(batches__in=batches, review__publications__offering=F("offering"))
         ),
         "achievements": achievements,
+    }
+
+
+def _task_rows(items):
+    """Shared tasks as dashboard rows: the first three show, the rest open under Show all."""
+    rows = [
+        {
+            "text": t["title"],
+            "detail": t["detail"],
+            "link": t["link"],
+            "level": t["level"],
+            "label": " · ".join(filter(None, [t["title"], t["detail"]])),
+        }
+        for t in items
+    ]
+    return {"rows": rows, "count": len(rows), "first": rows[:TASKS_SHOWN], "more": rows[TASKS_SHOWN:]}
+
+
+TASKS_SHOWN = 3
+
+
+def mentor_home(user, session=None):
+    """The Mentor's landing page: who needs them, today's sessions and their Batches (plan phase 1)."""
+    from apps.core.updates import tasks
+    from apps.projects import hours
+    from apps.projects.models import ProgressLog
+
+    semester = active_semester()
+    work = _task_rows(tasks(user, roles.MENTOR, semester))
+    if semester is None:
+        return {"semester": None, "is_mentor": True, "tasks": work}
+    batches = list(
+        Batch.objects.filter(
+            offering__semester=semester, mentor_assignment__active=True, mentor_assignment__faculty__user=user
+        )
+        .select_related("project", "offering__year", "offering__branch", "offering__section")
+        .annotate(size=Count("members"))
+        .order_by("offering__year__year_number", "offering__section__code", "number")
+    )
+    from . import overview, remind
+
+    projects = [b.project for b in batches if hasattr(b, "project")]
+    states = {s.batch.pk: s for s in overview.batch_states(semester, mentor=user)}
+    milestones = viz.milestone_rows_bulk(projects)
+    last_hour = dict(
+        ProgressLog.objects.visible()
+        .filter(project__in=projects)
+        .values_list("project_id")
+        .annotate(last=Max("created_at"))
+    )
+    sections = {}
+    for batch in batches:
+        project = getattr(batch, "project", None)
+        rows = milestones.get(project.pk, []) if project else []
+        row = {
+            "batch": batch,
+            "project": project,
+            "milestones": rows,
+            "milestones_aria": viz.milestone_aria(rows) if rows else "",
+            "approved": sum(1 for r in rows if r.is_approved),
+            "current": next((r for r in rows if r.is_current), None),
+            "last_hour": last_hour.get(project.pk) if project else None,
+            "state": states.get(batch.pk),
+            "remindable": bool(project) and getattr(states.get(batch.pk), "state", None) in remind.REMINDABLE,
+        }
+        group = sections.setdefault(batch.offering, {"offering": batch.offering, "active": [], "closed": []})
+        group["closed" if project and project.is_closed else "active"].append(row)
+    hour_open = any(p and not p.is_closed for p in projects)
+    upcoming = list(
+        _upcoming_sessions(
+            ReviewSession.objects.filter(batches__in=batches, review__publications__offering=F("offering"))
+        )
+    )
+    today = timezone.localdate()
+    return {
+        "semester": semester,
+        "is_mentor": True,
+        "tasks": work,
+        "sections": list(sections.values()),
+        "any_remindable": any(r["remindable"] for g in sections.values() for r in g["active"]),
+        "hour_open": hour_open,
+        "hour_resume": hours.resumable(session, user) if session is not None and hour_open else None,
+        "today_sessions": [s for s in upcoming if s.date == today],
+        "next_session": next((s for s in upcoming if s.date > today), None),
     }
 
 
@@ -889,8 +918,10 @@ def faculty(user, role=None):
     as_mentor = mentor(user) if user.has_role(roles.MENTOR) and role in (None, roles.MENTOR) else None
     as_reviewer = reviewer(user) if user.has_role(roles.REVIEWER) and role in (None, roles.REVIEWER) else None
     parts = [p for p in (as_mentor, as_reviewer) if p]
+    is_mentor = as_mentor is not None
+    resources = list(latest_for_dashboard(user)) if is_mentor else []
     if not parts or parts[0]["semester"] is None:
-        return {"semester": None}
+        return {"semester": None, "is_mentor": is_mentor, "resources": resources}
     evaluations = sorted(
         (r for p in parts for r in p["evaluations"]),
         key=lambda r: (r["done"], r["review"].number, r["batch"].offering_id, r["batch"].number, r["kind"]),
@@ -908,7 +939,7 @@ def faculty(user, role=None):
     submitted = sum(1 for r in evaluations if r["done"])
     return {
         "semester": parts[0]["semester"],
-        "is_mentor": as_mentor is not None,
+        "is_mentor": is_mentor,
         "both_roles": len(parts) == 2,
         "cards": as_mentor["cards"] if as_mentor else [],
         "sections": as_mentor["sections"] if as_mentor else [],
@@ -922,6 +953,7 @@ def faculty(user, role=None):
         "evaluations_meter": viz.meter(submitted, len(evaluations), "Evaluations submitted") if evaluations else None,
         "sessions": sorted(sessions.values(), key=lambda s: (s.date, s.start_time)),
         "achievements": as_mentor["achievements"] if as_mentor else None,
+        "resources": resources,
     }
 
 
@@ -931,11 +963,14 @@ def faculty(user, role=None):
 def student(user):
     member = (
         BatchMember.objects.filter(
-            enrollment__student__user=user, batch__offering__semester__academic_year__status="ACTIVE"
+            enrollment__student__user=user,
+            batch__offering__semester__academic_year__status="ACTIVE",
+            batch__offering__semester__status="ACTIVE",
         )
         .select_related(
             "batch__project",
             "batch__leader__user",
+            "batch__venue",
             "batch__mentor_assignment__faculty__user",
             "batch__offering__semester",
             "batch__offering__year",
@@ -946,12 +981,20 @@ def student(user):
         .first()
     )
     notifications = Notification.objects.filter(user=user, cleared_at__isnull=True).order_by("-created_at")[:5]
+    resources = list(latest_for_dashboard(user))
     if member is None:
-        return {"member": None, "notifications": notifications}
+        year = optional_project_year(user)
+        return {
+            "member": None,
+            "notifications": notifications,
+            "resources": resources,
+            "project_optional": year is not None,
+            "student_year": year,
+        }
     batch = member.batch
     project = getattr(batch, "project", None)
     milestones = milestone_rows(project) if project else []
-    summary = _summary(milestones) if project else None
+    summary = summarize_progress(milestones) if project else None
     reviews = []
     for review in batch.offering.semester.reviews.filter(publications__offering=batch.offering).order_by("number"):
         released = results.is_released(review, batch.offering)
@@ -979,14 +1022,18 @@ def student(user):
                 "marks": viz.meter(score, total, f"{review.name} marks") if has_marks else None,
             }
         )
-    log = project.progress_logs.select_related("mentor__user").order_by("-created_at").first() if project else None
     final = FinalSubmission.objects.filter(project=project).first() if project else None
+    current = next((row for row in milestones if row.is_current), None)
+    from apps.projects.deliverables import student_hint
+
+    deliverable_hint = student_hint(current)
     return {
         "member": member,
         "batch": batch,
         "project": project,
         "summary": summary,
         "track": viz.student_track(milestones) if milestones else None,
+        "deliverable_hint": deliverable_hint,
         "members": [
             {
                 "name": m.enrollment.student.user.full_name,
@@ -999,9 +1046,10 @@ def student(user):
             )
         ],
         "reviews": reviews,
-        "log": log,
+        **(latest_project_hour(project) if project else {}),
         "final": final,
         "notifications": notifications,
+        "resources": resources,
         "achievements": _achievements(user, "own"),
     }
 
@@ -1009,7 +1057,7 @@ def student(user):
 BUILDERS = {
     roles.ADMIN: admin,
     roles.HEAD: head,
-    roles.MENTOR: lambda user: faculty(user, roles.MENTOR),
+    roles.MENTOR: mentor_home,
     roles.REVIEWER: lambda user: faculty(user, roles.REVIEWER),
     roles.STUDENT: student,
 }

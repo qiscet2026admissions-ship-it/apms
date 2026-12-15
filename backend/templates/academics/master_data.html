@@ -47,7 +47,7 @@ A Branch's Department shows under its name only where its code differs from the 
         <thead><tr><th>Year</th><th class="w-1"><span class="visually-hidden">Actions</span></th></tr></thead>
         <tbody>
         {% for y in years %}
-          <tr><td>{{ y.display_name }}</td>
+          <tr><td>{{ y.display_name }}{% if not y.project_required %} <span class="text-secondary">· Project optional</span>{% endif %}</td>
             <td class="text-end">{% if may_manage %}<a href="{% url 'academics:master_edit' 'year' y.pk %}" class="btn btn-sm">Edit</a>{% endif %}</td></tr>
         {% endfor %}
         </tbody></table></div>

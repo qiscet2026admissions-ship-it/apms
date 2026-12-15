@@ -168,7 +168,7 @@
     var badNo = !no || no < 1 || batches.some(function (b) { return b.no === no; });
     if (!no || no < 1) errors.push('Enter a valid Batch Number.');
     else if (badNo) errors.push('Batch Number ' + no + ' already exists in Section II.');
-    if (selected.length < 2 || selected.length > 6) errors.push('Batch must contain 2–6 students (selected ' + selected.length + ').');
+    if (selected.length < 2) errors.push('A Batch needs at least 2 students (selected ' + selected.length + ').');
     setInvalid($('new-batch-no'), badNo);
     if (errors.length) { alertBox('danger', errors.join('<br>')); return; }
     batches.push({ no: no, mentor: 'Dr. A. Kumar', mine: true, leader: $('new-leader').value, members: selected.slice() });
@@ -182,9 +182,9 @@
   var confirmBtn = $('confirm-formation');
   if (confirmBtn) confirmBtn.addEventListener('click', function () {
     var un = students.length - assigned().length;
-    var small = batches.filter(function (b) { return b.members.length < 2 || b.members.length > 6; });
+    var small = batches.filter(function (b) { return b.members.length < 2; });
     if (un > 0) { alertBox('danger', 'Cannot confirm: ' + un + ' eligible student(s) are not assigned to a Batch.'); return; }
-    if (small.length) { alertBox('danger', 'Cannot confirm: Batch ' + small.map(function (b) { return b.no; }).join(', ') + ' must have 2–6 students.'); return; }
+    if (small.length) { alertBox('danger', 'Batch ' + small.map(function (b) { return b.no; }).join(', ') + ' must have at least 2 students to confirm.'); return; }
     confirmations['Dr. A. Kumar'] = true;
     finalised = Object.keys(confirmations).every(function (m) { return confirmations[m]; });
     alertBox('success', finalised ? 'All Mentors confirmed. Section II batches are final.' : 'You have confirmed. Waiting for the other Mentors.');

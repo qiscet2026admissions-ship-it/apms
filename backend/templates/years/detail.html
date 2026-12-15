@@ -75,6 +75,9 @@
       <div class="card-footer mt-auto d-flex flex-wrap justify-content-between gap-2">
         <div class="d-flex flex-wrap gap-2">
           <a href="{% url 'years:semester' x.s.pk 'milestones' %}" class="btn btn-sm">Setup<span class="visually-hidden"> for {{ x.s.label }}</span></a>
+          {% if may_manage and x.s.status == "ACTIVE" or may_manage and x.s.completed_at %}
+            <a href="{% url 'years:closure' x.s.pk %}" class="btn btn-sm{% if x.s.status == 'ACTIVE' %} btn-primary{% endif %}">Semester Closure</a>
+          {% endif %}
           {% if year.status == "DRAFT" and may_manage %}<a href="{% url 'reviews:list' %}?semester={{ x.s.pk }}" class="btn btn-sm">Reviews<span class="visually-hidden"> for {{ x.s.label }}</span></a>{% endif %}
           {% if x.s.semester_no == 2 and x.s.status in "CONFIGURATION ACTIVE" and x.empty and may_manage %}
             {% with source=semesters.0 %}
@@ -92,15 +95,10 @@
             <input type="hidden" name="semester_no" value="{{ x.s.semester_no }}">
             <button class="btn btn-sm btn-primary" id="activate-semester-{{ x.s.semester_no }}"{% if x.readiness or active_year %} disabled{% endif %}>Start {{ x.s.label }}</button>
           </form>
-        {% elif x.s.semester_no == 1 and x.s.status == "ACTIVE" and may_complete.1 %}
-          <form method="post" action="{% url 'years:action' year.pk %}" onsubmit="return confirm('Complete Semester I and start Semester II? Semester I becomes read-only.')">{% csrf_token %}
+        {% elif x.s.semester_no == 2 and may_start_two %}
+          <form method="post" action="{% url 'years:action' year.pk %}" onsubmit="return confirm('Start Semester II for {{ year.name }}?')">{% csrf_token %}
             <input type="hidden" name="action" value="start_two">
-            <button class="btn btn-sm btn-primary" id="complete-semester-1"{% if x.completion %} disabled{% endif %}>Complete Semester I &amp; Start Semester II</button>
-          </form>
-        {% elif x.s.semester_no == 2 and x.s.status == "ACTIVE" and may_complete.2 %}
-          <form method="post" action="{% url 'years:action' year.pk %}" onsubmit="return confirm('Complete Semester II?')">{% csrf_token %}
-            <input type="hidden" name="action" value="complete_two">
-            <button class="btn btn-sm btn-primary"{% if x.completion %} disabled{% endif %}>Complete Semester II</button>
+            <button class="btn btn-sm btn-primary">Start Semester II</button>
           </form>
         {% endif %}
       </div>

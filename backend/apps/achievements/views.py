@@ -52,7 +52,7 @@ def list_page(request):
     context = {"role": role, "filters": {}}
     if role == roles.STUDENT:
         mine = Achievement.objects.filter(students__user=user) | Achievement.objects.filter(submitted_by=user)
-        context["items"] = _rows(mine.distinct())
+        context["items"] = _rows(services.visible_project_records(user, mine.distinct()))
         context["can_record"] = can(user, "achievement.submit")
         if context["items"].exists():  # an empty portfolio prints nothing
             context["portfolio_link"] = reverse("achievements:report", args=["portfolio"])
@@ -97,7 +97,7 @@ def list_page(request):
                 year_levels=YearDefinition.objects.order_by("year_number"),
                 branches=Branch.objects.order_by("code"),
                 semesters=[(1, "Semester I"), (2, "Semester II")],
-                sections=Section.objects.order_by("code"),
+                sections=Section.objects.in_display_order(),
                 mentors=_mentors(filters["year"]),
                 kinds=Achievement.Kind.choices,
                 statuses=Achievement.Status.choices,
@@ -147,6 +147,7 @@ def _form_page(request, achievement, project):
     projects = Project.objects.filter(
         batch__members__enrollment__student=student,
         batch__offering__semester__academic_year__status=AcademicYear.Status.ACTIVE,
+        batch__offering__semester__status="ACTIVE",
     ).select_related("batch")
     return render(
         request,
@@ -163,6 +164,7 @@ def new(request):
     pk = request.GET.get("project", "")
     if pk.isdigit():
         project = get_object_or_404(Project, pk=int(pk), batch__members__enrollment__student=student)
+        require(request.user, "project.view", project)
     return _form_page(request, None, project)
 
 
@@ -233,7 +235,7 @@ def project_achievements_tab(request, project):
     return {
         "verified": verified,
         "mine": mine,
-        "may_record": is_member and can(user, "achievement.submit"),
+        "may_record": is_member and not project.semester.is_closed and can(user, "achievement.submit"),
         "batch_report_link": (
             f"{reverse('achievements:report', args=['batch'])}?project={project.pk}"
             if is_mentor or can(user, "achievement.report")
@@ -276,7 +278,7 @@ def _report_queryset(request, slug):
             raise ActionNotAllowed("You cannot open this report.")
         if not _may_open_portfolio(user, student):
             raise ActionNotAllowed("You cannot open this report.")
-        return reports.filtered(request, force_status=True)
+        return services.visible_project_records(user, reports.filtered(request, force_status=True))
     require(user, "achievement.report")
     if slug == "verification":
         return reports.filtered(request, default_status=(Achievement.Status.SUBMITTED, Achievement.Status.REJECTED))

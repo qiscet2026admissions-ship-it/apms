@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -6,10 +7,11 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from apps.academics.models import Faculty
+from apps.academics.models import Faculty, offering_sort_key, section_choices
 from apps.batches.models import Batch, SectionOffering
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.core.templatetags.apms import by_department
+from apps.years.access import closed_semesters
 
 from . import scheduling
 from .forms_schedule import SessionForm, VenueForm
@@ -25,10 +27,21 @@ def _int(value):
         return None
 
 
+def _picked(request):
+    """Year, branch and section from the query string. Branch "prime" selects a Prime section."""
+    picked = {}
+    for key in ("year", "branch", "sec"):
+        raw = request.GET.get(key)
+        picked[key] = "prime" if key == "branch" and raw == "prime" else _int(raw)
+    return picked
+
+
 def _review(request):
+    source = Review.objects.filter(semester__academic_year__status="ACTIVE")
+    if not can(request.user, "academic_year.manage"):
+        source = source.exclude(closed_semesters("semester__"))
     reviews = list(
-        Review.objects.filter(semester__academic_year__status="ACTIVE")
-        .select_related("semester")
+        source.select_related("semester")
         .order_by("semester__semester_no", "number")
     )
     chosen = next((r for r in reviews if r.pk == _int(request.GET.get("review"))), None)
@@ -108,7 +121,7 @@ def sessions(request):
     visible = section_ids_for(request.user, review)  # None: every Section (Head, Admin)
     if visible is not None:
         offerings = [o for o in offerings if o.pk in visible]
-    picked = {k: _int(request.GET.get(k)) for k in ("year", "branch", "sec")}
+    picked = _picked(request)
     if any(picked.values()):
         offering = _pick_offering(offerings, picked["year"], picked["branch"], picked["sec"])
     else:
@@ -236,14 +249,14 @@ def reviewer_assignment(request):
     for f in reviewers:
         f.load = load.get(f.pk, 0)
         f.same_name = names[f.user.full_name] > 1  # the employee ID only tells two of the same name apart
-    offerings = list(_offerings(review).order_by("year__year_number", "branch__code", "section__code"))
+    offerings = sorted(_offerings(review), key=offering_sort_key)
     visible = section_ids_for(request.user, review)  # None: every Section (Head, Admin)
     if visible is not None:
         offerings = [o for o in offerings if o.pk in visible]
     counts = _reviewer_counts(review, offerings)
     for o in offerings:
         o.total, o.missing = counts.get(o.pk, (0, 0))
-    picked = {k: _int(request.GET.get(k)) for k in ("year", "branch", "sec")}
+    picked = _picked(request)
     chosen = _int(request.GET.get("section"))
     if any(picked.values()):  # the Year / Branch / Section pickers
         offering = _pick_offering(offerings, picked["year"], picked["branch"], picked["sec"])
@@ -276,7 +289,7 @@ def reviewer_assignment(request):
             "assigned": len(batches) - offering.missing,
             "total": len(batches),
             # Built once per page and shared by every Reviewer dropdown on it.
-            "options": by_department(reviewers, offering.branch.department.code),
+            "options": by_department(reviewers, offering.branch.department.code if offering.branch_id else ""),
         }
     return render(
         request,
@@ -355,7 +368,7 @@ def _next_needing_action(review, after):
 
 def _scheduling_counts(review):
     """The review's Sections in order, each with .total Batches and .missing without a session (three queries)."""
-    offerings = list(_offerings(review).order_by("year__year_number", "branch__code", "section__code"))
+    offerings = sorted(_offerings(review), key=offering_sort_key)
     totals = dict(
         Batch.objects.filter(offering__in=offerings).values_list("offering").annotate(n=Count("pk")).order_by()
     )
@@ -391,25 +404,34 @@ _ranges = ranges  # kept for the tests and callers that use the old name
 
 
 def _pick_offering(offerings, year=None, branch=None, sec=None):
-    """The Section the Year / Branch / Section pickers point at. Each choice narrows the list while something
-    still matches it; otherwise the first Section left that still needs Reviewers, else the first one."""
+    """Keep each filter that matches, then prefer an offering that still needs action."""
     pool = list(offerings)
     for attr, value in (("year_id", year), ("branch_id", branch), ("section_id", sec)):
+        if value is None:
+            continue
+        if attr == "branch_id" and value == "prime":
+            value = None
         narrowed = [o for o in pool if getattr(o, attr) == value]
-        if value is not None and narrowed:
+        if narrowed:
             pool = narrowed
     return next((o for o in pool if o.missing), pool[0] if pool else None)
 
 
 def _picker_choices(offerings, offering):
-    """([years], [branches in the chosen year], [Sections in the chosen year and branch]) in list order."""
+    """([years], [branches in the chosen year], [Sections in the chosen year and branch]) in list order.
+
+    A Prime section is offered as the Branch choice "Prime" so the select stays on it.
+    """
 
     def unique(items):
         return list(dict.fromkeys(items))
 
     years = unique(o.year for o in offerings)
-    branches = unique(o.branch for o in offerings if o.year == offering.year)
-    sections = unique(o.section for o in offerings if o.year == offering.year and o.branch == offering.branch)
+    same_year = [o for o in offerings if o.year == offering.year]
+    branches = unique(o.branch for o in same_year if o.branch is not None)
+    if any(o.branch is None for o in same_year):
+        branches.append(SimpleNamespace(pk="prime", code="Prime"))
+    sections = section_choices(o.section for o in same_year if o.branch == offering.branch)
     return years, branches, sections
 
 

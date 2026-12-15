@@ -1,6 +1,7 @@
 """Small, read-only feed for the startup updates modal."""
 
 import datetime
+import re
 
 from django.db.models import Exists, F, OuterRef, Q
 from django.urls import reverse
@@ -13,6 +14,7 @@ from apps.dashboard.services import active_semester
 from apps.disputes.models import Challenge
 from apps.evaluations.services import deadline_for, my_worklist
 from apps.projects.models import DeadlineExtension, DefinitionChange, MilestoneProgress, Project
+from apps.projects.services import instant_from_parts
 from apps.reviews.models import ReviewerAssignment, ReviewSession, SessionBatch
 from apps.submissions.models import FinalSubmission
 
@@ -24,8 +26,20 @@ def _local_link(link):
     return link if link.startswith("/") and not link.startswith("//") and "\\" not in link else ""
 
 
-def _item(title, link, *, detail="", level="info", deadline=None):
-    return {"title": title, "link": _local_link(link), "detail": detail, "level": level, "deadline": deadline}
+def _item(title, link, *, detail="", level="info", deadline=None, key=None, since=None, today=False):
+    """One task. ``key`` names its source record, so the same decision reached from two sources counts once;
+    ``since`` is when a decision started waiting."""
+    link = _local_link(link)
+    return {
+        "title": title,
+        "link": link,
+        "detail": detail,
+        "level": level,
+        "deadline": deadline,
+        "key": key or f"{link}|{title}|{detail}",
+        "since": since,
+        "today": today,  # tied to an event happening today, such as this Batch's review session
+    }
 
 
 def _date(moment):
@@ -36,7 +50,7 @@ def _project_link(project_id, tab):
     return reverse("projects:detail", args=[project_id]) + f"?tab={tab}"
 
 
-def _due(title, link, deadline, now, detail=""):
+def _due(title, link, deadline, now, detail="", key=None):
     overdue = deadline and deadline < now
     soon = deadline and deadline <= now + datetime.timedelta(days=2)
     status = "Overdue" if overdue else "Due soon" if soon else "Pending"
@@ -46,6 +60,7 @@ def _due(title, link, deadline, now, detail=""):
         detail=" · ".join(filter(None, [detail, status, _date(deadline)])),
         level="danger" if overdue else "warning",
         deadline=deadline,
+        key=key,
     )
 
 
@@ -60,8 +75,16 @@ def _projects(user, role, semester):
     return qs.none()
 
 
+def _awaiting_mentor(milestone):
+    """A saved submission with the Mentor. Unsaved in-memory rows are not awaiting."""
+    from apps.projects.deliverables import is_awaiting
+
+    latest = milestone.submissions.order_by("-version_no").first()
+    return latest is not None and is_awaiting(latest)
+
+
 def _project_attention(user, role, semester, now):
-    projects = _projects(user, role, semester).exclude(status=Project.Status.COMPLETED)
+    projects = _projects(user, role, semester).exclude(status__in=Project.CLOSED_STATUSES)
     labels = {p.pk: f"{p.batch.offering} · Batch {p.batch.number}" for p in projects}
     items = []
     # Progress rows are created lazily by project pages. Include unsaved rows
@@ -75,27 +98,36 @@ def _project_attention(user, role, semester, now):
         extensions.setdefault((extension.definition_id, extension.project_id), extension.new_deadline)
     milestones = [m for m in recorded if m.status == "PENDING"]
     for definition in semester.milestones.filter(active=True):
+        definition.semester = semester
         for project in projects:
             if (project.pk, definition.pk) not in have:
-                deadline = extensions.get(
-                    (definition.pk, project.pk), extensions.get((definition.pk, None), definition.default_deadline)
-                )
+                extension = extensions.get((definition.pk, project.pk), extensions.get((definition.pk, None)))
+                deadline = instant_from_parts(definition, project, extension)
                 milestones.append(
                     MilestoneProgress(project=project, definition=definition, effective_deadline=deadline)
                 )
     current = {}
     for milestone in sorted(milestones, key=lambda m: m.definition.sequence_no):
         current.setdefault(milestone.project_id, milestone)
+    awaiting = set()
+    if role == roles.MENTOR:
+        # The submission itself is the Mentor's task (see _mentor_reviews); one query for every Batch.
+        from apps.projects.deliverables import awaiting_queryset
+
+        awaiting = set(awaiting_queryset(user, semester).values_list("progress_id", flat=True))
     for milestone in current.values():
+        if milestone.pk and (milestone.pk in awaiting if role == roles.MENTOR else _awaiting_mentor(milestone)):
+            continue
         if milestone.effective_deadline and milestone.effective_deadline <= now + datetime.timedelta(days=2):
             items.append(
                 _due(
                     f"M{milestone.definition.sequence_no}: "
-                    f"{'Review' if role == roles.MENTOR else 'Update'} {milestone.definition.name}",
+                    f"{'Follow up' if role == roles.MENTOR else 'Update'} {milestone.definition.name}",
                     _project_link(milestone.project_id, "milestones"),
                     milestone.effective_deadline,
                     now,
                     labels[milestone.project_id],
+                    key=f"milestone:{milestone.project_id}:{milestone.definition_id}",
                 )
             )
     finals = FinalSubmission.objects.filter(project__in=projects)
@@ -191,6 +223,39 @@ def _project_attention(user, role, semester, now):
     return items
 
 
+def _wait_label(since, now):
+    days = (now - since).days
+    return "waiting since today" if days < 1 else f"waiting {days} day{'s' if days != 1 else ''}"
+
+
+def _mentor_reviews(user, semester, now):
+    """Each milestone submission waiting for this Mentor opens straight onto its review page."""
+    from apps.projects.deliverables import awaiting_queryset
+
+    items = []
+    rows = awaiting_queryset(user, semester).select_related(
+        "progress__project__batch__offering__year", "progress__project__batch__offering__branch"
+    )
+    for submission in rows:
+        progress = submission.progress
+        batch = progress.project.batch
+        items.append(
+            _item(
+                f"Review M{progress.definition.sequence_no}: {progress.definition.name}",
+                reverse("projects:review", args=[submission.pk]),
+                detail=" · ".join(
+                    [f"{batch.offering} · Batch {batch.number}", f"V{submission.version_no}", _wait_label(
+                        submission.submitted_at, now
+                    )]
+                ),
+                level="warning",
+                key=f"milestone:{progress.project_id}:{progress.definition_id}",
+                since=submission.submitted_at,
+            )
+        )
+    return items
+
+
 def _admin_attention(now):
     from apps.accounts.models import User
     from apps.core.backup import list_backups
@@ -234,19 +299,27 @@ def _head_attention(semester, now):
             _item(
                 problem,
                 reverse("years:semester", args=[semester.pk, tab]),
-                detail=semester.label,
+                detail=f"{semester.label} setup is not finished",
                 level="danger",
+                key=f"setup:{semester.pk}:{problem}",
             )
         )
     branches = Branch.objects.in_bulk()
     sections = Section.objects.in_bulk()
     for year, branch_id, section_id, count in cohorts_without_mentor(semester):
+        section = sections[section_id]
+        if branch_id is None:
+            place = section.label
+            branch_query = ""
+        else:
+            place = f"{branches[branch_id]} · {section}"
+            branch_query = f"&branch={branch_id}"
         items.append(
             _item(
                 "Assign a mentor",
                 reverse("batches:mentor_assignment")
-                + f"?semester={semester.pk}&year={year.pk}&branch={branch_id}&section={section_id}&without=1",
-                detail=f"{year} · {branches[branch_id]} · {sections[section_id]} · {count} students waiting",
+                + f"?semester={semester.pk}&year={year.pk}{branch_query}&section={section_id}&without=1",
+                detail=f"{year} · {place} · {count} student{'s' if count != 1 else ''} waiting",
                 level="danger",
             )
         )
@@ -282,7 +355,75 @@ def _head_attention(semester, now):
                     deadline=challenge.resolution_deadline,
                 )
             )
-    for review in semester.reviews.exclude(status="COMPLETED").order_by("number"):
+    from apps.batches.models import SectionOffering
+    from apps.reviews.services import review_problems
+
+    open_reviews = list(semester.reviews.exclude(status="COMPLETED").order_by("number"))
+    held = {}  # Section -> reviews it holds up: an unpublished review cannot reach unfinished Batches
+    published = set()
+    for review in open_reviews:
+        published.update((review.pk, pk) for pk in review.publications.values_list("offering_id", flat=True))
+    for offering in (
+        SectionOffering.objects.filter(semester=semester, formation_status="OPEN", mentor_assignments__active=True)
+        .distinct()
+        .select_related("year", "branch", "section")
+    ):
+        held[offering.pk] = [r.number for r in open_reviews if (r.pk, offering.pk) not in published]
+        blocks = held[offering.pk]
+        items.append(
+            _item(
+                "Finalise Batches",
+                reverse("batches:board", args=[offering.pk]),
+                detail=" · ".join(
+                    filter(
+                        None,
+                        [
+                            str(offering),
+                            f"holds up Review {', '.join(map(str, blocks))}" if blocks else "",
+                        ],
+                    )
+                ),
+                level="danger" if blocks else "warning",
+                key=f"formation:{offering.pk}",
+            )
+        )
+    for review in open_reviews:
+        prefix = f"{review}: "
+        setup = [p.removeprefix(prefix) for p in review_problems(review)] if review.is_configurable else []
+        if setup:
+            items.append(
+                _item(
+                    f"Finish {review} set-up",
+                    reverse("reviews:detail", args=[review.pk]),
+                    detail=setup[0] + (f" (+{len(setup) - 1} more)" if len(setup) > 1 else ""),
+                    level="warning",
+                    key=f"review-setup:{review.pk}",
+                )
+            )
+    from apps.dashboard import overview
+
+    for state in overview.batch_states(semester, now):
+        # A decision still waiting after seven active days (paused time excluded) needs the Head's follow-up.
+        if state.state != overview.AWAITING or not state.since or now - state.since < datetime.timedelta(
+            days=overview.FOLLOW_UP_DAYS
+        ):
+            continue
+        batch = state.batch
+        mentor = state.mentor.full_name if state.mentor else "No Mentor assigned"
+        items.append(
+            _item(
+                "Follow up a waiting decision",
+                _project_link(batch.project.pk, "milestones"),
+                detail=(
+                    f"{batch.offering} · Batch {batch.number} · {state.reason} · Mentor {mentor} · "
+                    f"waiting {(now - state.since).days} days"
+                ),
+                level="warning",
+                key=f"follow-up:{state.extra.get('submission') or batch.pk}",
+                since=state.since,
+            )
+        )
+    for review in open_reviews:
         for offering in ready_sections(review):
             items.append(
                 _item(
@@ -304,7 +445,8 @@ def _head_attention(semester, now):
                         f"Release {review} results",
                         reverse("results:release")
                         + f"?review={review.pk}&year={offering.year_id}"
-                        + f"&branch={offering.branch_id}&sec={offering.section_id}",
+                        + (f"&branch={offering.branch_id}" if offering.branch_id else "")
+                        + f"&sec={offering.section_id}",
                         detail=str(offering),
                         level="success",
                     )
@@ -319,6 +461,7 @@ def _head_attention(semester, now):
                             review.evaluation_deadline,
                             now,
                             f"{offering} · {' '.join(pending)}",
+                            key=f"evaluations-late:{review.pk}:{offering.pk}",
                         )
                     )
     return items
@@ -331,6 +474,8 @@ def _attention(user, role, semester, now):
     if semester is not None:
         if role == roles.HEAD:
             items.extend(_head_attention(semester, now))
+        if role == roles.MENTOR:
+            items.extend(_mentor_reviews(user, semester, now))
         if role in (roles.MENTOR, roles.STUDENT):
             items.extend(_project_attention(user, role, semester, now))
         if role in (roles.MENTOR, roles.REVIEWER):
@@ -343,23 +488,28 @@ def _attention(user, role, semester, now):
                     or (evaluation and evaluation.status == "SUBMITTED")
                 ):
                     continue
-                from apps.reviews.scheduling import marking_closed
+                from apps.reviews.scheduling import batch_session
 
-                if marking_closed(row["review"], row["batch"], now):
-                    continue
+                # Same rule as scheduling.marking_closed, reading the session once: marks open when it starts.
+                session = batch_session(row["review"], row["batch"])
+                if session is None or timezone.make_aware(
+                    datetime.datetime.combine(session.date, session.start_time)
+                ) > now:
+                    continue  # no session, or a future one: never an editable evaluation
+                on_review_day = session.date == timezone.localdate(now)
                 deadline = deadline_for(row["review"], evaluation)
                 action = "correct" if evaluation and evaluation.status == "REOPENED" else "submit"
                 if deadline and deadline < now:
                     action = "request more time for"
-                items.append(
-                    _due(
-                        f"{row['review']}: {action} evaluation",
-                        reverse("evaluations:form", args=[row["review"].pk, row["batch"].pk, row["kind"].lower()]),
-                        deadline,
-                        now,
-                        f"{row['batch'].offering} · Batch {row['batch'].number}",
-                    )
+                item = _due(
+                    f"{row['review']}: {action} evaluation",
+                    reverse("evaluations:form", args=[row["review"].pk, row["batch"].pk, row["kind"].lower()]),
+                    deadline,
+                    now,
+                    f"{row['batch'].offering} · Batch {row['batch'].number}",
                 )
+                item["today"] = on_review_day
+                items.append(item)
             challenges = Challenge.objects.filter(project__batch__offering__semester=semester, status="UNRESOLVED")
             if role == roles.REVIEWER:
                 assignments = ReviewerAssignment.objects.filter(
@@ -399,7 +549,8 @@ def _attention(user, role, semester, now):
             items.append(
                 _item(
                     f"Verify: {achievement.title}",
-                    reverse("achievements:detail", args=[achievement.pk]),
+                    # Verifying returns to the dashboard the task was opened from.
+                    reverse("achievements:detail", args=[achievement.pk]) + "?next=%2F",
                     detail=f"{achievement.submitted_by.full_name} · {achievement.get_kind_display()}",
                     level="warning",
                 )
@@ -487,22 +638,48 @@ def _events(user, role, semester, now):
     return items
 
 
+def _natural(text):
+    """Sort "Batch 2" before "Batch 10"."""
+    return [(0, int(part), "") if part.isdigit() else (1, 0, part.lower()) for part in re.split(r"(\d+)", text)]
+
+
+def urgency(item, now):
+    """0 blocks today's work, 1 overdue, 2 due today, 3 the rest."""
+    deadline = item["deadline"]
+    if deadline is None and item["level"] == "danger":
+        return 0
+    if deadline is not None and deadline < now:
+        return 1
+    if deadline is not None and timezone.localtime(deadline).date() <= timezone.localtime(now).date():
+        return 2
+    if item.get("today"):  # review day: that day's evaluations rise without changing the navigation
+        return 2
+    return 3
+
+
+def tasks(user, role, semester=None, now=None):
+    """Every open task for the selected role, once each, most urgent first.
+
+    The dashboard and Updates show the same list; each applies its own display limit afterwards.
+    Blockers first, then overdue work, work due today and the rest. Within a group the nearest
+    deadline or the longest wait comes first, then Section and Batch order.
+    """
+    now = now or timezone.now()
+    semester = active_semester() if semester is None else semester
+    unique = {}
+    for item in _attention(user, role, semester, now):
+        unique.setdefault(item["key"], item)
+    far = now + datetime.timedelta(days=3650)
+    return sorted(
+        unique.values(),
+        key=lambda i: (urgency(i, now), i["deadline"] or i["since"] or far, _natural(i["detail"]), i["title"]),
+    )
+
+
 def feed(user, role):
     now = timezone.now()
     semester = active_semester()
-    attention = _attention(user, role, semester, now)
-    attention.sort(
-        key=lambda i: (
-            0
-            if i["deadline"] and i["deadline"] < now
-            else 1
-            if i["deadline"] and i["deadline"] <= now + datetime.timedelta(days=2)
-            else 2
-            if i["level"] == "danger"
-            else 3,
-            i["deadline"] or now + datetime.timedelta(days=3650),
-        )
-    )
+    attention = tasks(user, role, semester, now)
     visible = announcements.visible_to(user)
     # The modal follows the selected role, even when this account holds others.
     if role not in (roles.ADMIN, roles.HEAD):
@@ -561,7 +738,7 @@ def feed(user, role):
             key = (item["title"], item["link"], item["detail"])
             if key not in seen:
                 seen.add(key)
-                unique.append({k: v for k, v in item.items() if k != "deadline"})
+                unique.append({k: v for k, v in item.items() if k not in ("deadline", "key", "since")})
         group["items"] = unique
         group.setdefault("count", len(unique))
     sizes = [min(2, len(g["items"])) for g in groups]

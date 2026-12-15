@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{% if question %}Edit question{% else %}Ask a question{% endif %}{% endblock %}
+{% block pretitle %}<a href="{% if question %}{% url 'questions:detail' question.pk %}{% else %}{% url 'questions:list' %}{% endif %}">Questions</a>{% endblock %}
+{% block page_title %}{% if question %}Edit question{% else %}Ask a question{% endif %}{% endblock %}
+{% block content %}
+<form method="post" class="card" style="max-width:52rem">{% csrf_token %}
+  <div class="card-body">
+    <div class="mb-3">
+      <label class="form-label required" for="title">Title</label>
+      <input class="form-control" id="title" name="title" maxlength="200" value="{{ form.title }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label required" for="body">Question</label>
+      <textarea class="form-control" id="body" name="body" rows="12" maxlength="20000" required>{{ form.body }}</textarea>
+      <div class="form-hint">Ask technical questions. Use Markdown for code. Leave out marks, review documents, and files.</div>
+    </div>
+    <div class="mb-0">
+      <label class="form-label required" for="tags">Tags</label>
+      <input class="form-control" id="tags" name="tags" maxlength="250" value="{{ form.tags }}" required>
+      <div class="form-hint">1–5 tags, separated by commas.</div>
+    </div>
+  </div>
+  <div class="card-footer d-flex">
+    <a href="{% if question %}{% url 'questions:detail' question.pk %}{% else %}{% url 'questions:list' %}{% endif %}" class="btn">Cancel</a>
+    <button type="submit" class="btn btn-primary ms-auto">{% if question %}Save{% else %}Post question{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

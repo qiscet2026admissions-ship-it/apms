@@ -15,10 +15,10 @@
         {% for y in years %}<option value="{{ y.pk }}"{% if y.pk == s.offering.year_id %} selected{% endif %}>{{ y }}</option>{% endfor %}
       </select>
       <select name="branch" class="form-select w-auto reviewer-pick-field" aria-label="Branch" data-auto-submit>
-        {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == s.offering.branch_id %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
+        {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == s.offering.branch_id or b.pk == "prime" and not s.offering.branch_id %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
       </select>
       <select name="sec" id="pick-section" class="form-select w-auto reviewer-pick-field" aria-label="Section" data-auto-submit>
-        {% for x in secs %}<option value="{{ x.pk }}"{% if x.pk == s.offering.section_id %} selected{% endif %}>Section {{ x.code }}</option>{% endfor %}
+        {% for x in secs %}<option value="{{ x.pk }}"{% if x.pk == s.offering.section_id %} selected{% endif %}>Section {{ x.label }}</option>{% endfor %}
       </select>
       {% endwith %}
       <label class="form-check m-0"><input class="form-check-input" type="checkbox" name="missing" value="1"{% if only_missing %} checked{% endif %} onchange="this.form.submit()"><span class="form-check-label">Only Batches without a Reviewer</span></label>
@@ -78,7 +78,7 @@
     <span>Copy assignments from</span>
     <select name="source" class="form-select w-auto" aria-label="Review to copy from">{% for r in sources %}<option value="{{ r.pk }}">{% if r.semester_id != review.semester_id %}{{ r.semester.label }} · {% endif %}{{ r.name }}</option>{% endfor %}</select>
     <button class="btn">Copy</button>
-    <span class="small text-secondary">Existing assignments are replaced; you can adjust them afterwards. From the other semester, each Mentor's Batches get the Reviewer they had there.</span>
+    <span class="small text-secondary">Existing assignments are replaced. From the other semester, each Mentor's Batches get the Reviewer they had there.</span>
   </form>
   </div>
 </details>

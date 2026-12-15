@@ -87,9 +87,14 @@ def test_every_role_opens_the_report_and_sees_every_batch(client, world, admin, 
 
 
 def test_a_student_opens_on_their_own_section(client, world):
-    resp = _get(client, world["students"][0].user)
+    student = world["students"][0].user
+    resp = _get(client, student)
     assert resp.context["defaulted"]
     assert _sections(_rows(resp.content.decode())) == [("II", "1"), ("II", "2")]
+    query = resp.context["all_sections_query"]
+    assert "Show all sections" in resp.content.decode()
+    all_sections = _get(client, student, f"?{query}")
+    assert _sections(_rows(all_sections.content.decode())) == [("I", "1"), ("II", "1"), ("II", "2")]
 
 
 def test_staff_open_on_the_first_year_and_all_stays_all(client, world):
@@ -249,7 +254,7 @@ def test_no_semester_shows_the_empty_state(client, make_student):
     student = make_student("22CS041")
     resp = _get(client, student.user)
     assert resp.status_code == 200
-    assert EMPTY in resp.content.decode()
+    assert "No semester available." in resp.content.decode()
 
 
 def test_empty_filter_result_shows_the_empty_state(client, world):

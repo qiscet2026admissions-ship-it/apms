@@ -1,0 +1,9 @@
+{% if latest_missed %}
+  <div class="small text-secondary mb-2"><a href="{{ latest_log.get_absolute_url }}">Project Hour on {{ latest_log.created_at|date:"d M Y" }}</a> · Everyone was absent</div>
+{% endif %}
+{% if latest_advice %}
+  <div class="text-break">{{ latest_advice.next_action|linebreaksbr }}</div>
+  <div class="small text-secondary mt-1">
+    {{ latest_advice.mentor.user.full_name }} · <a href="{{ latest_advice.get_absolute_url }}">{{ latest_advice.created_at|date:"d M Y" }}</a>
+  </div>
+{% endif %}

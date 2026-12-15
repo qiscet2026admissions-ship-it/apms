@@ -1,18 +1,21 @@
 {% load apms %}
-{% if final_opens_after %}
-  <div class="alert alert-secondary readonly-banner"><i class="ti ti-lock me-1"></i>Final submission opens when {{ final_opens_after }} results are released.
-    {% if final_deadline %}Deadline: {{ final_deadline|date:"d M Y" }}.{% endif %}</div>
+{% if final_opens_after and not project.is_closed and not final.submitted_at %}
+  <div class="alert alert-secondary readonly-banner">Final submission opens when {{ final_opens_after }} results are released.
+    {% if final_deadline %}Due {{ final_deadline|date:"d M Y" }}.{% endif %}</div>
 {% else %}
   <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <span>Status {% status_badge final.get_status_display %}</span>
+    {% if not project.is_closed %}{% status_badge final.get_status_display %}{% endif %}
     {% if final.is_late %}{% status_badge "Late" %}{% endif %}
     <span class="text-secondary small ms-auto">Deadline {{ final_deadline|date:"d M Y"|default:"not set" }}{% if final.submitted_at %} · submitted {{ final.submitted_at|date:"d M Y H:i" }} by {{ final.submitted_by.full_name }}{% endif %}</span>
   </div>
-  {% if final.status == "RETURNED" and final.mentor_comment %}
-    <div class="alert alert-warning"><div class="fw-bold">Changes requested by your Mentor</div>{{ final.mentor_comment|linebreaksbr }}</div>
+  {% if not project.is_closed and final.editable_by_students and final.mentor_comment %}
+    <div class="alert alert-warning"><div class="fw-bold">Changes requested</div>{{ final.mentor_comment|linebreaksbr }}</div>
   {% endif %}
   {% if final.status == "APPROVED" %}
-    <div class="alert alert-success"><i class="ti ti-circle-check me-1"></i>Approved by {{ final.approved_by.user.full_name }} on {{ final.approved_at|date:"d M Y" }}. The project is complete; its files, milestones, TRL and problem definition are locked and its ranking is fixed.</div>
+    <div class="alert alert-success">Approved by {{ final.approved_by.user.full_name }} on {{ final.approved_at|date:"d M Y" }}.
+    {% if final.closing_note %}<div class="mt-2">{{ final.closing_note|linebreaksbr }}</div>{% endif %}</div>
+  {% elif project.status == "INCOMPLETE" and final.closing_note %}
+    <div class="alert alert-warning">{{ final.closing_note|linebreaksbr }}</div>
   {% endif %}
   <div class="table-responsive">
     <table class="table table-vcenter card-table final-table">
@@ -26,31 +29,76 @@
             <form method="post" enctype="multipart/form-data" class="d-flex gap-2 justify-content-end">{% csrf_token %}
               <input type="hidden" name="action" value="upload"><input type="hidden" name="item" value="{{ item.pk }}">
               <input type="file" name="file" class="form-control form-control-sm" style="max-width:15rem" aria-label="File for {{ item.item_name }}" required>
-              <button class="btn btn-sm btn-primary">{% if f %}Replace{% else %}Upload{% endif %}</button></form></td>{% endif %}
+              <button class="btn btn-sm btn-primary">{% if f %}Replace{% else %}Upload{% endif %}</button></form>
+            {% if reusable %}
+            <form method="post" class="d-flex flex-wrap gap-2 justify-content-end mt-2">{% csrf_token %}
+              <input type="hidden" name="action" value="upload"><input type="hidden" name="item" value="{{ item.pk }}">
+              <label class="visually-hidden" for="final-reuse-{{ item.pk }}">Select from Milestone Deliverables</label>
+              <select class="form-select form-select-sm" id="final-reuse-{{ item.pk }}" name="source">
+                {% for source in reusable %}<option value="{{ source.pk }}">M{{ source.submission.progress.definition.sequence_no }} · {{ source.file.original_file_name }}</option>{% endfor %}
+              </select>
+              <button class="btn btn-sm">Select from Milestone Deliverables</button>
+            </form>
+            {% endif %}</td>{% endif %}
         </tr>
-      {% empty %}<tr><td colspan="{% if may_upload %}3{% else %}2{% endif %}" class="text-secondary">The semester has no checklist items.</td></tr>{% endfor %}
+      {% empty %}<tr><td colspan="{% if may_upload %}3{% else %}2{% endif %}" class="text-secondary">No checklist items.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
+  {% if previous_files %}
+    <details class="mt-3">
+      <summary>Earlier files</summary>
+      <ul class="mt-2 mb-0">
+        {% for version in previous_files %}
+          <li>{{ version.item_file.item.item_name }} · <a href="{% url 'files:download' version.file_id %}">{{ version.file.original_file_name }}</a> <span class="small text-secondary">{{ version.file.uploaded_at|date:"d M Y H:i" }}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
   {% if may_upload %}
     <form method="post" class="mt-3 d-flex align-items-center gap-2">{% csrf_token %}<input type="hidden" name="action" value="submit">
-      <button class="btn btn-primary"{% if final_missing %} disabled{% endif %}><i class="ti ti-send me-1"></i>{% if final.status == "RETURNED" %}Resubmit{% else %}Submit to Mentor{% endif %}</button>
-      {% if final_missing %}<span class="small text-secondary">Still needed: {{ final_missing|join:", " }}</span>{% endif %}
+      <button class="btn btn-primary"{% if final_missing %} disabled{% endif %}>{% if final.status == "RETURNED" %}Resubmit{% else %}Submit to Mentor{% endif %}</button>
+      {% if final_missing %}<span class="small text-secondary">Upload {{ final_missing|join:", " }} before submitting.</span>{% endif %}
     </form>
   {% endif %}
   {% if may_review %}
     <div class="row g-3 mt-2">
       <div class="col-md-6">
-        <form method="post" onsubmit="return confirm('Approve the final submission? The project will be completed and locked, and its ranking fixed.')">{% csrf_token %}
-          <input type="hidden" name="action" value="approve"><button class="btn btn-success"{% if approval_problems %} disabled{% endif %}><i class="ti ti-check me-1"></i>Approve and Complete Project</button></form>
-        {% if approval_problems %}<ul class="small text-danger mt-2 mb-0">{% for p in approval_problems %}<li>{{ p }}</li>{% endfor %}</ul>
-          <a href="?tab=milestones" class="btn btn-sm mt-2"><i class="ti ti-flag me-1"></i>Open Milestones</a>{% endif %}
+        <form method="post" onsubmit="return confirm('Approve and lock this project?')">{% csrf_token %}
+          <input type="hidden" name="action" value="approve">
+          <label class="form-label" for="closing-remarks">Closing remarks (optional)</label>
+          <textarea class="form-control mb-2" name="remarks" id="closing-remarks" maxlength="4000" rows="2"></textarea>
+          <button class="btn btn-success"{% if closure_blocker or milestone_blockers %} disabled{% endif %}>Approve Project</button>
+          {% if milestone_blockers %}<div class="small text-danger mt-2">Complete these milestones first: {{ milestone_blockers|join:", " }}.</div>{% endif %}
+        </form>
       </div>
       <div class="col-md-6">
         <form method="post">{% csrf_token %}<input type="hidden" name="action" value="send_back">
-          <textarea class="form-control mb-2" name="comment" rows="2" placeholder="What should the students change?" aria-label="Changes needed" required></textarea>
-          <button class="btn"><i class="ti ti-arrow-back-up me-1"></i>Send Back for Changes</button></form>
+          <label class="form-label" for="changes-needed">Changes needed</label>
+          <textarea class="form-control mb-2" id="changes-needed" name="comment" rows="2" required></textarea>
+          <button class="btn">Return for Changes</button></form>
       </div>
     </div>
   {% endif %}
+{% endif %}
+{% if closure_blocker %}
+  <p class="small text-danger mt-3 mb-0">{{ closure_blocker }}</p>
+{% endif %}
+{% if may_mark_incomplete %}
+  <form method="post" class="mt-3">{% csrf_token %}
+    <input type="hidden" name="action" value="mark_incomplete">
+    <label class="form-label" for="incomplete-reason">Reason</label>
+    <textarea class="form-control mb-2" id="incomplete-reason" name="reason" maxlength="4000" rows="2" required></textarea>
+    <button class="btn btn-outline-danger"{% if closure_blocker %} disabled{% endif %}>Mark Incomplete</button>
+  </form>
+{% elif incomplete_note %}
+  <p class="small text-secondary mt-3 mb-0">{{ incomplete_note }}</p>
+{% endif %}
+{% if may_reopen %}
+  <form method="post" class="mt-3">{% csrf_token %}
+    <input type="hidden" name="action" value="reopen">
+    <label class="form-label" for="reopen-reason">Reason for reopening</label>
+    <textarea class="form-control mb-2" id="reopen-reason" name="reason" maxlength="4000" rows="2" required></textarea>
+    <button class="btn btn-outline-primary">Reopen Project</button>
+  </form>
 {% endif %}

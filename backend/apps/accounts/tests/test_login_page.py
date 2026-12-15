@@ -8,7 +8,8 @@ def test_sign_in_page_is_two_fields_and_one_button(client, db):
     assert "Sign in to your account" not in html  # the button already says it
     assert 'class="form-label required"' not in html  # both fields are plainly needed
     assert '<button type="submit" class="btn btn-primary w-100">Sign in</button>' in html
-    assert 'placeholder="Roll Number or Employee ID"' in html and "Forgot password? Ask Admin." in html
+    assert 'placeholder="Roll Number or Employee ID"' in html
+    assert "Forgot password? Ask Admin." in html
 
 
 def test_other_forms_still_mark_required_fields(client, db, head):

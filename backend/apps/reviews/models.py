@@ -197,6 +197,9 @@ class Venue(models.Model):
     name = models.CharField(max_length=200, unique=True)
     capacity = models.PositiveIntegerField(null=True, blank=True)
     active = models.BooleanField(default=True)
+    project_room = models.OneToOneField(
+        "stock.ProjectRoom", null=True, blank=True, on_delete=models.PROTECT, related_name="review_venue"
+    )
 
     class Meta:
         ordering = ["name"]

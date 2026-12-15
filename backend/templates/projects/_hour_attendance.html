@@ -1,0 +1,18 @@
+{% if roster %}
+<fieldset class="hour-attendance mt-3">
+  <legend class="form-label mb-2">Attendance</legend>
+  <input type="hidden" name="attendance" value="1">
+  <div class="row g-1">
+    {% for row in roster %}
+      <div class="col-12 col-md-6">
+        <input type="hidden" name="roster" value="{{ row.student.pk }}">
+        <label class="form-check">
+          <input class="form-check-input" type="checkbox" name="present" value="{{ row.student.pk }}"{% if row.present %} checked{% endif %}>
+          <span class="form-check-label">{{ row.student.user.full_name }} <span class="text-secondary tabular">{{ row.student.roll_number }}</span></span>
+        </label>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="form-hint">Tick those present.</div>
+</fieldset>
+{% endif %}

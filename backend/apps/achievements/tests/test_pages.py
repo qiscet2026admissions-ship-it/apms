@@ -28,7 +28,7 @@ def item(section, batch):
 def test_student_records_a_project_achievement_end_to_end(client, section, batch):
     student = Student.objects.get(roll_number="22CS001")
     client.force_login(student.user)
-    assert "No achievements recorded yet." in client.get(reverse("achievements:list")).content.decode()
+    assert "No achievements yet." in client.get(reverse("achievements:list")).content.decode()
     page = client.get(reverse("achievements:new"), {"project": batch.project.pk})
     assert page.status_code == 200
     assert page.content.decode().count("checked") >= 3

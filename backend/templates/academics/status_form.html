@@ -21,7 +21,7 @@
       {% elif not form.final %}
         {% include "includes/field.html" with field=form.status %}
         {% if form.reactivating %}
-          <p class="text-secondary small">Reactivating keeps the Roll Number and Branch. Choose the new Year, Semester and Section.</p>
+          <p class="text-secondary small">Reactivating keeps the Roll Number and Branch.</p>
           <div class="row">
             <div class="col-md-4">{% include "includes/field.html" with field=form.year %}</div>
             <div class="col-md-4">{% include "includes/field.html" with field=form.semester_no %}</div>

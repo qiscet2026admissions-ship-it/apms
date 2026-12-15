@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Help{% endblock %}
+{% block page_title %}Help{% endblock %}
+{% block page_actions %}{% if may_manage %}<a class="btn" href="{% url 'help:manage' %}">Manage articles</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:40rem">
+  <div class="list-group list-group-flush">
+    {% for article in articles %}
+    <a class="list-group-item list-group-item-action" href="{% url 'help:detail' article.pk %}">
+      <span class="fw-medium">{{ article.title }}</span>
+      {% if article.file_id %}<i class="ti ti-paperclip text-secondary ms-1" aria-hidden="true"></i><span class="visually-hidden">Attachment</span>{% endif %}
+    </a>
+    {% empty %}
+    <div class="list-group-item text-secondary">No help articles.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

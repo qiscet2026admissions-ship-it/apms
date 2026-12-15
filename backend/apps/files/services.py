@@ -13,7 +13,19 @@ from django.utils import timezone
 from .models import FileRecord
 
 # Top-level folders (Architecture §36). New areas are added here deliberately.
-AREAS = {"review-files", "final-submissions", "announcement-files", "profile-photos", "exports", "achievement-proofs"}
+AREAS = {
+    "review-files",
+    "final-submissions",
+    "announcement-files",
+    "feedback-files",
+    "resource-files",
+    "help-files",
+    "profile-photos",
+    "exports",
+    "achievement-proofs",
+    "milestone-files",
+    "milestone-templates",
+}
 
 _SAFE_EXT = re.compile(r"^\.[a-z0-9]{1,10}$")
 
@@ -67,8 +79,18 @@ def store(uploaded_file, user, area):
         raise
 
 
+def discard(record):
+    """Delete a committed, unreferenced FileRecord and then unlink its bytes."""
+    root = _root()
+    path = (root / record.storage_path).resolve()
+    if root not in path.parents:
+        raise ValueError("File path escapes the protected root.")
+    record.delete()  # PROTECT keeps both the record and bytes when the file is still referenced.
+    path.unlink(missing_ok=True)
+
+
 # Types a browser can show without running anything; everything else is downloaded.
-VIEWABLE = {"application/pdf", "image/png", "image/jpeg", "text/plain"}
+VIEWABLE = {"application/pdf", "image/png", "image/jpeg", "image/webp", "text/plain"}
 
 
 def viewable(mime_type):
@@ -76,7 +98,7 @@ def viewable(mime_type):
 
 
 def view_response(record):
-    """Show a safe file in the browser (PDF, PNG/JPEG, plain text), sandboxed; any other file downloads."""
+    """Show viewable files in the browser with the existing sandbox rules."""
     if not viewable(record.mime_type):
         return response(record)
     path = _absolute(record)

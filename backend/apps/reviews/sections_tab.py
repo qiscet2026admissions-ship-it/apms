@@ -9,6 +9,8 @@ from urllib.parse import urlencode
 from django.core.paginator import Paginator
 from django.urls import reverse
 
+from apps.academics.models import branch_choices
+
 from . import scheduling
 from .policies import section_ids_for
 
@@ -111,7 +113,7 @@ def _filtered(rows, keep, may_act):
         # Every Year: the tile grid shows all Sections at once, so there is nothing to page through.
         keep["year"] = "all" if len(years) > 1 else ""
     in_year = [r for r in rows if keep["year"] in ("", "all", str(r["offering"].year_id))]
-    branches = list(dict.fromkeys(r["offering"].branch for r in in_year))
+    branches = branch_choices(r["offering"].branch for r in in_year)
     if keep["branch"] not in {str(b.pk) for b in branches}:
         keep["branch"] = ""
     placed = [r for r in in_year if keep["branch"] in ("", str(r["offering"].branch_id))]
@@ -358,6 +360,6 @@ def _grid(rows, shown, focus, may_act):
                         "focus": focus is not None and o.pk == focus["offering"].pk,
                     }
                 )
-            branches.append({"code": branch.code, "tiles": tiles})
+            branches.append({"code": branch.code if branch is not None else "Prime", "tiles": tiles})
         years.append({"year": year, "branches": branches})
     return years

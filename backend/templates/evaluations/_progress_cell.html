@@ -1,6 +1,7 @@
 {% load apms %}
 <div class="d-flex flex-wrap align-items-center gap-2">
-  {% if who %}<span style="min-width:10rem">{{ who.user.full_name }}</span>
+  {% if ev.status == "SUBMITTED" %}<span style="min-width:10rem">{{ ev.evaluator.user.full_name }}</span> {% status_badge ev.get_status_display %}
+  {% elif who %}<span style="min-width:10rem">{{ who.user.full_name }}</span>
   {% if ev %}{% if ev.status == "DRAFT" %}{% status_badge "In progress" %}{% else %}{% status_badge ev.get_status_display %}{% endif %}{% elif not off %}{% status_badge "Not started" %}{% endif %}
   {% elif ev %}{% if ev.status == "DRAFT" %}{% status_badge "In progress" %}{% else %}{% status_badge ev.get_status_display %}{% endif %}
   {% elif off %}<span class="text-secondary">—</span>

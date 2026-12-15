@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{{ title }}{% endblock %}
+{% block pretitle %}<a href="{% url 'batches:board' batch.offering_id %}">{{ batch.offering }}</a> · Batch {{ batch.number }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<form method="post" class="card" style="max-width:36rem">
+  {% csrf_token %}
+  <div class="card-body">
+    {% if form_hint %}<p class="text-secondary">{{ form_hint }}</p>{% endif %}
+    {% include "includes/form_errors.html" %}
+    {% for field in form %}
+    <div class="mb-3">
+      <label class="form-label{% if field.field.required %} required{% endif %}" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field|widget }}
+      {% if field.help_text %}<small class="form-hint" id="{{ field.id_for_label }}_helptext">{{ field.help_text }}</small>{% endif %}
+      {% for error in field.errors %}<div class="text-danger small" role="alert">{{ error }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="card-footer d-flex justify-content-between gap-2">
+    <a href="{% url 'batches:board' batch.offering_id %}" class="btn">Cancel</a>
+    <button class="btn btn-primary">{{ submit_label }}</button>
+  </div>
+</form>
+{% endblock %}

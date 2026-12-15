@@ -7,14 +7,14 @@ returns short JSON with links to the page where the work is done. Text written b
 
 from dataclasses import dataclass, field
 
-from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.projects import finder
-from apps.projects.models import DeadlineExtension, MilestoneProgress, Project
+from apps.projects.models import MilestoneProgress, Project
+from apps.projects.services import instant_from_parts, project_extension_deadlines
 
 MAX_ROWS = 25
 
@@ -205,20 +205,16 @@ def _project_line(p, summary=None):
 
 def _milestone_rows(project):
     """Mirror the page's progress states without creating lazily initialised rows."""
-    definitions = list(project.semester.milestones.filter(active=True).order_by("sequence_no"))
+    semester = project.semester
+    definitions = list(semester.milestones.filter(active=True).order_by("sequence_no"))
     recorded = {row.definition_id: row for row in project.milestones.filter(definition__active=True)}
-    extensions = {}
-    for extension in DeadlineExtension.objects.filter(definition__in=definitions).filter(
-        Q(project=project) | Q(project__isnull=True)
-    ):
-        extensions.setdefault((extension.definition_id, extension.project_id), extension.new_deadline)
+    extensions = project_extension_deadlines(project)
     rows = []
     for definition in definitions:
+        definition.semester = semester
         row = recorded.get(definition.pk)
         if row is None:
-            deadline = extensions.get(
-                (definition.pk, project.pk), extensions.get((definition.pk, None), definition.default_deadline)
-            )
+            deadline = instant_from_parts(definition, project, extensions.get(definition.pk))
             row = MilestoneProgress(project=project, definition=definition, effective_deadline=deadline)
         row.definition = definition
         rows.append(row)
@@ -357,7 +353,7 @@ def project_status(ctx, project_id=None, batch=None, section=None):
     if can(ctx.user, "progress.view", p):
         final = FinalSubmission.objects.filter(project=p).first()
         out["final_submission"] = final.get_status_display() if final else "Not submitted"
-        log = p.progress_logs.select_related("mentor__user").order_by("-created_at").first()
+        log = p.progress_logs.visible().select_related("mentor__user").order_by("-created_at").first()
         out["latest_progress_entry"] = (
             {
                 "date": _date(log.created_at),

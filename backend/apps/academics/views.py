@@ -32,7 +32,16 @@ from .forms import (
     StudentStatusForm,
     YearForm,
 )
-from .models import Branch, Department, Faculty, ProjectDomain, Section, Student, YearDefinition
+from .models import (
+    Branch,
+    Department,
+    Faculty,
+    ProjectDomain,
+    Section,
+    Student,
+    YearDefinition,
+    section_order_case,
+)
 
 # ------------------------------------------------------------ master data
 
@@ -69,7 +78,7 @@ def master_data(request):
             "branches": branches,
             "branches_same": same,
             "years": YearDefinition.objects.all(),
-            "sections": Section.objects.all(),
+            "sections": Section.objects.in_display_order(),
             "venues": Venue.objects.all(),
             "domains": ProjectDomain.objects.all(),
             "may_manage": can(request.user, "masterdata.manage"),
@@ -85,6 +94,10 @@ def master_form(request, kind, pk=None):
     form = form_class(request.POST or None, instance=instance)
     if request.method == "POST" and form.is_valid():
         obj = form.save()
+        if kind == "venue" and obj.project_room_id:
+            from apps.stock.services import align_room_with_venue
+
+            align_room_with_venue(obj)
         new = {k: str(v) for k, v in form.cleaned_data.items()}
         record(request.user, f"{kind}.{'edit' if pk else 'create'}", obj, new=new)
         messages.success(request, f"{label} saved.")
@@ -102,6 +115,10 @@ def master_toggle(request, kind, pk):
     obj = get_object_or_404(model, pk=pk)
     obj.active = not obj.active
     obj.save(update_fields=["active"])
+    if kind == "venue" and obj.project_room_id:
+        from apps.stock.services import align_room_with_venue
+
+        align_room_with_venue(obj)
     record(request.user, f"{kind}.{'activate' if obj.active else 'deactivate'}", obj)
     messages.success(request, f"{label} {obj} {'activated' if obj.active else 'deactivated'}.")
     return redirect("academics:master_data")
@@ -116,6 +133,9 @@ def master_delete(request, kind, pk):
     if kind not in DELETABLE:
         raise Http404
     obj = get_object_or_404(model, pk=pk)
+    if kind == "venue" and obj.project_room_id:
+        messages.error(request, f"{obj.name} is a project room. Retire it from Project rooms instead of deleting it.")
+        return redirect("academics:master_data")
     entity, name = (obj._meta.label_lower, obj.pk), str(obj)
     try:
         obj.delete()
@@ -163,7 +183,9 @@ def student_list(request):
         qs = qs.filter(current_section_id=f["section"])
     if f.get("status"):
         qs = qs.filter(status=f["status"])
-    qs = qs.order_by("current_year__year_number", "branch__code", "current_section__code", "roll_number")
+    qs = qs.order_by(
+        "current_year__year_number", "branch__code", section_order_case("current_section__code"), "roll_number"
+    )
     page = Paginator(qs, 50).get_page(f.get("page"))
     return render(
         request,
@@ -174,7 +196,7 @@ def student_list(request):
             "filters": f,
             "branches": Branch.objects.all(),
             "years": YearDefinition.objects.all(),
-            "sections": Section.objects.all(),
+            "sections": Section.objects.in_display_order(),
             "statuses": Student.Status.choices,
             "querystring": _without_page(f),
         },
@@ -473,7 +495,7 @@ def promotion(request):
         {
             "form": form,
             "candidates": candidates,
-            "sections": Section.objects.filter(active=True),
+            "sections": Section.objects.filter(active=True).in_display_order(),
             "final_semester": services.final_semester(),
             "query": request.GET.urlencode(),
         },

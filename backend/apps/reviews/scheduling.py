@@ -7,7 +7,7 @@ from django.db.models import F
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.academics.models import Faculty
+from apps.academics.models import Faculty, offering_sort_key
 from apps.audit.services import record
 from apps.batches.models import Batch, SectionOffering
 from apps.batches.services import lock_formation
@@ -16,7 +16,7 @@ from apps.core.permissions import ActionNotAllowed, require
 from apps.notifications.services import notify
 
 from .models import Review, ReviewerAssignment, ReviewSession, SectionPublication, SessionBatch, Venue
-from .services import review_problems
+from .services import lock_review, review_problems
 
 DEFAULT_MINUTES = 120  # BR-124
 
@@ -86,6 +86,29 @@ def clashes(review, date, start, end, venue, batches, exclude_session=None):
     return problems
 
 
+def check_session_clashes(sessions):
+    sessions = sessions.select_related("review", "venue").prefetch_related("batches__mentor_assignment__faculty__user")
+    for session in sessions:
+        problems = clashes(
+            session.review,
+            session.date,
+            session.start_time,
+            session.end_time,
+            session.venue,
+            list(session.batches.all()),
+            exclude_session=session,
+        )
+        if problems:
+            raise ActionNotAllowed(" ".join(problems))
+
+
+def _persist_started_formation(offering, review):
+    # Preserve BR-70 if a started Review 1 session is rescheduled or cancelled before the next tick.
+    unlocked = offering.formation_status != SectionOffering.Status.LOCKED
+    if review.number == 1 and unlocked and review_one_started(offering):
+        lock_formation(offering)
+
+
 # --------------------------------------------------------------- sessions
 
 
@@ -127,15 +150,25 @@ def _notify_session(session, title):
 @transaction.atomic
 def save_session(actor, review, offering, *, date, start_time, venue, batches, minutes=DEFAULT_MINUTES, session=None):
     """Create or change a session; changes after publication notify everyone involved (BR-132)."""
-    require(actor, "review.schedule", review)
+    require(actor, "review.schedule", lock_review(review))
     if not venue.active:
         raise ActionNotAllowed(f"{venue} is not in use.")
     if offering.semester_id != review.semester_id:
         raise ActionNotAllowed("This Section is not in the review's semester.")
+    offering = SectionOffering.objects.select_for_update(no_key=True).get(pk=offering.pk)
+    if session is not None:
+        _persist_started_formation(offering, review)
+    batch_ids = [batch.pk for batch in batches]
+    current = Batch.objects.select_related("mentor_assignment__faculty__user").in_bulk(batch_ids)
+    if len(current) != len(set(batch_ids)):
+        raise ActionNotAllowed("A selected Batch was deleted. Choose the Batches for this session again.")
+    batches = [current[pk] for pk in batch_ids]
     end_time = (datetime.datetime.combine(date, start_time) + datetime.timedelta(minutes=minutes)).time()
     if end_time <= start_time:
         raise ActionNotAllowed("A session must end on the same day it starts.")
     _check_batches(review, offering, batches, session)
+    # Section and Faculty locks also protect single-Batch Mentor reassignments.
+    list(Faculty.objects.select_for_update(no_key=True).filter(pk__in=_people(review, batches)).order_by("pk"))
     problems = clashes(review, date, start_time, end_time, venue, batches, exclude_session=session)
     if problems:
         raise ActionNotAllowed(" ".join(problems))
@@ -164,7 +197,9 @@ def save_session(actor, review, offering, *, date, start_time, venue, batches, m
 @transaction.atomic
 def cancel_session(actor, session):
     """Cancelled sessions stay visible; no reason is required (BR-134..BR-136)."""
-    require(actor, "review.schedule", session.review)
+    require(actor, "review.schedule", lock_review(session.review))
+    offering = SectionOffering.objects.select_for_update(no_key=True).get(pk=session.offering_id)
+    _persist_started_formation(offering, session.review)
     session.status = ReviewSession.Status.CANCELLED
     session.save(update_fields=["status"])
     record(actor, "review.session_cancel", session)
@@ -184,9 +219,15 @@ def _check_reviewer(batch, reviewer):
 
 @transaction.atomic
 def assign_reviewer(actor, review, batch, reviewer):
-    require(actor, "review.assign_reviewers", review)
+    require(actor, "review.assign_reviewers", lock_review(review))
+    SectionOffering.objects.select_for_update(no_key=True).get(pk=batch.offering_id)
+    try:
+        batch.refresh_from_db()
+    except Batch.DoesNotExist as exc:
+        raise ActionNotAllowed("This Batch no longer exists.") from exc
     if batch.offering.semester_id != review.semester_id:
         raise ActionNotAllowed("This Batch is not in the review's semester.")
+    reviewer = Faculty.objects.select_for_update(no_key=True).get(pk=reviewer.pk)
     _check_reviewer(batch, reviewer)
     previous = reviewer_for(review, batch)
     if previous and previous.pk == reviewer.pk:
@@ -196,18 +237,8 @@ def assign_reviewer(actor, review, batch, reviewer):
     assignment, _ = ReviewerAssignment.objects.update_or_create(
         review=review, batch=batch, defaults={"reviewer": reviewer, "assigned_by": actor}
     )
-    for session in ReviewSession.objects.filter(review=review, batches=batch, status=ReviewSession.Status.SCHEDULED):
-        problems = clashes(
-            review,
-            session.date,
-            session.start_time,
-            session.end_time,
-            session.venue,
-            list(session.batches.all()),
-            exclude_session=session,
-        )
-        if problems:
-            raise ActionNotAllowed(" ".join(problems))
+    sessions = ReviewSession.objects.filter(review=review, batches=batch, status=ReviewSession.Status.SCHEDULED)
+    check_session_clashes(sessions)
     record(
         actor,
         "review.reviewer_assign",
@@ -317,8 +348,7 @@ def section_readiness(review):
     all_assigned = set(
         review.reviewer_assignments.filter(batch__offering__semester=review.semester).values_list("batch_id", flat=True)
     )
-    order = lambda bs: (bs[0].offering.year.year_number, bs[0].offering.branch.code, bs[0].offering.section.code)  # noqa: E731
-    for batches in sorted(by_offering.values(), key=order):  # same order as the Section list elsewhere
+    for batches in sorted(by_offering.values(), key=lambda bs: offering_sort_key(bs[0].offering)):
         offering = batches[0].offering
         scheduled = {b.pk for b in batches if b.pk in all_scheduled}
         assigned = {b.pk for b in batches if b.pk in all_assigned}
@@ -386,7 +416,7 @@ def publish(actor, review, offering, rows=None):
     The first Section's publication fixes the review's scoring and rubric for every Section.
     `rows` is a section_readiness() result computed in this transaction (publish_ready reuses one).
     """
-    review = Review.objects.select_for_update().get(pk=review.pk)
+    lock_review(review)
     require(actor, "review.publish", review)
     if review.is_published_for(offering):
         raise ActionNotAllowed(f"{review} is already scheduled for {offering}.")
@@ -410,6 +440,7 @@ def publish_ready(actor, review):
     Batches, and publish() still checks each Section's own row and its publication.
     """
     with transaction.atomic():
+        lock_review(review)
         rows = section_readiness(review)
         sections = ready_sections(review, rows)
         if not sections:
@@ -479,7 +510,6 @@ def lock_started_formations(now=None):
         .select_related("offering")
     )
     for s in sessions:
-        if s.date < now.date() or s.start_time <= now.time():
-            lock_formation(s.offering)
+        if (s.date < now.date() or s.start_time <= now.time()) and lock_formation(s.offering):
             locked += 1
     return locked

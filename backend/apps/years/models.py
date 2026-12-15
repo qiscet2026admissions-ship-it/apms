@@ -45,6 +45,8 @@ class SemesterProject(models.Model):
         COMPLETED = "COMPLETED", "Completed"
         READ_ONLY = "READ_ONLY", "Read Only"
 
+    CLOSED_STATUSES = (Status.COMPLETED, Status.READ_ONLY)
+
     academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="semesters")
     semester_no = models.PositiveSmallIntegerField()
     project_no = models.PositiveSmallIntegerField()
@@ -52,6 +54,11 @@ class SemesterProject(models.Model):
     activated_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     final_submission_deadline = models.DateTimeField(null=True, blank=True)  # Logical Schema §49
+    no_reviews_planned = models.BooleanField(default=False)
+    milestone_clock_start = models.DateField(null=True, blank=True)
+    milestone_lead_days = models.IntegerField(null=True, blank=True)
+    deliverable_max_bytes = models.PositiveIntegerField(default=20 * 1024 * 1024)
+    storage_warn_bytes = models.PositiveBigIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ["academic_year", "semester_no"]
@@ -68,6 +75,10 @@ class SemesterProject(models.Model):
     def label(self):
         return "Semester I" if self.semester_no == 1 else "Semester II"
 
+    @property
+    def is_closed(self):
+        return self.status in self.CLOSED_STATUSES or self.academic_year.status == AcademicYear.Status.ARCHIVED
+
 
 class MilestoneDefinition(models.Model):
     semester = models.ForeignKey(SemesterProject, on_delete=models.PROTECT, related_name="milestones")
@@ -75,6 +86,7 @@ class MilestoneDefinition(models.Model):
     name = models.CharField(max_length=300)
     description = models.TextField(blank=True)
     default_deadline = models.DateTimeField()
+    offset_days = models.IntegerField(null=True, blank=True)
     active = models.BooleanField(default=True)
     ranking_weight = models.DecimalField(
         max_digits=6,
@@ -82,6 +94,8 @@ class MilestoneDefinition(models.Model):
         default=1,
         help_text="Relative weight when milestones are weighted in the ranking.",
     )
+    configuration_revision = models.PositiveIntegerField(default=1)
+    requirements_locked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["semester", "sequence_no"]
@@ -91,6 +105,42 @@ class MilestoneDefinition(models.Model):
 
     def __str__(self):
         return f"M{self.sequence_no} {self.name}"
+
+    @property
+    def requirements_locked(self):
+        return self.requirements_locked_at is not None
+
+
+class DeliverableRequirement(models.Model):
+    """One ordered piece of evidence the Head asks for on a semester milestone."""
+
+    class Kind(models.TextChoices):
+        FILE = "FILE", "File"
+        URL = "URL", "URL"
+        EITHER = "EITHER", "File or URL"
+
+    definition = models.ForeignKey(MilestoneDefinition, on_delete=models.CASCADE, related_name="requirements")
+    sequence_no = models.PositiveIntegerField()
+    name = models.CharField(max_length=300)
+    instructions = models.TextField(blank=True)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.EITHER)
+    formats = models.CharField(
+        max_length=200, blank=True, help_text="Comma-separated extensions. Blank allows any type."
+    )
+    max_bytes = models.PositiveIntegerField(null=True, blank=True)
+    required = models.BooleanField(default=True)
+    template = models.ForeignKey(
+        "files.FileRecord", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["definition", "sequence_no"]
+        constraints = [
+            models.UniqueConstraint(fields=["definition", "sequence_no"], name="deliverable_requirement_sequence"),
+        ]
+
+    def __str__(self):
+        return self.name
 
 
 class RankingConfiguration(models.Model):

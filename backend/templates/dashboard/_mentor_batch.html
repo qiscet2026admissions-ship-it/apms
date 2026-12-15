@@ -1,0 +1,25 @@
+{% comment %}One Batch as a stacked row: number and title first, its state on the right, then labelled facts,
+so phones need no sideways scrolling.{% endcomment %}
+<li class="list-group-item mentor-batch">
+  <div class="mentor-batch-head">
+    <div class="dash-mentor-batch-title">
+      {% if c.project %}<a class="batch-label" href="{% url 'projects:detail' c.project.pk %}">Batch {{ c.batch.number }}</a>{% else %}<span class="batch-label">Batch {{ c.batch.number }}</span>{% endif %}
+      <span class="batch-title">{% if c.project.title %}{{ c.project.title }}{% else %}<span class="text-secondary">No title yet</span>{% endif %}</span>
+    </div>
+    {% if c.state or c.remindable and reminders_on %}
+    <div class="dash-mentor-batch-actions">
+      {% if c.state %}{% include "dashboard/_batch_state.html" with state=c.state %}{% endif %}
+      {% if c.remindable and reminders_on %}<label class="form-check form-check-inline small mb-0 mentor-batch-remind"><input class="form-check-input" type="checkbox" name="batch" value="{{ c.project.pk }}" form="remind-batches"><span class="form-check-label">Remind</span></label>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <dl class="mentor-batch-facts small mb-0">
+    <div class="dash-mentor-batch-milestones">
+      <dt>Milestones</dt>
+      <dd>{% if c.milestones %}{% include "dashboard/_ms_grid.html" with milestones=c.milestones aria=c.milestones_aria %}<span>{{ c.approved }} of {{ c.milestones|length }}{% if c.current %} · M{{ c.current.definition.sequence_no }} {{ c.current.display|lower }}{% endif %}</span>{% else %}—{% endif %}</dd>
+    </div>
+    <div><dt>Students</dt><dd>{{ c.batch.size }}</dd></div>
+    <div><dt><abbr title="Technology readiness level">TRL</abbr></dt><dd>{% if c.project %}{{ c.project.current_trl }}{% else %}—{% endif %}</dd></div>
+    <div class="dash-mentor-batch-last"><dt>Last project hour</dt><dd>{% if c.last_hour %}{{ c.last_hour|date:"d M" }}{% elif c.project %}No entry recorded{% else %}—{% endif %}</dd></div>
+  </dl>
+</li>

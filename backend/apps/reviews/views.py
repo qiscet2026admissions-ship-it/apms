@@ -7,6 +7,7 @@ from django.urls import reverse
 from apps.batches.models import SectionOffering
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
+from apps.years.access import closed_semesters
 from apps.years.models import SemesterProject
 
 from . import rubric_form, section_row, services
@@ -33,10 +34,11 @@ def _int(value):
 
 
 def _semester(request):
+    source = SemesterProject.objects.filter(academic_year__status__in=["ACTIVE", "DRAFT"])
+    if not can(request.user, "academic_year.manage"):
+        source = source.exclude(closed_semesters())
     semesters = list(
-        SemesterProject.objects.filter(academic_year__status__in=["ACTIVE", "DRAFT"])
-        .select_related("academic_year")
-        .order_by("-academic_year__start_year", "semester_no")
+        source.select_related("academic_year").order_by("-academic_year__start_year", "semester_no")
     )
     chosen = next((s for s in semesters if s.pk == _int(request.GET.get("semester"))), None)
     chosen = (
@@ -154,6 +156,8 @@ def review_list(request):
 def review_detail(request, pk):
     review = get_object_or_404(Review.objects.select_related("semester__academic_year"), pk=pk)
     require(request.user, "review.view_config")
+    if review.semester.is_closed:
+        require(request.user, "academic_year.manage")
     may_edit = can(request.user, "review.configure", review)
     edit_section = _int(request.GET.get("section"))
     add_to = _int(request.GET.get("add_section"))

@@ -112,16 +112,7 @@
       body.appendChild(section);
     });
     if (!count) {
-      if (compact) {
-        body.appendChild(element('p', 'text-secondary mb-0', 'No updates.'));
-        return;
-      }
-      const empty = element('div', 'updates-empty');
-      const icon = element('i', 'ti ti-circle-check');
-      icon.setAttribute('aria-hidden', 'true');
-      empty.appendChild(icon);
-      empty.appendChild(element('h3', '', 'All caught up'));
-      body.appendChild(empty);
+      body.appendChild(element('p', 'text-secondary mb-0', 'No updates.'));
     }
   }
   function stopTimer() {
@@ -131,7 +122,7 @@
   function stayOpen() {
     stopTimer();
     if (compact) return;
-    timer.textContent = 'Open until you close it';
+    timer.hidden = true;
     keep.hidden = true;
     progress.style.width = '100%';
     progress.parentElement.hidden = true;
@@ -152,7 +143,8 @@
       automatic = isAutomatic;
       returnFocus = trigger || document.activeElement;
       if (!compact) {
-        timer.textContent = isAutomatic ? 'Closes in 40s' : 'Open until you close it';
+        timer.hidden = !isAutomatic;
+        if (isAutomatic) timer.textContent = 'Closes in 40s';
         keep.hidden = !isAutomatic;
         progress.parentElement.hidden = !isAutomatic;
         progress.style.width = '100%';
@@ -161,8 +153,7 @@
     } catch (_) {
       // Automatic updates never prevent using the page. Manual requests can retry.
       if (!isAutomatic) {
-        const message = compact ? 'Updates unavailable.' : 'Updates could not be loaded. Close this window and try again.';
-        body.replaceChildren(element('p', 'text-secondary mb-0', message));
+        body.replaceChildren(element('p', 'text-secondary mb-0', 'Updates unavailable.'));
         automatic = false;
         returnFocus = trigger;
         stayOpen();

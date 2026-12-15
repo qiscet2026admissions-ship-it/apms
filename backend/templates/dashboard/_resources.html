@@ -1,0 +1,16 @@
+{% if resources %}
+<div class="card mb-3">
+  <div class="card-header">
+    <h2 class="card-title">Resources</h2>
+    <div class="card-actions"><a href="{% url 'resources:list' %}" aria-label="All resources">All</a></div>
+  </div>
+  <div class="list-group list-group-flush">
+    {% for resource in resources %}
+    <a href="{% url 'resources:detail' resource.pk %}" class="list-group-item list-group-item-action">
+      {% if resource.pinned %}<i class="ti ti-pin text-secondary me-1" aria-hidden="true"></i><span class="visually-hidden">Pinned</span>{% endif %}
+      {{ resource.title }}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}

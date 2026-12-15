@@ -37,9 +37,10 @@ def test_results_tab_shows_one_line_per_student_with_tables_on_demand(client, wo
     assert html.count("<tfoot>") == 4  # each full table is still there, inside its line
 
 
-def test_a_student_sees_their_own_table_open(client, world):  # noqa: F811
+def test_a_student_sees_their_marks_in_one_table(client, world):  # noqa: F811
     released(world)
     student = world["b1"].members.first().enrollment.student.user
     client.force_login(student)
     html = client.get(reverse("projects:detail", args=[world["b1"].project.pk]) + "?tab=results").content.decode()
-    assert '<details class="list-group-item disclosure p-0" open>' in html and html.count("<details") == 1
+    assert html.count("<tfoot>") == 1
+    assert '<details class="list-group-item disclosure p-0"' not in html

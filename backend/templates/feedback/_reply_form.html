@@ -1,0 +1,31 @@
+<form method="post" action="{% url 'feedback:reply' report.pk %}" class="card">
+  {% csrf_token %}
+  <div class="card-body">
+    {% include "includes/field.html" with field=reply_form.body %}
+    {% if admin %}
+      <fieldset class="mb-3">
+        <legend class="form-label">Visible to</legend>
+        {% for option in reply_form.visibility %}
+          <label class="form-check form-check-inline" for="{{ option.id_for_label }}">
+            {{ option.tag }}<span class="form-check-label">{{ option.choice_label }}</span>
+          </label>
+        {% endfor %}
+        {% for error in reply_form.visibility.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+      </fieldset>
+      {% if report.status == 'WITHDRAWN' or report.status == 'REDACTED' %}
+        <p class="form-hint">Internal replies only.</p>
+      {% elif not comment_open %}
+        <p class="form-hint">Reopen this feedback to reply in public, or use an internal note.</p>
+      {% endif %}
+      <div class="row g-3">
+        <div class="col-sm-6">{% include "includes/field.html" with field=reply_form.status %}</div>
+        {% if reply_form.duplicate_of %}
+          <div class="col-sm-6">{% include "includes/field.html" with field=reply_form.duplicate_of %}</div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+  <div class="card-footer text-end">
+    <button type="submit" class="btn btn-primary">{% if admin %}Save update{% else %}Send reply{% endif %}</button>
+  </div>
+</form>

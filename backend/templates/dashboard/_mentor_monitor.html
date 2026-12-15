@@ -1,0 +1,42 @@
+{% comment %}Mentors view: one row per current Mentor within the filters. Counts open their records; no score, ranking or invented meeting frequency.{% endcomment %}
+<div class="card dash-panel" id="progress">
+  <div class="card-header dash-panel-heading progress-head">
+    <form method="get" action="#progress" class="head-mentor-filters">
+      <input type="hidden" name="view" value="mentors">
+      <label class="visually-hidden" for="f-year">Year</label>
+      <select class="form-select" id="f-year" name="year" data-auto-submit>
+        <option value="">All years</option>
+        {% for y in filter_years %}<option value="{{ y.pk }}"{% if y.pk == filter_year %} selected{% endif %}>{{ y }}</option>{% endfor %}
+      </select>
+      <label class="visually-hidden" for="f-branch">Branch</label>
+      <select class="form-select" id="f-branch" name="branch" data-auto-submit>
+        <option value="">All branches</option>
+        {% for b in filter_branches %}<option value="{{ b.pk }}"{% if b.pk == filter_branch %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
+        {% if filter_prime %}<option value="prime"{% if filter_branch == "prime" %} selected{% endif %}>Prime</option>{% endif %}
+      </select>
+      <button class="btn" data-auto-submit-button>Show</button>
+    </form>
+  </div>
+  {% if mentor_rows %}
+  <form method="get" action="{% url 'dashboard:remind' %}">
+  <ul class="list-group list-group-flush">
+    {% for r in mentor_rows %}
+    <li class="list-group-item head-mentor-row">
+      {% if reminders_on and r.awaiting or reminders_on and r.late_marks %}
+      <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="mentor" value="{{ r.faculty.pk }}"><span class="form-check-label fw-medium">{{ r.faculty.user.full_name }}</span></label>
+      {% else %}<div class="fw-medium">{{ r.faculty.user.full_name }}</div>{% endif %}
+      <dl class="head-mentor-facts mb-0">
+        <div><dt>Batches</dt><dd><a href="{% url 'dashboard:head_batches' %}?mentor={{ r.faculty.pk }}">{{ r.batches }}</a></dd></div>
+        <div><dt>Pending approvals</dt><dd>{% if r.awaiting %}<a href="{% url 'dashboard:head_batches' %}?state=awaiting&amp;mentor={{ r.faculty.pk }}">{{ r.awaiting }}</a>{% else %}0{% endif %}</dd></div>
+        <div><dt>Overdue evaluations</dt><dd>{% if r.late_marks %}<a href="{% url 'dashboard:head_batches' %}?state=late_marks&amp;mentor={{ r.faculty.pk }}">{{ r.late_marks }}</a>{% else %}0{% endif %}</dd></div>
+        <div><dt>Last project hour</dt><dd>{% if r.last_hour %}{{ r.last_hour|date:"d M" }}{% else %}No entry recorded{% endif %}</dd></div>
+      </dl>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if reminders_on %}<div class="card-footer"><button class="btn">Remind selected Mentors</button></div>{% endif %}
+  </form>
+  {% else %}
+  <div class="card-body"><p class="mb-0 text-secondary">No Mentors in this view.</p></div>
+  {% endif %}
+</div>

@@ -14,10 +14,10 @@
             {% for y in years %}<option value="{{ y.pk }}"{% if y.pk == s.offering.year_id %} selected{% endif %}>{{ y }}</option>{% endfor %}
           </select>
           <select name="branch" class="form-select w-auto" aria-label="Branch" data-auto-submit>
-            {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == s.offering.branch_id %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
+            {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == s.offering.branch_id or b.pk == "prime" and not s.offering.branch_id %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
           </select>
           <select name="sec" class="form-select w-auto" aria-label="Section" data-auto-submit>
-            {% for x in secs %}<option value="{{ x.pk }}"{% if x.pk == s.offering.section_id %} selected{% endif %}>Section {{ x.code }}</option>{% endfor %}
+            {% for x in secs %}<option value="{{ x.pk }}"{% if x.pk == s.offering.section_id %} selected{% endif %}>Section {{ x.label }}</option>{% endfor %}
           </select>
           {% endwith %}
           <button class="btn btn-sm" data-auto-submit-button>Show</button>
@@ -37,7 +37,7 @@
                   <td>{{ x.venue }}</td>
                   <td>{% if not x.batch_label|slice:":4" == "All " %}<span class="d-md-none">Batches </span>{% endif %}{{ x.batch_label }}</td>
                   <td>{% status_badge x.get_status_display %}</td>
-                  <td class="text-end sessions-actions">{% if x.form %}<span class="small text-secondary">Rescheduling below</span>{% elif may_edit and x.is_scheduled %}<div class="btn-list flex-nowrap justify-content-end">
+                  <td class="text-end sessions-actions">{% if x.form %}<span class="small text-secondary">Rescheduling</span>{% elif may_edit and x.is_scheduled %}<div class="btn-list flex-nowrap justify-content-end">
                     <a href="?review={{ review.pk }}&amp;section={{ s.offering.pk }}&amp;edit={{ x.pk }}" class="btn btn-sm">Reschedule</a>
                     <form method="post" onsubmit="return confirm('Cancel this session?')">{% csrf_token %}<input type="hidden" name="action" value="cancel"><input type="hidden" name="session" value="{{ x.pk }}"><button class="btn btn-sm btn-ghost-danger">Cancel</button></form>
                   </div>{% endif %}</td>

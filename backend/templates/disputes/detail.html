@@ -38,6 +38,18 @@
               {% include "disputes/_pair_form.html" with selected_m=mine.milestone selected_t=mine.trl button='<button class="btn btn-primary">Propose these values</button>' %}
             </form>
             <div class="small text-secondary mt-2">The issue resolves as soon as both proposals match. The agreed values are then applied to the project and fixed for {{ c.review.name }}.</div>
+            {% if evidence and may_propose %}
+              <form method="post" class="d-flex flex-wrap gap-2 mt-3">{% csrf_token %}
+                <input type="hidden" name="action" value="cite">
+                <label class="visually-hidden" for="cite-source">Cite milestone evidence</label>
+                <select class="form-select" id="cite-source" name="source">
+                  {% for source in evidence %}
+                    <option value="{{ source.pk }}">M{{ source.submission.progress.definition.sequence_no }} · {{ source.name }}{% if source.file_id %} · {{ source.file.original_file_name }}{% elif source.url %} · {{ source.url }}{% endif %}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn">Cite evidence</button>
+              </form>
+            {% endif %}
           </div>
         </div>
       {% endif %}

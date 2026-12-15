@@ -67,6 +67,10 @@ def _new_user(login_id, full_name, password, email="", phone=""):
 # ---------------------------------------------------------------- students
 
 
+def optional_project_year(user):
+    return YearDefinition.objects.filter(student__user=user, project_required=False).first()
+
+
 @transaction.atomic
 def create_student(actor, *, roll_number, full_name, branch, year, semester_no, section, password, email="", phone=""):
     require(actor, "student.manage")

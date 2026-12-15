@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Semester Closure{% endblock %}
+{% block pretitle %}<a href="{% url 'years:detail' semester.academic_year_id %}">{{ semester }}</a>{% endblock %}
+{% block page_title %}
+  Semester Closure
+  {% if semester.is_closed %}
+    <span class="badge bg-secondary-lt ms-2">Closed{% if semester.completed_at %} {{ semester.completed_at|date:"d M Y" }}{% endif %}</span>
+  {% elif may_close %}
+    {% if has_blockers %}
+      <span class="badge bg-yellow-lt ms-2">Blocked</span>
+    {% else %}
+      <span class="badge bg-green-lt ms-2">Ready to close</span>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+{% block page_actions %}
+  {% if ranking.reviews %}
+    <a class="btn" href="{% url 'rankings:index' %}?semester={{ semester.pk }}">Rankings</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if settings_problems and may_close %}
+  <div class="alert alert-warning">
+    <ul class="mb-0 ps-3">
+      {% for tab, text in settings_problems %}<li><a href="{% url 'years:semester' semester.pk tab %}">{{ text }}</a></li>{% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+<div class="card mb-3">
+  <div class="card-header flex-wrap gap-2">
+    <h2 class="card-title">Projects</h2>
+    <nav class="card-actions d-flex flex-wrap gap-1" aria-label="Filter projects">
+      {% for filter, count in project_counts.items %}
+        <a class="btn btn-sm{% if project_filter == filter %} btn-primary{% endif %}" href="?projects={{ filter }}"{% if project_filter == filter %} aria-current="true"{% endif %}>{{ filter|capfirst }} ({{ count|thousands }})</a>
+      {% endfor %}
+    </nav>
+  </div>
+  {% if page.object_list %}
+    <div class="table-responsive">
+      <table class="table table-vcenter card-table">
+        <thead><tr><th scope="col">Batch</th><th scope="col">Mentor</th><th scope="col">Status</th><th scope="col">Final submission</th><th scope="col">Reason</th></tr></thead>
+        <tbody>
+          {% for p in page %}
+            <tr>
+              <td><a href="{% url 'projects:detail' p.pk %}?tab=final">Batch {{ p.batch.number }}{% if p.title %} · {{ p.title }}{% endif %}</a><div class="text-secondary small">{{ p.batch.offering }}</div></td>
+              <td>{{ p.batch.mentor_assignment.faculty.user.full_name }}</td>
+              <td>{% status_badge p.get_status_display %}</td>
+              <td>{{ p.final_submission.get_status_display|default:"Not submitted" }}</td>
+              <td class="text-break">{% if p.status == "INCOMPLETE" %}{{ p.final_submission.closing_note|linebreaksbr }}{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "includes/pagination.html" %}
+  {% else %}
+    <div class="card-body text-secondary">No projects in this view.</div>
+  {% endif %}
+</div>
+
+<div class="row row-cards mb-3">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><h2 class="card-title">Review results</h2></div>
+      <div class="list-group list-group-flush">
+        {% for item in review_releases %}
+          <div class="list-group-item">
+            {% if may_close and item.missing %}<a href="{% url 'results:release' %}?review={{ item.review.pk }}&amp;year=all">{{ item.review }}</a>{% else %}<strong>{{ item.review }}</strong>{% endif %}
+            {% if item.missing %}
+              <details class="small mt-1">
+                <summary>{{ item.released }} of {{ item.total }} sections released</summary>
+                <ul class="mb-0 ps-3">
+                  {% for offering in item.missing %}<li>{{ offering }}</li>{% endfor %}
+                </ul>
+              </details>
+            {% elif item.total %}
+              <span class="text-secondary small ms-2">Released for all sections</span>
+            {% else %}
+              <span class="text-secondary small ms-2">No batches</span>
+            {% endif %}
+          </div>
+        {% empty %}<div class="list-group-item text-secondary">No reviews.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><h2 class="card-title">Unresolved disputes</h2></div>
+      <div class="list-group list-group-flush">
+        {% for dispute in disputes %}
+          <a class="list-group-item list-group-item-action" href="{% url 'disputes:detail' dispute.pk %}">{{ dispute.review }} · {{ dispute.project.batch.offering }} · Batch {{ dispute.project.batch.number }}</a>
+        {% empty %}<div class="list-group-item text-secondary">None open.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if ranking.reviews %}
+  <div class="card mb-3">
+    <div class="card-header"><h2 class="card-title">{% if semester.is_closed %}Final rankings{% else %}Ranking preview{% endif %}</h2></div>
+    <div class="card-body">
+      {% for problem in ranking.problems %}<p class="text-warning">{{ problem }}</p>{% endfor %}
+      {% if student_preview %}
+        {% if project_counts.incomplete %}<p class="text-secondary">Incomplete projects are excluded.</p>{% endif %}
+        <div class="row g-3">
+          <div class="col-md-6"><h3>Top students</h3>
+            <ul class="list-unstyled mb-0">{% for row in student_preview %}<li class="py-1">{{ row.rank }} · {{ row.student.user.full_name }} <span class="text-secondary">({{ row.score }})</span></li>{% endfor %}</ul>
+          </div>
+          <div class="col-md-6"><h3>Top batches</h3>
+            <ul class="list-unstyled mb-0">{% for row in batch_preview %}<li class="py-1">{{ row.rank }} · {{ row.batch.offering }} · Batch {{ row.batch.number }} <span class="text-secondary">({{ row.score }})</span></li>{% endfor %}</ul>
+          </div>
+        </div>
+      {% else %}<p class="text-secondary mb-0">No ranked projects.</p>{% endif %}
+    </div>
+  </div>
+{% endif %}
+
+{% if may_close %}
+  <div class="card border-danger">
+    <div class="card-body">
+      <h2 class="card-title">Close {{ semester.label }}</h2>
+      <p>Students receive their results in Notifications and lose access to the semester.</p>
+      {% if warnings %}
+        <div class="alert alert-warning"><ul class="mb-0 ps-3">{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>
+      {% endif %}
+      <form method="post">{% csrf_token %}
+        <fieldset{% if has_blockers %} disabled{% endif %}>
+          {% if warnings %}
+            <label class="form-check"><input class="form-check-input" name="confirm_warnings" type="checkbox" value="yes" required><span class="form-check-label">I’ve read the warnings.</span></label>
+          {% endif %}
+          <label class="form-check"><input class="form-check-input" name="confirm" type="checkbox" value="yes" required><span class="form-check-label">Closing is permanent.</span></label>
+          <button class="btn btn-danger">Close Semester</button>
+        </fieldset>
+      </form>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

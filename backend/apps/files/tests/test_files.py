@@ -2,6 +2,7 @@ import hashlib
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db.models import ProtectedError
 from django.http import Http404
 
 from apps.core import roles
@@ -34,6 +35,34 @@ def test_paths_outside_root_are_never_served(make_user, file_root):
     record.storage_path = "../../etc/passwd"
     with pytest.raises(Http404):
         services.response(record)
+
+
+def test_discard_deletes_unreferenced_file_only_after_path_validation(make_user, file_root):
+    record = services.store(upload(), make_user(), "review-files")
+    storage_path = record.storage_path
+    path = file_root / storage_path
+    file_id = record.pk
+    record.storage_path = "../outside.pdf"
+    with pytest.raises(ValueError, match="escapes the protected root"):
+        services.discard(record)
+    assert path.is_file()
+    assert type(record).objects.filter(pk=file_id).exists()
+
+    record.storage_path = storage_path
+    services.discard(record)
+    assert not path.exists()
+    assert not type(record).objects.filter(pk=file_id).exists()
+
+
+def test_discard_leaves_protected_file_in_place(make_user, file_root):
+    user = make_user()
+    record = services.store(upload(), user, "review-files")
+    document = Document.objects.create(title="Report")
+    services.add_version(DocumentVersion, "document", document, record, user)
+    with pytest.raises(ProtectedError):
+        services.discard(record)
+    assert (file_root / record.storage_path).is_file()
+    assert type(record).objects.filter(pk=record.pk).exists()
 
 
 def test_uploader_can_download_own_file(client, make_user, file_root):

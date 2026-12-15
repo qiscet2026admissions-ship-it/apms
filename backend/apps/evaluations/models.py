@@ -62,6 +62,11 @@ class Evaluation(models.Model):
     )
     submitted_at = models.DateTimeField(null=True, blank=True)
     reopened_until = models.DateTimeField(null=True, blank=True, help_text="Correction deadline after a reopen.")
+    roster = models.ManyToManyField(
+        "batches.BatchMember",
+        blank=True,
+        related_name="+",
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

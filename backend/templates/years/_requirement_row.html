@@ -1,0 +1,76 @@
+{% with locked=definition.requirements_locked %}
+<div class="req-row" data-requirement-row>
+  {% if item %}<input type="hidden" name="r{{ index }}-id" value="{{ item.pk }}">{% endif %}
+  {% if item and may_edit and not locked %}
+    <input class="d-none" type="checkbox" name="r{{ index }}-remove" value="1" data-remove-flag>
+  {% endif %}
+  <div class="req-name">
+    <label class="visually-hidden" for="name-{{ index }}">Item name</label>
+    <input class="form-control" id="name-{{ index }}" name="r{{ index }}-name" data-item-name value="{{ item.name|default:'' }}" placeholder="Item name, e.g. Project report" {% if locked or not may_edit %}readonly{% endif %}>
+  </div>
+  <div class="req-kind">
+    {% if locked %}
+      <span class="req-locked"><i class="ti {% if item.kind == 'FILE' %}ti-file-text{% elif item.kind == 'URL' %}ti-link{% else %}ti-paperclip{% endif %}" aria-hidden="true"></i>{% if item.kind == 'FILE' %}File{% elif item.kind == 'URL' %}Link{% else %}File or link{% endif %}</span>
+      <input type="hidden" name="r{{ index }}-kind" value="{{ item.kind }}">
+      <input type="hidden" name="r{{ index }}-required" value="{% if item.required %}1{% else %}0{% endif %}">
+      <input type="hidden" name="r{{ index }}-formats" value="{{ item.formats|default:'' }}">
+      <input type="hidden" name="r{{ index }}-max_mb" value="{{ item.max_mb|default:'' }}">
+    {% else %}
+      <div class="seg" role="radiogroup" aria-label="Accepts">
+        <input type="radio" id="kind-{{ index }}-file" name="r{{ index }}-kind" value="FILE"{% if item.kind == "FILE" %} checked{% endif %}{% if not may_edit %} disabled{% endif %}>
+        <label for="kind-{{ index }}-file"><i class="ti ti-file-text" aria-hidden="true"></i>File</label>
+        <input type="radio" id="kind-{{ index }}-url" name="r{{ index }}-kind" value="URL"{% if item.kind == "URL" %} checked{% endif %}{% if not may_edit %} disabled{% endif %}>
+        <label for="kind-{{ index }}-url"><i class="ti ti-link" aria-hidden="true"></i>Link</label>
+        <input type="radio" id="kind-{{ index }}-either" name="r{{ index }}-kind" value="EITHER"{% if not item or item.kind == "EITHER" %} checked{% endif %}{% if not may_edit %} disabled{% endif %}>
+        <label for="kind-{{ index }}-either"><i class="ti ti-paperclip" aria-hidden="true"></i>File or link</label>
+      </div>
+    {% endif %}
+  </div>
+  <div class="req-need">
+    {% if locked %}
+      <span class="req-locked"><i class="ti {% if item.required %}ti-asterisk{% else %}ti-circle-dashed{% endif %}" aria-hidden="true"></i>{% if item.required %}Required{% else %}Optional{% endif %}</span>
+    {% else %}
+      <label class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" role="switch" name="r{{ index }}-required" value="1" data-item-required{% if not item or item.required %} checked{% endif %}{% if not may_edit %} disabled{% endif %}>
+        <span class="form-check-label">Required</span>
+      </label>
+    {% endif %}
+  </div>
+  <div class="req-act">
+    {% if not locked %}
+    <details class="req-more">
+      <summary aria-label="More options" title="Formats, size limit and template"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i></summary>
+      <div class="req-more-panel">
+        <p class="req-more-title">Formats, size limit and template</p>
+        <div class="row g-2">
+          <div class="col-md-6"><label class="form-label" for="formats-{{ index }}">Formats</label>
+            <input class="form-control form-control-sm" id="formats-{{ index }}" name="r{{ index }}-formats" value="{{ item.formats|default:'' }}" placeholder="pdf, png" {% if not may_edit %}readonly{% endif %}></div>
+          <div class="col-md-6"><label class="form-label" for="item-max-{{ index }}">Size limit (MB)</label>
+            <input class="form-control form-control-sm" id="item-max-{{ index }}" name="r{{ index }}-max_mb" value="{{ item.max_mb|default:'' }}" placeholder="Default, {{ max_mb }} MB" {% if not may_edit %}readonly{% endif %}></div>
+          {% if may_edit %}
+          <div class="col-12"><label class="form-label" for="template-{{ index }}">Template for the Batch</label>
+            <input class="form-control form-control-sm" id="template-{{ index }}" type="file" name="r{{ index }}-template">
+            {% if item.template_id %}<label class="form-check mt-1 mb-0"><input class="form-check-input" type="checkbox" name="r{{ index }}-clear" value="1"> Remove template</label>{% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </details>
+    {% endif %}
+    {% if may_edit and not locked %}
+      <button type="button" class="btn btn-ghost-danger btn-icon" data-remove-row aria-label="Remove item"><i class="ti ti-trash" aria-hidden="true"></i></button>
+    {% endif %}
+  </div>
+  <div class="req-info">
+    <label class="visually-hidden" for="instructions-{{ index }}">Instructions</label>
+    <textarea class="form-control form-control-sm req-instructions" id="instructions-{{ index }}" name="r{{ index }}-instructions" rows="1" placeholder="Instructions for the Batch (optional)" {% if not may_edit %}readonly{% endif %}>{{ item.instructions|default:'' }}</textarea>
+    {% if item.formats or item.max_mb or item.template_id %}
+    <span class="req-tags">
+      {% if item.formats %}<span class="ms-pill tone-quiet">{{ item.formats|upper }}</span>{% endif %}
+      {% if item.max_mb %}<span class="ms-pill tone-quiet">Up to {{ item.max_mb }} MB</span>{% endif %}
+      {% if item.template_id %}<a class="ms-pill tone-role text-decoration-none" href="{% url 'files:download' item.template_id %}"><i class="ti ti-file-download" aria-hidden="true"></i>Template</a>{% endif %}
+    </span>
+    {% endif %}
+  </div>
+</div>
+{% endwith %}

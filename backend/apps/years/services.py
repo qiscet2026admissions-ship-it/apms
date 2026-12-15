@@ -46,7 +46,7 @@ copy_handlers = {}
 # Modules that record work against milestones / checklist items register:
 #   milestone_protection: fn(definition_ids) -> ids that cannot be removed or moved (e.g. approved somewhere)
 #   milestone_removal: fn(definition) called before an unprotected milestone is deleted
-#   milestone_deadline_changed: fn(definition) called after its configured deadline changes
+#   milestone_deadline_changed: fn(definition, old_offset, clock_start) after its due or offset changes
 #   checklist_protection: fn(item_ids) -> ids that cannot be removed (e.g. files submitted against them)
 # Modules report what stops a semester from being completed: fn(semester) -> list of problems
 # (projects not completed, results not released, open challenges …) (BR-261, BR-272).
@@ -72,15 +72,62 @@ def end_of_day(date):
 
 
 def _shift_years(moment, years):
-    local = timezone.localtime(moment)
+    local = timezone.localtime(moment) if isinstance(moment, datetime.datetime) else moment
     try:
         return local.replace(year=local.year + years)
     except ValueError:  # 29 February → 28 February
         return local.replace(year=local.year + years, day=28)
 
 
+def _copy_milestones(source, target, year_shift=0):
+    start = source.milestone_clock_start
+    if start is not None and year_shift:
+        start = _shift_years(start, year_shift)
+    lead = None
+    for milestone in source.milestones.all():
+        deadline = milestone.default_deadline
+        if year_shift:
+            deadline = _shift_years(deadline, year_shift)
+        offset = (timezone.localdate(deadline) - start).days if start is not None else None
+        created = target.milestones.create(
+            sequence_no=milestone.sequence_no,
+            name=milestone.name,
+            description=milestone.description,
+            default_deadline=deadline,
+            offset_days=offset,
+            active=milestone.active,
+            ranking_weight=milestone.ranking_weight,
+        )
+        from apps.projects.deliverables import copy_requirements
+
+        copy_requirements(milestone, created)
+        if milestone.sequence_no == 1:
+            lead = offset
+    updates = []
+    if (target.milestone_clock_start, target.milestone_lead_days) != (start, lead):
+        target.milestone_clock_start = start
+        target.milestone_lead_days = lead
+        updates += ["milestone_clock_start", "milestone_lead_days"]
+    if (target.deliverable_max_bytes, target.storage_warn_bytes) != (
+        source.deliverable_max_bytes,
+        source.storage_warn_bytes,
+    ):
+        target.deliverable_max_bytes = source.deliverable_max_bytes
+        target.storage_warn_bytes = source.storage_warn_bytes
+        updates += ["deliverable_max_bytes", "storage_warn_bytes"]
+    if updates:
+        target.save(update_fields=updates)
+
+
 def active_year():
     return AcademicYear.objects.filter(status=Y.ACTIVE).first()
+
+
+def lock_semester(pk):
+    """Serialize settings and closure with work in the same semester."""
+    return (
+        SemesterProject.objects.select_related("academic_year").select_for_update(of=("self",), no_key=True).get(pk=pk)
+    )
 
 
 def previous_year():
@@ -123,16 +170,7 @@ def create_year(actor, start_year, copy=()):
         if src_sem is None:
             continue
         if "milestones" in copy:
-            for m in src_sem.milestones.all():
-                MilestoneDefinition.objects.create(
-                    semester=target,
-                    sequence_no=m.sequence_no,
-                    name=m.name,
-                    description=m.description,
-                    default_deadline=_shift_years(m.default_deadline, offset),
-                    active=m.active,
-                    ranking_weight=m.ranking_weight,
-                )
+            _copy_milestones(src_sem, target, offset)
         if "checklist" in copy:
             for item in src_sem.checklist_items.all():
                 ChecklistItem.objects.create(
@@ -171,7 +209,7 @@ def readiness(semester):
     for earlier, later in zip(milestones, milestones[1:], strict=False):
         if later.default_deadline < earlier.default_deadline:
             problems.append(f"M{later.sequence_no} is due before M{earlier.sequence_no}.")
-    if not hasattr(semester, "ranking"):
+    if not semester.no_reviews_planned and not hasattr(semester, "ranking"):
         problems.append("Set the ranking weights.")
     if semester.final_submission_deadline is None:
         problems.append("Set the final submission deadline.")
@@ -241,15 +279,76 @@ def _label_range(numbers):
     return f"M{numbers[0]}" if len(numbers) == 1 else f"M{numbers[0]}–M{numbers[-1]}"
 
 
+def _plan_dues(semester, rows, start, lead, old_dates, old_offsets):
+    """Resolve each college date and its offset before saving the milestones."""
+    old_start, old_lead = semester.milestone_clock_start, semester.milestone_lead_days
+    if start is None:
+        if lead is not None:
+            raise ActionNotAllowed("Enter a semester start date before setting the M1 lead time.")
+        return [(row["deadline"], None) for row in rows], old_lead
+    if old_start is None:
+        if lead is None:
+            raise ActionNotAllowed("Enter the M1 lead time when first setting the semester start date.")
+        first_due = start + datetime.timedelta(days=lead)
+        if not rows:
+            return [], lead
+        posted_first = rows[0]["deadline"]
+        gaps = [row["deadline"] - posted_first for row in rows]
+        return [(first_due + gap, lead + gap.days) for gap in gaps], lead
+
+    lead_delta = lead - old_lead if lead is not None and old_lead is not None else 0
+    dues = []
+    for index, row in enumerate(rows):
+        pk, posted = row.get("id"), row["deadline"]
+        old_date = old_dates.get(pk)
+        if posted != old_date:
+            offset = (posted - start).days
+            if index == 0 and lead is not None and offset != lead:
+                raise ActionNotAllowed("The M1 deadline must match the semester start date plus the M1 lead time.")
+        else:
+            old_offset = old_offsets[pk]
+            if old_offset is None:
+                old_offset = (old_date - old_start).days
+            offset = old_offset + lead_delta
+            posted = start + datetime.timedelta(days=offset)
+        dues.append((posted, offset))
+    if dues:
+        return dues, dues[0][1]
+    if lead is not None:
+        # Validate the first due even when there are no milestone rows yet.
+        start + datetime.timedelta(days=lead)
+    return dues, old_lead if lead is None else lead
+
+
+def _clock_snapshot(start, lead, milestones):
+    return {
+        "start": start.isoformat() if start is not None else None,
+        "lead": lead,
+        "milestones": {
+            milestone.sequence_no: {
+                "offset": milestone.offset_days,
+                "college_date": timezone.localdate(milestone.default_deadline).isoformat(),
+            }
+            for milestone in milestones
+        },
+    }
+
+
 @transaction.atomic
-def save_milestones(actor, semester, rows):
+def save_milestones(actor, semester, rows, start=None, lead=None):
     """Save the semester's milestones in the given order, updating existing ones in place.
 
     rows: dicts with id (None for new), name, deadline (date), description.
     Works before and after activation. Milestones already approved for any Batch
     stay first and in order and cannot be removed (keeps approvals sequential, BR-86).
+    A missing start or lead keeps the semester's stored value.
     """
+    semester = SemesterProject.objects.select_for_update().get(pk=semester.pk)
     require(actor, "semester.configure_milestones", semester)
+    if start is not None or lead is not None:
+        require(actor, "semester.set_clock_start", semester)
+    if lead is not None and not isinstance(lead, int):
+        raise ActionNotAllowed("Enter a whole number for the M1 lead time.")
     existing = {m.pk: m for m in semester.milestones.select_for_update().order_by("sequence_no")}
     ids = [r.get("id") for r in rows]
     unknown = {i for i in ids if i and i not in existing}
@@ -269,7 +368,18 @@ def save_milestones(actor, semester, rows):
             "Batches. Keep them first and in their current order."
         )
 
-    before = [(m.name, timezone.localtime(m.default_deadline).date().isoformat()) for m in existing.values()]
+    old_start, old_lead = semester.milestone_clock_start, semester.milestone_lead_days
+    new_start = old_start if start is None else start
+    old_deadlines = {pk: m.default_deadline for pk, m in existing.items()}
+    old_dates = {pk: timezone.localdate(deadline) for pk, deadline in old_deadlines.items()}
+    old_offsets = {pk: m.offset_days for pk, m in existing.items()}
+    before = [(m.name, old_dates[m.pk].isoformat()) for m in existing.values()]
+    old_clock = _clock_snapshot(old_start, old_lead, existing.values())
+    try:
+        dues, new_lead = _plan_dues(semester, rows, new_start, lead, old_dates, old_offsets)
+    except OverflowError:
+        raise ActionNotAllowed("The start date and lead time put a deadline outside the calendar.") from None
+
     for pk in removed:
         for hook in milestone_removal:
             hook(existing[pk])
@@ -277,32 +387,44 @@ def save_milestones(actor, semester, rows):
     for offset, m in enumerate(existing.values()):  # free the sequence numbers before renumbering
         m.sequence_no = 10000 + offset
         m.save(update_fields=["sequence_no"])
-    changed_deadline = []
-    for n, row in enumerate(rows, start=1):
-        deadline = end_of_day(row["deadline"])
-        if row.get("id"):
-            m = existing[row["id"]]
-            if m.default_deadline != deadline:
-                changed_deadline.append(m)
-            m.sequence_no, m.name, m.description, m.default_deadline = n, row["name"], row["description"], deadline
-            if row.get("ranking_weight") is not None:
-                m.ranking_weight = row["ranking_weight"]
-            m.save()
-        else:
-            MilestoneDefinition.objects.create(
-                semester=semester,
-                sequence_no=n,
-                name=row["name"],
-                description=row["description"],
-                default_deadline=deadline,
-                ranking_weight=row.get("ranking_weight") or 1,
-            )
-    for m in changed_deadline:
-        for hook in milestone_deadline_changed:
-            hook(m)
-    after = [(r["name"], r["deadline"].isoformat()) for r in rows]
+    written = []
+    for n, (row, (college_date, offset)) in enumerate(zip(rows, dues, strict=True), start=1):
+        milestone = existing.get(row.get("id"))
+        if milestone is None:
+            milestone = MilestoneDefinition(semester=semester)
+        milestone.sequence_no = n
+        milestone.name = row["name"]
+        milestone.description = row["description"]
+        milestone.default_deadline = end_of_day(college_date)
+        milestone.offset_days = offset
+        if row.get("ranking_weight") is not None:
+            milestone.ranking_weight = row["ranking_weight"]
+        milestone.save()
+        written.append(milestone)
+
+    clock_changed = (new_start, new_lead) != (old_start, old_lead)
+    if clock_changed:
+        semester.milestone_clock_start, semester.milestone_lead_days = new_start, new_lead
+        semester.save(update_fields=["milestone_clock_start", "milestone_lead_days"])
+    for milestone in written:
+        if milestone.pk not in existing:
+            continue
+        old_offset = old_offsets[milestone.pk]
+        if milestone.default_deadline != old_deadlines[milestone.pk] or milestone.offset_days != old_offset:
+            for hook in milestone_deadline_changed:
+                hook(milestone, old_offset, new_start)
+
+    after = [(m.name, college_date.isoformat()) for m, (college_date, _) in zip(written, dues, strict=True)]
     if before != after:
         record(actor, "semester.milestones_update", semester, old={"milestones": before}, new={"milestones": after})
+    if clock_changed:
+        record(
+            actor,
+            "semester.clock_start",
+            semester,
+            old=old_clock,
+            new=_clock_snapshot(new_start, new_lead, written),
+        )
 
 
 def replace_milestones(actor, semester, items):
@@ -313,12 +435,23 @@ def replace_milestones(actor, semester, items):
 
 
 @transaction.atomic
-def save_final_submission(actor, semester, deadline, items):
+def save_final_submission(actor, semester, deadline, items, *, no_reviews_planned=None):
     """Final submission deadline and checklist (BR-250, BR-251), editable before and after activation.
 
     items: dicts with id (None for new), item_name, required — or (item_name, required) pairs.
     """
+    from apps.submissions.services import has_final_uploads
+
+    semester = lock_semester(semester.pk)
     require(actor, "semester.configure", semester)
+    if deadline is None and semester.offerings.filter(batches__isnull=False).exists():
+        raise ActionNotAllowed("Set a final submission deadline for a semester with projects.")
+    if no_reviews_planned is not None and no_reviews_planned != semester.no_reviews_planned:
+        if has_final_uploads(semester):
+            raise ActionNotAllowed("The review plan is locked after the first final upload.")
+        if no_reviews_planned and semester.reviews.exists():
+            raise ActionNotAllowed("Remove existing reviews before selecting No reviews planned.")
+        semester.no_reviews_planned = no_reviews_planned
     rows = [i if isinstance(i, dict) else {"id": None, "item_name": i[0], "required": i[1]} for i in items]
     existing = {c.pk: c for c in semester.checklist_items.select_for_update().order_by("sequence_no")}
     if {r["id"] for r in rows if r.get("id")} - set(existing):
@@ -331,7 +464,7 @@ def save_final_submission(actor, semester, deadline, items):
         names = ", ".join(existing[pk].item_name for pk in removed & protected)
         raise ActionNotAllowed(f"Files are already submitted for {names}; it cannot be removed.")
     semester.final_submission_deadline = end_of_day(deadline) if deadline else None
-    semester.save(update_fields=["final_submission_deadline"])
+    semester.save(update_fields=["final_submission_deadline", "no_reviews_planned"])
     for pk in removed:
         existing.pop(pk).delete()
     for offset, c in enumerate(existing.values()):
@@ -350,7 +483,11 @@ def save_final_submission(actor, semester, deadline, items):
         actor,
         "semester.final_submission_update",
         semester,
-        new={"deadline": deadline.isoformat() if deadline else None, "items": [r["item_name"] for r in rows]},
+        new={
+            "deadline": deadline.isoformat() if deadline else None,
+            "items": [r["item_name"] for r in rows],
+            "no_reviews_planned": semester.no_reviews_planned,
+        },
     )
 
 
@@ -368,19 +505,21 @@ RANKING_OPTIONS = (
 @transaction.atomic
 def set_ranking_weights(actor, semester, review, trl, milestone, **options):
     """Component weights (BR-230, BR-231) and the configurable calculation options (decision D-05)."""
-    require(actor, "semester.configure", semester)
+    locked = lock_semester(semester.pk)
+    require(actor, "semester.configure", locked)
     if review + trl + milestone != 100:  # BR-231
         raise ActionNotAllowed(f"Weights must total 100% (now {review + trl + milestone}%).")
     unknown = set(options) - set(RANKING_OPTIONS)
     if unknown:
         raise ValueError(f"Unknown ranking options: {sorted(unknown)}")
-    config = getattr(semester, "ranking", None) or RankingConfiguration(semester=semester)
+    config = getattr(locked, "ranking", None) or RankingConfiguration(semester=locked)
     old = None if config.pk is None else [config.review_weight, config.trl_weight, config.milestone_weight]
     config.review_weight, config.trl_weight, config.milestone_weight = review, trl, milestone
     for key, value in options.items():
         setattr(config, key, value)
     config.full_clean(exclude=["semester"])
     config.save()
+    semester.ranking = config
     record(
         actor,
         "ranking.configure",
@@ -429,22 +568,40 @@ def completion_problems(semester):
     return problems
 
 
+def closure_settings_problems(semester):
+    from apps.projects.models import Project
+
+    projects = Project.objects.filter(batch__offering__semester=semester)
+    problems = []
+    if semester.final_submission_deadline is None and projects.exists():
+        problems.append(("submission", "Set the final submission deadline."))
+    if (
+        semester.reviews.exists()
+        and not hasattr(semester, "ranking")
+        and projects.filter(status=Project.Status.COMPLETED).exists()
+    ):
+        problems.append(("ranking", "Set the ranking weights."))
+    return problems
+
+
+def closure_warnings(semester):
+    warnings = []
+    if not semester.offerings.filter(batches__isnull=False).exists():
+        warnings.append("No batches.")
+    if not semester.reviews.exists():
+        warnings.append("No final rankings without reviews.")
+    return warnings
+
+
+@transaction.atomic
 def copy_semester_settings(actor, source, target):
     """Copy milestones, checklist, ranking settings and reviews from one semester to another of the same year."""
+    target = lock_semester(target.pk)
     require(actor, "semester.configure_milestones", target)
     if target.milestones.exists() or target.checklist_items.exists() or target.reviews.exists():
         raise ActionNotAllowed(f"{target.label} already has settings; copying is for an empty semester.")
     with transaction.atomic():
-        for m in source.milestones.all():
-            MilestoneDefinition.objects.create(
-                semester=target,
-                sequence_no=m.sequence_no,
-                name=m.name,
-                description=m.description,
-                default_deadline=m.default_deadline,
-                active=m.active,
-                ranking_weight=m.ranking_weight,
-            )
+        _copy_milestones(source, target)
         for item in source.checklist_items.all():
             ChecklistItem.objects.create(
                 semester=target, item_name=item.item_name, required=item.required, sequence_no=item.sequence_no
@@ -467,19 +624,15 @@ def copy_semester_settings(actor, source, target):
 
 @transaction.atomic
 def start_semester_two(actor, year):
-    """Complete Semester I and activate Semester II (UC-18, BR-03, BR-06, BR-261).
+    """Activate Semester II after Semester I is closed.
 
     Semester II need not be set up in advance (BR-262); its settings stay editable while active.
     """
-    one, two = year.semesters.get(semester_no=1), year.semesters.get(semester_no=2)
-    require(actor, "semester.complete", one)
-    problems = completion_problems(one)
-    if problems:
-        raise ActionNotAllowed("Semester I is not complete: " + " ".join(problems))
-    now = timezone.now()
-    one.status, one.completed_at = SEM.READ_ONLY, now  # read-only once Semester II starts (BR-06)
-    one.save(update_fields=["status", "completed_at"])
-    two.status, two.activated_at = SEM.ACTIVE, now
+    year = AcademicYear.objects.select_for_update().get(pk=year.pk)
+    require(actor, "semester.start_two", year)
+    one = year.semesters.get(semester_no=1)
+    two = lock_semester(year.semesters.get(semester_no=2).pk)
+    two.status, two.activated_at = SEM.ACTIVE, timezone.now()
     two.save(update_fields=["status", "activated_at"])
     for starter in semester_two_starters:
         starter(one, two, actor)
@@ -488,22 +641,32 @@ def start_semester_two(actor, year):
 
 
 @transaction.atomic
-def complete_semester(actor, semester):
-    """Complete Semester II (Semester I completes when Semester II starts)."""
+def complete_semester(actor, semester, *, confirmed_warnings=False):
+    """Close an active semester and publish its results in the same transaction."""
+    from apps.rankings.services import publish
+
+    from .closure import notify_students
+
+    semester = lock_semester(semester.pk)
     require(actor, "semester.complete", semester)
-    if semester.semester_no == 1:
-        raise ActionNotAllowed("Semester I completes when Semester II is activated.")
-    problems = completion_problems(semester)
+    problems = [*completion_problems(semester), *(text for _, text in closure_settings_problems(semester))]
     if problems:
         raise ActionNotAllowed(f"{semester.label} is not complete: " + " ".join(problems))
+    warnings = closure_warnings(semester)
+    if warnings and not confirmed_warnings:
+        raise ActionNotAllowed("Confirm the semester closure warnings before closing.")
+    ranking = publish(semester)
+    notify_students(semester, ranking)
     semester.status, semester.completed_at = SEM.COMPLETED, timezone.now()
     semester.save(update_fields=["status", "completed_at"])
-    record(actor, "semester.complete", semester)
+    record(
+        actor, "semester.complete", semester, new={"students_ranked": ranking.included_students, "warnings": warnings}
+    )
     return semester
 
 
 def archive_problems(year):
-    """BR-272: both semesters completed, every project completed, results released, no open challenges."""
+    """BR-272: both semesters and all their projects are closed."""
     problems = []
     for sem in year.semesters.all():
         if sem.status not in (SEM.COMPLETED, SEM.READ_ONLY):
@@ -515,6 +678,7 @@ def archive_problems(year):
 @transaction.atomic
 def archive_year(actor, year):
     """Make the whole academic year read-only (UC-19, BR-271..BR-274)."""
+    year = AcademicYear.objects.select_for_update().get(pk=year.pk)
     require(actor, "academic_year.archive", year)
     problems = archive_problems(year)
     if problems:
@@ -541,7 +705,7 @@ def unarchive_year(actor, year):
 
 @transaction.atomic
 def discard_draft(actor, year):
-    """Delete a Draft year and all its settings (decision D-06). Nothing else can refer to a Draft."""
+    """Delete a Draft year and its settings once its semesters are unused (decision D-06)."""
     from apps.reviews.models import Review
 
     year = AcademicYear.objects.select_for_update().get(pk=year.pk)
@@ -549,6 +713,10 @@ def discard_draft(actor, year):
     semesters = list(year.semesters.all())
     if any(s.offerings.exists() for s in semesters):
         raise ActionNotAllowed("This year already has Sections with Mentors and cannot be discarded.")
+    if year.semesters.filter(resources__isnull=False).exists():
+        raise ActionNotAllowed(
+            "Move this year's resources to another semester or make them standing before discarding it."
+        )
     record(actor, "academic_year.discard", year, old={"name": year.name, "status": year.status})
     Review.objects.filter(semester__in=semesters).delete()  # rubrics, sections, criteria and documents follow
     for model in (MilestoneDefinition, ChecklistItem, RankingConfiguration):

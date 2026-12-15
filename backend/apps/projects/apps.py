@@ -10,9 +10,12 @@ class ProjectsConfig(AppConfig):
 
         from apps.batches import services as batches
         from apps.batches.models import Batch
+        from apps.core import scheduler
+        from apps.files.services import access_rules
         from apps.years import services as years
 
         from . import (
+            deliverables,
             policies,  # noqa: F401  (registers permissions)
             services,
         )
@@ -23,3 +26,7 @@ class ProjectsConfig(AppConfig):
         years.completion_checks.append(services.unfinished_projects)
         years.milestone_removal.append(services.remove_milestone_records)
         years.milestone_deadline_changed.append(services.refresh_deadlines)
+        years.milestone_protection.append(deliverables.locked_definition_ids)
+        access_rules["milestone-files"] = deliverables.may_open_deliverable
+        access_rules["milestone-templates"] = deliverables.may_open_deliverable
+        scheduler.register("Milestone deliverable reminders", deliverables.send_deliverable_reminders)

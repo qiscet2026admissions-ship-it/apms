@@ -157,7 +157,7 @@ def test_an_admin_photo_locks_the_profile_upload(client, make_user, make_student
     photos.set_photo(make_user("A1", roles=[roles.ADMIN]), student, jpg(), photos.ADMIN)
     client.force_login(student.user)
     html = client.get(reverse("accounts:profile")).content.decode()
-    assert "Your photo was set by the Admin." in html and 'name="photo"' not in html
+    assert "Photo set by the admin." in html and 'name="photo"' not in html
 
 
 def test_a_no_photo_thumbnail_stands_in_for_a_missing_photo():

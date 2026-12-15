@@ -4,53 +4,75 @@
 {% block pretitle %}<a href="{% url 'batches:formation' %}?list=1">{% if offering.semester.status == "ACTIVE" and offering.semester.academic_year.status == "ACTIVE" %}Batches{% else %}{{ offering.semester }}{% endif %}</a>{% endblock %}{# the header names the current semester; another one is named here #}
 {% block page_title %}{{ offering }}{% if stage_label %} <span class="ms-2">{% status_badge stage_label %}</span>{% endif %}{% endblock %}
 {% block content %}
-<div class="card mb-3">
-  <div class="card-body d-flex flex-wrap align-items-center gap-3">
-    <div class="flex-fill" style="min-width:15rem">
+<div class="batch-page">
+{% if pending_requests %}{# open requests come first: someone's decision is waiting #}
+<section class="card mb-3 change-requests" id="change-requests" aria-labelledby="change-requests-title">
+  <div class="card-header">
+    <h2 class="card-title" id="change-requests-title">Batch change requests</h2>
+    {% if decide_count %}<span class="ms-pill tone-wait ms-auto"><i class="ti ti-hand-stop" aria-hidden="true"></i>{{ decide_count }} need{{ decide_count|pluralize:"s," }} your decision</span>{% endif %}
+  </div>
+  {% include "batches/_change_requests.html" with requests=pending_requests %}
+</section>
+{% endif %}
+
+<section class="card mb-3" aria-label="Formation progress">
+  <div class="card-body formation">
+    <div class="formation-progress">
       {% if summary.eligible %}
-      <div class="small mb-1"><strong>{{ summary.assigned }}</strong> / {{ summary.eligible }} assigned</div>
-      <div class="progress progress-sm" role="progressbar" aria-label="Students assigned" aria-valuemin="0" aria-valuemax="{{ summary.eligible }}" aria-valuenow="{{ summary.assigned }}">
+      <div class="formation-count"><strong>{{ summary.assigned }}</strong> / {{ summary.eligible }} assigned</div>
+      <div class="progress" role="progressbar" aria-label="Students assigned" aria-valuemin="0" aria-valuemax="{{ summary.eligible }}" aria-valuenow="{{ summary.assigned }}">
         <div class="progress-bar{% if not summary.unassigned and offering.formation_status == "FINALISED" %} is-complete{% endif %}" style="width: {% widthratio summary.assigned summary.eligible 100 %}%"></div>
       </div>
       {% endif %}
-      {% if semester_closed %}<div class="small text-secondary mt-1">{{ semester_closed }}</div>
-      {% elif offering.formation_status == "LOCKED" %}<div class="small text-secondary mt-1">Review 1 started.</div>
-      {% elif may_create and has_confirmations %}<div class="small text-secondary mt-1">Changes reset confirmations.</div>{% endif %}
+      {% if semester_closed %}<p class="formation-note">{{ semester_closed }}</p>
+      {% elif offering.formation_status == "LOCKED" %}<p class="formation-note"><i class="ti ti-lock" aria-hidden="true"></i>Review 1 started.</p>
+      {% elif may_create and has_confirmations %}<p class="formation-note"><i class="ti ti-info-circle" aria-hidden="true"></i>Changes reset confirmations.</p>{% endif %}
     </div>
-    <div class="d-flex flex-wrap align-items-center gap-3 small">
-      {% for m, c in mentors %}
-        <span>{{ m.faculty.user.full_name }}
+    {% if mentors %}
+    <div class="formation-mentors">
+      <div class="formation-label" id="mentors-label">Mentor{{ mentors|length|pluralize }}</div>
+      <ul class="formation-mentor-list" aria-labelledby="mentors-label">
+        {% for m, c in mentors %}
+        <li>
+          <span class="formation-mentor-name">{{ m.faculty.user.full_name }}</span>
           {% if offering.formation_status == "OPEN" %}
-            {% if c.confirmed %}{% status_badge "Confirmed" %}{% elif summary.eligible and not summary.unassigned %}{% status_badge "Pending" %}{% endif %}
+            {% if c.confirmed %}<span class="ms-pill tone-ok"><i class="ti ti-circle-check" aria-hidden="true"></i>Confirmed</span>
+            {% elif summary.eligible and not summary.unassigned %}<span class="ms-pill tone-wait"><i class="ti ti-hourglass" aria-hidden="true"></i>Pending</span>{% endif %}
           {% endif %}
-          {% if c.reopen_requested %}<span class="badge bg-orange-lt">Reopen requested</span>{% endif %}
-        </span>
-      {% endfor %}
+          {% if c.reopen_requested %}<span class="ms-pill tone-wait"><i class="ti ti-lock-open" aria-hidden="true"></i>Reopen requested</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
     </div>
+    {% endif %}
     {% if offering.formation_status == "OPEN" and may_confirm and not my_confirmation.confirmed %}
-      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="confirm">
-        <button class="btn btn-success"{% if summary.problems %} disabled{% endif %}>
+      <form method="post" class="formation-action">{% csrf_token %}<input type="hidden" name="action" value="confirm">
+        <button class="btn btn-success"{% if summary.problems %} disabled aria-describedby="confirm-why"{% endif %}>
           <i class="ti ti-circle-check me-1" aria-hidden="true"></i>Confirm Batches</button>
+        {% if summary.problems %}<p class="formation-note" id="confirm-why">{% if summary.unassigned %}Every student needs a Batch first.{% else %}Fix the problems below first.{% endif %}</p>{% endif %}
       </form>
     {% elif pending %}
-      <form method="post" data-confirm="Remind {{ pending|length }} mentor{{ pending|length|pluralize }}?" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<input type="hidden" name="action" value="remind">
+      <form method="post" class="formation-action" data-confirm="Remind {{ pending|length }} mentor{{ pending|length|pluralize }}?" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<input type="hidden" name="action" value="remind">
         <button class="btn"><i class="ti ti-bell me-1" aria-hidden="true"></i>Remind {{ pending|length }} Mentor{{ pending|length|pluralize }}</button>
       </form>
     {% elif offering.formation_status == "FINALISED" and may_reopen %}
-      <form method="post" onsubmit="return confirm('Request reopening? All mentors must agree.')">{% csrf_token %}<input type="hidden" name="action" value="reopen">
-        <button class="btn"><i class="ti ti-lock-open me-1"></i>Reopen Batches</button>
+      <form method="post" class="formation-action" onsubmit="return confirm('Request reopening? All mentors must agree.')">{% csrf_token %}<input type="hidden" name="action" value="reopen">
+        <button class="btn"><i class="ti ti-lock-open me-1" aria-hidden="true"></i>Reopen Batches</button>
       </form>
     {% endif %}
   </div>
   {% if offering.formation_status == "OPEN" and board_problems and not semester_closed %}
-    <div class="card-footer small text-danger">{{ board_problems|join:" " }}</div>
+    <div class="card-footer formation-problems">
+      <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+      <ul>{% for p in board_problems %}<li>{{ p }}</li>{% endfor %}</ul>
+    </div>
   {% endif %}
-</div>
+</section>
 
 <div class="row row-cards">
   {% if may_create and available %}
   <div class="{% if batch_rows %}col-lg-5{% else %}col-12{% endif %}">
-    <form method="post" class="card" data-picker data-min="{{ min_size }}" data-max="{{ max_size }}">{% csrf_token %}
+    <form method="post" class="card" data-picker data-min="{{ min_size }}">{% csrf_token %}
       <input type="hidden" name="action" value="create">
       <div class="card-header"><h2 class="card-title">New Batch</h2></div>
       <div class="card-body py-2 border-bottom pick-search"><input type="search" class="form-control form-control-sm" placeholder="Search students" aria-label="Search students" data-filter-students></div>
@@ -64,7 +86,7 @@
       </div>
       <div class="card-footer pick-foot">
         <div class="d-flex flex-wrap gap-1 mb-2" data-pick-chips hidden></div>
-        <div class="small mb-2" data-pick-status aria-live="polite">Select {{ min_size }}–{{ max_size }} students.</div>
+        <div class="small mb-2" data-pick-status aria-live="polite">Select at least {{ min_size }} students.</div>
         <button class="btn btn-primary w-100" data-create><i class="ti ti-plus me-1"></i><span>Create Batch <span data-number-label>{{ next_number }}</span></span></button>
         <details class="disclosure mt-2 small"{% if number_changed %} open{% endif %}>
           <summary class="text-secondary"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Batch number</summary>
@@ -78,9 +100,9 @@
   <div class="{% if batch_rows %}col-lg-5{% else %}col-12{% endif %}">
     <div class="card">
       <div class="card-header"><h2 class="card-title">Unassigned</h2></div>
-      <div class="list-group list-group-flush board-col">
-        {% for e in available %}<div class="list-group-item small"><span class="text-secondary">{{ e.student.roll_number }}</span> {{ e.student.user.full_name }}</div>{% endfor %}
-      </div>
+      <ul class="list-group list-group-flush board-col">
+        {% for e in available %}<li class="list-group-item member-row"><span class="member-who"><span class="member-roll">{{ e.student.roll_number }}</span> <span class="member-name">{{ e.student.user.full_name }}</span></span></li>{% endfor %}
+      </ul>
     </div>
   </div>
   {% endif %}
@@ -98,5 +120,18 @@
   </div>
   {% endif %}
 </div>
+
+{% if past_requests %}
+<details class="card mt-3 change-history">
+  <summary class="card-header">
+    <i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>
+    <h2 class="card-title">Earlier change requests</h2>
+    <span class="badge ms-1">{{ past_requests|length }}</span>
+  </summary>
+  {% include "batches/_change_requests.html" with requests=past_requests %}
+</details>
+{% endif %}
+</div>
 {% endblock %}
-{% block extra_js %}<script src="{% static 'js/batch-picker.js' %}"></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/batch-picker.js' %}"></script>
+<script src="{% asset 'js/member-move.js' %}"></script>{% endblock %}

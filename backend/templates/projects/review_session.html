@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Review session{% endblock %}
+{% block pretitle %}<a href="{% url 'projects:inbox' %}{% if semester %}?semester={{ semester.pk }}{% endif %}">Pending approvals</a>{% endblock %}
+{% block page_title %}Review session{% endblock %}
+{% block page_meta %}{% with done=counts.approved|add:counts.returned %}<span>{% if done %}{{ done }} submission{{ done|pluralize }} decided{% else %}No decisions yet{% endif %}{% if counts.skipped %} · {{ counts.skipped }} skipped{% endif %}</span>{% endwith %}{% endblock %}
+{% block content %}
+<div class="inbox-page" style="max-width:44rem">
+  <div class="session-stats mb-3">
+    <div class="stat-tile tone-ok"><span class="stat-tile-n">{{ counts.approved }}</span><span class="stat-tile-label"><i class="ti ti-check" aria-hidden="true"></i>Approved</span></div>
+    <div class="stat-tile tone-bad"><span class="stat-tile-n">{{ counts.returned }}</span><span class="stat-tile-label"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>Returned</span></div>
+    <div class="stat-tile tone-wait"><span class="stat-tile-n">{{ counts.skipped }}</span><span class="stat-tile-label"><i class="ti ti-player-skip-forward" aria-hidden="true"></i>Skipped</span></div>
+  </div>
+  <p class="text-secondary">{% if counts.skipped %}Skipped submissions stay in Pending approvals until you decide them.{% else %}Batches see each decision on their milestone page.{% endif %}</p>
+  <div class="d-flex flex-wrap gap-2">
+    {% if semester and counts.skipped %}<a class="btn" href="{% url 'projects:inbox' %}?semester={{ semester.pk }}&amp;skipped=1"><i class="ti ti-player-skip-forward me-1" aria-hidden="true"></i>Review skipped</a>{% endif %}
+    <form method="post">{% csrf_token %}<button class="btn btn-primary"><i class="ti ti-check me-1" aria-hidden="true"></i>Done</button></form>
+  </div>
+</div>
+{% endblock %}

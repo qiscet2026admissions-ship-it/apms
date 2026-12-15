@@ -1,13 +1,18 @@
+from dataclasses import replace
+
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
+from apps.academics.models import branch_choices, section_choices
+from apps.batches.models import Batch, BatchMember
 from apps.core import roles
 from apps.core.permissions import can, require
 from apps.projects.finder import sees_everything
 from apps.reports.excel import workbook
+from apps.years.access import visible_semesters
 from apps.years.models import SemesterProject
 
 from . import services
@@ -48,10 +53,10 @@ def _filtered(rows, request, kind):
 @login_required
 def index(request):
     require(request.user, "ranking.view")
-    statuses = ["ACTIVE", "ARCHIVED"] if sees_everything(request.user) else ["ACTIVE"]  # BR-274, BR-278
-    with_batches = Q(academic_year__status__in=statuses, offerings__batches__isnull=False)
+    with_batches = Q(academic_year__status="ARCHIVED", offerings__batches__isnull=False)
+    available = SemesterProject.objects.filter(with_batches | Q(academic_year__status="ACTIVE"))
     semesters = list(
-        SemesterProject.objects.filter(with_batches | Q(academic_year__status="ACTIVE"))
+        visible_semesters(request.user, available)
         .distinct()
         .select_related("academic_year")
         .order_by("-academic_year__start_year", "semester_no")
@@ -66,6 +71,20 @@ def index(request):
     if stage != "final" and _int(stage) is None:
         stage = "final"
     ranking = services.compute(semester, stage)
+    if semester.is_closed and not sees_everything(request.user):
+        own = Batch.objects.filter(offering__semester=semester, mentor_assignment__faculty__user=request.user)
+        own_ids = set(own.values_list("pk", flat=True))
+        students = [row for row in ranking.students if row.batch.pk in own_ids]
+        batches = [row for row in ranking.batches if row.batch.pk in own_ids]
+        ranking = replace(
+            ranking,
+            students=students,
+            batches=batches,
+            included_students=len(students),
+            included_batches=len(batches),
+            total_students=BatchMember.objects.filter(batch__in=own).count(),
+            total_batches=len(own_ids),
+        )
     rows = ranking.batches if kind == "batch" else ranking.students
     shown = _filtered(rows, request, kind)
 
@@ -129,8 +148,8 @@ def index(request):
             "show_milestones": len({r.milestones for r in rows if not r.challenged}) > 1,
             "filters": request.GET,
             "years": sorted({o.year for o in offerings}, key=lambda y: y.year_number),
-            "branches": sorted({o.branch for o in offerings}, key=lambda b: b.code),
-            "sections": sorted({o.section for o in offerings}, key=lambda s: s.code),
+            "branches": branch_choices(o.branch for o in offerings),
+            "sections": section_choices(o.section for o in offerings),
             "formula": services.formula_text(semester)
             if can(request.user, "ranking.formula") and hasattr(semester, "ranking")
             else "",
@@ -202,6 +221,8 @@ def _export(request, semester, ranking, rows, kind, stage):
     if request.GET.get("export") == "xlsx":
         name = f"ranking-{semester.academic_year.name}-sem{semester.semester_no}-{kind}-{label.lower()}"
         return workbook("Ranking", headers, body, name)
+    if stage == "final" and not semester.is_closed:
+        title += " (provisional)"
     paging = request.GET.copy()
     paging.pop("export", None)
     back = f"{reverse('rankings:index')}?{paging.urlencode()}"

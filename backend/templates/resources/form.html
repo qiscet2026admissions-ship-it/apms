@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{% if resource %}Edit resource{% else %}Publish resource{% endif %}{% endblock %}
+{% block pretitle %}<a href="{% url 'resources:list' %}">Resources</a>{% endblock %}
+{% block page_title %}{% if resource %}Edit resource{% else %}Publish resource{% endif %}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:52rem">
+  {% csrf_token %}
+  <div class="card-body">
+    <div class="mb-3">
+      <label class="form-label required" for="title">Title</label>
+      <input class="form-control" id="title" name="title" maxlength="300" value="{{ form.title }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="summary">Summary</label>
+      <textarea class="form-control" id="summary" name="summary" rows="4">{{ form.summary }}</textarea>
+    </div>
+    <fieldset class="mb-3">
+      <legend class="form-label required">Audience</legend>
+      {% for value, label in audiences %}
+      <label class="form-check form-check-inline">
+        <input class="form-check-input" type="radio" name="audience" value="{{ value }}"{% if value == form.audience %} checked{% endif %} required>
+        <span class="form-check-label">{{ label }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <div class="mb-3">
+      <label class="form-label" for="semester">Semester</label>
+      <select class="form-select" id="semester" name="semester">
+        <option value="">Not tied to a semester</option>
+        {% for id, semester in semesters.items %}
+        <option value="{{ id }}"{% if id == form.semester_id %} selected{% endif %}>{{ semester }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <label class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" name="pinned"{% if form.pinned %} checked{% endif %}>
+      <span class="form-check-label">Pin resource</span>
+    </label>
+    <p class="form-hint">Add at least one file or link. You can add up to 10 of each.</p>
+    <div class="mb-3">
+      <label class="form-label" for="files">Attachments</label>
+      <input class="form-control" type="file" id="files" name="files" multiple>
+    </div>
+    {% if attachments %}
+    <fieldset class="mb-3">
+      <legend class="form-label">Current attachments</legend>
+      {% for attachment, removed in attachments %}
+      <label class="form-check">
+        <input class="form-check-input" type="checkbox" name="remove" value="{{ attachment.pk }}"{% if removed %} checked{% endif %}>
+        <span class="form-check-label">Remove {{ attachment.original_file_name }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
+    <fieldset>
+      <legend class="form-label">Links</legend>
+      {% for label, url in links %}
+      <div class="row g-2 mb-2">
+        <div class="col-sm-5">
+          <label class="visually-hidden" for="link-label-{{ forloop.counter }}">Link {{ forloop.counter }} label</label>
+          <input class="form-control" id="link-label-{{ forloop.counter }}" name="link_label" maxlength="200" value="{{ label }}" placeholder="Label">
+        </div>
+        <div class="col-sm-7">
+          <label class="visually-hidden" for="link-url-{{ forloop.counter }}">Link {{ forloop.counter }} address</label>
+          <input class="form-control" type="url" id="link-url-{{ forloop.counter }}" name="link_url" maxlength="2000" value="{{ url }}" placeholder="https://…">
+        </div>
+      </div>
+      {% endfor %}
+    </fieldset>
+  </div>
+  <div class="card-footer d-flex">
+    <a href="{% if resource %}{% url 'resources:detail' resource.pk %}{% else %}{% url 'resources:list' %}{% endif %}" class="btn">Cancel</a>
+    <button type="submit" class="btn btn-primary ms-auto">{% if resource %}Save changes{% else %}Publish resource{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

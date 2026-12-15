@@ -10,7 +10,10 @@ from apps.years.models import SemesterProject
 
 
 class SectionOffering(models.Model):
-    """One Year + Branch + Section running one semester project."""
+    """One Year + Branch + Section running one semester project.
+
+    A Prime section (PI, PII, …) has no branch: its students keep their own branches and share one offering.
+    """
 
     class Status(models.TextChoices):
         OPEN = "OPEN", "Open"
@@ -19,7 +22,7 @@ class SectionOffering(models.Model):
 
     semester = models.ForeignKey(SemesterProject, on_delete=models.PROTECT, related_name="offerings")
     year = models.ForeignKey(YearDefinition, on_delete=models.PROTECT)
-    branch = models.ForeignKey(Branch, on_delete=models.PROTECT)
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT)
     section = models.ForeignKey(Section, on_delete=models.PROTECT)
     formation_status = models.CharField(max_length=30, choices=Status.choices, default=Status.OPEN)
     finalised_at = models.DateTimeField(null=True, blank=True)
@@ -28,11 +31,22 @@ class SectionOffering(models.Model):
     class Meta:
         ordering = ["semester", "year__year_number", "branch__code", "section__code"]
         constraints = [
-            models.UniqueConstraint(fields=["semester", "year", "branch", "section"], name="one_offering_per_cohort"),
+            models.UniqueConstraint(
+                fields=["semester", "year", "branch", "section"],
+                condition=Q(branch__isnull=False),
+                name="one_offering_per_cohort",
+            ),
+            models.UniqueConstraint(
+                fields=["semester", "year", "section"],
+                condition=Q(branch__isnull=True),
+                name="one_prime_offering_per_section",
+            ),
         ]
 
     def __str__(self):
-        return f"{self.year} · {self.branch.code} · Section {self.section.code}"
+        if self.branch_id is None:
+            return f"{self.year} · {self.section.label}"
+        return f"{self.year} · {self.branch.code} · Section {self.section.label}"
 
     @property
     def student_semester_no(self):
@@ -133,3 +147,53 @@ class BatchConfirmation(models.Model):
 
     def __str__(self):
         return f"{self.mentor_assignment} — {'confirmed' if self.confirmed else 'pending'}"
+
+
+class BatchChangeRequest(models.Model):
+    class Kind(models.TextChoices):
+        TRANSFER = "TRANSFER", "Student transfer"
+        REASSIGNMENT = "REASSIGNMENT", "Batch reassignment"
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        APPROVED = "APPROVED", "Approved"
+        DECLINED = "DECLINED", "Declined"
+        EXPIRED = "EXPIRED", "Expired"
+
+    offering = models.ForeignKey(SectionOffering, on_delete=models.PROTECT, related_name="change_requests")
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    batch = models.ForeignKey(Batch, on_delete=models.SET_NULL, null=True, related_name="+")
+    batch_number = models.PositiveIntegerField()
+    destination = models.ForeignKey(Batch, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    destination_number = models.PositiveIntegerField(null=True, blank=True)
+    outgoing = models.ForeignKey(MentorAssignment, on_delete=models.PROTECT, related_name="+")
+    incoming = models.ForeignKey(MentorAssignment, on_delete=models.PROTECT, related_name="+")
+    enrollment = models.ForeignKey(StudentEnrollment, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    replacement = models.ForeignKey(
+        StudentEnrollment, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    reason = models.CharField(max_length=300)
+    requested_at = models.DateTimeField(default=timezone.now)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-requested_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["enrollment"],
+                condition=Q(kind="TRANSFER", status="PENDING"),
+                name="one_pending_student_transfer",
+            ),
+            models.UniqueConstraint(
+                fields=["batch"],
+                condition=Q(kind="REASSIGNMENT", status="PENDING"),
+                name="one_pending_batch_reassignment",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} for Batch {self.batch_number}"

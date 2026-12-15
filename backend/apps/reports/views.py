@@ -7,17 +7,28 @@ from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 
-from apps.academics.models import Branch, Faculty, ProjectDomain, Section, Student, YearDefinition
+from apps.academics.models import (
+    Branch,
+    Faculty,
+    ProjectDomain,
+    Section,
+    Student,
+    YearDefinition,
+    branch_choices,
+    section_choices,
+)
 from apps.batches.models import Batch, BatchMember, MentorAssignment, SectionOffering
 from apps.core import roles
 from apps.core.permissions import can, require
 from apps.disputes.models import Challenge
 from apps.evaluations.models import Evaluation
 from apps.evaluations.services import student_scores
+from apps.projects.finder import sees_everything
 from apps.projects.models import ProgressLog, Project
 from apps.projects.services import progress_summaries
 from apps.results.models import ResultRelease
 from apps.reviews.models import Review, Venue
+from apps.years.access import visible_semesters
 from apps.years.models import SemesterProject
 
 from .excel import respond, safe_filename, workbook
@@ -25,7 +36,7 @@ from .excel import respond, safe_filename, workbook
 
 def _semester(request):
     semesters = list(
-        SemesterProject.objects.exclude(academic_year__status="DRAFT")
+        visible_semesters(request.user, SemesterProject.objects.exclude(academic_year__status="DRAFT"))
         .select_related("academic_year")
         .order_by("-academic_year__start_year", "semester_no")
     )
@@ -59,7 +70,7 @@ def _section_label(request, scope, offering):
     """Print: the title already names the Year and Branch, so the Section column says only "Section I".
     Excel (and a print without a Year and Branch) keeps the full "IV Year · EEE · Section I"."""
     if request.GET.get("format") != "xlsx" and "year" in scope and "branch" in scope:
-        return f"Section {offering.section.code}"
+        return f"Section {offering.section.label}"
     return str(offering)
 
 
@@ -119,7 +130,7 @@ def _achievement_filters(request):
         "ach_years": AcademicYear.objects.exclude(status="DRAFT").order_by("-start_year"),
         "ach_study_years": YearDefinition.objects.order_by("year_number"),
         "ach_branches": Branch.objects.order_by("code"),
-        "ach_sections": Section.objects.order_by("code"),
+        "ach_sections": Section.objects.in_display_order(),
         "ach_reports": [
             ("register", "Register"),
             ("summary", "Summary by year and Branch"),
@@ -136,6 +147,114 @@ def _achievement_filters(request):
         "ach": chosen,
         "ach_query": urlencode(chosen),
     }
+
+
+def _ratio(done, total):
+    if not total:
+        return "—"
+    return f"{done}/{total} ({done / total * 100:.1f}%)"
+
+
+@login_required
+def deliverables_report(request):
+    """Submission and waiting figures. Mentors see their assigned Batches."""
+    from apps.projects.deliverables import report_rows, storage_bytes
+
+    require(request.user, "report.deliverables")
+    semester, semesters = _semester(request)
+    if semester is None:
+        return render(request, "reports/deliverables.html", {"semester": None})
+    projects = Project.objects.filter(batch__offering__semester=semester).exclude(status__in=Project.CLOSED_STATUSES)
+    scoped = request.user.has_role(roles.ADMIN) or request.user.has_role(roles.HEAD)
+    scope = _scope(request) if scoped else {}
+    if scoped:
+        projects = _scoped(projects, scope, path="batch__offering__")
+    else:
+        projects = projects.filter(
+            batch__mentor_assignment__faculty__user=request.user,
+            batch__mentor_assignment__active=True,
+        )
+    mentor_raw = request.GET.get("mentor", "")
+    milestone_raw = request.GET.get("milestone", "")
+    mentor_id = int(mentor_raw) if mentor_raw.isdigit() else None
+    milestone_id = int(milestone_raw) if milestone_raw.isdigit() else None
+    if scoped and mentor_id:
+        projects = projects.filter(
+            batch__mentor_assignment__faculty_id=mentor_id,
+            batch__mentor_assignment__active=True,
+        )
+    if request.GET.get("format") == "xlsx":
+        require(request.user, "report.export")
+    summary, detail = report_rows(
+        projects.select_related(
+            "batch__offering__section",
+            "batch__offering__semester",
+            "batch__mentor_assignment__faculty__user",
+        ),
+        definition_id=milestone_id,
+    )
+    summary["submitted_label"] = _ratio(summary["submitted"], summary["denominator"])
+    summary["on_time_label"] = _ratio(summary["on_time"], summary["submitted_total"])
+    used, files = storage_bytes(semester)
+    warn = semester.storage_warn_bytes
+    if request.GET.get("format") == "xlsx":
+        headers = [
+            "Section",
+            "Batch",
+            "Mentor",
+            "Milestone",
+            "Submitted",
+            "On time",
+            "Waiting",
+            "Resubmissions",
+            "Missing",
+            "Exception",
+        ]
+        rows = [
+            [
+                row["section"],
+                row["batch"],
+                row["mentor"],
+                row["milestone"],
+                row["submitted"],
+                row["on_time"],
+                row["pending"],
+                row["resubmissions"],
+                row["missing"],
+                row["exception"],
+            ]
+            for row in detail
+        ]
+        return workbook("Deliverables", headers, rows, safe_filename(f"deliverables-{semester}"))
+    return render(
+        request,
+        "reports/deliverables.html",
+        {
+            "semester": semester,
+            "semesters": semesters,
+            "summary": summary,
+            "detail": detail,
+            "storage_bytes": used,
+            "storage_files": files,
+            "storage_warning": bool(warn and used >= warn),
+            "scoped": scoped,
+            "scope": scope,
+            "mentors": list(
+                Faculty.objects.filter(
+                    mentor_assignments__offering__semester=semester,
+                    mentor_assignments__active=True,
+                )
+                .select_related("user")
+                .distinct()
+                .order_by("user__full_name", "pk")
+            )
+            if scoped
+            else [],
+            "milestones": list(semester.milestones.filter(active=True).order_by("sequence_no")),
+            "mentor_id": mentor_id,
+            "milestone_id": milestone_id,
+        },
+    )
 
 
 @login_required
@@ -162,8 +281,8 @@ def index(request):
             "reviews": reviews,
             "may_users": can(request.user, "report.users"),
             "year_levels": sorted({o.year for o in offerings}, key=lambda y: y.year_number),
-            "branches": sorted({o.branch for o in offerings}, key=lambda b: b.code),
-            "sections": sorted({o.section for o in offerings}, key=lambda s: s.code),
+            "branches": branch_choices(o.branch for o in offerings),
+            "sections": section_choices(o.section for o in offerings),
             "scope": scope,
             "scope_query": "&".join(f"{k}={v}" for k, v in scope.items()),
         },
@@ -370,7 +489,7 @@ def progress_report(request, semester_id):
     scope = _print_scope(request, semester)
     logs = (
         _scoped(
-            ProgressLog.objects.filter(project__batch__offering__semester=semester),
+            ProgressLog.objects.visible().filter(project__batch__offering__semester=semester),
             scope,
             "project__batch__offering__",
         )
@@ -569,8 +688,7 @@ def _titles_filters(request):
     return chosen
 
 
-def _title_batches(semester, filters):
-    qs = Batch.objects.filter(offering__semester=semester)
+def _title_batches(qs, filters):
     for key in ("year", "branch", "section"):
         if key in filters:
             qs = qs.filter(**{f"offering__{key}_id": filters[key]})
@@ -631,9 +749,12 @@ def titles_report(request):
     """Every Batch's venue, project title, TRL and Mentor for a semester; open to every role."""
     require(request.user, "report.project_titles")
     semester, semesters = _semester(request)
+    batches = Batch.objects.filter(offering__semester=semester) if semester else Batch.objects.none()
+    if semester and semester.is_closed and not sees_everything(request.user):
+        batches = batches.filter(mentor_assignment__faculty__user=request.user)
     offerings = (
         list(
-            SectionOffering.objects.filter(semester=semester, batches__isnull=False)
+            SectionOffering.objects.filter(pk__in=batches.values("offering_id"))
             .distinct()
             .select_related("year", "branch", "section")
         )
@@ -641,17 +762,17 @@ def titles_report(request):
         else []
     )
     year_levels = sorted({o.year for o in offerings}, key=lambda y: y.year_number)
-    branches = sorted({o.branch for o in offerings}, key=lambda b: b.code)
-    sections = sorted({o.section for o in offerings}, key=lambda s: s.code)
+    branches = branch_choices(o.branch for o in offerings)
+    sections = section_choices(o.section for o in offerings)
     # Active Venues, plus inactive ones a Batch of this semester still uses.
     venues = list(
-        Venue.objects.filter(Q(active=True) | Q(batches__offering__semester=semester)).distinct()
+        Venue.objects.filter(Q(active=True) | Q(batches__in=batches)).distinct()
         if semester
         else Venue.objects.filter(active=True)
     )
     mentors = (
         list(
-            Faculty.objects.filter(mentor_assignments__batches__offering__semester=semester)
+            Faculty.objects.filter(mentor_assignments__batches__in=batches)
             .distinct()
             .select_related("user", "department")
             .order_by("user__full_name")
@@ -660,7 +781,7 @@ def titles_report(request):
         else []
     )
     domains = list(
-        ProjectDomain.objects.filter(Q(active=True) | Q(projects__batch__offering__semester=semester)).distinct()
+        ProjectDomain.objects.filter(Q(active=True) | Q(projects__batch__in=batches)).distinct()
         if semester
         else ProjectDomain.objects.filter(active=True)
     )
@@ -682,19 +803,21 @@ def titles_report(request):
         # A student opens on their own Section; "All" in the filters shows every Batch.
         own = _own_offering(request.user, semester)
         if own and own.year_id in options["year"]:
-            filters.update(year=own.year_id, branch=own.branch_id, section=own.section_id)
+            filters.update(year=own.year_id, section=own.section_id)
+            if own.branch_id:
+                filters["branch"] = own.branch_id
             defaulted = True
         elif year_levels and not request.user.has_role(roles.STUDENT):
             filters["year"] = year_levels[0].pk  # staff open on one Year, not every Batch
     rows = []
     if semester:
-        for b in _title_batches(semester, filters):
+        for b in _title_batches(batches, filters):
             o = b.offering
             rows.append(
                 [
                     str(o.year),
-                    o.branch.code,
-                    o.section.code,
+                    o.branch.code if o.branch_id else "",
+                    o.section.label,
                     b.number,
                     b.venue.name if b.venue else NOT_SET,
                     b.project.title.strip() or NOT_SET,
@@ -732,6 +855,9 @@ def titles_report(request):
     # A Year, Branch or Section set to "All" stays in the links, so the next page does not fall back to the default.
     cleared = {k: "" for k in ("year", "branch", "section") if k in request.GET and k not in filters}
     query = urlencode({**({"semester": semester.pk} if semester else {}), **cleared, **filters})
+    all_sections_query = ""
+    if defaulted:
+        all_sections_query = urlencode({**filters, "semester": semester.pk, **dict.fromkeys(SCOPE, "")})
     page = Paginator(rows, TITLES_PER_PAGE).get_page(request.GET.get("page"))
     return render(
         request,
@@ -749,6 +875,7 @@ def titles_report(request):
             "project_types": Project.ProjectType.choices,
             "chosen": filters,
             "defaulted": defaulted,
+            "all_sections_query": all_sections_query,
             "rows": page.object_list,
             "page": page,
             "not_set": NOT_SET,

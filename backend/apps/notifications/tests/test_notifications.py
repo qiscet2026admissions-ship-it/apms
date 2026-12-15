@@ -56,6 +56,6 @@ def test_list_folds_one_event_into_one_row_and_pages(client, make_user):
     runs = response.context["runs"]
     assert [len(r["items"]) for r in runs] == [1, 3]
     html = response.content.decode()
-    assert "and 2 more like it" in html and "status-dot-animated" not in html
+    assert "2 more · 3 unread" in html and "status-dot-animated" not in html
     assert html.count('<span class="visually-hidden">Unread: </span>') == 5  # two row heads, three inside the fold
     assert response.context["page"].paginator.num_pages == 1

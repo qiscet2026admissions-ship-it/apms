@@ -4,7 +4,7 @@
      data-feedback-url="{% url 'assistant:feedback' 0 %}" data-csrf="{{ csrf_token }}">
   <div class="offcanvas-header border-bottom">
     <h2 class="offcanvas-title h3" id="assistant-title"><i class="ti ti-message-chatbot me-2" aria-hidden="true"></i>Ask</h2>
-    <button type="button" class="btn btn-sm ms-auto me-2" data-assistant-new><i class="ti ti-plus me-1" aria-hidden="true"></i>New</button>
+    <button type="button" class="btn btn-sm ms-auto me-2" data-assistant-new>New chat</button>
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
   </div>
   <div class="assistant-load-status px-3 py-2 border-bottom" data-assistant-load-status role="status" hidden>
@@ -14,12 +14,11 @@
   <div class="offcanvas-body assistant-log" data-assistant-log aria-live="polite">
     <div class="assistant-empty text-secondary" data-assistant-empty>
       {% if not compact_layout %}
-      <p class="mb-2">Find the evidence, the gap, and your next step.</p>
       <div class="d-grid gap-2">
         {% if current_role == "STUDENT" %}
-          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>What should our project improve before an exhibition?</button>
-          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>When is my next review and what must we upload?</button>
-          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>Explain my latest released review marks.</button>
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>When is my next review, and what do I upload?</button>
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>How were my latest review marks calculated?</button>
+          <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>How can we improve our project before an exhibition?</button>
         {% elif current_role == "HEAD_PROJECTS" or current_role == "ADMIN" %}
           <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>Shortlist projects for an exhibition with evidence and gaps.</button>
           <button type="button" class="btn btn-sm justify-content-start text-start" data-assistant-example>Which projects merit a startup or incubation discussion?</button>
@@ -39,7 +38,7 @@
   </div>
   <form class="assistant-composer border-top p-3" data-assistant-form>
     <div class="input-group">
-      <textarea class="form-control" name="text" rows="2" maxlength="2000" placeholder="{% if compact_layout %}Question{% else %}Type a question{% endif %}" aria-label="Question" required></textarea>
+      <textarea class="form-control" name="text" rows="2" maxlength="2000" placeholder="Question" aria-label="Question" required></textarea>
       <button class="btn btn-primary" aria-label="Send"><i class="ti ti-send" aria-hidden="true"></i></button>
     </div>
     <div class="assistant-composer-note small text-secondary mt-2">

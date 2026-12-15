@@ -7,7 +7,7 @@ from django.urls import reverse
 from openpyxl import Workbook
 
 from apps.academics import services
-from apps.academics.models import Faculty, Section, Student
+from apps.academics.models import Faculty, Section, Student, section_sort_key
 from apps.audit.models import AuditLog
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed
@@ -34,6 +34,31 @@ def test_admin_manages_master_data(client, admin, master):
     branch.refresh_from_db()
     assert not branch.active
     assert AuditLog.objects.filter(action_code="branch.deactivate").exists()
+
+
+def test_sections_sort_as_roman_then_prime(db):
+    codes = ["V", "PI", "I", "PII", "IV", "VI", "II", "IX", "X", "XI", "PXXXIX", "XX", "PXI"]
+    expected = ["I", "II", "IV", "V", "VI", "IX", "X", "XI", "XX", "PI", "PII", "PXI", "PXXXIX"]
+    for code in codes:
+        Section.objects.get_or_create(code=code, defaults={"display_name": code})
+    sections = Section.objects.filter(code__in=codes).in_display_order()
+    assert list(sections.values_list("code", flat=True)) == expected
+    assert sorted(codes, key=section_sort_key) == expected
+
+
+def test_prime_sections_are_seeded_and_more_can_be_added(client, admin):
+    assert [(s.code, s.display_name, s.label) for s in Section.objects.filter(code__startswith="P")] == [
+        ("PI", "Prime I", "Prime I"),
+        ("PII", "Prime II", "Prime II"),
+    ]
+    with pytest.raises(ValidationError):
+        Section(code="P", display_name="Prime").full_clean()
+    with pytest.raises(ValidationError):
+        Section(code="P4", display_name="Prime 4").full_clean()
+    client.force_login(admin)
+    client.post(reverse("academics:master_add", args=["section"]), {"code": "piii", "display_name": "Prime III"})
+    created = Section.objects.get(code="PIII")
+    assert created.label == "Prime III" and str(created) == "Prime III"
 
 
 def test_head_views_but_cannot_change_master_data(client, make_user, master):

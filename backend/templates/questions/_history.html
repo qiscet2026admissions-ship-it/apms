@@ -1,0 +1,16 @@
+{% load questions %}
+{% if post.edited %}
+<details class="mt-3">
+  <summary>Previous versions</summary>
+  {% for revision in post.revisions.all %}
+  <div class="mt-3">
+    <div class="small text-secondary">{{ revision.edited_at|date:"d M Y H:i" }}</div>
+    {% if revision.title %}<div class="fw-medium">{{ revision.title }}</div>{% endif %}
+    {% if revision.tags %}
+    <div class="small text-secondary">{{ revision.tags|join:", " }}</div>
+    {% endif %}
+    <div class="q-body mt-1">{{ revision.body|qmarkdown }}</div>
+  </div>
+  {% endfor %}
+</details>
+{% endif %}

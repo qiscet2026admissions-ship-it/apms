@@ -6,12 +6,13 @@ from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from apps.academics.models import branch_choices, section_choices
 from apps.batches.models import BatchMember, SectionOffering
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.evaluations.policies import is_assigned_reviewer
 from apps.projects.models import Project
-from apps.projects.policies import is_member, is_section_mentor
+from apps.projects.policies import is_assigned_mentor, is_member, is_section_mentor
 from apps.reviews.models import Review
 
 from . import services
@@ -29,7 +30,8 @@ def view_rules(user, project):
     if is_member(user, project) and not (user.has_role(roles.HEAD) or user.has_role(roles.ADMIN)):
         member = BatchMember.objects.filter(batch=project.batch, enrollment__student__user=user).first()
         return member, True
-    if user.has_role(roles.HEAD) or user.has_role(roles.ADMIN) or is_section_mentor(user, project):
+    mentor = is_assigned_mentor(user, project) if project.semester.is_closed else is_section_mentor(user, project)
+    if user.has_role(roles.HEAD) or user.has_role(roles.ADMIN) or mentor:
         return None, True
     return None, False  # assigned Reviewer: never Mentor marks (BR-184)
 
@@ -159,8 +161,8 @@ def release_page(request):
             "filters": keep,
             "query": query,
             "years": years,
-            "branches": list(dict.fromkeys(r["offering"].branch for r in in_year)),
-            "sections": sorted({r["offering"].section for r in in_year}, key=lambda x: x.code),
+            "branches": branch_choices(r["offering"].branch for r in in_year),
+            "sections": section_choices(r["offering"].section for r in in_year),
             "may_release": can(request.user, "results.release", review),
             "release_visible": any(r["state"] == "ready" for r in shown),
         },

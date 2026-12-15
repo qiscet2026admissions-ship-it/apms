@@ -567,6 +567,20 @@ rather than permanently stored as a separate state.
 
 ---
 
+# 22.1 Milestone deliverables
+
+Evidence hangs off MilestoneProgress. Pending and Approved remain the only stored progress states. Draft, submitted, changes requested and awaiting Mentor are derived.
+
+- DeliverableRequirement belongs to MilestoneDefinition: name, instructions, kind, formats, size limit, required flag, optional template, order.
+- DeliverableDraft is one shared working copy per progress, with one item per requirement and a revision. A competing edit of the same item revision is kept until the Batch chooses one.
+- DeliverableSubmission is a numbered formal version. The first complete version records whether it was on time. Later corrections do not change that.
+- DeliverableItemOutcome records accepted or correction against a submitted item.
+- MilestoneDecision records approval, return, exception or revocation, including the actor and reason.
+- MentorReviewDraft holds the assigned Mentor's private marks for one version. The Batch sees them only when the Mentor returns or approves.
+- EvidenceUse points at the same stored file when a review, final submission or challenge reuses an approved deliverable.
+
+---
+
 # 23. MilestoneDeadlineExtension
 
 Stores global or Batch-specific extensions.

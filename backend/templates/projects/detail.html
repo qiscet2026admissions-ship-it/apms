@@ -2,13 +2,23 @@
 {% load apms static %}
 {% block title %}Batch {{ project.batch.number }}{% endblock %}
 {% block pretitle %}{% if project.semester.status != "ACTIVE" or project.semester.academic_year.status != "ACTIVE" %}<span class="d-none d-md-inline">{{ project.semester.academic_year.name }} · {{ project.semester.label }} · </span>{% endif %}{{ project.batch.offering }} · Batch {{ project.batch.number }}{% endblock %}
-{% block page_title %}{{ project.title|default:"Problem not defined yet" }}{% endblock %}
+{% block page_title %}{{ project.title|default:"Untitled project" }}{% endblock %}
 {% comment %}The header already shows the current year · semester: the pretitle repeats it only for another semester.
 The status badge shows only when the project is not Active.{% endcomment %}
 {% block page_actions %}
-  <div class="d-flex align-items-center gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-2">
     <span class="me-auto">{% if project.status != "ACTIVE" %}{% status_badge project.get_status_display %}{% endif %}</span>
     {% if prev_project %}<a href="{% url 'projects:detail' prev_project %}{% if tab != 'overview' %}?tab={{ tab }}{% endif %}" class="btn btn-sm"><i class="ti ti-chevron-left me-1"></i>Previous Batch</a>{% endif %}
+    {% if batch_choices %}
+    {% regroup batch_choices by batch.offering as sections %}
+    <select class="form-select form-select-sm w-auto" data-batch-jump aria-label="Switch Batch">
+      {% for section in sections %}
+      <optgroup label="{{ section.grouper }}">
+        {% for choice in section.list %}<option value="{% url 'projects:detail' choice.pk %}{% if tab != 'overview' %}?tab={{ tab }}{% endif %}"{% if choice.pk == project.pk %} selected{% endif %}>Batch {{ choice.batch.number }}</option>{% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
+    {% endif %}
     {% if next_project %}<a href="{% url 'projects:detail' next_project %}{% if tab != 'overview' %}?tab={{ tab }}{% endif %}" class="btn btn-sm">Next Batch<i class="ti ti-chevron-right ms-1"></i></a>{% endif %}
   </div>
 {% endblock %}
@@ -19,18 +29,7 @@ The status badge shows only when the project is not Active.{% endcomment %}
     {% if n.link %}<a href="{{ n.link }}" class="btn btn-sm ms-auto">{{ n.link_label|default:"Open" }}</a>{% endif %}
   </div>
 {% endfor %}
-{% comment %}Overview: Batch Members, then one summary card (Mentor, Venue, Milestones, TRL): side by side from lg, stacked in that
-order below it (DOM order = visual order). Members fold to one line on phones, so the summary and tabs follow closely.
-Other tabs: one compact summary line instead, at every width, so the tab content starts near the top.
-Neither names the Mentor to the Mentor themselves.{% endcomment %}
-{% if tab != "overview" %}
-<div class="small text-secondary mb-2 d-flex flex-wrap column-gap-3">
-  {% if not viewer_is_mentor %}<span class="text-nowrap">Mentor <span class="text-body fw-medium">{{ project.batch.mentor_assignment.faculty.user.full_name|default:"Not assigned" }}</span></span>{% endif %}
-  <span class="text-nowrap">Milestones <span class="text-body fw-medium tabular">{{ progress.approved }} of {{ progress.total }}</span></span>
-  <span class="text-nowrap">TRL <span class="text-body fw-medium tabular">{{ project.current_trl }} of 9</span></span>
-  <a class="text-nowrap" href="?tab=overview">{{ members|length }} member{{ members|length|pluralize }}</a>
-</div>
-{% else %}
+{% if tab == "overview" %}
 <div class="row row-cards mb-3">
   <div class="col-lg-8"><div class="card card-sm h-100">
     <div class="card-body py-2 d-flex align-items-center gap-2">
@@ -48,25 +47,52 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
               <span class="fw-medium">{{ s.user.full_name }}</span>
               <span class="text-secondary tabular ms-1">{{ s.roll_number }}</span>
               {% if s.pk == project.batch.leader_id %}<span class="badge bg-secondary-lt ms-1">Leader</span>{% endif %}
+              {% if hour_count %}<div class="small text-secondary">{{ s.hours_present }} of {{ hour_count }} project hours</div>{% endif %}
             </div>
             {% if s.user.phone or s.user.email %}<div class="col-12 col-md-7 member-contacts small min-w-0">
               {% if s.user.phone %}<a href="tel:{{ s.user.phone }}" class="text-reset text-nowrap tabular"><i class="ti ti-phone text-secondary me-1" aria-hidden="true"></i>{{ s.user.phone }}</a>{% endif %}
               {% if s.user.email %}<a href="mailto:{{ s.user.email }}" class="text-reset text-truncate"><i class="ti ti-mail text-secondary me-1" aria-hidden="true"></i>{{ s.user.email }}</a>{% endif %}
             </div>{% endif %}
+            {% if may_set_leader or move_destinations %}
+            <div class="col-12 d-flex flex-wrap align-items-center gap-1">
+              {% include "batches/_member_actions.html" with batch=project.batch enrollment=s.batch_enrollment return_to="project" destinations=move_destinations needs_reason=move_needs_reason replacements=leader_replacements %}
+            </div>
+            {% endif %}
           </div>
         </li>
       {% endfor %}
-      {% if members and not members_have_contacts %}<li class="list-group-item small text-secondary py-2">No contact details added yet.</li>{% endif %}
+      {% if members and not members_have_contacts %}<li class="list-group-item small text-secondary py-2">No contact details.</li>{% endif %}
     </ul>
+    {% if incoming_moves %}
+    <div class="list-group list-group-flush border-top">
+      {% for change, may_decide in incoming_moves %}
+      <div class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="small">
+          <strong>{{ change.enrollment.student.user.full_name }}</strong>
+          <span class="text-secondary">from Batch {{ change.batch_number }}</span>
+          <div>{{ change.reason }}</div>
+        </div>
+        {% if may_decide %}
+        <form method="post" action="{% url 'batches:decide_change' change.pk %}" class="d-flex gap-2">
+          {% csrf_token %}
+          <input type="hidden" name="return" value="project">
+          <button class="btn btn-sm" name="decision" value="decline">Decline</button>
+          <button class="btn btn-sm btn-primary" name="decision" value="approve">Approve</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
   </div></div>
   <div class="col-lg-4"><div class="card card-sm h-100"><div class="card-body">
     <div class="row g-3">
       {% if not viewer_is_mentor %}<div class="col-sm-6 col-lg-12">
-        <div class="text-secondary small">Mentor</div><div class="fw-bold">{{ project.batch.mentor_assignment.faculty.user.full_name }}</div>
+        <div class="text-secondary small">Mentor</div><div class="fw-bold">{{ project.batch.mentor_assignment.faculty.user.full_name|default:"Not assigned" }}</div>
       </div>{% endif %}
       <div class="col-sm-6 col-lg-12">
         {% if may_set_venue %}
-          <label class="text-secondary small" for="venue-select">Batch lab / room</label>
+          <label class="text-secondary small" for="venue-select">Batch room</label>
           <form method="post" class="d-flex flex-wrap gap-2">{% csrf_token %}
             <input type="hidden" name="action" value="venue">
             <select name="venue" id="venue-select" class="form-select form-select-sm flex-fill w-auto" style="min-width:8rem">
@@ -75,13 +101,15 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
             </select>
             <button type="submit" class="btn btn-sm">Save</button>
           </form>
-        {% else %}<div class="text-secondary small">Batch lab / room</div><div class="fw-bold">{{ project.batch.venue.name|default:"Not set" }}</div>{% endif %}
+        {% else %}<div class="text-secondary small">Batch room</div><div class="fw-bold">{{ project.batch.venue.name|default:"Not set" }}</div>{% endif %}
       </div>
       <div class="col-sm-6 col-lg-12">
-        <div class="d-flex flex-wrap justify-content-between column-gap-2"><span class="text-secondary small">Milestones</span><span class="fw-bold text-nowrap">{{ progress.approved }} of {{ progress.total }}</span></div>
-        <div class="progress progress-sm my-1" role="progressbar" aria-label="Milestones approved" aria-valuemin="0" aria-valuemax="{{ progress.total }}" aria-valuenow="{{ progress.approved }}"><div class="progress-bar{% if progress.current.display == 'Overdue' %} bg-danger{% elif progress.total and progress.approved == progress.total %} is-complete{% endif %}" style="width:{{ progress.percent }}%"></div></div>
-        <div class="small">{% if progress.current %}{% status_badge progress.current.display %} M{{ progress.current.definition.sequence_no }} {{ progress.current.definition.name }}
-          <div class="text-secondary">Due {{ progress.current.effective_deadline|date:"d M Y" }}</div>{% else %}All approved{% endif %}</div>
+        <div class="d-flex flex-wrap justify-content-between column-gap-2"><span class="text-secondary small">Milestones</span>{% if progress.total %}<span class="fw-bold text-nowrap">{{ progress.approved }} of {{ progress.total }}</span>{% endif %}</div>
+        {% if progress.total %}
+          <div class="progress progress-sm my-1" role="progressbar" aria-label="Milestones approved" aria-valuemin="0" aria-valuemax="{{ progress.total }}" aria-valuenow="{{ progress.approved }}"><div class="progress-bar{% if progress.current.display == 'Overdue' %} bg-danger{% elif progress.approved == progress.total %} is-complete{% endif %}" style="width:{{ progress.percent }}%"></div></div>
+          <div class="small">{% if progress.current %}{% status_badge progress.current.display %} M{{ progress.current.definition.sequence_no }} {{ progress.current.definition.name }}
+            <div class="text-secondary">Due {{ progress.current.effective_deadline|date:"d M Y" }}</div>{% else %}All approved{% endif %}</div>
+        {% else %}<div class="text-secondary small">No milestones set.</div>{% endif %}
       </div>
       <div class="col-sm-6 col-lg-12">
         <div class="d-flex flex-wrap justify-content-between column-gap-2"><span class="text-secondary small">TRL</span><span class="fw-bold text-nowrap">{{ project.current_trl }} of 9</span></div>
@@ -89,6 +117,13 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
       </div>
     </div>
   </div></div></div>
+</div>
+{% elif current_role != "STUDENT" %}
+<div class="small text-secondary mb-2 d-flex flex-wrap column-gap-3">
+  {% if not viewer_is_mentor %}<span class="text-nowrap">Mentor <span class="text-body fw-medium">{{ project.batch.mentor_assignment.faculty.user.full_name|default:"Not assigned" }}</span></span>{% endif %}
+  <span class="text-nowrap">Milestones <span class="text-body fw-medium tabular">{{ progress.approved }} of {{ progress.total }}</span></span>
+  <span class="text-nowrap">TRL <span class="text-body fw-medium tabular">{{ project.current_trl }} of 9</span></span>
+  <a class="text-nowrap" href="?tab=overview">{{ members|length }} member{{ members|length|pluralize }}</a>
 </div>
 {% endif %}
 <div class="card">
@@ -100,13 +135,22 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
   <div class="card-body">
 
   {% if tab == "overview" %}
+    {% if show_latest_log and latest_log %}
+      <section class="mb-4 pb-3 border-bottom" aria-labelledby="latest-hour-title">
+        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+          <h2 class="h4 mb-0" id="latest-hour-title">{% if latest_advice %}Mentor advice{% else %}Latest Project Hour{% endif %}</h2>
+          <a class="small" href="?tab=progress">All Project Hours</a>
+        </div>
+        {% include "projects/_latest_hour_advice.html" %}
+      </section>
+    {% endif %}
     <div class="row g-4">
       <div class="col-lg-7">
         <h2 class="h4">{% if project.abstract %}Abstract{% else %}Description{% endif %}</h2>
         {% if project.abstract %}<p class="text-secondary mb-2">{{ project.abstract|linebreaksbr }}</p>
         {% elif project.description %}<p class="text-secondary mb-2">{{ project.description|truncatewords:80|linebreaksbr }}</p>
         {% else %}<p class="text-secondary mb-2">No description yet.</p>{% endif %}
-        <a href="?tab=problem" class="small">Objectives, scope and changes<i class="ti ti-arrow-right ms-1" aria-hidden="true"></i></a>
+        <a href="?tab=problem" class="small">Problem definition</a>
       </div>
       <div class="col-lg-5">
         <dl class="overview-facts mb-0">
@@ -116,13 +160,7 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
           <dt class="text-secondary small fw-normal">Next review</dt>
           <dd class="mb-3">{% if next_session %}{{ next_session.review.name }}
             <div class="small text-secondary">{{ next_session.date|date:"D d M Y" }} · {{ next_session.start_time|time:"H:i" }} · {{ next_session.venue.name }}</div>
-            {% else %}<span class="text-secondary">No review session scheduled</span>{% endif %}</dd>
-          {% if show_latest_log %}
-          <dt class="text-secondary small fw-normal">Latest progress</dt>
-          <dd class="mb-0">{% if latest_log %}{{ latest_log.created_at|date:"d M Y" }}<div class="small text-secondary">Next action: {{ latest_log.next_action|truncatewords:20 }}</div>
-            <div class="small"><a href="?tab=progress">All project-hour entries</a></div>
-            {% else %}<span class="text-secondary">No project-hour entries yet</span>{% endif %}</dd>
-          {% endif %}
+            {% else %}<span class="text-secondary">Not scheduled</span>{% endif %}</dd>
         </dl>
       </div>
     </div>
@@ -145,11 +183,10 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
           </dl>{% else %}<p class="text-secondary">No problem definition yet.</p>{% endif %}
         {% endif %}
         {% if may.propose and problem_incomplete and not may.define %}{# the define form above already edits the problem #}
-          <h2 class="h4">{% if project.title %}Complete your problem{% else %}Propose your problem{% endif %}</h2>
+          <h2 class="h4">{% if project.title %}Complete the problem definition{% else %}Propose a problem{% endif %}</h2>
           <form method="post" novalidate data-unsaved-form data-unsaved-peers>{% csrf_token %}<input type="hidden" name="action" value="propose_problem">
             {% for field in definition_form %}{% include "includes/field.html" %}{% endfor %}
             <button class="btn btn-primary">Send to Mentor</button>
-            <div class="small text-secondary mt-2">Your Mentor approves the whole problem at once, or asks for changes.</div>
           </form>
         {% elif may.propose and not problem_incomplete %}
           <hr>
@@ -157,7 +194,7 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
           <form method="post" novalidate data-unsaved-form data-unsaved-peers>{% csrf_token %}<input type="hidden" name="action" value="propose">
             {% for field in proposal_form %}{% include "includes/field.html" %}{% endfor %}
             <button class="btn">Send to Mentor</button>
-            <div class="small text-secondary mt-2">The current approved text stays in use until your Mentor approves the change.</div>
+            <div class="small text-secondary mt-2">Changes take effect after mentor approval.</div>
           </form>
         {% endif %}
         {% if may.edit_profile %}
@@ -166,10 +203,10 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
           <hr>
           <details class="disclosure" id="project-profile"{% if not problem_incomplete or profile_has_details or profile_form.is_bound %} open{% endif %}>
             <summary class="py-1"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i><span class="h4 m-0">Project profile</span><span class="small text-secondary">Optional</span></summary>
-            <p class="text-secondary small mt-2" id="profile-save-help">Saves straight away. No Mentor approval needed.</p>
+            <p class="text-secondary small mt-2" id="profile-save-help">Profile changes take effect when you save.</p>
             <form method="post" novalidate data-unsaved-form data-unsaved-peers aria-describedby="profile-save-help">{% csrf_token %}<input type="hidden" name="action" value="profile">
               {% if profile_form.errors %}<div class="alert alert-danger" role="alert" id="profile-errors" tabindex="-1" autofocus>
-                <div>Check the highlighted fields. Your entries are still here.</div>
+                <div>Check these fields.</div>
                 <ul class="mb-0">{% for field in profile_form %}{% if field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}</a></li>{% endif %}{% endfor %}</ul>
                 {% for error in profile_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
               </div>{% endif %}
@@ -188,7 +225,7 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
             {% if project.repository_url %}<dt>Repository</dt><dd><a href="{{ project.repository_url }}" target="_blank" rel="noopener noreferrer">{{ project.repository_url }}<i class="ti ti-external-link ms-1" aria-hidden="true"></i><span class="visually-hidden"> (opens in a new tab)</span></a></dd>{% endif %}
             {% if project.demo_url %}<dt>Demo</dt><dd><a href="{{ project.demo_url }}" target="_blank" rel="noopener noreferrer">{{ project.demo_url }}<i class="ti ti-external-link ms-1" aria-hidden="true"></i><span class="visually-hidden"> (opens in a new tab)</span></a></dd>{% endif %}
             {% if project.industry_partner %}<dt>Industry partner</dt><dd>{{ project.industry_partner }}</dd>{% endif %}
-          </dl>{% else %}<p class="text-secondary">No profile details yet.</p>{% endif %}
+          </dl>{% else %}<p class="text-secondary">No profile details.</p>{% endif %}
         {% endif %}
       </div>
       <div class="col-lg-5">
@@ -217,17 +254,20 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
           {% endfor %}
           </div>
         {% endif %}
+        {% if history %}
         <h2 class="h4">History</h2>
         <ul class="list-unstyled small text-secondary">
           {% for c in history %}
             <li class="mb-2"><i class="ti ti-history me-1"></i>{{ c.decision_at|date:"d M Y" }} — {{ c.get_field_name_display }} {{ c.get_decision_display|lower }}
               {% if c.proposed_by_id != c.reviewed_by_id %}(proposed by {{ c.proposed_by.full_name }}){% else %}by {{ c.reviewed_by.full_name }}{% endif %}</li>
-          {% empty %}<li>No changes yet.</li>{% endfor %}
+          {% endfor %}
         </ul>
+        {% endif %}
       </div>
     </div>
 
   {% elif tab == "milestones" %}
+    {% if work %}{% include "projects/_milestone_work.html" %}{% endif %}
     {% if may.approve and approvable %}
       {% comment %}One approval control: milestones are approved in order, so choosing the last one to approve covers the ones before it.{% endcomment %}
       <form method="post" class="d-flex flex-wrap align-items-end gap-2 mb-3">{% csrf_token %}
@@ -239,6 +279,7 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
         <div class="form-hint w-100 mt-0" id="approve-through-hint">Approves M{{ approvable.0.definition.sequence_no }} and every milestone up to the one chosen.</div>
       </form>
     {% endif %}
+    {% if work %}<h2 class="ms-list-title" id="milestone-list">All milestones</h2>{% endif %}
     <div class="list-bleed list-group list-group-flush milestone-list">
       {% for r in rows %}
         {% comment %}r.display is the one label used everywhere (projects.services._with_display): Approved, Current, Overdue (current
@@ -249,20 +290,24 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
             <i class="ti {% if r.is_approved %}ti-check{% elif r.display == 'Overdue' %}ti-alert-triangle{% elif r.is_current %}ti-circle-dot{% elif r.display == 'Behind' %}ti-clock{% else %}ti-circle{% endif %}" aria-hidden="true"></i></span>
           <div class="col-12 col-md min-w-0">{# col-12: badge and actions wrap under the name on phones #}
             <strong>M{{ r.definition.sequence_no }}</strong> {{ r.definition.name }}
-            <div class="small text-secondary">Due {{ r.effective_deadline|date:"d M Y" }}{% if r.effective_deadline != r.definition.default_deadline %} (extended){% endif %}
+            <div class="small text-secondary">Due {{ r.effective_deadline|date:"d M Y" }}
+              {% if r.is_extended %}(extended){% elif r.clock_restarted %}(restarted from {{ project.milestone_clock_origin|date:"d M Y" }}){% endif %}
               {% if r.is_approved %} · Approved {{ r.approved_at|date:"d M Y" }}{% if r.approved_late %} (late){% endif %}{% endif %}
-              {% if r.student_note %} · Note: “{{ r.student_note }}”{% endif %}</div>
+              {% if r.student_note %} · “{{ r.student_note }}”{% endif %}</div>
+            {% if r.evidence_label %}<div class="small {% if r.evidence_state == 'changes' %}text-danger{% elif r.evidence_state == 'approved' %}text-success{% else %}text-warning{% endif %}">{{ r.evidence_label }}{% if r.timeliness_label %} · {{ r.timeliness_label }}{% endif %}{% if r.waiting_label %} · waiting {{ r.waiting_label }}{% endif %}</div>{% endif %}
           </div>
           <div class="d-flex align-items-center gap-2 ms-md-auto">
+            {% if may_see_advice and hour_advice.item_id != r.pk %}<a class="btn btn-sm btn-ghost-secondary" href="?tab=milestones&amp;advice_for={{ r.pk }}#project-hour-advice">Project Hour advice</a>{% endif %}
             {% if not r.is_approved %}{% status_badge r.display %}{% endif %}
             {% if may.approve and r.pk == latest_approved %}
-              <form method="post" onsubmit="return confirm('Return M{{ r.definition.sequence_no }} to Pending?')">{% csrf_token %}<input type="hidden" name="progress" value="{{ r.pk }}">
+              <form method="post" class="d-flex flex-wrap gap-2 align-items-center" onsubmit="return confirm('Return M{{ r.definition.sequence_no }} to Pending?')">{% csrf_token %}<input type="hidden" name="progress" value="{{ r.pk }}">
+                <input class="form-control form-control-sm" name="reason" required maxlength="500" aria-label="Reason for returning M{{ r.definition.sequence_no }} to Pending" placeholder="Reason">
                 <button class="btn btn-sm btn-ghost-secondary" name="action" value="revoke_milestone"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Revoke</button></form>
             {% endif %}
           </div>
           {% if may.note and r.is_current %}
             <form method="post" class="w-100 d-flex flex-wrap gap-2 mt-2">{% csrf_token %}<input type="hidden" name="progress" value="{{ r.pk }}">
-              <input class="form-control form-control-sm flex-fill w-auto" style="min-width:12rem" name="note" value="{{ r.student_note }}" placeholder="Optional note for your Mentor" aria-label="Note for your Mentor">
+              <input class="form-control form-control-sm flex-fill w-auto" style="min-width:12rem" name="note" value="{{ r.student_note }}" placeholder="Note for your mentor" aria-label="Note for your mentor">
               <button class="btn btn-sm" name="action" value="note">Save note</button></form>
           {% endif %}
           {% if may.extend and not r.is_approved %}
@@ -273,12 +318,18 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
                 <button class="btn btn-sm" name="action" value="extend">Extend for this Batch</button></form>
             </details>
           {% endif %}
+          {% if hour_advice.item_id == r.pk %}{% include "projects/_hour_advice_list.html" %}{% endif %}
         </div>
       {% empty %}
-        <div class="list-group-item text-secondary">No milestones are set for this semester.</div>
+        <div class="list-group-item text-secondary">No milestones set.</div>
       {% endfor %}
     </div>
-    {% if rows %}<p class="small text-secondary mt-2 mb-0">Milestones are approved in order. The last one is approved with the final submission{% if final_opens_after %}, which opens when {{ final_opens_after }} results are released{% endif %}.</p>{% endif %}
+    {% if rows or final_opens_after and not project.is_closed %}
+      <p class="small text-secondary mt-2 mb-0">
+        {% if rows %}Mentors approve milestones in order. Students can submit with milestones pending.{% endif %}
+        {% if final_opens_after and not project.is_closed %}Final submission opens when {{ final_opens_after }} results are released.{% endif %}
+      </p>
+    {% endif %}
 
   {% elif tab == "progress" %}
     {% include "projects/_progress.html" %}
@@ -316,6 +367,9 @@ Neither names the Mentor to the Mentor themselves.{% endcomment %}
 </div>
 {% endblock %}
 {% block extra_js %}<script src="{% static 'js/tab-scroll.js' %}"></script>
+{% if work %}<script src="{% static 'js/deliverables.js' %}"></script>{% endif %}
+{% if batch_choices %}<script src="{% static 'js/batch-jump.js' %}"></script>{% endif %}
+{% if move_destinations %}<script src="{% asset 'js/member-move.js' %}"></script>{% endif %}
 {% if tab == "problem" %}<script src="{% asset 'js/unsaved.js' %}"></script>{% endif %}
 <script>(function () {  // phones: the members button says what it will do
   var list = document.getElementById('batch-members'), label = document.querySelector('[data-members-label]');

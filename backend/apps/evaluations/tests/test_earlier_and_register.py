@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.evaluations import services as evals
-from apps.projects.models import ProgressLog
+from apps.projects.models import ProgressAttendance, ProgressLog
 from apps.results.tests.test_results_rankings import FULL, marks, world  # noqa: F401  (fixture)
 from apps.reviews import scheduling
 from conftest import mark_published
@@ -204,6 +204,16 @@ def test_the_summary_line_opens_the_register(client, world):  # noqa: F811
         "Progress register:" in line and "1 entry" in line and "blocker noted" in line and "data-open-register" in line
     )
     assert 'id="eval-register"' in html and "Sensor supplier late" in html
+
+
+def test_the_reviewer_sees_project_hour_attendance_and_the_mentor_evaluation_does_not(client, world):  # noqa: F811
+    log = _log(world["b1"].project, 1)
+    ProgressAttendance.objects.create(log=log, student=world["b1"].leader, present=False)
+    reviewer = _page(client, world["shah"], world["r1"], world["b1"], "reviewer")
+    card = reviewer.split('id="eval-hours"', 1)[1].split("</div>\n  </div>", 1)[0]
+    assert "0 of 1" in card and "22CS001" in card and "Attendance unrecorded" in card
+    mentor = _page(client, world["kumar"], world["r1"], world["b1"], "mentor")
+    assert 'id="eval-hours"' not in mentor
 
 
 def test_files_come_before_the_register(client, world):  # noqa: F811

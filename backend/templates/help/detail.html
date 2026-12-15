@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load help_text %}
+{% block title %}{{ article.title }}{% endblock %}
+{% block pretitle %}<a href="{% url 'help:list' %}">Help</a>{% endblock %}
+{% block page_title %}{{ article.title }}{% endblock %}
+{% block content %}
+<article class="card" style="max-width:40rem">
+  <div class="card-body help-body">{{ article.body|helptext }}</div>
+  {% if article.file_id %}
+  <div class="card-footer">
+    <a class="btn" href="{% url 'help:file' article.pk %}" aria-label="Download {{ article.file.original_file_name }}"><i class="ti ti-download me-1" aria-hidden="true"></i>{{ article.file.original_file_name }}</a>
+  </div>
+  {% endif %}
+</article>
+{% endblock %}

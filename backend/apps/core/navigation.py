@@ -7,6 +7,7 @@ disabled, so the menu fills in as each implementation step adds its pages.
 from dataclasses import dataclass, field
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.urls import NoReverseMatch, reverse
 
 from . import roles
@@ -19,10 +20,16 @@ class NavItem:
     url_name: str = ""
     children: list["NavItem"] = field(default_factory=list)
     group: str = ""
+    quiet: bool = False
 
 
 def _i(label, icon, url_name=""):
     return NavItem(label, icon, url_name)
+
+
+def _quiet(label, icon, url_name):
+    """A side task: last in its group, and drawn lighter than the academic menu."""
+    return NavItem(label, icon, url_name, quiet=True)
 
 
 def _g(group, *items):
@@ -55,12 +62,17 @@ NAV = {
             _i("Reports", "file-report", "reports:index"),
             _i("Project Titles", "list-details", "reports:titles"),
             _i("Announcements", "speakerphone", "announcements:list"),
+            _i("Resources", "books", "resources:list"),
+            _i("Questions", "messages", "questions:list"),
         ),
         *_g(
             "System",
             _i("Audit Log", "history", "audit:log"),
             _i("Backups", "database-export", "core:backups"),
             _i("Ask Settings", "message-chatbot", "assistant:manage"),
+            _i("Feedback", "bug", "feedback:list"),
+            _quiet("Project rooms", "building-warehouse", "stock:dashboard"),
+            _i("Help", "help", "help:list"),
         ),
     ],
     roles.HEAD: [
@@ -90,6 +102,11 @@ NAV = {
             _i("Reports", "file-report", "reports:index"),
             _i("Project Titles", "list-details", "reports:titles"),
             _i("Announcements", "speakerphone", "announcements:list"),
+            _i("Resources", "books", "resources:list"),
+            _i("Questions", "messages", "questions:list"),
+            _i("Feedback", "bug", "feedback:list"),
+            _quiet("Project rooms", "building-warehouse", "stock:dashboard"),
+            _i("Help", "help", "help:list"),
         ),
     ],
     roles.MENTOR: [
@@ -98,6 +115,8 @@ NAV = {
             "My work",
             _i("Form Batches", "users-group", "batches:formation"),
             _i("My Batches", "folders", "projects:list"),
+            _i("Pending approvals", "inbox", "projects:inbox"),
+            _i("Deliverables", "file-report", "reports:deliverables"),
             _i("Reviews", "presentation", "reviews:list"),
             _i("Evaluations", "clipboard-check", "evaluations:list"),
             _i("Issues", "alert-triangle", "disputes:list"),
@@ -108,6 +127,11 @@ NAV = {
             _i("Project Titles", "list-details", "reports:titles"),
             _i("Achievements", "award", "achievements:list"),
             _i("Announcements", "speakerphone", "announcements:list"),
+            _i("Resources", "books", "resources:list"),
+            _i("Questions", "messages", "questions:list"),
+            _i("Feedback", "bug", "feedback:list"),
+            _quiet("Project rooms", "building-warehouse", "stock:dashboard"),
+            _i("Help", "help", "help:list"),
         ),
     ],
     roles.REVIEWER: [
@@ -124,6 +148,9 @@ NAV = {
             _i("Rankings", "trophy", "rankings:index"),
             _i("Project Titles", "list-details", "reports:titles"),
             _i("Announcements", "speakerphone", "announcements:list"),
+            _i("Questions", "messages", "questions:list"),
+            _i("Feedback", "bug", "feedback:list"),
+            _i("Help", "help", "help:list"),
         ),
     ],
     roles.STUDENT: [
@@ -133,8 +160,13 @@ NAV = {
         _i("Project Titles", "list-details", "reports:titles"),
         _i("Achievements", "award", "achievements:list"),
         _i("Announcements", "speakerphone", "announcements:list"),
+        _i("Resources", "books", "resources:list"),
+        _i("Questions", "messages", "questions:list"),
+        _i("Feedback", "bug", "feedback:list"),
+        _i("Help", "help", "help:list"),
     ],
 }
+
 
 def _resolve(item):
     available = False
@@ -151,6 +183,7 @@ def _resolve(item):
         "label": item.label,
         "icon": item.icon,
         "group": item.group,
+        "quiet": item.quiet,
         "href": href,
         "linked": available,
         "children": children,
@@ -188,7 +221,10 @@ def _mark(entry, current, current_path):
 
 
 def menu_for(role, current_path):
-    entries = [_resolve(item) for item in NAV.get(role, [])]
+    items = NAV.get(role, [])
+    if not settings.APMS_FEEDBACK_ENABLED:
+        items = [item for item in items if not item.url_name.startswith("feedback:")]
+    entries = [_resolve(item) for item in items]
     current = _current_href(entries, current_path)
     if current is None and role == roles.STUDENT and current_path.startswith("/projects/"):
         current = reverse("projects:mine")  # /projects/mine/ redirects to the student's own /projects/<pk>/

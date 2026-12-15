@@ -5,10 +5,11 @@ from django.utils import timezone
 
 from apps.academics.models import Student
 from apps.projects.models import Project
+from apps.years.models import SemesterProject
 
 
 class FrozenScore(models.Model):
-    """A student's final ranking values, fixed when the Mentor approves the final submission (BR-259)."""
+    """Final scores from semesters that used project-level ranking freezes."""
 
     project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="frozen_scores")
     student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name="+")
@@ -28,3 +29,11 @@ class FrozenScore(models.Model):
 
     def __str__(self):
         return f"{self.student} · {self.final_score}"
+
+
+class FinalRanking(models.Model):
+    semester = models.OneToOneField(SemesterProject, on_delete=models.PROTECT, related_name="final_ranking")
+    snapshot = models.JSONField()
+
+    def __str__(self):
+        return f"Final ranking · {self.semester}"

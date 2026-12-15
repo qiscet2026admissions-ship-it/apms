@@ -37,7 +37,7 @@
         </select></div>{% endif %}
       {% if ctx.sections|length > 1 %}<div class="col-4 col-md col-lg"><label class="form-label small" for="f-section">Section</label>
         <select id="f-section" name="section" class="form-select" data-auto-submit><option value="">All</option>
-          {% for s in ctx.sections %}<option value="{{ s.pk }}"{% if s.pk == ctx.filters.section %} selected{% endif %}>{{ s.code }}</option>{% endfor %}
+          {% for s in ctx.sections %}<option value="{{ s.pk }}"{% if s.pk == ctx.filters.section %} selected{% endif %}>{{ s.label }}</option>{% endfor %}
         </select></div>{% endif %}
       {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
     </div>
@@ -67,7 +67,7 @@ The Mentor column is left out when the list holds only the viewer's own Batches.
           {% if show_status %}<td class="d-none d-md-table-cell">{% if p.status != "ACTIVE" %}{% status_badge p.get_status_display %}{% endif %}</td>{% endif %}
         </tr>
       {% empty %}
-        <tr><td colspan="6" class="text-center text-secondary py-4">{% if ctx.filters.q %}No project matches “{{ ctx.filters.q }}”.{% else %}No projects here. Projects appear when Batches are created.{% endif %}</td></tr>
+        <tr><td colspan="6" class="text-center text-secondary py-4">{% if ctx.filters.q %}No project matches “{{ ctx.filters.q }}”.{% else %}No projects. Projects appear when Batches are created.{% endif %}</td></tr>
       {% endfor %}
       </tbody>
     </table>

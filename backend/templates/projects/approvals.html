@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Pending approvals{% endblock %}
+{% block page_title %}Pending approvals{% endblock %}
+{% block page_meta %}{% if semester %}<span>{{ semester }}</span>{% if rows %}<span aria-hidden="true">·</span><span>Oldest first</span>{% endif %}{% endif %}{% endblock %}
+{% block page_actions %}{% if semester %}<a class="btn" href="{% url 'projects:session' %}?semester={{ semester.pk }}"><i class="ti ti-flag-check me-1" aria-hidden="true"></i>End session</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="inbox-page">
+{% if not semester %}
+  <div class="card card-body text-secondary">No assigned Batches.</div>
+{% else %}
+  <form method="get" class="row g-2 align-items-end mb-3">
+    {% if semesters|length > 1 %}
+      <div class="col-12 col-md-4"><label class="form-label" for="ap-sem">Semester</label>
+        <select class="form-select" id="ap-sem" name="semester" data-auto-submit>{% for item in semesters %}<option value="{{ item.pk }}"{% if item.pk == semester.pk %} selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+    {% else %}<input type="hidden" name="semester" value="{{ semester.pk }}">{% endif %}
+    <div class="col-6 col-md-3"><label class="form-label" for="ap-section">Section</label>
+      <select class="form-select" id="ap-section" name="section" data-auto-submit><option value="">All Sections</option>
+        {% for offering in sections %}<option value="{{ offering.section_id }}"{% if offering.section_id == section_id %} selected{% endif %}>{{ offering }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="ap-milestone">Milestone</label>
+      <select class="form-select" id="ap-milestone" name="milestone" data-auto-submit><option value="">All milestones</option>
+        {% for definition in definitions %}<option value="{{ definition.pk }}"{% if definition.pk == definition_id %} selected{% endif %}>M{{ definition.sequence_no }} {{ definition.name }}</option>{% endfor %}</select></div>
+    <div class="col-auto"><button class="btn" data-auto-submit-button>Show</button></div>
+    {% if skipped %}<input type="hidden" name="skipped" value="1">{% endif %}
+  </form>
+
+  <div class="inbox-summary">
+    <span class="inbox-summary-count">{% if skipped %}{{ rows|length }} skipped submission{{ rows|length|pluralize }}{% else %}{{ rows|length }} waiting for you{% endif %}</span>
+    {% if counts.approved or counts.returned or counts.skipped %}
+      <span class="session-strip" aria-label="This session">
+        <span class="ms-pill tone-ok"><i class="ti ti-check" aria-hidden="true"></i>{{ counts.approved }} approved</span>
+        <span class="ms-pill tone-bad"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>{{ counts.returned }} returned</span>
+        <span class="ms-pill tone-quiet"><i class="ti ti-player-skip-forward" aria-hidden="true"></i>{{ counts.skipped }} skipped</span>
+      </span>
+    {% endif %}
+    {% if rows %}<a class="btn btn-primary ms-auto" href="{% url 'projects:review' rows.0.submission.pk %}"><i class="ti ti-player-play me-1" aria-hidden="true"></i>Start with the oldest</a>{% endif %}
+  </div>
+
+  {% if not rows %}
+    <div class="card card-body text-center py-5">
+      <i class="ti ti-inbox text-secondary mb-2" style="font-size:2.5rem" aria-hidden="true"></i>
+      <p class="mb-2 fw-medium">{% if section_id or definition_id or skipped %}No approvals match these filters.{% else %}Nothing is waiting for you.{% endif %}</p>
+      <a href="{% url 'projects:inbox' %}?semester={{ semester.pk }}&amp;clear=1">Clear filters</a>
+    </div>
+  {% else %}
+    <div class="card">
+      <div class="list-group list-group-flush">
+        {% for row in rows %}
+          <a class="list-group-item list-group-item-action inbox-row" href="{% url 'projects:review' row.submission.pk %}">
+            <span class="inbox-ms">{{ row.milestone }}</span>
+            <span class="min-w-0">
+              <span class="inbox-title">Batch {{ row.batch.number }} · {{ row.title }}</span>
+              <span class="inbox-sub">
+                <span>{{ row.submission.progress.definition.name }}</span>
+                <span><i class="ti {% if row.change == 'New submission' %}ti-file-plus{% else %}ti-replace{% endif %}" aria-hidden="true"></i>{{ row.change }} · V{{ row.submission.version_no }}</span>
+              </span>
+            </span>
+            <span class="wait-chip{% if row.wait_level == 'late' %} is-late{% elif row.wait_level == 'slow' %} is-slow{% endif %}"><i class="ti {% if row.wait_level %}ti-clock-exclamation{% else %}ti-clock{% endif %}" aria-hidden="true"></i><span class="visually-hidden">Waiting </span>{{ row.wait }}</span>
+            <i class="ti ti-chevron-right inbox-go" aria-hidden="true"></i>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+    <p class="small text-secondary mt-2 mb-0"><i class="ti ti-clock-exclamation me-1" aria-hidden="true"></i>Amber after 3 days, red after 7: the Head of Projects hears about submissions that wait a week.</p>
+  {% endif %}
+{% endif %}
+</div>
+{% endblock %}

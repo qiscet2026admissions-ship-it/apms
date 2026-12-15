@@ -14,12 +14,24 @@ from conftest import submit_final
 # ------------------------------------------------ T-02 Sections without a Mentor
 
 
-def test_t02_head_is_told_about_sections_without_a_mentor(section, semester):
+def _missing_mentors(head, semester):
+    from apps.core import roles
+    from apps.core.updates import tasks
+
+    return [t for t in tasks(head, roles.HEAD, semester) if t["title"] == "Assign a mentor"]
+
+
+def test_optional_first_year_does_not_count_as_missing_a_mentor(section, semester, make_student, head):
+    make_student("25CS001", year=1, semester=1, section="I")
+    match = _missing_mentors(head, semester)
+    assert len(match) == 1 and "IV" in match[0]["detail"]  # only IV CSE Section I, not the optional first year
+
+
+def test_t02_head_is_told_about_sections_without_a_mentor(section, semester, head):
     # The section fixture places 22CS091 in IV CSE Section I, which has no Mentor.
-    items = dashboard.head_attention(semester)
-    match = [i for i in items if "no Mentor" in i["text"]]
-    assert match and match[0]["text"] == "1 Section has students but no Mentor."
-    assert match[0]["link"].startswith(reverse("batches:mentor_assignment"))
+    (match,) = _missing_mentors(head, semester)
+    assert match["detail"].endswith("1 student waiting")
+    assert match["link"].startswith(reverse("batches:mentor_assignment"))
 
 
 def test_t02_sections_tile_counts_sections_with_students(section, head):
@@ -29,12 +41,18 @@ def test_t02_sections_tile_counts_sections_with_students(section, head):
 
 def test_t02_head_dashboard_shows_it(client, section, head):
     client.force_login(head)
-    assert "1 Section has students but no Mentor." in client.get(reverse("dashboard:home")).content.decode()
+    response = client.get(reverse("dashboard:home"))
+    (task,) = [t for t in response.context["tasks"]["rows"] if t["text"] == "Assign a mentor"]
+    assert task["detail"].endswith("1 student waiting") and task["level"] == "danger"
+    assert "Assign a mentor" in response.content.decode()
 
 
-def test_t02_unfinalised_batches_name_the_section(section, semester):
-    text = next(i["text"] for i in dashboard.head_attention(semester) if "not finalised" in i["text"])
-    assert "IV Year · CSE · Section II" in text
+def test_t02_unfinalised_batches_name_the_section(section, semester, head):
+    from apps.core import roles
+    from apps.core.updates import tasks
+
+    (task,) = [t for t in tasks(head, roles.HEAD, semester) if t["title"] == "Finalise Batches"]
+    assert task["detail"].startswith("IV Year · CSE · Section II")
 
 
 # ------------------------------------------ T-09 dashboard links to the right tab

@@ -1,0 +1,2 @@
+<span class="badge {% if report.kind == 'BUG' %}bg-red-lt{% else %}bg-blue-lt{% endif %}">{{ report.get_kind_display }}</span>
+<span class="badge bg-{{ report.status_colour }}-lt">{{ report.get_status_display }}</span>

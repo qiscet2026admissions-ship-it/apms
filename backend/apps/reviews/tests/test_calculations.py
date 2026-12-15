@@ -44,10 +44,10 @@ def test_equal_individual_parts_share_a_rank(monkeypatch):
 
 
 def test_progress_percent_rounds_halves_up():
-    from apps.projects.services import _summary
+    from apps.projects.services import summarize_progress
 
     rows = [N(is_approved=i < 1, is_current=False) for i in range(8)]  # 1 of 8 is 12.5%
-    assert _summary(rows)["percent"] == 13
+    assert summarize_progress(rows)["percent"] == 13
 
 
 def test_marks_follow_the_form_rule():

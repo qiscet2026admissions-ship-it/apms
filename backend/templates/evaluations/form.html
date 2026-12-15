@@ -135,6 +135,17 @@
             <span class="eval-ms-name">{{ m.definition.name }}
               {% if m.is_approved %}<span class="eval-ms-state text-success"><i class="ti ti-circle-check" aria-hidden="true"></i> Approved {{ m.approved_at|date:"d M" }}</span>
               {% else %}<span class="eval-ms-state">{% status_badge m.display %}</span>{% endif %}</span>
+            {% if m.reviewer_items %}
+              <ul class="mb-0 mt-1">
+                {% for item in m.reviewer_items %}
+                  <li>{{ item.name }}
+                    {% if item.file %} · <a href="{% url 'files:download' item.file.pk %}">{{ item.file.original_file_name }}</a>
+                    {% elif item.url %} · <a href="{{ item.url }}">{{ item.url }}</a>{% endif %}
+                    {% if item.feedback %} · {{ item.feedback }}{% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
           </div>
         {% endfor %}
       </div>
@@ -147,6 +158,19 @@
       {% else %}<a href="{% url 'projects:detail' progress.project.pk %}">Update on the project page</a>{% endif %}
     </div>
     {% endif %}
+  </div>
+  {% endif %}
+  {% if hour_attendance %}
+  <div class="card mb-3" id="eval-hours">
+    <div class="card-header"><h2 class="card-title">Project hours</h2><span class="ms-auto small text-secondary">This semester</span></div>
+    <div class="list-group list-group-flush small">
+      {% for row in hour_attendance %}
+      <div class="list-group-item d-flex flex-wrap gap-2 align-items-baseline">
+        <span class="flex-fill min-w-0">{{ row.name }} <span class="text-secondary">{{ row.roll }}</span></span>
+        <span class="text-nowrap">{% if row.attendance %}{{ row.attendance.present_count }} of {{ row.attendance.total }}{% else %}Attendance unrecorded{% endif %}</span>
+      </div>
+      {% endfor %}
+    </div>
   </div>
   {% endif %}
   {% if register.total %}

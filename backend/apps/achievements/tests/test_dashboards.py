@@ -41,13 +41,12 @@ def test_mentor_dashboard_shows_queue_showcase_and_totals(client, section, batch
     _make(section, batch, "Smart India", kind="COMPETITION", result="WINNER", level="NATIONAL")
     _make(section, batch, "Poster")
     response = _dashboard(client, section["kumar"])
-    data = response.context["achievements"]
+    # Plan phase 1: verification is a task; the showcase and totals stay on the Achievements page.
+    verify = [t for t in response.context["tasks"]["rows"] if t["text"].startswith("Verify: ")]
+    assert [t["text"] for t in verify] == ["Verify: Pending one"]
     body = response.content.decode()
-    assert data["to_verify_count"] == 1
-    assert [a.title for a in data["to_verify"]] == ["Pending one"]
-    assert {a.title for a in data["showcase"]} == {"Smart India", "Poster"}
-    assert data["totals"] == {"papers": 0, "patents": 0, "wins": 1, "other": 1}
-    assert "Smart India" in body and "Pending one" in body and "All achievements" in body
+    assert "Pending one" in body and "Smart India" not in body
+    assert f'href="{reverse("achievements:list")}"' in body  # still in the menu
 
 
 def test_mentor_dashboard_hides_empty_achievements(client, section, batch):
@@ -100,27 +99,25 @@ def test_dashboard_query_count_does_not_grow_with_achievements(client, section, 
 
 def test_row_keeps_icon_and_title_on_one_line(client, section, batch):
     _make(section, batch, "A very long title " * 10)
-    body = _dashboard(client, section["kumar"]).content.decode()
+    body = _dashboard(client, _student().user).content.decode()  # the card now lives on the student dashboard
     # The row never wraps: the icon keeps its size and the title block (title, details, phone badges) takes the rest.
     row = body[body.rindex("<a ", 0, body.index("achievement-title")) : body.index("achievement-title")]
     assert "flex-wrap" not in row.split(">")[0] and "flex-shrink-0" in row
     assert 'class="achievement-title flex-fill min-w-0"' in body and "-webkit-line-clamp:2" in body
 
 
-def test_achievements_follow_the_work_lists_and_the_batch_list(client, section, batch):
-    _make(section, batch, "Poster")
+def test_achievement_tasks_come_before_the_batch_list(client, section, batch):
+    _make(section, batch, "Pending", verified=False)
     body = _dashboard(client, section["kumar"]).content.decode()
-    card = body.index('card-title">Achievements')
-    formation = body.index('<h2 class="card-title">Form batches</h2>')
-    project = body.index(f'href="/projects/{batch.project.pk}/"')
-    assert formation < project < card
+    assert body.index("Verify: Pending") < body.index(f'href="/projects/{batch.project.pk}/"')
+    assert 'card-title">Achievements' not in body
 
 
 def test_verify_from_dashboard_returns_to_dashboard(client, section, batch):
     a = _make(section, batch, "Pending", verified=False)
     html = _dashboard(client, section["kumar"]).content.decode()
-    assert ">To verify</div>" in html and "Nothing verified yet." not in html
     url = reverse("achievements:detail", args=[a.pk])
+    assert f'href="{url}?next=%2F"' in html  # the task opens the decision and comes back
     response = client.post(url, {"action": "verify", "next": "/"})
     assert response.status_code == 302 and response.url == "/"
     a.refresh_from_db()

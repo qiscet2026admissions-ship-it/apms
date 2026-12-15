@@ -35,9 +35,7 @@ def current_values(project):
 
 
 def milestone_choices(project):
-    """Values a pair may use: none, or any milestone except the last (approved with the final submission)."""
-    definitions = list(project.semester.milestones.filter(active=True).order_by("sequence_no"))
-    return definitions[:-1]
+    return list(project.semester.milestones.filter(active=True).order_by("sequence_no"))
 
 
 def _label(milestone, trl):
@@ -48,7 +46,7 @@ def _check_pair(project, milestone, trl):
     if not 1 <= trl <= 9:
         raise ActionNotAllowed("TRL must be between 1 and 9.")
     if milestone is not None and milestone not in milestone_choices(project):
-        raise ActionNotAllowed("Choose a milestone of this semester other than the last one.")
+        raise ActionNotAllowed("Choose an active milestone of this semester.")
 
 
 def _people(challenge):
@@ -69,13 +67,15 @@ def _link(challenge):
 @transaction.atomic
 def raise_challenge(actor, review, project, milestone, trl):
     """An assigned Reviewer challenges the Mentor's pair (BR-195..BR-199)."""
+    project = projects.lock_milestone_project(project)
+    review.refresh_from_db(fields=["status"])
+    if review.semester_id != project.semester.pk or project.semester.is_closed or project.is_closed:
+        raise ActionNotAllowed("This project is closed to challenges for this review.")
     assignment = review.reviewer_assignments.filter(batch=project.batch, reviewer__user=actor).first()
     if assignment is None:
         raise ActionNotAllowed("Only the Batch's assigned Reviewer for this review can raise a challenge.")
     if review.status == Review.Status.COMPLETED or not review.is_published_for(project.batch.offering_id):
         raise ActionNotAllowed(f"{review} is not open for challenges.")
-    if project.is_completed:
-        raise ActionNotAllowed("This project is completed and locked.")
     _check_pair(project, milestone, trl)
     mentor_milestone, mentor_trl = current_values(project)
     if (getattr(milestone, "pk", None), trl) == (getattr(mentor_milestone, "pk", None), mentor_trl):
@@ -129,7 +129,9 @@ def raise_challenge(actor, review, project, milestone, trl):
 @transaction.atomic
 def propose(actor, challenge, milestone, trl):
     """Mentor or Reviewer proposes a pair; matching pairs resolve the issue (BR-200, BR-202)."""
+    project = projects.lock_milestone_project(challenge.project)
     challenge = Challenge.objects.select_for_update().get(pk=challenge.pk)
+    challenge.project = project
     require(actor, "dispute.propose", challenge)
     _check_pair(challenge.project, milestone, trl)
     side = side_of(actor, challenge)
@@ -169,16 +171,22 @@ def _resolve(actor, challenge, milestone, trl):
     challenge.final_milestone, challenge.final_trl = milestone, trl
     challenge.save()
     project = challenge.project
-    mentor = project.batch.mentor_assignment.faculty
     projects.ensure_progress(project)
+    project = projects.lock_milestone_project(project)
     cutoff = milestone.sequence_no if milestone else 0
-    for row in project.milestones.select_related("definition"):
+    reason = f"Agreed during the Milestone/TRL challenge for {challenge.review}."
+    approved = []
+    for row in project.milestones.select_related("definition").order_by("-definition__sequence_no"):
+        if row.definition.sequence_no > cutoff and row.is_approved:
+            row.project = project
+            projects._clear_approval(actor, row, reason, notify_batch=False)
+    for row in project.milestones.select_related("definition", "project").order_by("definition__sequence_no"):
         if row.definition.sequence_no <= cutoff and not row.is_approved:
-            row.status, row.approved_at, row.approved_by = "APPROVED", now, mentor
-            row.save(update_fields=["status", "approved_at", "approved_by"])
-        elif row.definition.sequence_no > cutoff and row.is_approved:
-            row.status, row.approved_at, row.approved_by = "PENDING", None, None
-            row.save(update_fields=["status", "approved_at", "approved_by"])
+            row.project = project
+            projects.settle_milestone(actor, row, now)
+            approved.append(row)
+    if approved:
+        projects._maybe_restart_clock(project, approved, now, actor=actor)
     project.current_trl, project.trl_updated_at = trl, now
     project.save(update_fields=["current_trl", "trl_updated_at"])
     record(actor, "dispute.resolve", challenge, new={"pair": _label(milestone, trl)})
@@ -291,7 +299,7 @@ def unresolved_in_year(year):
 def project_note(user, project):
     """projects.PROJECT_NOTES: students see only the status, never the proposals (BR-205..BR-207)."""
     challenge = project.challenges.order_by("-raised_at").first()
-    if challenge is None or project.is_completed:  # a finished project keeps it in its history only (T-17)
+    if challenge is None or project.is_closed:  # a finished project keeps it in its history only (T-17)
         return None
     link = reverse("disputes:detail", args=[challenge.pk]) if can(user, "dispute.view", challenge) else ""
     if challenge.is_open:
@@ -308,7 +316,7 @@ def reviewer_action_note(user, project):
     """projects.PROJECT_NOTES: offers the assigned Reviewer a way to challenge, when possible."""
     from apps.reviews.models import ReviewerAssignment
 
-    if project.is_completed or project.challenges.filter(status=U).exists():
+    if project.is_closed or project.semester.is_closed or project.challenges.filter(status=U).exists():
         return None
     open_reviews = (
         ReviewerAssignment.objects.filter(batch=project.batch, reviewer__user=user)

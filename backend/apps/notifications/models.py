@@ -47,3 +47,24 @@ class Reminder(models.Model):
 
     def __str__(self):
         return self.key
+
+
+class ReminderHistory(models.Model):
+    """When a recipient was last reminded about one task, by anyone (Mentor and Head plan, phase 4).
+
+    One row per recipient and task, locked while a reminder is sent, so two senders at once, a retried
+    request or a cleared inbox cannot deliver the same reminder twice inside the rolling window. A new
+    submission version or review has its own task key, and so its own history.
+    """
+
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    task_key = models.CharField(max_length=200)
+    last_sent_at = models.DateTimeField()
+    last_source = models.CharField(max_length=20, default="manual")  # manual or scheduled
+    sends = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["recipient", "task_key"], name="one_history_per_task")]
+
+    def __str__(self):
+        return f"{self.task_key} → {self.recipient_id}"

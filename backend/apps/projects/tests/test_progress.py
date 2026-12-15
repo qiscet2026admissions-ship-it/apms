@@ -1,5 +1,6 @@
 import pytest
 from django.urls import reverse
+from pytest_django.asserts import assertContains
 
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed
@@ -40,16 +41,16 @@ def test_only_own_mentor_adds_entries_and_students_are_told(section, project):
         services.add_progress(student(section, "22CS001"), project, ENTRY)
 
 
-def test_edits_while_the_semester_runs_then_read_only(section, project):
-    """BR-06 / D-07: a completed project's entries stay editable until its semester completes."""
+def test_progress_entries_are_read_only_once_project_or_semester_closes(section, project):
     log = services.add_progress(section["kumar"], project, ENTRY)
+    services.edit_progress(section["kumar"], log, {**ENTRY, "next_action": "Final demo"})
     Project.objects.filter(pk=project.pk).update(status="COMPLETED")
     project.refresh_from_db()
     with pytest.raises(ActionNotAllowed, match="completed"):
         services.add_progress(section["kumar"], project, ENTRY)
     log.refresh_from_db()
-    services.edit_progress(section["kumar"], log, {**ENTRY, "next_action": "Final demo"})
-    log.refresh_from_db()
+    with pytest.raises(ActionNotAllowed, match="completed"):
+        services.edit_progress(section["kumar"], log, ENTRY)
     assert log.next_action == "Final demo"
     SemesterProject.objects.filter(pk=project.semester.pk).update(status="COMPLETED")
     log = ProgressLog.objects.get(pk=log.pk)
@@ -61,6 +62,49 @@ def test_edits_while_the_semester_runs_then_read_only(section, project):
     log = ProgressLog.objects.get(pk=log.pk)
     with pytest.raises(ActionNotAllowed, match="archived"):
         services.edit_progress(section["kumar"], log, ENTRY)
+
+
+def test_attendance_is_a_snapshot_and_excludes_hours_without_a_roster(section, project):
+    from apps.batches.models import BatchMember
+    from apps.projects.models import ProgressAttendance
+
+    mentor = section["kumar"]
+    old = ProgressLog.objects.create(
+        project=project,
+        mentor=project.batch.mentor_assignment.faculty,
+        work_completed="Before attendance",
+        pending_work="Notes",
+        issues_blockers="None",
+        next_action="Continue",
+    )
+    log = services.add_progress(mentor, project, ENTRY)
+    rolls = set(log.attendance.values_list("student__roll_number", flat=True))
+    assert rolls == {"22CS001", "22CS002", "22CS003"}
+    assert log.attendance.filter(present=True).count() == 3
+    assert not log.attendance.filter(present=False).exists()
+
+    absent = next(row.student for row in log.attendance.all() if row.student.roll_number == "22CS003")
+    kept = [row.student_id for row in log.attendance.exclude(student=absent)]
+    services.edit_progress(mentor, log, {**ENTRY, "attendance": "1", "present": kept})
+    assert not log.attendance.get(student=absent).present
+    services.edit_progress(mentor, log, {**ENTRY, "next_action": "Still absent"})
+    assert not log.attendance.get(student=absent).present  # a text edit does not tick them again
+
+    extra = section["offering"].enrollments.get(student__roll_number="22CS004")
+    BatchMember.objects.create(batch=project.batch, enrollment=extra)
+    services.edit_progress(mentor, log, {**ENTRY, "attendance": "1", "present": kept})
+    assert log.attendance.count() == 3
+    assert not ProgressAttendance.objects.filter(log=log, student__roll_number="22CS004").exists()
+
+    counts = services.attendance_counts(project, services._batch_students(project))
+    assert project.progress_logs.count() == 2
+    assert (counts[absent.pk]["present_count"], counts[absent.pk]["total"]) == (0, 1)
+    present_count = counts[log.attendance.filter(present=True).first().student_id]
+    assert (present_count["present_count"], present_count["total"]) == (1, 1)
+    assert extra.student_id not in counts
+    assert old.attendance.exists() is False
+    with pytest.raises(ActionNotAllowed):
+        services.add_progress(student(section, "22CS001"), project, {**ENTRY, "attendance": "1", "present": []})
 
 
 def test_comments_by_batch_and_mentor_only_authors_change_them(section, project, head):
@@ -75,6 +119,28 @@ def test_comments_by_batch_and_mentor_only_authors_change_them(section, project,
     services.edit_comment(priya, c, "We can borrow a relay from the IoT lab")
     services.delete_comment(priya, c)
     assert list(log.comments.values_list("text", flat=True)) == ["Good"]
+
+
+def test_the_project_page_shows_ticks_and_the_hour_total(client, section, project):
+    mentor = section["kumar"]
+    client.force_login(mentor)
+    url = reverse("projects:detail", args=[project.pk])
+    present = [s.pk for s in section["students"] if s.roll_number in ("22CS001", "22CS002")]
+    saved = client.post(
+        f"{url}?tab=progress",
+        {"action": "add_progress", "attendance": "1", "present": present, **ENTRY},
+    )
+    assert saved.status_code == 302
+    page = client.get(f"{url}?tab=progress")
+    absent_student = next(s for s in section["students"] if s.roll_number == "22CS003")
+    assertContains(page, "Absent:")
+    assertContains(page, absent_student.user.full_name)
+    assertContains(page, "1 of 1 project hours")
+    assertContains(page, "0 of 1 project hours")
+    client.force_login(student(section, "22CS001"))
+    denied = client.post(f"{url}?tab=progress", {"action": "add_progress", "attendance": "1", **ENTRY})
+    assert denied.status_code == 302
+    assert ProgressLog.objects.count() == 1
 
 
 def test_discussion_is_permanent_and_closes_on_completion(section, project):

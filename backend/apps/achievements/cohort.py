@@ -27,7 +27,7 @@ def _from_batch(batch):
     o = batch.offering
     return Cohort(
         year=str(o.year),
-        branch=o.branch.code,
+        branch=o.branch.code if o.branch_id else NONE,
         semester=f"{o.semester.academic_year.name} · {o.semester.label}",
         section=o.section.code,
         mentor=batch.mentor_assignment.faculty.user.full_name,

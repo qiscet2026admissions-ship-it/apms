@@ -1,0 +1,26 @@
+{% if log.has_attendance %}
+<details class="disclosure mt-3"{% if log.correction_open %} open{% endif %}>
+  <summary class="fw-medium">Correct attendance</summary>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="correct_attendance">
+    <input type="hidden" name="log" value="{{ log.pk }}">
+    {% include "projects/_hour_attendance.html" with roster=log.correction_fields %}
+    <label class="form-label required mt-2" for="attendance-reason-{{ log.pk }}">Reason</label>
+    <textarea class="form-control" rows="2" id="attendance-reason-{{ log.pk }}" name="reason" maxlength="500" required>{% if log.correction_open %}{{ log.admin_reason }}{% endif %}</textarea>
+    <button class="btn btn-sm btn-primary mt-2">Save correction</button>
+  </form>
+</details>
+{% endif %}
+<details class="disclosure mt-3"{% if log.withdrawal_open %} open{% endif %}>
+  <summary class="fw-medium">Withdraw entry</summary>
+  <form method="post" class="mt-2">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="withdraw_progress">
+    <input type="hidden" name="log" value="{{ log.pk }}">
+    <p class="form-hint mb-2">Remove a wrong-Batch entry from history and attendance totals.</p>
+    <label class="form-label required" for="withdrawal-reason-{{ log.pk }}">Reason</label>
+    <textarea class="form-control" rows="2" id="withdrawal-reason-{{ log.pk }}" name="reason" maxlength="500" required>{% if log.withdrawal_open %}{{ log.admin_reason }}{% endif %}</textarea>
+    <button class="btn btn-sm btn-outline-danger mt-2">Withdraw Project Hour</button>
+  </form>
+</details>

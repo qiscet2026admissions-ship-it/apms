@@ -12,7 +12,7 @@ def test_page_shows_not_set_until_a_venue_is_chosen(client, review_world):
     w = review_world
     client.force_login(w["kumar"])
     html = client.get(_url(w["b1"])).content.decode()
-    assert "Batch lab / room" in html and "Not set" in html
+    assert "Batch room" in html and "Not set" in html
 
 
 def test_own_mentor_sees_the_venue_form_and_saves_it(client, review_world):

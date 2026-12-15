@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Tags{% endblock %}
+{% block pretitle %}<a href="{% url 'questions:list' %}">Questions</a>{% endblock %}
+{% block page_title %}Tags{% endblock %}
+{% block content %}
+<div class="card" style="max-width:52rem">
+  <div class="list-group list-group-flush">
+    {% for tag in tags %}
+    <div class="list-group-item">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{% url 'questions:list' %}?tag={{ tag.key|urlencode }}" class="fw-medium">{{ tag.name }}</a>
+        <span class="small text-secondary">{{ tag.question_count }} question{{ tag.question_count|pluralize }}</span>
+      </div>
+      {% if may_moderate %}
+      <div class="d-flex flex-wrap gap-2 align-items-end mt-2">
+        <form method="post" action="{% url 'questions:rename_tag' tag.pk %}" class="d-flex flex-wrap gap-2">{% csrf_token %}
+          <label class="visually-hidden" for="tag-{{ tag.pk }}">New name for {{ tag.name }}</label>
+          <input class="form-control" style="max-width:16rem" id="tag-{{ tag.pk }}" name="name" value="{{ tag.name }}" maxlength="40" required>
+          <button type="submit" class="btn">Rename</button>
+        </form>
+        <form method="post" action="{% url 'questions:remove_tag' tag.pk %}" onsubmit="return confirm('Remove the tag {{ tag.name }}? Questions that use it keep their other tags.')">{% csrf_token %}
+          <button type="submit" class="btn btn-ghost-danger">Remove</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="list-group-item text-secondary">No tags.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

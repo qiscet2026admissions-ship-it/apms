@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{% if article %}Edit article{% else %}New article{% endif %}{% endblock %}
+{% block pretitle %}<a href="{% url 'help:manage' %}">Manage help</a>{% endblock %}
+{% block page_title %}{% if article %}Edit article{% else %}New article{% endif %}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:40rem">{% csrf_token %}
+  <div class="card-body">
+    <div class="mb-3">
+      <label class="form-label required" for="title">Title</label>
+      <input class="form-control" id="title" name="title" maxlength="200" value="{{ form.title }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label required" for="body">Article</label>
+      <textarea class="form-control" id="body" name="body" rows="12" maxlength="20000" required>{{ form.body }}</textarea>
+      <div class="form-hint">Web addresses become links.</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="position">Order</label>
+      <input class="form-control" id="position" name="position" inputmode="numeric" value="{{ form.position }}" style="max-width:8rem">
+      <div class="form-hint">Lower numbers appear first.</div>
+    </div>
+    <fieldset class="mb-3">
+      <legend class="form-label">Who can read this</legend>
+      <label class="form-check">
+        <input class="form-check-input" type="checkbox" name="everyone" value="1"{% if form.everyone %} checked{% endif %}>
+        <span class="form-check-label">Every role</span>
+      </label>
+      {% for code in role_choices %}
+      <label class="form-check">
+        <input class="form-check-input" type="checkbox" name="roles" value="{{ code }}"{% if code in form.roles %} checked{% endif %}>
+        <span class="form-check-label">{{ role_labels|get_item:code }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <div class="mb-0">
+      <label class="form-label" for="file">File</label>
+      {% if article and article.file_id %}<div class="small mb-2">Current file: {{ article.file.original_file_name }}</div>
+      <label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="remove_file" value="1"><span class="form-check-label">Remove the file</span></label>{% endif %}
+      <input class="form-control" type="file" id="file" name="file">
+      {% if article and article.file_id %}<div class="form-hint">Uploading replaces the current file.</div>{% endif %}
+    </div>
+  </div>
+  <div class="card-footer d-flex flex-wrap gap-2">
+    <a class="btn" href="{% url 'help:manage' %}">Cancel</a>
+    <button class="btn btn-primary ms-sm-auto" type="submit">Save</button>
+  </div>
+</form>
+{% if article %}
+<div class="d-flex flex-wrap gap-2 mt-3" style="max-width:40rem">
+  {% if article.status != "PUBLISHED" %}
+  <form method="post" action="{% url 'help:publish' article.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Publish</button></form>
+  {% endif %}
+  {% if article.status == "PUBLISHED" %}
+  <form method="post" action="{% url 'help:hide' article.pk %}">{% csrf_token %}<button class="btn" type="submit">Hide</button></form>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

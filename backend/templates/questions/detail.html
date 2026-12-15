@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load questions %}
+{% block title %}{{ question.title }}{% endblock %}
+{% block pretitle %}<a href="{% url 'questions:list' %}">Questions</a>{% endblock %}
+{% block page_title %}{{ question.title }}{% endblock %}
+{% block page_meta %}
+  {{ question.author.full_name }}{% if question.role_label %} · {{ question.role_label }}{% endif %}
+  · {{ question.created_at|date:"d M Y H:i" }}{% if question.edited %} · edited{% endif %}
+{% endblock %}
+{% block content %}
+<article class="card" id="question" style="max-width:52rem">
+  <div class="card-body">
+    {% if tags %}
+    <div class="d-flex flex-wrap gap-1 mb-3">
+      {% for tag in tags %}
+      <a class="badge bg-blue-lt" href="{% url 'questions:list' %}?tag={{ tag.key|urlencode }}">{{ tag.name }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="q-body">{{ question.body|qmarkdown }}</div>
+    {% include "questions/_history.html" with post=question %}
+  </div>
+  <div class="card-footer">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      {% if may_vote %}
+      <form method="post" action="{% url 'questions:vote' question.pk %}">{% csrf_token %}
+        <button type="submit" class="btn btn-sm{% if voted %} btn-primary{% endif %}">
+          <i class="ti ti-arrow-big-up" aria-hidden="true"></i>
+          {{ question.vote_count }}
+          <span class="visually-hidden">{% if voted %}Remove upvote{% else %}Upvote{% endif %}</span>
+        </button>
+      </form>
+      {% else %}
+      <span class="text-secondary">{{ question.vote_count }} upvote{{ question.vote_count|pluralize }}</span>
+      {% endif %}
+      {% if may_edit %}<a class="btn btn-sm" href="{% url 'questions:edit' question.pk %}">Edit</a>{% endif %}
+      {% if may_delete %}
+      <form method="post" action="{% url 'questions:delete' question.pk %}" onsubmit="return confirm('Delete this question? The audit log keeps a copy.')">{% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-ghost-danger">Delete</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</article>
+
+<h2 class="h3 mt-4">Answers</h2>
+{% for answer in answers %}
+<article class="card mt-3" id="answer-{{ answer.pk }}" style="max-width:52rem">
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+      {% if answer.pk == question.accepted_answer_id %}<span class="badge bg-green-lt">Accepted answer</span>{% endif %}
+      <span class="small text-secondary">
+        {{ answer.author.full_name }}{% if answer.role_label %} · {{ answer.role_label }}{% endif %}
+        · {{ answer.created_at|date:"d M Y H:i" }}{% if answer.edited %} · edited{% endif %}
+      </span>
+    </div>
+    <div class="q-body">{{ answer.body|qmarkdown }}</div>
+    {% include "questions/_history.html" with post=answer %}
+  </div>
+  <div class="card-footer">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      {% if answer.may_vote %}
+      <form method="post" action="{% url 'questions:vote_answer' question.pk answer.pk %}">{% csrf_token %}
+        <button type="submit" class="btn btn-sm{% if answer.voted %} btn-primary{% endif %}">
+          <i class="ti ti-arrow-big-up" aria-hidden="true"></i>
+          {{ answer.vote_count }}
+          <span class="visually-hidden">{% if answer.voted %}Remove upvote{% else %}Upvote{% endif %}</span>
+        </button>
+      </form>
+      {% else %}
+      <span class="text-secondary">{{ answer.vote_count }} upvote{{ answer.vote_count|pluralize }}</span>
+      {% endif %}
+      {% if answer.may_accept %}
+      <form method="post" action="{% url 'questions:accept' question.pk answer.pk %}">{% csrf_token %}
+        <button type="submit" class="btn btn-sm">{% if answer.pk == question.accepted_answer_id %}Undo acceptance{% else %}Accept{% endif %}</button>
+      </form>
+      {% endif %}
+      {% if answer.may_edit %}<a class="btn btn-sm" href="{% url 'questions:edit_answer' question.pk answer.pk %}">Edit</a>{% endif %}
+      {% if answer.may_delete %}
+      <form method="post" action="{% url 'questions:delete_answer' question.pk answer.pk %}" onsubmit="return confirm('Delete this answer? The audit log keeps a copy.')">{% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-ghost-danger">Delete</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% empty %}
+<p class="text-secondary">No answers yet.</p>
+{% endfor %}
+
+{% if may_answer %}
+<form method="post" action="{% url 'questions:answer' question.pk %}" class="card mt-3" style="max-width:52rem">{% csrf_token %}
+  <div class="card-body">
+    <label class="form-label required" for="answer-body">Answer</label>
+    <textarea class="form-control" id="answer-body" name="body" rows="8" maxlength="20000" required>{{ answer_body }}</textarea>
+    <div class="form-hint">Use Markdown for code blocks.</div>
+  </div>
+  <div class="card-footer d-flex">
+    <button type="submit" class="btn btn-primary ms-auto">Post answer</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Questions{% endblock %}
+{% block page_title %}Questions{% endblock %}
+{% block page_actions %}
+<div class="btn-list">
+  <a href="{% url 'questions:tags' %}" class="btn">Tags</a>
+  {% if may_ask %}<a href="{% url 'questions:ask' %}" class="btn btn-primary">Ask a question</a>{% endif %}
+</div>
+{% endblock %}
+{% block content %}
+<form method="get" class="mb-3" role="search">
+  {% if tag %}<input type="hidden" name="tag" value="{{ tag.key }}">{% endif %}
+  <div class="row g-2">
+    <div class="col-12 col-sm">
+      <label class="visually-hidden" for="q">Search questions</label>
+      <input class="form-control" id="q" name="q" value="{{ query }}" placeholder="Search questions" maxlength="200">
+    </div>
+    <div class="col-12 col-sm-auto d-grid">
+      <button class="btn btn-primary" type="submit">Search</button>
+    </div>
+  </div>
+</form>
+{% if tag %}
+<p class="mb-3"><span class="badge bg-blue-lt">{{ tag.name }}</span> <a href="{% url 'questions:list' %}{% if query %}?q={{ query|urlencode }}{% endif %}">Clear tag</a></p>
+{% endif %}
+<div class="card">
+  <div class="list-group list-group-flush">
+    {% for question in page %}
+    <a href="{% url 'questions:detail' question.pk %}" class="list-group-item list-group-item-action">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-medium">{{ question.title }}</span>
+        {% if question.accepted_answer_id %}<span class="badge bg-green-lt">Accepted answer</span>{% endif %}
+        <span class="ms-sm-auto small text-secondary">{{ question.created_at|date:"d M Y" }}</span>
+      </div>
+      <div class="small text-secondary">
+        {{ question.author.full_name }}{% if question.role_label %} · {{ question.role_label }}{% endif %}
+        · {{ question.answer_count }} answer{{ question.answer_count|pluralize }}
+        {% if question.vote_count %} · {{ question.vote_count }} upvote{{ question.vote_count|pluralize }}{% endif %}
+      </div>
+      {% if question.tags.all %}
+      <div class="mt-1 d-flex flex-wrap gap-1">
+        {% for item in question.tags.all %}<span class="badge bg-blue-lt">{{ item.name }}</span>{% endfor %}
+      </div>
+      {% endif %}
+    </a>
+    {% empty %}
+    <div class="list-group-item text-secondary">{% if query or tag %}No matching questions.{% else %}No questions yet.{% endif %}</div>
+    {% endfor %}
+  </div>
+  {% include "includes/pagination.html" %}
+</div>
+{% endblock %}

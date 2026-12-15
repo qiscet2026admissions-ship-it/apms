@@ -334,7 +334,7 @@ def test_publish_is_refused_until_ready(client, world):
 def test_head_publishes_and_everyone_is_told(client, world):
     r1 = world["r1"]
     _ready(client, world, r1)
-    assert "Review 1 can be scheduled for 1 Section." in _text(client.get(reverse("dashboard:home")))
+    assert "Publish Review 1 schedule" in _text(client.get(reverse("dashboard:home")))
     page = _text(_publish(client, r1))
     assert "Its students, Mentors and Reviewers are notified." in page
     r1.refresh_from_db()
@@ -428,7 +428,8 @@ def test_late_evaluations_are_flagged_and_the_head_extends_the_deadline(client, 
     page = _text(_evaluate(client, running["kumar"], r1, running["b1"], "mentor"))
     assert "The evaluation deadline for Review 1 has passed." in page
     client.force_login(running["head"])
-    assert "Review 1: evaluations still pending after the deadline." in _text(client.get(reverse("dashboard:home")))
+    home = _text(client.get(reverse("dashboard:home")))
+    assert "Review 1: follow up missing evaluations" in home and "Mentor marks past deadline" in home
     url = reverse("evaluations:progress", args=[r1.pk])
     assert "Evaluation deadline set to" in _text(client.post(url, {"date": _days(3)}, follow=True))
     assert "Evaluation submitted and locked." in _text(_evaluate(client, running["kumar"], r1, running["b1"], "mentor"))
@@ -459,7 +460,7 @@ def test_reviewer_raises_an_issue_and_it_blocks_release_until_agreed(client, run
     challenge = Challenge.objects.get()
 
     client.force_login(running["head"])
-    assert "1 Milestone/TRL issue unresolved, 1 without a resolve-by date." in _text(
+    assert "Set resolution deadline" in _text(
         client.get(reverse("dashboard:home"))
     )
     detail = reverse("disputes:detail", args=[challenge.pk])
@@ -492,7 +493,7 @@ def test_release_waits_for_every_evaluation(client, running):
 def test_head_releases_results_and_the_review_completes(client, running):
     r1 = running["r1"]
     _evaluate_all(client, running, r1)
-    assert "Review 1: results ready to release for 1 Section." in _text(client.get(reverse("dashboard:home")))
+    assert "Release Review 1 results" in _text(client.get(reverse("dashboard:home")))
     page = _text(_release(client, r1, running["o"]))
     assert "Review 1 results released for" in page
     r1.refresh_from_db()
@@ -525,7 +526,8 @@ def test_review_two_reuses_reviewers_and_runs_the_same_way(client, running):
 
     _configure(client, running, r2)
     client.post(_reviewers_url(r2), {"action": "copy", "source": r1.pk})
-    _session(client, r2, running["o"], [running["b1"], running["b2"]], Venue.objects.get(), day=-3)
+    venue = r1.sessions.get(offering=running["o"]).venue
+    _session(client, r2, running["o"], [running["b1"], running["b2"]], venue, day=-3)
     assert "Scheduled " in _text(_publish(client, r2))
     _evaluate_all(client, running, r2)
     assert "Review 2 results released" in _text(_release(client, r2, running["o"]))

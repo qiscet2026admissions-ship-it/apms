@@ -4,7 +4,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from apps.academics.models import Branch
+from apps.academics.models import Branch, offering_sort_key
 from apps.batches.models import SectionOffering
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.files.models import FileRecord
@@ -116,13 +116,14 @@ def announcement_form(request, pk=None):
 
 
 def _section_groups(chosen):
-    """Running-semester Sections as [{year, chosen, branches: [{branch, chosen, options}]}], Year then Branch."""
+    """Group the running semester's sections by year and branch."""
     years = {}
-    for o in _offerings().order_by("year__year_number", "branch__code", "section__code"):
+    for o in sorted(_offerings(), key=offering_sort_key):
         year = years.setdefault(o.year_id, {"year": o.year, "branches": {}})
-        branch = year["branches"].setdefault(o.branch_id, {"branch": o.branch, "options": []})
+        code = o.branch.code if o.branch_id else "Prime"
+        branch = year["branches"].setdefault(o.branch_id, {"code": code, "options": []})
         value = f"SECTION:{o.pk}"
-        branch["options"].append((value, f"Section {o.section.code}", value in chosen))
+        branch["options"].append((value, f"Section {o.section.label}", value in chosen))
     out = []
     for year in years.values():
         branches = list(year["branches"].values())

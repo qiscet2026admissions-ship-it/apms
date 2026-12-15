@@ -21,33 +21,33 @@ def _overdue(batch):
     )
 
 
-def test_overdue_milestones_are_charted_not_listed(client, run):  # noqa: F811
+def test_an_overdue_milestone_is_one_follow_up_task(client, run):  # noqa: F811
     _overdue(run["b1"])
     response = page(client, run["kumar"], roles.MENTOR)
-    texts = [a["text"] for a in response.context["attention"]]
-    # The Section summary carries the overdue count.
-    assert not any("overdue" in t for t in texts)
-    assert '<strong class="text-body">1</strong> overdue' in response.content.decode()
+    rows = response.context["tasks"]["rows"]
+    overdue = [r for r in rows if "Overdue" in r["detail"]]
+    assert [r["text"] for r in overdue] == ["M1: Follow up Problem Selection"]
+    assert rows[0] is overdue[0]  # overdue work leads the list
+    assert overdue[0]["link"] == reverse("projects:detail", args=[run["b1"].project.pk]) + "?tab=milestones"
 
 
-def test_formation_links_share_one_heading(client, run, master, semester):  # noqa: F811
+def test_formation_tasks_name_each_section(client, run, master, semester):  # noqa: F811
     other = batches.assign_mentor(
         run["head"], semester, master["years"][4], master["cse"], master["sections"]["I"], run["kumar"].faculty
     ).offering
     html = page(client, run["kumar"], roles.MENTOR).content.decode()
-    assert html.count('<h2 class="card-title">Form batches</h2>') == 1
+    assert '<h2 class="card-title">Form batches</h2>' not in html  # one task list, not a second card
     for offering in (other, run["o"]):
-        assert f'href="{reverse("batches:board", args=[offering.pk])}"' in html
-        assert f'aria-label="Form batches · {offering}"' in html
-        assert f'">IV CSE {offering.section.code}</span>' in html
+        assert html.count(f'href="{reverse("batches:board", args=[offering.pk])}"') == 1
 
 
-def test_batches_are_one_table_per_section(client, run):  # noqa: F811
+def test_batches_are_listed_per_section(client, run):  # noqa: F811
     response = page(client, run["kumar"], roles.MENTOR)
     html = response.content.decode()
     assert [str(s["offering"]) for s in response.context["sections"]] == [str(run["o"])]
-    # One card, a folded row per Section: the summary's bar shows overdue against on-track Batches.
-    assert '<details class="mentor-section viz">' in html and "<table" in html.split("mentor-section", 1)[1]
+    assert f'<details class="mentor-section" id="sec-{run["o"].pk}" data-keep-open open>' in html
+    batches_html = html.split('id="my-batches"', 1)[1]
+    assert "<table" not in batches_html and "<dt>Last project hour</dt><dd>No entry recorded</dd>" in batches_html
 
 
 def test_long_task_lists_fold_after_six():

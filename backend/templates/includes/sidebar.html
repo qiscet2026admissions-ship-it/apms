@@ -28,7 +28,7 @@
               </div>
             </li>
           {% else %}
-            <li class="nav-item{% if item.active %} active{% endif %}">
+            <li class="nav-item{% if item.quiet %} nav-item-quiet{% endif %}{% if item.active %} active{% endif %}">
               <a class="nav-link" href="{{ item.href }}"{% if item.current %} aria-current="{{ item.current }}"{% endif %}>
                 <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-{{ item.icon }}" aria-hidden="true"></i></span>
                 <span class="nav-link-title">{{ item.label }}</span>

@@ -1,0 +1,20 @@
+{% comment %}Needs your attention: the total of distinct open tasks, the three most urgent, the rest under Show all in the same order. Shared by the Mentor and Head dashboards.{% endcomment %}
+{% if tasks.count %}
+<section class="card card-primary dash-panel dash-tasks" aria-labelledby="tasks-title">
+  <div class="card-header dash-panel-heading">
+    <h2 class="card-title" id="tasks-title">Needs your attention</h2>
+    <span class="dash-task-count ms-2 small text-secondary">{{ tasks.count }}<span class="visually-hidden"> task{{ tasks.count|pluralize }}</span></span>
+  </div>
+  <div class="list-group list-group-flush" data-task-list>
+    {% for a in tasks.first %}{% include "dashboard/_task_row.html" %}{% endfor %}
+  </div>
+  {% if tasks.more %}
+  <details class="attention-more" id="tasks-more" data-keep-open>
+    <summary class="card-footer dash-show-all"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Show all</summary>
+    <div class="list-group list-group-flush" data-task-list>{% for a in tasks.more %}{% include "dashboard/_task_row.html" %}{% endfor %}</div>
+  </details>
+  {% endif %}
+</section>
+{% else %}
+<p class="dash-empty" data-all-clear>Nothing needs your attention.</p>
+{% endif %}

@@ -1,0 +1,20 @@
+{% comment %}Institution overview: institution-wide counts; each opens the Batches it counts, with Section, Mentor and reason.{% endcomment %}
+{% with o=overview %}
+<div class="head-overview">
+  <div class="head-overview-counts">
+    <a class="head-metric" data-tone="{% if o.overdue %}danger{% else %}neutral{% endif %}" href="{% url 'dashboard:head_batches' %}?state=overdue">
+      <strong>{{ o.overdue }}</strong><span>Overdue student submission{{ o.overdue|pluralize }}</span>
+    </a>
+    <a class="head-metric" data-tone="{% if o.awaiting %}warning{% else %}neutral{% endif %}" href="{% url 'dashboard:head_batches' %}?state=awaiting">
+      <strong>{{ o.awaiting }}</strong><span>Awaiting Mentor</span>
+    </a>
+    <a class="head-metric"{% if not o.blocked %} data-tone="neutral"{% endif %} href="{% url 'dashboard:head_batches' %}?state=blocked">
+      <strong>{{ o.blocked }}</strong><span>Blocked</span>
+    </a>
+    <a class="head-metric" data-tone="{% if o.late_marks %}danger{% else %}neutral{% endif %}" href="{% url 'dashboard:head_batches' %}?state=late_marks">
+      <strong>{{ o.late_marks }}</strong><span>Mentor marks past deadline</span>
+    </a>
+  </div>
+  {% if o.unformed %}<a class="head-overview-formation" href="{% url 'dashboard:head_batches' %}?state=unformed">{{ o.unformed|length }} Section{{ o.unformed|length|pluralize }} awaiting Batch formation</a>{% endif %}
+</div>
+{% endwith %}

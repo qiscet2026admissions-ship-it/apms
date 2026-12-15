@@ -1,4 +1,6 @@
-{# One line per student with their scores; the criteria table opens on demand (open already when it is the only one). #}
+{% if current_role == "STUDENT" and rows|length == 1 %}
+  <div class="px-3 pt-2 pb-1">{% include "results/_marks_table.html" with row=rows.0 %}</div>
+{% else %}
 <div class="list-group list-group-flush">
   {% for row in rows %}
     <details class="list-group-item disclosure p-0"{% if rows|length == 1 %} open{% endif %}>
@@ -15,3 +17,4 @@
     </details>
   {% endfor %}
 </div>
+{% endif %}

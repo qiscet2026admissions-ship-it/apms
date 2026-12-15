@@ -71,14 +71,14 @@ def test_filters_narrow_by_section(client, world, master):
     assert found(client, head, branch=master["ece"].pk) == [1, 2]
 
 
-def test_archived_years_stay_reachable_for_head_only(client, world):
+def test_archived_years_show_all_batches_to_head_and_only_own_batches_to_mentor(client, world):
     year = world["semester"].academic_year
     AcademicYear.objects.filter(pk=year.pk).update(status="ARCHIVED")
     client.force_login(world["head"])
     response = client.get(reverse("projects:list"), {"ay": year.pk})
     assert [p.batch.number for p in response.context["projects"]] == [1, 2]
     assert "is archived" in response.content.decode()
-    assert found(client, world["kumar"]) == []  # Mentors work in the active year
+    assert found(client, world["kumar"]) == [1]
     client.force_login(world["head"])
     assert client.get(reverse("rankings:index")).status_code in (200, 302)
 

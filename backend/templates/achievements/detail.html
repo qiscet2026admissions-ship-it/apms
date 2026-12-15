@@ -7,7 +7,7 @@
   {% if can_edit %}
   <div class="btn-list">
     {% if can_open_form %}<a href="{% url 'achievements:edit' a.pk %}" class="btn"><i class="ti ti-pencil me-1" aria-hidden="true"></i>Edit</a>{% endif %}
-    <form method="post">{% csrf_token %}<button class="btn btn-ghost-danger" name="action" value="withdraw" onclick="return confirm('Withdraw this achievement? It is removed for everyone credited.')">Withdraw</button></form>
+    <form method="post">{% csrf_token %}<button class="btn btn-ghost-danger" name="action" value="withdraw" onclick="return confirm('Remove this achievement for everyone credited?')">Withdraw</button></form>
   </div>
   {% endif %}
 {% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block pretitle %}<a href="{% url 'feedback:list' %}">Feedback</a> · #{{ report.pk }}{% endblock %}
+{% block page_title %}<span class="text-break">{{ report.title }}</span>{% endblock %}
+{% block page_meta %}
+  <div class="d-flex flex-wrap gap-2 mt-2">{% include "feedback/_badges.html" %}</div>
+  {% if report.status == 'ACCEPTED' %}
+    <p class="small text-secondary mt-1 mb-0">Release date unconfirmed.</p>
+  {% elif duplicate_visible %}
+    <p class="small text-secondary mt-1 mb-0">
+      <a href="{% url 'feedback:detail' report.duplicate_of_id %}">Original report #{{ report.duplicate_of_id }}</a>
+    </p>
+  {% endif %}
+{% endblock %}
+{% block page_actions %}
+  {% if can_withdraw %}
+    <form method="post" action="{% url 'feedback:withdraw' report.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn">Withdraw</button>
+    </form>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="{% if admin %}col-lg-8{% else %}col-lg-9{% endif %}">
+    <article class="card mb-3">
+      <div class="card-body">
+        <div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ report.body }}</div>
+        {% if attachments %}
+          <h2 class="h3 mt-4">Attachments</h2>
+          <ul class="list-unstyled mb-0">
+            {% for attachment in attachments %}{% with file=attachment.file %}
+              <li class="mb-2">
+                <a class="text-break" href="{% url 'files:download' file.pk %}" aria-label="Download {{ file.original_file_name }}"><i class="ti ti-download me-1" aria-hidden="true"></i>{{ file.original_file_name }}</a>
+                {% if file|viewable %}
+                  {% url 'files:view' file.pk as view_url %}
+                  {% if file.mime_type|lower|slice:':6' == 'image/' %}
+                    <a href="{{ view_url }}" class="d-block mt-2" aria-label="Open {{ file.original_file_name }} in browser">
+                      <img src="{{ view_url }}" class="img-fluid rounded border" style="max-height:18rem" alt="{{ file.original_file_name }}" loading="lazy">
+                    </a>
+                  {% else %}
+                    <a class="small ms-2" href="{{ view_url }}" aria-label="Preview {{ file.original_file_name }}">Preview</a>
+                  {% endif %}
+                {% endif %}
+              </li>
+            {% endwith %}{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    </article>
+    {% if notes %}{% include "feedback/_thread.html" %}{% endif %}
+    {% if reply_form %}{% include "feedback/_reply_form.html" %}{% endif %}
+  </div>
+  {% if admin %}
+    <aside class="col-lg-4">
+      <section class="card" aria-labelledby="feedback-diagnostics">
+        <div class="card-header"><h2 id="feedback-diagnostics" class="card-title">Diagnostics</h2></div>
+        <div class="card-body">
+          <dl class="mb-0">
+            <dt>Submitter</dt>
+            <dd class="text-break"><a href="{% url 'accounts:user_list' %}?q={{ report.submitted_by.login_id|urlencode }}">{{ report.submitted_by.full_name }} · {{ report.submitted_by.login_id }}</a></dd>
+            {% if submitted_role %}<dt>Submitted as</dt><dd>{{ submitted_role }}</dd>{% endif %}
+            {% if report.page_path %}<dt>Page</dt><dd class="text-break">{{ report.page_path }}</dd>{% endif %}
+            <dt>Submitted</dt>
+            <dd><time datetime="{{ report.created_at|date:'c' }}">{{ report.created_at|date:"d M Y H:i T" }}</time></dd>
+            {% if report.user_agent %}<dt>User agent</dt><dd class="mb-0 text-break">{{ report.user_agent }}</dd>{% endif %}
+          </dl>
+        </div>
+        <form method="post" action="{% url 'feedback:redact' report.pk %}" class="card-footer">
+          {% csrf_token %}
+          <label class="form-check">
+            {{ redact_form.confirm }}<span class="form-check-label">{{ redact_form.confirm.label }}</span>
+          </label>
+          <button type="submit" class="btn btn-outline-danger">Redact report</button>
+        </form>
+      </section>
+    </aside>
+  {% endif %}
+</div>
+{% endblock %}

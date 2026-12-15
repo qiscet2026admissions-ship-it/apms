@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{% if movement %}Edit movement{% else %}Record a movement{% endif %}{% endblock %}
+{% block pretitle %}<a href="{% url 'stock:movements' %}">Movements</a>{% endblock %}
+{% block page_title %}{% if movement %}Edit movement{% else %}Record a movement{% endif %}{% endblock %}
+{% block content %}
+<form method="post" class="card" style="max-width:40rem">{% csrf_token %}
+  <div class="card-body">
+    <div class="mb-3">
+      <label class="form-label required" for="moved_on">Date</label>
+      <input class="form-control" type="date" id="moved_on" name="moved_on" value="{{ form.moved_on }}" required>
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-12 col-sm-8">
+        <label class="form-label required" for="item">Item</label>
+        <select class="form-select" id="item" name="item" required>
+          <option value="">Choose an item</option>
+          {% for item in items %}
+          <option value="{{ item.pk }}"{% if item.pk|stringformat:"s" == form.item %} selected{% endif %}>{{ item.name }}{% if not item.active %} (retired){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-sm-4">
+        <label class="form-label required" for="quantity">Quantity</label>
+        <input class="form-control" inputmode="numeric" id="quantity" name="quantity" value="{{ form.quantity }}" required>
+      </div>
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-12 col-sm-6">
+        <label class="form-label required" for="source">From room</label>
+        <select class="form-select" id="source" name="source" required>
+          <option value="">Choose a room</option>
+          {% for room in rooms %}
+          <option value="{{ room.pk }}"{% if room.pk|stringformat:"s" == form.source %} selected{% endif %}>{{ room.code }}{% if not room.active %} (retired){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-sm-6">
+        <label class="form-label required" for="destination">To room</label>
+        <select class="form-select" id="destination" name="destination" required>
+          <option value="">Choose a room</option>
+          {% for room in rooms %}
+          <option value="{{ room.pk }}"{% if room.pk|stringformat:"s" == form.destination %} selected{% endif %}>{{ room.code }}{% if not room.active %} (retired){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="reason">Reason</label>
+      <input class="form-control" id="reason" name="reason" maxlength="500" value="{{ form.reason }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="condition">Condition</label>
+      <input class="form-control" id="condition" name="condition" maxlength="200" value="{{ form.condition }}">
+    </div>
+    <div class="row g-2">
+      <div class="col-12 col-sm-6">
+        <label class="form-label" for="issued_by_name">Issued by</label>
+        <input class="form-control" id="issued_by_name" name="issued_by_name" maxlength="200" value="{{ form.issued_by_name }}">
+      </div>
+      <div class="col-12 col-sm-6">
+        <label class="form-label" for="received_by_name">Received by</label>
+        <input class="form-control" id="received_by_name" name="received_by_name" maxlength="200" value="{{ form.received_by_name }}">
+      </div>
+    </div>
+    <p class="form-hint mt-3">Saving updates Transfer out and Transfer in for both rooms’ weeks on this date.</p>
+  </div>
+  <div class="card-footer d-flex flex-wrap gap-2">
+    <a class="btn" href="{% url 'stock:movements' %}">Cancel</a>
+    <button class="btn btn-primary ms-sm-auto" type="submit">Save movement</button>
+  </div>
+</form>
+{% if movement %}
+<form method="post" action="{% url 'stock:movement_delete' movement.pk %}" class="mt-2">{% csrf_token %}
+  <button class="btn btn-ghost-danger" type="submit" onclick="return confirm('Delete this movement and reverse its quantity in both rooms’ weekly totals, including edited totals?')">Delete movement</button>
+</form>
+{% endif %}
+{% endblock %}

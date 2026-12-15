@@ -344,7 +344,7 @@ The Head may modify the milestone configuration before project work starts.
 
 Milestones require a deadline but not a start date.
 
-Milestones shall not require mandatory document uploads.
+Milestones do not require deliverables until the Head configures them. A configured item may be a file, a link, or either, and may be required or optional. Optional items never block approval. With no configured items, the Mentor approves the milestone directly.
 
 Students may optionally enter a short completion note.
 

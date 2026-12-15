@@ -136,7 +136,7 @@
 /* Head: the Milestone & TRL header wraps; on phones the Section select takes the full width under the title. */
 .progress-head { flex-wrap: wrap; row-gap: .5rem; }
 @media (max-width: 575.98px) {
-  .progress-head .card-actions { flex: 1 1 100%; margin: 0; }
+  .progress-head > form { flex: 1 1 100%; min-width: 0; }
   .progress-head .form-select { width: 100%; }
 }
 
@@ -239,3 +239,293 @@ html:root:not([data-bs-theme="dark"]) .head-dark .head-today-warn, .head-today-w
 .head-today-slot { font-size: .8125rem; margin: .75rem 0 .25rem; color: var(--hd-ink); }
 .head-today-rows { max-height: 24rem; overflow: auto; }
 .head-today-pages { display: flex; gap: 1rem; align-items: center; margin-top: .5rem; }
+
+/* Mentor and Head landing pages. The other dashboards keep their existing visualization styles. */
+.role-dashboard {
+  --dash-accent: var(--role, var(--tblr-primary));
+  --dash-surface: var(--tblr-bg-surface);
+  --dash-text: var(--tblr-body-color);
+  --dash-muted: var(--tblr-secondary);
+  --dash-ink: color-mix(in oklab, var(--dash-accent) 78%, var(--dash-text));
+  --dash-tint: color-mix(in oklab, var(--dash-accent) 8%, var(--dash-surface));
+  --dash-line: color-mix(in oklab, var(--dash-accent) 12%, var(--tblr-border-color));
+  --dash-pad: clamp(.875rem, 2.3vw, 1.375rem);
+  --dash-radius: .75rem;
+  --dash-shadow: 0 2px 5px rgb(23 35 51 / .06);
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+[data-bs-theme="dark"] .role-dashboard { --dash-ink: color-mix(in oklab, var(--dash-accent) 44%, var(--dash-text)); }
+.role-dashboard :is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid var(--dash-ink);
+  outline-offset: 2px;
+}
+.role-dashboard :is(.card-title, h2, h3) { color: var(--dash-text); }
+.dash-panel { border: 1px solid var(--dash-line); border-radius: var(--dash-radius); box-shadow: var(--dash-shadow); }
+.dash-panel > .dash-panel-heading {
+  gap: .5rem;
+  min-height: 0;
+  padding: .75rem var(--dash-pad);
+  border-bottom-color: var(--dash-line);
+}
+.dash-panel-heading .card-title { margin: 0; font-size: 1.0625rem; font-weight: 700; letter-spacing: -.012em; }
+.dash-panel-heading .card-actions > a { font-weight: 600; }
+.dash-panel .card-body, .dash-panel .list-group-item, .dash-panel .card-footer { padding-inline: var(--dash-pad); }
+.dash-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem;
+  margin: 0;
+  padding: .875rem var(--dash-pad);
+  border: 1px solid var(--dash-line);
+  border-radius: var(--dash-radius);
+  background: var(--dash-surface);
+  color: var(--dash-muted);
+}
+.dash-empty p { margin: 0; }
+
+.dash-tasks { border-top: 3px solid var(--dash-accent); overflow: clip; }
+.role-dashboard [data-tone="danger"] { --dash-status: var(--apm-danger-solid); }
+.role-dashboard [data-tone="warning"] { --dash-status: var(--apm-amber-ink); }
+.role-dashboard [data-tone="success"] { --dash-status: var(--apm-success-solid); }
+.role-dashboard [data-tone="info"] { --dash-status: var(--dash-ink); }
+.head-metric[data-tone="neutral"] { --dash-status: var(--dash-muted); }
+[data-bs-theme="dark"] .role-dashboard [data-tone="danger"] { --dash-status: #ffa2a2; }
+[data-bs-theme="dark"] .role-dashboard [data-tone="warning"] { --dash-status: #ffd382; }
+[data-bs-theme="dark"] .role-dashboard [data-tone="success"] { --dash-status: #91e0b6; }
+.dash-tasks .task-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .75rem;
+  padding-block: .625rem;
+}
+.dash-tasks .task-row:hover { background: var(--dash-tint); }
+.dash-tasks :is(.task-row, .dash-show-all):focus-visible { outline-offset: -3px; }
+.dash-task-icon { color: var(--dash-status, var(--dash-ink)); font-size: 1.25rem; }
+.dash-show-all {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  min-height: 2.75rem;
+  list-style: none;
+  color: var(--dash-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.dash-show-all::-webkit-details-marker { display: none; }
+details[open] > .dash-show-all .disclosure-icon { transform: rotate(90deg); }
+.dash-show-all:hover { text-decoration: underline; }
+
+.head-overview-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .625rem; }
+.head-metric {
+  display: flex;
+  flex-direction: column;
+  gap: .1875rem;
+  padding: .6875rem .8125rem;
+  border: 1px solid var(--dash-line);
+  border-radius: .625rem;
+  background: var(--dash-surface);
+  color: var(--dash-text);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.head-metric:hover { border-color: var(--dash-ink); color: var(--dash-text); text-decoration: none; }
+.head-metric:hover > span { text-decoration: underline; text-underline-offset: .15em; }
+.head-metric > strong { color: var(--dash-status, var(--dash-ink)); font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.head-overview-formation { display: inline-block; margin-top: .5rem; font-weight: 600; }
+
+.role-dashboard .head-today { padding-block: .625rem; }
+.role-dashboard .head-today-top li { padding-block: .375rem; align-items: start; overflow-wrap: anywhere; }
+.role-dashboard .head-today-top li + li { border-top: 1px solid var(--dash-line); }
+.role-dashboard .head-today-time { font-weight: 600; white-space: nowrap; }
+.role-dashboard .head-today-rows li { overflow-wrap: anywhere; }
+.role-dashboard .head-today-filter .form-select { max-width: 100%; }
+.head-progress-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .625rem; }
+.head-progress-heading h2 { margin: 0; font-size: 1.125rem; }
+.head-progress-views { display: flex; gap: .1875rem; padding: .1875rem; border: 1px solid var(--dash-line); border-radius: .625rem; background: var(--dash-surface); }
+.head-progress-views a { display: flex; align-items: center; min-height: 2rem; padding-inline: .75rem; border-radius: .4375rem; color: var(--dash-muted); font-weight: 600; }
+.head-progress-views a[aria-current="page"] { background: var(--dash-tint); color: var(--dash-ink); }
+.head-register-context { padding-block: .625rem; border-bottom: 1px solid var(--dash-line); background: var(--dash-tint); }
+.head-register-summary { padding: .625rem var(--dash-pad); font-size: .8125rem; color: var(--dash-muted); cursor: pointer; }
+.head-register .batch-title { min-width: 0; max-width: none; overflow-wrap: anywhere; }
+.head-register td, .head-register th { color: var(--dash-text); }
+.head-mentor-filters { display: flex; align-items: center; gap: .375rem; }
+.head-mentor-filters .form-select { min-width: 0; }
+.head-mentor-row { display: grid; align-items: start; gap: .625rem 1.25rem; overflow-wrap: anywhere; }
+.head-mentor-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; font-size: .875rem; }
+.head-mentor-facts dt { color: var(--dash-muted); font-size: .75rem; font-weight: 500; }
+.head-mentor-facts dd { margin: .125rem 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+@container (max-width: 42rem) {
+  .head-overview-counts, .head-mentor-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 52rem) {
+  .head-mentor-row { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
+}
+@media (max-width: 575.98px) {
+  .dash-panel-heading { flex-wrap: wrap; }
+  .progress-head .head-mentor-filters .form-select { width: auto; flex: 1 1 0; }
+  .head-register .sno { display: none; }
+  .head-register :is(td, th) { padding-inline: .375rem; white-space: normal; overflow-wrap: anywhere; }
+  .head-register .head-register-batch { width: 50%; }
+  .head-register .head-register-trl { width: 2.5rem; }
+  .head-register .badge { white-space: normal; }
+}
+@media (pointer: coarse) {
+  .dash-panel-heading .card-actions > a:not(.btn), .head-overview-formation, .head-progress-views a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+}
+
+/* Mentor sessions and Batch details. */
+.role-dashboard--mentor .dash-mentor-session {
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: .375rem 1rem;
+  padding-block: .75rem;
+}
+
+.role-dashboard--mentor .dash-mentor-session-time {
+  display: grid;
+  gap: .0625rem;
+  padding-inline-end: .75rem;
+  border-inline-end: 1px solid var(--dash-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.role-dashboard--mentor .dash-mentor-session-time time {
+  color: var(--dash-muted);
+}
+
+.role-dashboard--mentor .dash-mentor-session-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .125rem .625rem;
+  overflow-wrap: anywhere;
+}
+
+.role-dashboard--mentor #my-batches .mentor-section > summary {
+  min-height: 2.75rem;
+  background: var(--dash-tint);
+  overflow-wrap: anywhere;
+}
+
+.role-dashboard--mentor #my-batches .mentor-section > summary:hover {
+  background: color-mix(in srgb, var(--dash-accent) 16%, var(--dash-surface));
+}
+
+.role-dashboard--mentor #my-batches .mentor-section > summary .card-title {
+  min-width: 0;
+  color: var(--dash-text);
+}
+
+.role-dashboard--mentor .dash-mentor-completed {
+  border-top: 1px solid var(--dash-line);
+}
+
+.role-dashboard--mentor .dash-mentor-completed > summary {
+  min-height: 2.75rem;
+  padding: .6875rem var(--dash-pad);
+  color: var(--dash-ink);
+  cursor: pointer;
+  font-size: .875rem;
+}
+
+.role-dashboard--mentor .dash-mentor-completed > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.role-dashboard--mentor .mentor-batch {
+  padding-block: .75rem;
+}
+
+.role-dashboard--mentor .mentor-batch-head {
+  align-items: start;
+  justify-content: space-between;
+}
+
+.role-dashboard--mentor .dash-mentor-batch-title {
+  display: flex;
+  flex: 1 1 15rem;
+  align-items: center;
+  gap: .625rem;
+  min-width: 0;
+}
+
+.role-dashboard--mentor .dash-mentor-batch-title .batch-title {
+  font-size: .9375rem;
+  font-weight: 600;
+}
+
+.role-dashboard--mentor .dash-mentor-batch-actions,
+.role-dashboard--mentor .dash-mentor-reminders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .375rem .75rem;
+}
+
+.role-dashboard--mentor .dash-mentor-reminders .btn {
+  gap: .375rem;
+  min-height: 2.75rem;
+}
+
+.role-dashboard--mentor .mentor-batch .mentor-batch-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, .7fr) minmax(0, .55fr) minmax(0, 1fr);
+  gap: .5rem .875rem;
+  margin-top: .625rem;
+  padding: 0;
+}
+
+.role-dashboard--mentor .mentor-batch-facts > div {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.role-dashboard--mentor .mentor-batch-facts dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.role-dashboard--mentor .dash-mentor-batch-milestones dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .125rem .625rem;
+}
+
+.role-dashboard--mentor .dash-mentor-batch-milestones .ms-grid {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+
+.role-dashboard--mentor .dash-mentor-batch-milestones .ms-grid > span {
+  width: 1.125rem;
+}
+
+@media (max-width: 575.98px) {
+  .role-dashboard--mentor .dash-mentor-session {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .role-dashboard--mentor .dash-mentor-session-time {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .125rem .625rem;
+    padding: 0;
+    border: 0;
+  }
+
+  .role-dashboard--mentor .mentor-batch .mentor-batch-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .role-dashboard--mentor :is(.dash-mentor-batch-milestones, .dash-mentor-batch-last) {
+    grid-column: 1 / -1;
+  }
+}
