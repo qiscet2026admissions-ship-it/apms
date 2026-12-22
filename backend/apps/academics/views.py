@@ -64,6 +64,8 @@ def _master(kind):
 
 @login_required
 def master_data(request):
+    if request.user.has_role(roles.HOD):
+        raise ActionNotAllowed("Your role does not allow this action.")
     departments = list(Department.objects.all())
     branches = list(Branch.objects.select_related("department"))
     # Branches show as their own card only while they differ from the Departments.

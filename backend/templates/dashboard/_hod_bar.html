@@ -1,0 +1,16 @@
+{# The two HoD views. The semester picker shows only when there is a choice; the semester travels in every link. #}
+<div class="hod-toolbar d-print-none">
+  <nav class="hod-tabs" aria-label="Head of Department views">
+    <a{% if tab == 'sections' %} aria-current="page"{% endif %} href="{% url 'dashboard:home' %}{% if qs %}?{{ qs }}{% endif %}">Sections</a>
+    <a{% if tab == 'mentors' %} aria-current="page"{% endif %} href="{% url 'dashboard:hod_mentors' %}{% if qs %}?{{ qs }}{% endif %}">Mentors</a>
+  </nav>
+  {% if hod_scope.eligible_semesters|length > 1 %}
+  <form method="get" class="hod-filters" aria-label="Semester">
+    <label class="visually-hidden" for="hod-semester">Semester</label>
+    <select id="hod-semester" name="semester" class="form-select" data-auto-submit>
+      {% for s in hod_scope.eligible_semesters %}<option value="{{ s.pk }}"{% if s == hod_scope.semester %} selected{% endif %}>{{ s.label }}{% if s.status != "ACTIVE" %} (completed){% endif %}</option>{% endfor %}
+    </select>
+    <button class="btn" type="submit" data-auto-submit-button>Apply</button>
+  </form>
+  {% endif %}
+</div>

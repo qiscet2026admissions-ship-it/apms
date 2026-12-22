@@ -17,43 +17,56 @@
     return el.dataset.requestKey;
   }
 
-  var LABELS = { saved: "Saved", fixed: "Corrected" };
-  var KIND_ICONS = { FILE: "ti-file-text", URL: "ti-link", EITHER: "ti-paperclip" };
-  var READY = { accepted: true, fixed: true, saved: true, submitted: true };
-
+  // The Milestones tab: each checklist row saves itself. "+ Upload" is the file picker, a chosen or dropped file
+  // saves at once, a link or note saves when the field is left. The server sends back the row and the status line,
+  // so the page shows the new state without a reload, and Submit for Approval appears once every required item is in.
   var work = document.querySelector("[data-deliverable-work]");
   if (work) {
     var pending = 0;
     work.addEventListener("change", function (event) {
+      if (!event.target.matches("input[type=file]")) return;
       var item = event.target.closest("[data-requirement]");
-      if (!item || !event.target.matches("input[type=file]")) return;
-      var chosen = item.querySelector("[data-chosen]");
-      if (chosen && event.target.files && event.target.files.length) chosen.textContent = event.target.files[0].name + " · saving…";
+      var files = event.target.files;
+      if (!item || !files || !files.length) return;
+      rowError(item, "");
       saveItem(item, event.target);
     });
     work.addEventListener("focusout", function (event) {
       if (!event.target.matches("[data-url], [data-note]")) return;
+      if (event.target.value === event.target.defaultValue) return;  // nothing new to save
       var item = event.target.closest("[data-requirement]");
       if (item) saveItem(item, event.target);
     });
-    // A file dragged over a drop area lights it up; the file input underneath takes the drop.
-    ["dragenter", "dragover"].forEach(function (type) {
-      work.addEventListener(type, function (event) {
-        var drop = event.target.closest && event.target.closest("[data-drop]");
-        if (drop) drop.classList.toggle("is-over", true);
-      });
+    // A file dragged onto a row that takes files is that row's upload.
+    function dropRow(event) {
+      var item = event.target.closest && event.target.closest("[data-requirement]");
+      return item && item.querySelector("input[type=file]") ? item : null;
+    }
+    work.addEventListener("dragover", function (event) {
+      var item = dropRow(event);
+      if (!item) return;
+      event.preventDefault();
+      item.classList.toggle("is-over", true);
     });
-    ["dragleave", "drop"].forEach(function (type) {
-      work.addEventListener(type, function (event) {
-        var drop = event.target.closest && event.target.closest("[data-drop]");
-        if (drop) drop.classList.toggle("is-over", false);
-      });
+    work.addEventListener("dragleave", function (event) {
+      var item = dropRow(event);
+      if (item && !item.contains(event.relatedTarget)) item.classList.toggle("is-over", false);
+    });
+    work.addEventListener("drop", function (event) {
+      var item = dropRow(event);
+      if (!item) return;
+      event.preventDefault();
+      item.classList.toggle("is-over", false);
+      var input = item.querySelector("input[type=file]");
+      if (!event.dataTransfer || !event.dataTransfer.files.length) return;
+      input.files = event.dataTransfer.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
     });
     work.addEventListener("submit", function (event) {
       var form = event.target;
-      if (form.matches("[data-item-form]")) {
+      if (form.matches("[data-item-form]")) {  // Enter in a link field saves it
         event.preventDefault();
-        saveItem(form.closest("[data-requirement]"), form);
+        saveItem(form.closest("[data-requirement]"), form.querySelector("[data-url]"));
       }
       if (form.matches("[data-submit-form]")) {
         var failed = work.querySelector("[data-save-failed]");
@@ -83,65 +96,67 @@
     if (primary) {
       primary.addEventListener("click", function (event) {
         var action = primary.dataset.action;
-        if (action === "submit" || action === "resubmit") {
-          if (primary.type === "button") {
-            var submitForm = work.querySelector("[data-submit-form]");
-            if (submitForm) {
-              event.preventDefault();
-              submitForm.requestSubmit();
-            }
+        if ((action === "submit" || action === "resubmit") && primary.type === "button") {
+          var submitForm = work.querySelector("[data-submit-form]");
+          if (submitForm) {
+            event.preventDefault();
+            submitForm.requestSubmit();
           }
-          return;
         }
-        if (primary.type !== "button") return;
-        // Upload, Add link and Fix take the Batch to the item that needs them, ready to choose a file or type a link.
-        var focus = document.getElementById("deliverable-focus");
-        if (!focus) return;
-        var target = null;
-        if (action === "link") target = focus.querySelector("[data-url]");
-        else if (action !== "view") target = focus.querySelector("input[type=file]") || focus.querySelector("[data-url]");
-        focus.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
-        if (target) target.focus({ preventScroll: true });
       });
     }
 
-    function reducedMotion() {
-      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    // The reason a save failed, under the item it belongs to. False when the row has no place for it.
+    function rowError(item, message) {
+      var node = item.querySelector("[data-row-error]");
+      if (!node) return false;
+      node.textContent = message;
+      node.hidden = !message;
+      return true;
     }
 
-    // After a file or link saves, the row, its tile and the required-items meter say so without a reload.
-    function markSaved(item, source, fileName, url) {
-      var state = item.dataset.status === "correction" || item.dataset.status === "fixed" ? "fixed" : "saved";
-      item.dataset.status = state;
-      var text = item.querySelector("[data-status-text]");
-      if (text) text.textContent = LABELS[state];
-      var icon = item.querySelector("[data-item-icon]");
-      if (icon) icon.className = "ti " + (KIND_ICONS[item.dataset.kind] || "ti-file-text");
-      var name = item.querySelector("[data-file-name]");
-      var chosen = item.querySelector("[data-chosen]");
-      if (name && (fileName || url)) {
-        name.textContent = fileName || url;
-        if (url) name.href = url;
-        else if (name.removeAttribute) name.removeAttribute("href");
-        var meta = name.parentNode && name.parentNode.querySelector ? name.parentNode.querySelector(".ms-file-meta") : null;
-        if (meta) meta.textContent = "Saved just now";
-        if (chosen) chosen.textContent = "";
-      } else if (chosen && fileName) {
-        chosen.textContent = fileName + " saved";
+    function parse(html) {
+      var holder = document.createElement("template");
+      holder.innerHTML = html.trim();
+      return holder.content.firstElementChild;
+    }
+
+    // Swap in the server's copy of a row, part by part. A part holding the field being typed in stays as it is;
+    // a focused file picker is swapped and focused again.
+    function refreshRow(item, html) {
+      var fresh = parse(html);
+      if (!fresh) return;
+      item.dataset.status = fresh.dataset.status;
+      item.querySelectorAll("[data-slot]").forEach(function (old) {
+        var replacement = fresh.querySelector('[data-slot="' + old.dataset.slot + '"]');
+        var focused = document.activeElement;
+        var holds = focused && old.contains(focused);
+        if (!replacement || (holds && focused.type !== "file")) return;
+        old.replaceWith(replacement);
+        if (holds && focused.id) {
+          var again = document.getElementById(focused.id);
+          if (again) again.focus({ preventScroll: true });
+        }
+      });
+    }
+
+    function showSubmit(action, label) {
+      var form = work.querySelector("[data-submit-form]");
+      var button = work.querySelector("[data-primary]");
+      var foot = work.querySelector("[data-submit-foot]");
+      var ready = action === "submit" || action === "resubmit";
+      if (form) form.hidden = !ready;
+      if (foot) foot.classList.toggle("is-ready", ready);  // keeps the bar in view
+      if (button && ready) {
+        button.textContent = action === "resubmit" ? "Resubmit for Approval" : "Submit for Approval";
+        if (button.type === "button" && label) button.textContent = label;
       }
-      var meter = work.querySelector("[data-meter]");
-      if (!meter) return;
-      var part = meter.querySelector('[data-meter-for="' + item.dataset.requirement + '"]');
-      if (part) part.dataset.status = state;
-      var parts = meter.querySelectorAll("[data-meter-for]");
-      var ready = 0;
-      parts.forEach(function (one) { if (READY[one.dataset.status]) ready += 1; });
-      var label = meter.querySelector("[data-meter-label]");
-      if (label && meter.dataset.meterText) label.textContent = ready + meter.dataset.meterText;
+      if (button) button.dataset.action = action || "";
     }
 
     function saveItem(item, source) {
       if (!item) return;
+      var name = item.dataset.name || (item.querySelector("h3") ? item.querySelector("h3").textContent : "the file");
       var data = new FormData();
       data.append("progress", work.dataset.progress);
       data.append("requirement", item.dataset.requirement);
@@ -151,20 +166,17 @@
       if (note) data.append("note", note.value);
       var link = item.querySelector("[data-url]");
       var file = item.querySelector("input[type=file]");
-      var fileName = "";
-      var url = "";
       if (file && source && source.type === "file") {
         if (!file.files.length) {
-          status(work, "Choose " + (item.querySelector("h3") ? item.querySelector("h3").textContent : "the file") + " again", "error");
+          status(work, "Choose " + name + " again", "error");
           return;
         }
         data.append("file", file.files[0]);
-        fileName = file.files[0].name || "";
       } else if (link && link.value.trim()) {
-        url = link.value.trim();
-        data.append("url", url);
+        data.append("url", link.value.trim());
       }
       pending += 1;
+      item.classList.toggle("is-saving", true);
       status(work, "Saving…", "saving");
       fetch(work.dataset.saveUrl, {
         method: "POST",
@@ -177,91 +189,117 @@
         });
       }).then(function (body) {
         delete item.dataset.saveFailed;
+        rowError(item, "");
         item.dataset.requestKey = "";
         if (body.revision) item.dataset.revision = body.revision;
         var revision = item.querySelector("[name=revision]");
         if (revision && body.revision) revision.value = body.revision;
+        if (note) note.defaultValue = note.value;
+        if (link) link.defaultValue = link.value;
         if (body.draft_revision) {
           work.dataset.draftRevision = body.draft_revision;
           var expected = work.querySelector("[data-expected-revision]");
           if (expected) expected.value = body.draft_revision;
         }
-        var button = work.querySelector("[data-primary]");
-        if (button && body.primary_label) {
-          button.textContent = body.primary_label;
-          button.dataset.action = body.primary_action || "";
+        if (body.primary_action !== undefined) showSubmit(body.primary_action, body.primary_label);
+        if (body.row_html) refreshRow(item, body.row_html);
+        var line = work.querySelector("[data-status-line]");
+        if (line && body.status_html) {
+          var fresh = parse(body.status_html);
+          if (fresh) line.replaceWith(fresh);
         }
-        if (!body.conflict && (fileName || url)) markSaved(item, source, fileName, url);
+        var step = work.querySelector("[data-step-open]");
+        if (step && body.step_html) {
+          var freshStep = parse(body.step_html);
+          if (freshStep) step.replaceWith(freshStep);
+        }
         status(work, body.conflict ? "Choose which edit to keep" : "Saved ✓", body.conflict ? "error" : "saved");
         if (body.conflict) window.location.reload();
       }).catch(function (body) {
-        var message = (body && body.error) || "Retry";
+        var message = (body && body.error) || "Not saved. Try again.";
         item.dataset.saveFailed = message;
-        var chosen = item.querySelector("[data-chosen]");
-        if (chosen) chosen.textContent = "";
-        status(work, message, "error");
+        status(work, rowError(item, message) ? "Not saved" : message, "error");
       }).finally(function () {
         pending -= 1;
+        item.classList.toggle("is-saving", false);
       });
     }
   }
 
   var review = document.querySelector("[data-review]");
   if (!review) return;
-  var wide = window.matchMedia ? window.matchMedia("(min-width: 992px)") : null;
 
-  // One document at a time: the tab, its panel and its decision are selected together.
-  function selectDoc(id, options) {
-    var shown = null;
-    review.querySelectorAll("[data-doc-panel]").forEach(function (panel) {
-      panel.hidden = panel.dataset.docPanel !== id;
-      if (!panel.hidden) shown = panel;
+  // Edge's PDF viewer fits "page width" to the whole window rather than its frame, so PDFs there open at a zoom that
+  // fits the frame: a US Letter page is 816px wide at 100%, and the viewer keeps a margin around it.
+  (function fitPdfs() {
+    var frames = review.querySelectorAll("iframe[data-pdf-fit]");
+    if (!frames.length) return;
+    var view = review.querySelector(".rv-panel:not([hidden]) .rv-view") || review.querySelector(".rv-doc");
+    var width = view ? view.clientWidth : 0;
+    var zoom = Math.max(50, Math.min(200, Math.floor(((width - 40) / 816) * 100)));
+    frames.forEach(function (frame) {
+      frame.setAttribute("src", frame.dataset.pdfFit + "#toolbar=0&zoom=" + zoom);
     });
-    review.querySelectorAll('[role="tab"][data-doc]').forEach(function (tab) {
-      var on = tab.dataset.doc === id;
-      tab.setAttribute("aria-selected", on ? "true" : "false");
-      tab.tabIndex = on ? 0 : -1;
-      if (on && options && options.focusTab) tab.focus();
+  })();
+
+  // Wide screens show one document beside the checklist: the row worked on, or the name clicked, chooses it.
+  function selectDoc(id) {
+    review.querySelectorAll("[data-doc-panel]").forEach(function (panel) {
+      var shown = panel.dataset.docPanel === id;
+      panel.hidden = !shown;
+      // A hidden video would play on, so leaving its item unloads it; coming back loads it again.
+      panel.querySelectorAll("iframe[data-player]").forEach(function (frame) {
+        var src = shown ? frame.dataset.player : "about:blank";
+        if (frame.getAttribute("src") !== src && (shown || frame.hasAttribute("src"))) frame.setAttribute("src", src);
+      });
+    });
+    review.querySelectorAll("[data-doc-pick]").forEach(function (pick) {
+      if (pick.dataset.docPick === id) pick.setAttribute("aria-current", "true");
+      else pick.removeAttribute("aria-current");
     });
     review.querySelectorAll("[data-decide-for]").forEach(function (row) {
-      row.classList.toggle("is-active", row.dataset.decideFor === id);
+      var on = row.dataset.decideFor === id;
+      row.classList.toggle("is-active", on);
+      var name = row.querySelector("button.rv-item-name");
+      if (!name) return;
+      if (on) name.setAttribute("aria-current", "true");
+      else name.removeAttribute("aria-current");
     });
-    if (shown && options && options.reveal && wide && !wide.matches) {
-      shown.scrollIntoView({ block: "start", behavior: "smooth" });
-    }
   }
 
-  review.addEventListener("click", function (event) {
-    var trigger = event.target.closest("[data-doc]");
-    if (!trigger) return;
-    selectDoc(trigger.dataset.doc, { reveal: trigger.getAttribute("role") !== "tab" });
-  });
-  review.addEventListener("keydown", function (event) {
-    var tab = event.target.closest('[role="tab"][data-doc]');
-    if (!tab) return;
-    var tabs = Array.prototype.slice.call(review.querySelectorAll('[role="tab"][data-doc]'));
-    var index = tabs.indexOf(tab);
-    var next = null;
-    if (event.key === "ArrowRight") next = tabs[(index + 1) % tabs.length];
-    else if (event.key === "ArrowLeft") next = tabs[(index - 1 + tabs.length) % tabs.length];
-    else if (event.key === "Home") next = tabs[0];
-    else if (event.key === "End") next = tabs[tabs.length - 1];
-    if (!next) return;
-    event.preventDefault();
-    selectDoc(next.dataset.doc, { focusTab: true });
-  });
-  // Working on a decision shows its document.
-  review.addEventListener("focusin", function (event) {
+  function chooseRow(event) {
     var row = event.target.closest("[data-decide-for]");
     if (row && !row.classList.contains("is-active")) selectDoc(row.dataset.decideFor);
+  }
+  review.addEventListener("click", function (event) {
+    var pick = event.target.closest("[data-doc-pick]");
+    if (pick) selectDoc(pick.dataset.docPick);
+    else chooseRow(event);
   });
+  review.addEventListener("focusin", function (event) {
+    if (!event.target.closest("[data-doc-pick]")) chooseRow(event);
+  });
+
+  // The row of report names shows each report's mark as the Mentor makes it.
+  var SAID = { ACCEPTED: ", accepted", CORRECTION: ", correction required" };
+  function showMark(row, outcome) {
+    if (outcome) row.dataset.mark = outcome;
+    else delete row.dataset.mark;
+    var pick = review.querySelector('[data-doc-pick="' + row.dataset.decideFor + '"]');
+    if (!pick) return;
+    if (outcome) pick.dataset.mark = outcome;
+    else delete pick.dataset.mark;
+    var said = pick.querySelector("[data-pick-state]");
+    if (said) said.textContent = SAID[outcome] || "";
+  }
   review.addEventListener("change", function (event) {
+    // The feedback box shows once the marks are counted, so it can take the cursor only after that.
+    refreshActions();
     if (event.target.matches("[data-outcome]") && event.target.value === "CORRECTION") {
       var row = event.target.closest("[data-outcome-row]");
       var feedback = row && row.querySelector("[data-feedback]");
       if (feedback && !feedback.value.trim()) feedback.focus();
     }
-    refreshActions();
     savePrivate(event);
   });
   review.addEventListener("input", function (event) {
@@ -284,7 +322,7 @@
     data.append("outcome", outcomeOf(row));
     data.append("feedback", (row.querySelector("[data-feedback]") || {}).value || "");
     data.append("request_key", keyFor(row));
-    status(review, "Saving…", "saving");
+    // Marks save quietly: the line speaks only when a save fails, and clears once one succeeds.
     fetch(review.dataset.saveUrl, {
       method: "POST",
       headers: { "X-CSRFToken": csrf(review), "X-Autosave": "1" },
@@ -293,23 +331,18 @@
       return response.json().then(function (body) {
         if (!response.ok || body.ok === false) throw body;
         row.dataset.requestKey = "";
-        status(review, "Saved ✓", "saved");
+        status(review, "", "");
         refreshActions();
       });
     }).catch(function (body) {
-      status(review, (body && body.error) || "Retry", "error");
+      status(review, (body && body.error) || "Not saved. Check the connection and mark it again.", "error");
     });
   }
 
-  function hint(icon, text, tone) {
+  function hint(text, tone) {
     var node = review.querySelector("[data-decision-hint]");
     if (!node) return;
-    node.textContent = "";
-    var mark = document.createElement("i");
-    mark.className = "ti " + icon;
-    mark.setAttribute("aria-hidden", "true");
-    node.appendChild(mark);
-    node.appendChild(document.createTextNode(text));
+    node.textContent = text;
     node.dataset.tone = tone || "";
   }
 
@@ -321,28 +354,83 @@
     rows.forEach(function (row) {
       var outcome = outcomeOf(row);
       var feedback = ((row.querySelector("[data-feedback]") || {}).value || "").trim();
-      var dot = review.querySelector('[data-dot="' + row.dataset.requirement + '"]');
-      if (dot) dot.dataset.state = outcome;
       var lacking = outcome === "CORRECTION" && !feedback;
+      showMark(row, outcome);
       row.classList.toggle("needs-feedback", lacking);
       row.classList.toggle("shows-feedback", outcome === "CORRECTION" || !!feedback);
       if (!outcome) undecided += 1;
       if (outcome === "CORRECTION") corrections += 1;
       if (lacking && !missingFeedback) missingFeedback = row.dataset.name || "this item";
     });
-    // Nothing left to decide (every item was accepted before): the server's buttons stand.
+    // Nothing left to decide (every item was accepted before): the server's button stands.
     if (!rows.length) return;
     var approve = !undecided && !corrections;
     var returning = corrections > 0 && !missingFeedback;
-    var approveButton = review.querySelector("[data-approve]");
-    var returnButton = review.querySelector("[data-return]");
-    if (approveButton) approveButton.disabled = !approve;
-    if (returnButton) returnButton.disabled = !returning;
-    if (missingFeedback) hint("ti-message-2", "Say what to change in " + missingFeedback + " to return it.", "bad");
-    else if (returning) hint("ti-arrow-back-up", corrections + (corrections === 1 ? " correction" : " corrections") + " ready. Return & Next sends your feedback to the Batch.", "bad");
-    else if (approve) hint("ti-circle-check", "Every item is accepted. Approve & Next tells the Batch.", "ok");
-    else hint("ti-list-check", undecided + " of " + rows.length + (rows.length === 1 ? " item" : " items") + " still to mark: accept or ask for a correction.", "");
+    // One way on, named for what the marks allow: approve, return, or how many items are still unmarked.
+    var finish = review.querySelector("[data-finish]");
+    if (finish) {
+      finish.value = corrections ? "return" : "approve";
+      finish.disabled = !(approve || returning);
+      finish.textContent = approve ? finish.dataset.approveLabel
+        : corrections ? finish.dataset.returnLabel
+        : undecided + " left";
+      finish.classList.toggle("btn-success", approve);
+      finish.classList.toggle("btn-danger", returning);
+    }
+    // Words only for what holds the return back; the button says the rest.
+    hint(missingFeedback ? "Say what to change in " + missingFeedback + " to return it." : "", "bad");
   }
+
+  // Keys, named in the tooltips: A accepts the chosen item, C asks for a correction, J and K move to the next or
+  // previous report, Ctrl+Enter finishes. Letters do nothing while the Mentor is typing.
+  function typing(target) {
+    if (target.isContentEditable || target.matches("textarea, select")) return true;
+    return target.matches("input") && !target.matches("[type=radio], [type=checkbox], [type=button], [type=submit]");
+  }
+
+  function chosenId() {
+    var row = review.querySelector(".rv-item.is-active[data-decide-for]");
+    return row ? row.dataset.decideFor : "";
+  }
+
+  function step(by) {
+    var ids = Array.prototype.map.call(review.querySelectorAll("[data-decide-for]"), function (row) {
+      return row.dataset.decideFor;
+    });
+    if (ids.length < 2) return;
+    var at = ids.indexOf(chosenId());
+    var id = ids[Math.min(ids.length - 1, Math.max(0, at + by))];
+    selectDoc(id);
+    var row = review.querySelector('[data-decide-for="' + id + '"]');
+    var fold = row && row.closest("[data-earlier]");
+    if (fold) fold.open = true;
+    if (row) row.scrollIntoView({ block: "nearest" });
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.defaultPrevented || event.altKey || event.metaKey) return;
+    if (event.key === "Enter" && event.ctrlKey) {
+      var finish = review.querySelector("[data-finish]");
+      if (finish && !finish.disabled) {
+        event.preventDefault();
+        finish.click();
+      }
+      return;
+    }
+    if (event.ctrlKey || event.shiftKey || typing(event.target)) return;
+    var key = event.key.toLowerCase();
+    if (key === "j" || key === "k") {
+      event.preventDefault();
+      step(key === "j" ? 1 : -1);
+    } else if (key === "a" || key === "c") {
+      var row = review.querySelector(".rv-item.is-active[data-outcome-row]");
+      var choice = row && row.querySelector('[data-outcome][value="' + (key === "a" ? "ACCEPTED" : "CORRECTION") + '"]');
+      if (!choice) return;
+      event.preventDefault();
+      if (!choice.checked) choice.click();
+      else if (key === "c") (row.querySelector("[data-feedback]") || choice).focus();
+    }
+  });
 
   refreshActions();
 })();

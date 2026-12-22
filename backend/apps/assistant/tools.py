@@ -248,6 +248,7 @@ def _milestone_rows(project):
         "section": PROJECT["section"],
         "project_id": PROJECT["project_id"],
     },
+    roles=roles.NON_HOD_ROLES,
 )
 def college_outcomes(ctx, purpose="exhibition", section="", project_id=None):
     from .outcomes import PURPOSES, opportunities
@@ -280,6 +281,7 @@ def my_tasks(ctx):
         "query": {"type": "string", "description": "Roll Number, name, 'Batch 3', Mentor, Reviewer or title words."},
         "section": PROJECT["section"],
     },
+    roles=roles.NON_HOD_ROLES,
 )
 def find_projects(ctx, query="", section=""):
     semester = _semester()
@@ -308,6 +310,7 @@ def find_projects(ctx, query="", section=""):
     "Everything about one project: members, Mentor, problem, each milestone with its state and deadline, TRL, "
     "open Milestone/TRL issue, review sessions and Reviewers, final submission and the latest progress entry.",
     PROJECT,
+    roles=roles.NON_HOD_ROLES,
 )
 def project_status(ctx, project_id=None, batch=None, section=None):
     from apps.disputes.services import project_note
@@ -374,6 +377,7 @@ def project_status(ctx, project_id=None, batch=None, section=None):
     "unresolved Milestone/TRL issues, and whether results are released or what blocks release.",
     {"review_number": REVIEW, "section": PROJECT["section"]},
     required=("review_number",),
+    roles=roles.NON_HOD_ROLES,
 )
 def review_status(ctx, review_number, section=""):
     from apps.results import services as results
@@ -504,6 +508,7 @@ def pending_evaluations(ctx, review_number=None):
     "Released review marks for a project: each student's Mentor and Reviewer score, total, absence and every "
     "criterion mark, with how scores are rounded. Students get their own marks. Unreleased marks are never shown.",
     {"review_number": REVIEW, **PROJECT},
+    roles=roles.NON_HOD_ROLES,
 )
 def results(ctx, review_number=None, project_id=None, batch=None, section=None):
     from apps.results import services as res
@@ -613,6 +618,7 @@ def _how_scored(evaluations, places):
         "section": PROJECT["section"],
         "review_number": {"type": "integer", "description": "Leave out for the final ranking."},
     },
+    roles=roles.NON_HOD_ROLES,
 )
 def ranking(ctx, roll_number="", batch=None, section="", review_number=None):
     from apps.rankings import services as rankings

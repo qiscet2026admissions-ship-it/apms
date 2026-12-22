@@ -32,7 +32,16 @@ def historical_access(user, obj):
         return None
     if user.has_role(roles.MENTOR) and is_assigned_mentor(user, project):
         return None
+    if _hod_permits(user, project):  # a completed semester of the active year, read-only
+        return None
     return deny("Closed semester records are available to the Batch's Mentor, Head and Admin.")
+
+
+def _hod_permits(user, project):
+    """An HoD may read a project of their branches, or a shared Prime Batch with one of their students."""
+    from apps.batches import hod_scope
+
+    return hod_scope.permits_project(user, project)
 
 
 def is_section_mentor(user, project):
@@ -49,7 +58,7 @@ def _may_view(user, obj):
         return historical_access(user, project)
     if user.has_role(roles.HEAD) or is_section_mentor(user, project) or is_member(user, project):
         return None
-    if any(viewer(user, project) for viewer in project_viewers):
+    if any(viewer(user, project) for viewer in project_viewers) or _hod_permits(user, project):
         return None
     return deny("You cannot open this project.")
 
@@ -61,17 +70,19 @@ def _may_view_progress(user, obj):
         return historical_access(user, project)
     if user.has_role(roles.HEAD) or is_own_mentor(user, project) or is_member(user, project):
         return None
-    if any(viewer(user, project) for viewer in project_viewers):
+    if any(viewer(user, project) for viewer in project_viewers) or _hod_permits(user, project):
         return None
     return deny("You cannot see this Batch's progress log.")
 
 
 def _may_view_discussion(user, obj):
-    """Head (read only), the Batch's own Mentor and its students (Permission Matrix §16)."""
+    """Head and HoD (read only), the Batch's own Mentor and its students (Permission Matrix §16)."""
     project = _project(obj)
     if project.semester.is_closed:
         return historical_access(user, project)
     if user.has_role(roles.HEAD) or is_own_mentor(user, project) or is_member(user, project):
+        return None
+    if _hod_permits(user, project):
         return None
     return deny("Only the Batch and its Mentor can see this discussion.")
 
@@ -132,6 +143,19 @@ def _member(user, obj):
     return None if is_member(user, _project(obj)) else deny("Only members of this Batch can do this.")
 
 
+def is_leader(user, project):
+    leader = project.batch.leader
+    return leader is not None and leader.user_id == user.pk and is_member(user, project)
+
+
+def _leader(user, obj):
+    """Sending and withdrawing the problem definition: the current Batch Leader only (the BR-75 exception)."""
+    project = _project(obj)
+    if project.batch.leader_id is None:
+        return deny("Your Batch has no Leader yet. Ask your Mentor to choose one.")
+    return None if is_leader(user, project) else deny("Only the Batch Leader can send or withdraw the proposal.")
+
+
 def project_open(user, obj):
     project = _project(obj)
     return deny(f"This project is {project.get_status_display().lower()} and locked.") if project.is_closed else None
@@ -165,8 +189,8 @@ def _trl_not_blocked(user, project):
     return None
 
 
-ALL = roles.ALL_ROLES
-permissions.register("project.view", ALL, scope=[_may_view])
+# Viewing only: an HoD reads the projects of their branches and holds no action on them.
+permissions.register("project.view", roles.ALL_ROLES, scope=[_may_view])
 permissions.register(
     "project.define", [roles.ADMIN, roles.MENTOR], scope=[_own_mentor], state=[project_open, _semester_open]
 )
@@ -177,9 +201,35 @@ permissions.register(
     state=[project_open, _semester_open],
 )
 permissions.register("project.propose", [roles.STUDENT], scope=[_member], state=[project_open, _semester_open])
+# The Batch writes one shared draft; only its current Leader sends it to the Mentor or withdraws it (BR-75 exception).
+permissions.register(
+    "project.submit_proposal", [roles.STUDENT], scope=[_member, _leader], state=[project_open, _semester_open]
+)
+permissions.register(
+    "project.withdraw_proposal", [roles.STUDENT], scope=[_member, _leader], state=[project_open, _semester_open]
+)
 permissions.register(
     "project.review_proposal", [roles.ADMIN, roles.MENTOR], scope=[_own_mentor], state=[project_open, _semester_open]
 )
+
+
+def _similarity_staff(user, obj):
+    project = _project(obj)
+    if user.has_role(roles.HEAD) or is_own_mentor(user, project):
+        return None
+    return deny("Only the Batch's Mentor, the Head of Projects and Admin see similar project ideas.")
+
+
+# Similar project ideas (analysis/project-idea-similarity-plan.md), in open semesters: the Batch's Mentor, the Head
+# and Admin see which Batches repeat the idea; the Batch's own students see only how many. Reviewers, HoDs and the
+# Section's other Mentors see nothing through those roles.
+permissions.register(
+    "project.similar_ideas",
+    [roles.ADMIN, roles.HEAD, roles.MENTOR],
+    scope=[_may_view, _similarity_staff],
+    state=[_semester_open],
+)
+permissions.register("project.similarity_count", [roles.STUDENT], scope=[_may_view, _member], state=[_semester_open])
 permissions.register(
     "milestone.approve",
     [roles.ADMIN, roles.MENTOR],
@@ -196,7 +246,7 @@ permissions.register(
 )
 
 # Progress log and discussion (Permission Matrix §15–16, BR-106..BR-120).
-permissions.register("progress.view", ALL, scope=[_may_view_progress])
+permissions.register("progress.view", roles.ALL_ROLES, scope=[_may_view_progress])
 permissions.register(
     "progress.create", [roles.ADMIN, roles.MENTOR], scope=[_own_mentor], state=[project_open, _semester_open]
 )
@@ -224,7 +274,7 @@ permissions.register(
     scope=[_comment_author],
     state=[_semester_open, project_open, _entry_visible],
 )
-permissions.register("discussion.view", ALL, scope=[_may_view_discussion])
+permissions.register("discussion.view", roles.ALL_ROLES, scope=[_may_view_discussion])
 permissions.register(
     "discussion.post", [roles.MENTOR, roles.STUDENT], scope=[_participant], state=[project_open, _semester_open]
 )

@@ -8,7 +8,7 @@ from apps.batches import services as batches
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed
 from apps.notifications.models import Notification
-from apps.projects import policies, services
+from apps.projects import policies, problem, services
 from apps.projects.models import Project
 from apps.years import services as years
 
@@ -42,23 +42,27 @@ def test_mentor_defines_problem_with_history(section, project):
     )
     project.refresh_from_db()
     assert project.title == "Smart Irrigation"
-    assert project.definition_changes.filter(decision="APPROVED").count() == 3
+    version = project.problem_versions.get()
+    assert version.kind == "DEFINE" and version.sections == ["title", "description", "objectives"]
+    assert not project.definition_changes.exists()  # the field ledger is history only
     with pytest.raises(ActionNotAllowed, match="Only the Batch's Mentor"):
         services.define(section["menon"], project, {"title": "X"})
 
 
 def test_student_proposal_needs_mentor_approval(section, project):
-    services.define(section["kumar"], project, {"title": "Old title"})
-    priya = student(section, "22CS001")
-    change = services.propose(priya, project, "title", "New title")
+    services.define(section["kumar"], project, {"title": "Old title", "description": "D", "objectives": "O"})
+    priya = student(section, "22CS001")  # the Batch Leader
+    problem.start_revision(priya, project)
+    problem.save_draft(priya, project, {"title": "New title"})
+    submission = problem.submit(priya, project)
     project.refresh_from_db()
     assert project.title == "Old title"  # BR-82
     assert Notification.objects.filter(user=section["kumar"], notification_type="project.proposal").exists()
-    services.decide_proposal(section["kumar"], change, approve=True)
+    problem.decide(section["kumar"], project, submission.pk, "approve")
     project.refresh_from_db()
     assert project.title == "New title"
     with pytest.raises(ActionNotAllowed):
-        services.propose(student(section, "22CS004"), project, "title", "Not my Batch")
+        problem.save_draft(student(section, "22CS004"), project, {"title": "Not my Batch"})
 
 
 def test_milestones_in_order_including_the_last(section, project, monkeypatch):
@@ -425,14 +429,18 @@ def test_profile_keeps_inactive_current_domain_and_saves_from_problem_tab(client
 
 
 def test_abstract_uses_definition_approval(section, project):
-    change = services.propose(student(section, "22CS001"), project, "abstract", "A proposed abstract")
+    leader = student(section, "22CS001")
+    problem.save_draft(leader, project, {"title": "T", "description": "D", "objectives": "O",
+                                         "abstract": "A proposed abstract"})
+    submission = problem.submit(leader, project)
     project.refresh_from_db()
-    assert project.abstract == "" and change.field_name == "abstract"
-    services.decide_proposal(section["kumar"], change, approve=True)
+    assert project.abstract == ""
+    problem.decide(section["kumar"], project, submission.pk, "approve")
     project.refresh_from_db()
     assert project.abstract == "A proposed abstract"
     services.define(section["kumar"], project, {"abstract": "Mentor abstract"})
-    assert project.definition_changes.filter(field_name="abstract", decision="APPROVED").count() == 2
+    kinds = sorted(version.kind for version in project.problem_versions.all() if "abstract" in version.sections)
+    assert kinds == ["APPROVE", "DEFINE", "EDIT", "SUBMIT"]
 
 
 def test_profile_prevents_deleting_a_batch_with_work(section, project):
@@ -465,7 +473,7 @@ def test_profile_and_abstract_workflow_through_views(client, section, project, h
     client.post(
         url + "?tab=problem",
         {
-            "action": "propose_problem",
+            "action": "submit_problem",
             "title": "New title",
             "description": "Description",
             "objectives": "Objectives",
@@ -475,7 +483,8 @@ def test_profile_and_abstract_workflow_through_views(client, section, project, h
     project.refresh_from_db()
     assert project.abstract == ""
     client.force_login(section["kumar"])
-    client.post(url + "?tab=problem", {"action": "approve_all_proposals"})
+    waiting = problem.awaiting(project)
+    client.post(url + "?tab=problem", {"action": "approve_problem", "submission": waiting.pk})
     project.refresh_from_db()
     assert project.abstract == "Proposed abstract"
     html = client.get(url).content.decode()

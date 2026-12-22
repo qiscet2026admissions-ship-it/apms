@@ -181,7 +181,7 @@ def test_pages(client, published, head):
     assert "Batch 1" in client.get(reverse("evaluations:list")).content.decode()
     url = reverse("evaluations:form", args=[p["r1"].pk, p["b1"].pk, "mentor"])
     page = client.get(url).content.decode()
-    assert "Submit Evaluation" in page and "M1 — Individual Evaluation" in page
+    assert "M1 · Individual Evaluation" in page and "data-eval-submit hidden" in page
     ev = services.get_or_start(p["kumar"], p["r1"], p["b1"], "MENTOR")
     crit = ev.rubric.sections.get(code="M2").criteria.first()
     resp = client.post(url, {"action": "save", f"m-{crit.pk}-g": "3"}, HTTP_X_AUTOSAVE="1")

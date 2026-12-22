@@ -1,0 +1,48 @@
+{% comment %}The bar at the bottom of the tab, for whoever is writing or deciding: one primary action.{% endcomment %}
+{% if pd.mode == "edit" %}
+  <div class="pd-bar" data-problem-bar>
+    <div class="pd-bar-info">
+      <span class="ms-save pd-save" data-save-status role="status"></span>
+      {% if pd.may.submit %}
+        <span class="pd-bar-note" data-missing{% if not pd.missing %} hidden{% endif %}>Add the {% for m in pd.missing %}<a href="#pd-{{ m.key }}" data-focus="pd-{{ m.key }}">{{ m.label|lower }}</a>{% if not forloop.last %}{% if forloop.revcounter == 2 %} and {% else %}, {% endif %}{% endif %}{% endfor %} to send it</span>
+      {% elif pd.leader %}
+        <span class="pd-bar-note">{{ pd.leader.user.full_name }}, your Batch Leader, sends it to the Mentor.</span>
+      {% else %}
+        <span class="pd-bar-note">Your Batch has no Leader yet. Ask your Mentor to choose one.</span>
+      {% endif %}
+    </div>
+    <div class="pd-bar-actions">
+      {% if pd.may_cancel %}<button class="btn btn-ghost-secondary" form="pd-cancel">Close revision</button>{% endif %}
+      <button class="btn" form="pd-draft" name="action" value="preview_problem">Preview</button>
+      <button class="btn pd-nojs" form="pd-draft" name="action" value="save_problem">Save draft</button>
+      {% if similar.check %}
+        <span class="pd-bar-pair">
+          <button type="button" class="btn" form="pd-draft" data-similar-check="{{ similar.check }}" hidden>Check similarity</button>
+          {% if pd.may.submit %}<button class="btn btn-primary pd-primary" form="pd-draft" name="action" value="submit_problem" data-send>{{ pd.submit_label }}</button>{% endif %}
+        </span>
+      {% elif pd.may.submit %}<button class="btn btn-primary pd-primary" form="pd-draft" name="action" value="submit_problem" data-send>{{ pd.submit_label }}</button>{% endif %}
+    </div>
+    {% if similar.check %}<div class="pd-bar-check" data-similar-result="{{ similar.check_url }}" hidden></div>{% endif %}
+  </div>
+{% elif pd.mode == "review" and pd.may.review %}
+  <div class="pd-bar">
+    <div class="pd-bar-actions pd-bar-start">
+      {% if pd.confirm %}<button class="btn" form="pd-review" name="action" value="edit_proposal">Back to editing</button>
+      {% elif pd.editing %}<button class="btn btn-ghost-secondary" form="pd-review" name="action" value="stop_editing">Discard edits</button>
+        {% if similar.check %}<button type="button" class="btn" form="pd-review" data-similar-check="{{ similar.check }}" hidden>Check similarity</button>{% endif %}
+      {% else %}<button class="btn" form="pd-review" name="action" value="edit_proposal">Edit proposal</button>{% endif %}
+    </div>
+    <div class="pd-bar-actions">
+      <button class="btn" form="pd-review" name="action" value="return_problem">Return for revision</button>
+      <button class="btn btn-primary pd-primary" form="pd-review" name="action" value="approve_problem">{% if pd.confirm %}Approve this text{% else %}Approve{% endif %}</button>
+    </div>
+    {% if similar.check %}<div class="pd-bar-check" data-similar-result="{{ similar.check_url }}" hidden></div>{% endif %}
+  </div>
+{% elif pd.mode == "define" %}
+  <div class="pd-bar">
+    <div class="pd-bar-actions pd-bar-start"><a class="btn btn-ghost-secondary" href="?tab=problem">Cancel</a>
+      {% if similar.check %}<button type="button" class="btn" form="pd-define" data-similar-check="{{ similar.check }}" hidden>Check similarity</button>{% endif %}</div>
+    <div class="pd-bar-actions"><button class="btn btn-primary pd-primary" form="pd-define" name="action" value="define">Save definition</button></div>
+    {% if similar.check %}<div class="pd-bar-check" data-similar-result="{{ similar.check_url }}" hidden></div>{% endif %}
+  </div>
+{% endif %}

@@ -2,6 +2,7 @@
 
 import datetime
 
+from django.contrib.staticfiles import finders
 from django.urls import reverse
 from django.utils import timezone
 
@@ -36,7 +37,7 @@ def _page(client, user, review, batch, kind):
 
 
 def _card(html, name):
-    return html.split(f'class="card mb-3 {name}', 1)[1].split("</div>\n    </div>", 1)[0] if name in html else ""
+    return html.split(f'class="card mb-3 {name}', 1)[1].split("</div>\n  </div>", 1)[0] if name in html else ""
 
 
 def _log(project, days_ago, blockers="None", **fields):
@@ -89,12 +90,9 @@ def test_a_long_remark_is_trimmed_with_more(client, world, make_faculty):  # noq
     assert '<span class="eval-remark-less">less</span>' in summary  # open, the control reads "less" and stays visible
 
 
-def test_more_shows_only_when_the_clamp_cuts_text(client, world, make_faculty):  # noqa: F811
-    _review_1(world)
-    evals.Evaluation.objects.filter(kind="REVIEWER").update(remarks="Calibrate. " * 40)
-    r2, iyer = _review_2(world, make_faculty)
-    page = _page(client, iyer, r2, world["b1"], "reviewer")
-    assert "t.scrollHeight > t.clientHeight + 1" in page and "d.hidden = !cut" in page  # no inert "more" on wide rows
+def test_more_shows_only_when_the_clamp_cuts_text():
+    js = open(finders.find("js/evaluation-sheet.js"), encoding="utf-8").read()
+    assert "toggle.hidden = text.scrollHeight <= text.clientHeight + 1 && !toggle.open" in js
 
 
 def test_the_reviewer_is_told_who_reads_their_remarks(client, world):  # noqa: F811
@@ -140,7 +138,7 @@ def test_a_cancelled_session_falls_back_to_the_submission_day(world, make_facult
 
 
 def test_earlier_entries_link_to_the_project_register(client, world, make_faculty):  # noqa: F811
-    """With nothing since the last review, the summary line points where the earlier entries are listed."""
+    """The open evidence register links to the earlier entries when there is no recent work."""
     from apps.reviews.models import ReviewSession
 
     _review_1(world)
@@ -149,12 +147,11 @@ def test_earlier_entries_link_to_the_project_register(client, world, make_facult
     _log(world["b1"].project, 12)
     r2, iyer = _review_2(world, make_faculty)
     html = _page(client, iyer, r2, world["b1"], "reviewer")
-    line = html.split('class="eval-register-line', 1)[1].split("</p>", 1)[0]
     target = reverse("projects:detail", args=[world["b1"].project.pk]) + "?tab=progress"
-    assert f'<a href="{target}">1 earlier entry</a>' in line and "data-open-register" not in line
     summary = html.split('id="eval-register"', 1)[1].split("</summary>", 1)[0]
     assert "No entries since Review 1" in summary and "1 entry" not in summary  # counts what the card lists
     card = html.split('id="eval-register"', 1)[1].split("</details>", 1)[0]
+    assert f'<a href="{target}">Earlier entries (1)</a>' in card
     assert card.count("No entries since") == 1  # the empty row does not repeat the summary
 
 
@@ -196,14 +193,12 @@ def test_none_is_not_a_blocker(world):  # noqa: F811
     assert not reg["blocker"] and not reg["recent"][0].has_blocker
 
 
-def test_the_summary_line_opens_the_register(client, world):  # noqa: F811
+def test_the_progress_register_shows_recent_blockers_when_evidence_opens(client, world):  # noqa: F811
     _log(world["b1"].project, 1, blockers="Sensor supplier late")
     html = _page(client, world["shah"], world["r1"], world["b1"], "reviewer")
-    line = html.split('class="eval-register-line', 1)[1].split("</p>", 1)[0]
-    assert (
-        "Progress register:" in line and "1 entry" in line and "blocker noted" in line and "data-open-register" in line
-    )
-    assert 'id="eval-register"' in html and "Sensor supplier late" in html
+    register = html.split('id="eval-register" open>', 1)[1].split("</details>", 1)[0]
+    assert "Progress register" in register and "1 entry" in register and "blocker noted" in register
+    assert "Sensor supplier late" in register
 
 
 def test_the_reviewer_sees_project_hour_attendance_and_the_mentor_evaluation_does_not(client, world):  # noqa: F811
@@ -216,14 +211,14 @@ def test_the_reviewer_sees_project_hour_attendance_and_the_mentor_evaluation_doe
     assert 'id="eval-hours"' not in mentor
 
 
-def test_files_come_before_the_register(client, world):  # noqa: F811
+def test_recent_progress_comes_before_files_in_evidence(client, world):  # noqa: F811
     _log(world["b1"].project, 1)
     html = _page(client, world["shah"], world["r1"], world["b1"], "reviewer")
     assert (
-        html.index("eval-files")
-        < html.index("eval-progress")
+        html.index('id="eval-evidence"')
+        < html.index('id="eval-progress"')
         < html.index('id="eval-register"')
-        < html.index("eval-attendance")
+        < html.index('id="eval-files"')
     )
 
 
@@ -236,4 +231,4 @@ def test_no_register_without_progress_view(client, world, monkeypatch):  # noqa:
         views, "can", lambda u, action, obj=None: False if action == "progress.view" else real(u, action, obj)
     )
     html = _page(client, world["shah"], world["r1"], world["b1"], "reviewer")
-    assert 'id="eval-register"' not in html and "eval-register-line" not in html
+    assert 'id="eval-register"' not in html and "No project-hour entries yet." not in html

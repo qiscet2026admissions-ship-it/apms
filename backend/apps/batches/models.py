@@ -72,6 +72,28 @@ class StudentEnrollment(models.Model):
         return f"{self.student.roll_number} in {self.offering}"
 
 
+class YearCoordinator(models.Model):
+    """A Mentor who prepares review timetables and chases late marks for one programme year.
+
+    The duty has no semester. It stands until the Head deactivates it.
+    """
+
+    faculty = models.ForeignKey(Faculty, on_delete=models.PROTECT, related_name="year_duties")
+    year = models.ForeignKey(YearDefinition, on_delete=models.PROTECT, related_name="coordinators")
+    assigned_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    assigned_at = models.DateTimeField(default=timezone.now)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["year__year_number", "faculty__user__full_name"]
+        constraints = [
+            models.UniqueConstraint(fields=["faculty", "year"], name="one_coordinator_duty_per_year"),
+        ]
+
+    def __str__(self):
+        return f"{self.faculty.user.full_name} · {self.year}"
+
+
 class MentorAssignment(models.Model):
     offering = models.ForeignKey(SectionOffering, on_delete=models.PROTECT, related_name="mentor_assignments")
     faculty = models.ForeignKey(Faculty, on_delete=models.PROTECT, related_name="mentor_assignments")
@@ -153,12 +175,20 @@ class BatchChangeRequest(models.Model):
     class Kind(models.TextChoices):
         TRANSFER = "TRANSFER", "Student transfer"
         REASSIGNMENT = "REASSIGNMENT", "Batch reassignment"
+        ADD = "ADD", "Student addition"
+        REMOVE = "REMOVE", "Student removal"
 
     class Status(models.TextChoices):
         PENDING = "PENDING", "Pending"
         APPROVED = "APPROVED", "Approved"
         DECLINED = "DECLINED", "Declined"
         EXPIRED = "EXPIRED", "Expired"
+
+    class Cause(models.TextChoices):
+        DETAINED = "DETAINED", "Detained"
+        DISCONTINUED = "DISCONTINUED", "Discontinued"
+        WRONG_BATCH = "WRONG_BATCH", "Placed in the wrong Batch"
+        OTHER = "OTHER", "Other"
 
     offering = models.ForeignKey(SectionOffering, on_delete=models.PROTECT, related_name="change_requests")
     kind = models.CharField(max_length=16, choices=Kind.choices)
@@ -173,7 +203,12 @@ class BatchChangeRequest(models.Model):
     replacement = models.ForeignKey(
         StudentEnrollment, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )
-    reason = models.CharField(max_length=300)
+    cause = models.CharField(max_length=16, choices=Cause.choices, blank=True, help_text="Why a student is removed.")
+    reason = models.CharField(max_length=300, blank=True)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+",
+        help_text="Who asked, when it was not the Mentor of `batch`.",
+    )
     requested_at = models.DateTimeField(default=timezone.now)
     decided_at = models.DateTimeField(null=True, blank=True)
     decided_by = models.ForeignKey(
@@ -185,8 +220,8 @@ class BatchChangeRequest(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["enrollment"],
-                condition=Q(kind="TRANSFER", status="PENDING"),
-                name="one_pending_student_transfer",
+                condition=Q(status="PENDING"),
+                name="one_pending_request_per_student",
             ),
             models.UniqueConstraint(
                 fields=["batch"],
@@ -197,3 +232,55 @@ class BatchChangeRequest(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} for Batch {self.batch_number}"
+
+    @property
+    def asked_by(self):
+        return self.requested_by or self.outgoing.faculty.user
+
+    @property
+    def is_pull(self):
+        """A transfer the receiving Mentor asked for, so the student's current Mentor decides it."""
+        return self.kind == self.Kind.TRANSFER and self.requested_by_id == self.incoming.faculty.user_id
+
+    @property
+    def is_direct(self):
+        """The Head or Admin made the change without a request."""
+        return bool(self.requested_by_id) and self.requested_by_id == self.decided_by_id and (
+            self.status == self.Status.APPROVED
+        )
+
+    @property
+    def transfer_decider(self):
+        return (self.outgoing if self.is_pull else self.incoming).faculty.user
+
+    @property
+    def why(self):
+        return ": ".join(part for part in (self.get_cause_display(), self.reason) if part)
+
+    @property
+    def outcome(self):
+        """A request lapses by itself as Expired; one its Mentor took back names who closed it."""
+        if self.status == self.Status.EXPIRED and self.decided_by_id:
+            return "Withdrawn"
+        return self.get_status_display()
+
+
+class FormationReminderConfig(models.Model):
+    """How often formation reminders go out. One row, edited by Admin."""
+
+    frequency_days = models.PositiveSmallIntegerField(default=2)
+    hour = models.PositiveSmallIntegerField(default=9)
+    paused = models.BooleanField(default=False)
+    last_sent_on = models.DateField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "formation reminder settings"
+
+    def __str__(self):
+        state = "paused" if self.paused else f"every {self.frequency_days} days at {self.hour}:00"
+        return f"Formation reminders ({state})"
+
+    @classmethod
+    def load(cls):
+        row, _ = cls.objects.get_or_create(pk=1)
+        return row

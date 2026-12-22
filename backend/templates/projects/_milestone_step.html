@@ -1,0 +1,6 @@
+<li class="ms-step is-{{ r.step }}"{% if r.pk == selected.pk %} data-step-open{% endif %}>
+  <a class="ms-step-link{% if r.pk == selected.pk %} active{% endif %}" href="?tab=milestones&amp;milestone={{ r.pk }}"{% if r.pk == selected.pk %} aria-current="page"{% endif %} title="M{{ r.definition.sequence_no }} {{ r.definition.name }}, {{ r.step_label }}">
+    <span class="ms-step-dot" aria-hidden="true">{% if r.step_icon %}<i class="ti {{ r.step_icon }}"></i>{% endif %}</span>
+    <span class="ms-step-num">M{{ r.definition.sequence_no }}<span class="visually-hidden"> {{ r.definition.name }}, {{ r.step_label }}</span></span>
+  </a>
+</li>

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load apms static %}
 {% block title %}Batch {{ project.batch.number }}{% endblock %}
-{% block pretitle %}{% if project.semester.status != "ACTIVE" or project.semester.academic_year.status != "ACTIVE" %}<span class="d-none d-md-inline">{{ project.semester.academic_year.name }} · {{ project.semester.label }} · </span>{% endif %}{{ project.batch.offering }} · Batch {{ project.batch.number }}{% endblock %}
+{% block pretitle %}{% if hod_back %}<a href="{{ hod_back.url }}">‹ {{ hod_back.label }}</a> · {% endif %}{% if project.semester.status != "ACTIVE" or project.semester.academic_year.status != "ACTIVE" %}<span class="d-none d-md-inline">{{ project.semester.academic_year.name }} · {{ project.semester.label }} · </span>{% endif %}{% if not hod_back %}{{ project.batch.offering }} · {% endif %}Batch {{ project.batch.number }}{% endblock %}
 {% block page_title %}{{ project.title|default:"Untitled project" }}{% endblock %}
 {% comment %}The header already shows the current year · semester: the pretitle repeats it only for another semester.
 The status badge shows only when the project is not Active.{% endcomment %}
@@ -63,6 +63,13 @@ The status badge shows only when the project is not Active.{% endcomment %}
       {% endfor %}
       {% if members and not members_have_contacts %}<li class="list-group-item small text-secondary py-2">No contact details.</li>{% endif %}
     </ul>
+    {% if may_admin_correct %}
+    <div class="card-footer d-flex flex-wrap gap-2">
+      <a class="btn btn-sm" href="{% url 'batches:admin_mentor' project.batch.pk %}">Change Mentor</a>
+      <a class="btn btn-sm" href="{% url 'batches:admin_leader' project.batch.pk %}">Change Leader</a>
+      <a class="btn btn-sm" href="{% url 'batches:admin_move' project.batch.pk %}">Move student</a>
+    </div>
+    {% endif %}
     {% if incoming_moves %}
     <div class="list-group list-group-flush border-top">
       {% for change, may_decide in incoming_moves %}
@@ -91,15 +98,20 @@ The status badge shows only when the project is not Active.{% endcomment %}
         <div class="text-secondary small">Mentor</div><div class="fw-bold">{{ project.batch.mentor_assignment.faculty.user.full_name|default:"Not assigned" }}</div>
       </div>{% endif %}
       <div class="col-sm-6 col-lg-12">
-        {% if may_set_venue %}
+        {% if may_set_venue or may_set_section_venue %}
           <label class="text-secondary small" for="venue-select">Batch room</label>
           <form method="post" class="d-flex flex-wrap gap-2">{% csrf_token %}
             <input type="hidden" name="action" value="venue">
-            <select name="venue" id="venue-select" class="form-select form-select-sm flex-fill w-auto" style="min-width:8rem">
+            <select name="venue" id="venue-select" class="form-select form-select-sm{% if not may_set_section_venue %} flex-fill w-auto{% endif %}" style="min-width:8rem">
               <option value="">Not set</option>
               {% for v in venues %}<option value="{{ v.pk }}"{% if v.pk == project.batch.venue_id %} selected{% endif %}>{{ v.name }}{% if not v.active %} (inactive){% endif %}</option>{% endfor %}
             </select>
-            <button type="submit" class="btn btn-sm">Save</button>
+            {% if may_set_section_venue %}
+              <button type="submit" name="scope" value="section" class="btn btn-sm btn-primary">Save for section</button>
+            {% endif %}
+            {% if may_set_venue %}
+              <button type="submit" class="btn btn-sm">Save{% if may_set_section_venue %} for this batch{% endif %}</button>
+            {% endif %}
           </form>
         {% else %}<div class="text-secondary small">Batch room</div><div class="fw-bold">{{ project.batch.venue.name|default:"Not set" }}</div>{% endif %}
       </div>
@@ -121,7 +133,7 @@ The status badge shows only when the project is not Active.{% endcomment %}
 {% elif current_role != "STUDENT" %}
 <div class="small text-secondary mb-2 d-flex flex-wrap column-gap-3">
   {% if not viewer_is_mentor %}<span class="text-nowrap">Mentor <span class="text-body fw-medium">{{ project.batch.mentor_assignment.faculty.user.full_name|default:"Not assigned" }}</span></span>{% endif %}
-  <span class="text-nowrap">Milestones <span class="text-body fw-medium tabular">{{ progress.approved }} of {{ progress.total }}</span></span>
+  {% if tab != "milestones" %}<span class="text-nowrap">Milestones <span class="text-body fw-medium tabular">{{ progress.approved }} of {{ progress.total }}</span></span>{% endif %}{# the strip shows them #}
   <span class="text-nowrap">TRL <span class="text-body fw-medium tabular">{{ project.current_trl }} of 9</span></span>
   <a class="text-nowrap" href="?tab=overview">{{ members|length }} member{{ members|length|pluralize }}</a>
 </div>
@@ -166,170 +178,10 @@ The status badge shows only when the project is not Active.{% endcomment %}
     </div>
 
   {% elif tab == "problem" %}
-    <div class="row g-4">
-      <div class="col-lg-7">
-        {% if may.define %}
-          <form method="post" novalidate data-unsaved-form data-unsaved-peers>{% csrf_token %}<input type="hidden" name="action" value="define">
-            {% for field in definition_form %}{% include "includes/field.html" %}{% endfor %}
-            <button class="btn btn-primary">Save Problem Definition</button>
-          </form>
-        {% elif not may.propose or not problem_incomplete %}{# the full proposal form below already shows the current text #}
-          {% if project.title or project.description or project.abstract or project.objectives or project.scope %}<dl>
-            {% if project.title %}<dt>Problem title</dt><dd>{{ project.title }}</dd>{% endif %}
-            {% if project.description %}<dt>Problem description</dt><dd>{{ project.description|linebreaksbr }}</dd>{% endif %}
-            {% if project.abstract %}<dt>Abstract</dt><dd>{{ project.abstract|linebreaksbr }}</dd>{% endif %}
-            {% if project.objectives %}<dt>Objectives</dt><dd>{{ project.objectives|linebreaksbr }}</dd>{% endif %}
-            {% if project.scope %}<dt>Scope</dt><dd>{{ project.scope|linebreaksbr }}</dd>{% endif %}
-          </dl>{% else %}<p class="text-secondary">No problem definition yet.</p>{% endif %}
-        {% endif %}
-        {% if may.propose and problem_incomplete and not may.define %}{# the define form above already edits the problem #}
-          <h2 class="h4">{% if project.title %}Complete the problem definition{% else %}Propose a problem{% endif %}</h2>
-          <form method="post" novalidate data-unsaved-form data-unsaved-peers>{% csrf_token %}<input type="hidden" name="action" value="propose_problem">
-            {% for field in definition_form %}{% include "includes/field.html" %}{% endfor %}
-            <button class="btn btn-primary">Send to Mentor</button>
-          </form>
-        {% elif may.propose and not problem_incomplete %}
-          <hr>
-          <h2 class="h4">Propose a change</h2>
-          <form method="post" novalidate data-unsaved-form data-unsaved-peers>{% csrf_token %}<input type="hidden" name="action" value="propose">
-            {% for field in proposal_form %}{% include "includes/field.html" %}{% endfor %}
-            <button class="btn">Send to Mentor</button>
-            <div class="small text-secondary mt-2">Changes take effect after mentor approval.</div>
-          </form>
-        {% endif %}
-        {% if may.edit_profile %}
-          {% comment %}A separate, optional task: ruled off like "Propose a change", folded while the problem itself is still
-          unwritten and the profile empty, so the problem form stays the one open task.{% endcomment %}
-          <hr>
-          <details class="disclosure" id="project-profile"{% if not problem_incomplete or profile_has_details or profile_form.is_bound %} open{% endif %}>
-            <summary class="py-1"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i><span class="h4 m-0">Project profile</span><span class="small text-secondary">Optional</span></summary>
-            <p class="text-secondary small mt-2" id="profile-save-help">Profile changes take effect when you save.</p>
-            <form method="post" novalidate data-unsaved-form data-unsaved-peers aria-describedby="profile-save-help">{% csrf_token %}<input type="hidden" name="action" value="profile">
-              {% if profile_form.errors %}<div class="alert alert-danger" role="alert" id="profile-errors" tabindex="-1" autofocus>
-                <div>Check these fields.</div>
-                <ul class="mb-0">{% for field in profile_form %}{% if field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}</a></li>{% endif %}{% endfor %}</ul>
-                {% for error in profile_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
-              </div>{% endif %}
-              {% for field in profile_form %}{% include "includes/field.html" %}{% endfor %}
-              <button class="btn">Save Profile</button>
-            </form>
-          </details>
-        {% else %}
-          <hr>
-          <h2 class="h4">Project profile</h2>
-          {% if profile_has_details %}<dl class="text-break">
-            {% if project.domain %}<dt>Domain</dt><dd>{{ project.domain }}</dd>{% endif %}
-            {% if project.project_type %}<dt>Project type</dt><dd>{{ project.get_project_type_display }}</dd>{% endif %}
-            {% if project.technologies %}<dt>Technologies</dt><dd>{{ project.technologies }}</dd>{% endif %}
-            {% if project.keywords %}<dt>Keywords</dt><dd>{{ project.keywords }}</dd>{% endif %}
-            {% if project.repository_url %}<dt>Repository</dt><dd><a href="{{ project.repository_url }}" target="_blank" rel="noopener noreferrer">{{ project.repository_url }}<i class="ti ti-external-link ms-1" aria-hidden="true"></i><span class="visually-hidden"> (opens in a new tab)</span></a></dd>{% endif %}
-            {% if project.demo_url %}<dt>Demo</dt><dd><a href="{{ project.demo_url }}" target="_blank" rel="noopener noreferrer">{{ project.demo_url }}<i class="ti ti-external-link ms-1" aria-hidden="true"></i><span class="visually-hidden"> (opens in a new tab)</span></a></dd>{% endif %}
-            {% if project.industry_partner %}<dt>Industry partner</dt><dd>{{ project.industry_partner }}</dd>{% endif %}
-          </dl>{% else %}<p class="text-secondary">No profile details.</p>{% endif %}
-        {% endif %}
-      </div>
-      <div class="col-lg-5">
-        {% if pending %}<h2 class="h4">Pending changes</h2>{% endif %}
-        {% if may.review and pending|length > 1 %}
-          <form method="post" class="btn-list mb-2">{% csrf_token %}
-            <button class="btn btn-success btn-sm" name="action" value="approve_all_proposals"><i class="ti ti-checks me-1"></i>Approve all ({{ pending|length }})</button>
-            <button class="btn btn-sm" name="action" value="reject_all_proposals"><i class="ti ti-x me-1"></i>Reject all</button>
-          </form>
-        {% endif %}
-        {% if pending %}
-          {% comment %}Pending changes as rows; "Approve all" is the one filled action when there are several.{% endcomment %}
-          <div class="list-group mb-3">
-          {% for c in pending %}
-            <div class="list-group-item">
-              <strong>{{ c.get_field_name_display }}</strong>
-              <div class="small text-secondary mb-2">Proposed by {{ c.proposed_by.full_name }} · {{ c.proposed_at|date:"d M H:i" }}</div>
-              <div class="small">{{ c.proposed_value|linebreaksbr }}</div>
-              {% if may.review %}
-                <form method="post" class="btn-list mt-2">{% csrf_token %}<input type="hidden" name="change" value="{{ c.pk }}">
-                  <button class="btn {% if pending|length > 1 %}btn-outline-success{% else %}btn-success{% endif %} btn-sm" name="action" value="approve_proposal"><i class="ti ti-check me-1"></i>Approve</button>
-                  <button class="btn btn-sm" name="action" value="reject_proposal"><i class="ti ti-x me-1"></i>Reject</button>
-                </form>
-              {% endif %}
-            </div>
-          {% endfor %}
-          </div>
-        {% endif %}
-        {% if history %}
-        <h2 class="h4">History</h2>
-        <ul class="list-unstyled small text-secondary">
-          {% for c in history %}
-            <li class="mb-2"><i class="ti ti-history me-1"></i>{{ c.decision_at|date:"d M Y" }} — {{ c.get_field_name_display }} {{ c.get_decision_display|lower }}
-              {% if c.proposed_by_id != c.reviewed_by_id %}(proposed by {{ c.proposed_by.full_name }}){% else %}by {{ c.reviewed_by.full_name }}{% endif %}</li>
-          {% endfor %}
-        </ul>
-        {% endif %}
-      </div>
-    </div>
+    {% include "projects/_problem.html" %}
 
   {% elif tab == "milestones" %}
-    {% if work %}{% include "projects/_milestone_work.html" %}{% endif %}
-    {% if may.approve and approvable %}
-      {% comment %}One approval control: milestones are approved in order, so choosing the last one to approve covers the ones before it.{% endcomment %}
-      <form method="post" class="d-flex flex-wrap align-items-end gap-2 mb-3">{% csrf_token %}
-        <div class="flex-fill" style="max-width:28rem"><label class="form-label" for="approve-through">Approve through</label>
-          <select name="progress" id="approve-through" class="form-select" aria-describedby="approve-through-hint">
-            {% for r in approvable %}<option value="{{ r.pk }}">M{{ r.definition.sequence_no }} {{ r.definition.name }}</option>{% endfor %}
-          </select></div>
-        <button class="btn btn-success" name="action" value="approve_up_to"><i class="ti ti-check me-1" aria-hidden="true"></i>Approve</button>
-        <div class="form-hint w-100 mt-0" id="approve-through-hint">Approves M{{ approvable.0.definition.sequence_no }} and every milestone up to the one chosen.</div>
-      </form>
-    {% endif %}
-    {% if work %}<h2 class="ms-list-title" id="milestone-list">All milestones</h2>{% endif %}
-    <div class="list-bleed list-group list-group-flush milestone-list">
-      {% for r in rows %}
-        {% comment %}r.display is the one label used everywhere (projects.services._with_display): Approved, Current, Overdue (current
-        only), Behind or Not started. The current row keeps a neutral highlight. Approved rows carry only the check icon (the line
-        under the name says when); other rows show the badge.{% endcomment %}
-        <div class="list-group-item{% if r.is_current %} bg-surface-secondary{% endif %} flex-wrap">
-          <span class="milestone-icon{% if r.is_approved %} done{% elif r.display == 'Overdue' %} overdue{% elif r.is_current %} current{% endif %}"{% if r.is_approved %} role="img" aria-label="Approved"{% endif %}>
-            <i class="ti {% if r.is_approved %}ti-check{% elif r.display == 'Overdue' %}ti-alert-triangle{% elif r.is_current %}ti-circle-dot{% elif r.display == 'Behind' %}ti-clock{% else %}ti-circle{% endif %}" aria-hidden="true"></i></span>
-          <div class="col-12 col-md min-w-0">{# col-12: badge and actions wrap under the name on phones #}
-            <strong>M{{ r.definition.sequence_no }}</strong> {{ r.definition.name }}
-            <div class="small text-secondary">Due {{ r.effective_deadline|date:"d M Y" }}
-              {% if r.is_extended %}(extended){% elif r.clock_restarted %}(restarted from {{ project.milestone_clock_origin|date:"d M Y" }}){% endif %}
-              {% if r.is_approved %} · Approved {{ r.approved_at|date:"d M Y" }}{% if r.approved_late %} (late){% endif %}{% endif %}
-              {% if r.student_note %} · “{{ r.student_note }}”{% endif %}</div>
-            {% if r.evidence_label %}<div class="small {% if r.evidence_state == 'changes' %}text-danger{% elif r.evidence_state == 'approved' %}text-success{% else %}text-warning{% endif %}">{{ r.evidence_label }}{% if r.timeliness_label %} · {{ r.timeliness_label }}{% endif %}{% if r.waiting_label %} · waiting {{ r.waiting_label }}{% endif %}</div>{% endif %}
-          </div>
-          <div class="d-flex align-items-center gap-2 ms-md-auto">
-            {% if may_see_advice and hour_advice.item_id != r.pk %}<a class="btn btn-sm btn-ghost-secondary" href="?tab=milestones&amp;advice_for={{ r.pk }}#project-hour-advice">Project Hour advice</a>{% endif %}
-            {% if not r.is_approved %}{% status_badge r.display %}{% endif %}
-            {% if may.approve and r.pk == latest_approved %}
-              <form method="post" class="d-flex flex-wrap gap-2 align-items-center" onsubmit="return confirm('Return M{{ r.definition.sequence_no }} to Pending?')">{% csrf_token %}<input type="hidden" name="progress" value="{{ r.pk }}">
-                <input class="form-control form-control-sm" name="reason" required maxlength="500" aria-label="Reason for returning M{{ r.definition.sequence_no }} to Pending" placeholder="Reason">
-                <button class="btn btn-sm btn-ghost-secondary" name="action" value="revoke_milestone"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Revoke</button></form>
-            {% endif %}
-          </div>
-          {% if may.note and r.is_current %}
-            <form method="post" class="w-100 d-flex flex-wrap gap-2 mt-2">{% csrf_token %}<input type="hidden" name="progress" value="{{ r.pk }}">
-              <input class="form-control form-control-sm flex-fill w-auto" style="min-width:12rem" name="note" value="{{ r.student_note }}" placeholder="Note for your mentor" aria-label="Note for your mentor">
-              <button class="btn btn-sm" name="action" value="note">Save note</button></form>
-          {% endif %}
-          {% if may.extend and not r.is_approved %}
-            <details class="w-100 small">
-              <summary class="text-secondary">Extend the deadline for this Batch</summary>
-              <form method="post" class="d-flex flex-wrap gap-2 mt-2">{% csrf_token %}<input type="hidden" name="progress" value="{{ r.pk }}">
-                <input type="date" class="form-control form-control-sm w-auto" name="new_deadline" aria-label="New deadline for M{{ r.definition.sequence_no }}" required>
-                <button class="btn btn-sm" name="action" value="extend">Extend for this Batch</button></form>
-            </details>
-          {% endif %}
-          {% if hour_advice.item_id == r.pk %}{% include "projects/_hour_advice_list.html" %}{% endif %}
-        </div>
-      {% empty %}
-        <div class="list-group-item text-secondary">No milestones set.</div>
-      {% endfor %}
-    </div>
-    {% if rows or final_opens_after and not project.is_closed %}
-      <p class="small text-secondary mt-2 mb-0">
-        {% if rows %}Mentors approve milestones in order. Students can submit with milestones pending.{% endif %}
-        {% if final_opens_after and not project.is_closed %}Final submission opens when {{ final_opens_after }} results are released.{% endif %}
-      </p>
-    {% endif %}
+    {% include "projects/_milestones.html" %}
 
   {% elif tab == "progress" %}
     {% include "projects/_progress.html" %}
@@ -365,12 +217,13 @@ The status badge shows only when the project is not Active.{% endcomment %}
 
   </div>
 </div>
+{% if milestone_menu %}{% include "projects/_milestone_dialogs.html" %}{% endif %}{# outside the card, so each dialog sits above the page #}
 {% endblock %}
 {% block extra_js %}<script src="{% static 'js/tab-scroll.js' %}"></script>
-{% if work %}<script src="{% static 'js/deliverables.js' %}"></script>{% endif %}
+{% if work.editable %}<script src="{% asset 'js/deliverables.js' %}"></script>{% endif %}
 {% if batch_choices %}<script src="{% static 'js/batch-jump.js' %}"></script>{% endif %}
 {% if move_destinations %}<script src="{% asset 'js/member-move.js' %}"></script>{% endif %}
-{% if tab == "problem" %}<script src="{% asset 'js/unsaved.js' %}"></script>{% endif %}
+{% if tab == "problem" %}<script src="{% asset 'js/unsaved.js' %}"></script><script src="{% asset 'js/problem.js' %}"></script>{% if similar %}<script src="{% asset 'js/similar.js' %}"></script>{% endif %}{% endif %}
 <script>(function () {  // phones: the members button says what it will do
   var list = document.getElementById('batch-members'), label = document.querySelector('[data-members-label]');
   if (!list || !label) return;

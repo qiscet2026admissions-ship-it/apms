@@ -13,7 +13,7 @@ from apps.core import roles
 from apps.dashboard.services import active_semester
 from apps.disputes.models import Challenge
 from apps.evaluations.services import deadline_for, my_worklist
-from apps.projects.models import DeadlineExtension, DefinitionChange, MilestoneProgress, Project
+from apps.projects.models import DeadlineExtension, MilestoneProgress, ProblemSubmission, Project
 from apps.projects.services import instant_from_parts
 from apps.reviews.models import ReviewerAssignment, ReviewSession, SessionBatch
 from apps.submissions.models import FinalSubmission
@@ -192,14 +192,17 @@ def _project_attention(user, role, semester, now):
                     )
                 )
     else:
-        proposals = (
-            DefinitionChange.objects.filter(project__in=projects, decision="PENDING")
-            .values_list("project_id", flat=True)
-            .distinct()
-        )
-        for pk in proposals:
+        waiting = ProblemSubmission.objects.filter(
+            project__in=projects, state=ProblemSubmission.State.AWAITING
+        ).values_list("project_id", "number")
+        for pk, number in waiting:
             items.append(
-                _item("Problem changes to review", _project_link(pk, "problem"), detail=labels[pk], level="warning")
+                _item(
+                    "Problem definition to review",
+                    _project_link(pk, "problem"),
+                    detail=f"{labels[pk]} · V{number}",
+                    level="warning",
+                )
             )
         confirmed = BatchConfirmation.objects.filter(confirmed=True).values("mentor_assignment_id")
         for assignment in (
@@ -581,6 +584,8 @@ def _events(user, role, semester, now):
         else:
             batches = batches.filter(members__enrollment__student__user=user)
         qs = qs.filter(Exists(batches))
+    elif role not in (roles.ADMIN, roles.HEAD):
+        return []
     project_links = {}
     session_batches = {}
     if role not in (roles.ADMIN, roles.HEAD):

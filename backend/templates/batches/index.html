@@ -1,86 +1,61 @@
 {% extends "base.html" %}
-{% load apms static %}
 {% block title %}Batches{% endblock %}
 {% block page_title %}Batches{% endblock %}
-{% block content %}
-<div class="batch-page">
-{% if pending_change_sections %}
-<section class="card mb-3" aria-labelledby="pending-changes-title">
-  <div class="card-header"><h2 class="card-title" id="pending-changes-title">Batch changes to review</h2></div>
-  <div class="list-group list-group-flush">
-    {% for offering, count in pending_change_sections %}
-    <a class="list-group-item list-group-item-action sec-todo" href="{% url 'batches:board' offering.pk %}#change-requests">
-      <span class="change-req-icon" aria-hidden="true"><i class="ti ti-arrows-exchange"></i></span>
-      <span class="sec-todo-name">{{ offering }}</span>
-      <span class="ms-pill tone-wait"><i class="ti ti-hourglass" aria-hidden="true"></i>{{ count }} pending</span>
-      <i class="ti ti-chevron-right sec-row-go" aria-hidden="true"></i>
-    </a>
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
-{% if show_filters %}
-<div class="card mb-3">
-  <form method="get" class="card-body d-flex flex-wrap align-items-center gap-2 batches-filters">
-    <select name="year" class="form-select w-auto" aria-label="Year" data-auto-submit>
-      <option value="all"{% if filters.year == "all" or not filters.year %} selected{% endif %}>All Years</option>
-      {% for y in years %}<option value="{{ y.pk }}"{% if filters.year == y.pk|stringformat:"s" %} selected{% endif %}>{{ y }}</option>{% endfor %}
-    </select>
-    <select name="branch" class="form-select w-auto" aria-label="Branch" data-auto-submit>
-      <option value="">All Branches</option>
-      {% for b in branches %}<option value="{{ b.pk }}"{% if filters.branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
-    </select>
-    <select name="sec" class="form-select w-auto" aria-label="Section" data-auto-submit>
-      <option value="">All Sections</option>
-      {% for x in sections %}<option value="{{ x.pk }}"{% if filters.sec == x.pk|stringformat:"s" %} selected{% endif %}>Section {{ x.label }}</option>{% endfor %}
-    </select>
-    <select name="todo" class="form-select w-auto" aria-label="Status" data-auto-submit>
-      <option value="">Any status</option>
-      <option value="1"{% if filters.todo %} selected{% endif %}>Not finalised</option>
-    </select>
-    <button class="btn" data-auto-submit-button>Show</button>
-  </form>
-  {% include "batches/_index_summary.html" with in_card=True %}
-</div>
-{% else %}
-{% include "batches/_index_summary.html" %}
-{% endif %}
-
-{% for g in semester_groups %}
-<div class="card{% if forloop.first %} card-primary{% endif %} mb-3">
-  {% if semester_groups|length > 1 or g.semester.status != "ACTIVE" %}
-  <div class="card-header flex-wrap gap-2"><h2 class="card-title">{{ g.semester }}</h2>
-    {% if g.semester.status == "CONFIGURATION" %}<span class="small text-secondary ms-auto">Not started</span>
-    {% elif g.n > 1 and g.done and g.done < g.n %}<span class="small text-secondary ms-auto">{{ g.done }} / {{ g.n }} finalised</span>{% endif %}</div>
+{% block page_actions %}
+<div class="batch-header-actions">
+  <a class="btn btn-sm" href="{{ changes_url }}">Requests{% if change_count %}<span class="ms-1 fw-semibold">{{ change_count }}</span>{% endif %}</a>
+  {% if not search_query %}
+  {% if year_rows %}<a class="btn btn-sm" href="{{ totals_url }}"{% if show_year_totals %} aria-current="true"{% endif %}>Year totals</a>{% endif %}
+  {% include "batches/_workspace_exports.html" %}
   {% endif %}
-  <div class="list-group list-group-flush">
-    {% for b in g.groups %}
-    {% if b.links %}{# finalised Sections: one line of links under their group #}
-    <div class="list-group-item sec-done">
-      <h3 class="sec-group">{{ b.label }}{% if b.same_batches %} <span class="sec-group-note">· {{ b.same_batches }} Batch{{ b.same_batches|pluralize:"es" }} each</span>{% endif %}</h3>
-      <div class="sec-links">{% for o in b.links %}<a href="{% url 'batches:board' o.pk %}"><i class="ti ti-circle-check" aria-hidden="true"></i><span class="visually-hidden">{{ o }}</span><span aria-hidden="true">Section {{ o.section.label }}</span>{% if not b.same_batches and o.show_count %} <span class="sec-links-n">· {{ o.batch_count }} Batch{{ o.batch_count|pluralize:"es" }}</span>{% endif %}</a>{% endfor %}</div>
-    </div>
-    {% elif b.rows and not g.flat %}<h3 class="list-group-item sec-group">{{ b.label }}</h3>
-    {% endif %}
-    {% for o in b.rows %}{# Sections still in progress: name, progress bar and count, Batches, stage #}
-      <a href="{% url 'batches:board' o.pk %}" class="list-group-item list-group-item-action sec-row">
-        <strong class="sec-row-name">{% if g.flat %}{{ o }}{% else %}<span class="visually-hidden">{{ o }}</span><span aria-hidden="true">Section {{ o.section.label }}</span>{% endif %}</strong>
-        <span class="sec-row-progress">{% if o.stage == "placing" %}<span class="sec-meter-bar" aria-hidden="true"><span style="width: {% widthratio o.placed o.students 100 %}%"></span></span><span class="sec-row-count"><b>{{ o.placed }}</b> / {{ o.students }} assigned</span>{% elif o.stage == "waiting" %}<span class="sec-meter-bar" aria-hidden="true"><span style="width: {% widthratio o.confirmed o.mentor_count 100 %}%"></span></span><span class="sec-row-count"><b>{{ o.confirmed }}</b> / {{ o.mentor_count }} confirmed</span>{% endif %}</span>
-        <span class="sec-row-batches">{% if o.stage == "placing" or o.stage == "waiting" %}{% if o.batch_count %}{{ o.batch_count }} Batch{{ o.batch_count|pluralize:"es" }}{% endif %}{% elif o.show_count %}{{ o.batch_count }} Batch{{ o.batch_count|pluralize:"es" }}{% endif %}</span>
-        <span class="sec-row-state">{% if o.formation_status != "FINALISED" and o.stage_label %}{% status_badge o.stage_label %}{% endif %}</span>
-        <i class="ti ti-chevron-right sec-row-go" aria-hidden="true"></i>
-      </a>
-    {% endfor %}
-    {% endfor %}
-  </div>
-  {% if forloop.last %}{% include "includes/pagination.html" %}{% endif %}
 </div>
-{% empty %}
-{% if filtered %}
-<p class="text-secondary">No matches. <a href="{% url 'batches:formation' %}?year=all">Clear filters</a></p>
-{% else %}
-<p class="text-secondary">No sections.</p>
-{% endif %}
-{% endfor %}
+{% endblock %}
+
+{% block content %}
+<div class="batch-page batch-workspace">
+  {% if not search_query and show_year_totals %}{% include "batches/_year_totals.html" %}{% endif %}
+  <div class="card batch-sheet">
+    <div class="card-header batch-sheet-head">
+      <form method="get" class="batch-search" role="search">
+        <input type="hidden" name="view" value="{{ landing_view }}">
+        {% if open_year %}<input type="hidden" name="open" value="{{ open_year }}">{% endif %}
+        {% if focus %}<input type="hidden" name="focus" value="{{ focus }}">{% endif %}
+        {% for key, value in filters.items %}{% if value %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+        <label class="visually-hidden" for="batch-q">Search the semester</label>
+        <div class="input-icon">
+          <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>
+          <input class="form-control form-control-sm" id="batch-q" type="search" name="q" value="{{ search_query }}" placeholder="Find student, batch or project">
+        </div>
+        <button class="btn btn-sm" type="submit">Search</button>
+        {% if search_query %}<a class="btn btn-sm" href="?{{ clear_search_query }}">Clear</a>{% endif %}
+      </form>
+      {% if not search_query %}
+      <ul class="nav nav-tabs card-header-tabs flex-nowrap tab-scroll" data-tab-scroll aria-label="Section status">
+        {% for item in status_choices %}
+        <li class="nav-item">
+          <a class="nav-link{% if item.key == active_status %} active{% endif %}" href="{{ item.url }}"{% if item.key == active_status %} aria-current="page"{% endif %}>{{ item.label }} <span class="batch-tab-count">{{ item.count }}</span></a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% include "batches/_batch_filters.html" %}
+      {% endif %}
+    </div>
+    {% if search_query %}
+    <section class="card-body batch-anchor" id="batch-search-results" aria-labelledby="batch-search-title">
+      <h2 class="h4 mb-2" id="batch-search-title">Search results</h2>
+      {% if search_results %}
+      <ul class="batch-results">{% for row in search_results %}{% include "batches/_search_hit.html" %}{% endfor %}</ul>
+      {% else %}<p class="batch-quiet-row">No matches.</p>{% endif %}
+    </section>
+    {% elif selection_title %}
+    <div class="card-body">{% include "batches/_overview_selection.html" %}</div>
+    {% else %}
+    {% include "batches/_section_register.html" %}
+    {% endif %}
+  </div>
+  {% if not search_query %}{% include "batches/_reminders.html" %}{% endif %}
+  {% if not search_query %}
+    {% for semester in not_started %}<p class="small text-secondary mt-3">{{ semester }} · Not started</p>{% endfor %}
+  {% endif %}
 </div>
 {% endblock %}

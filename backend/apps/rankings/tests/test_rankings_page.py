@@ -59,5 +59,5 @@ def test_ranking_queries_do_not_grow_with_evaluations(ended, django_assert_max_n
     from apps.rankings import services
 
     semester = SectionOffering.objects.get().semester
-    with django_assert_max_num_queries(20):
+    with django_assert_max_num_queries(21):  # review seats load once, for Admin moves
         services.compute(semester)

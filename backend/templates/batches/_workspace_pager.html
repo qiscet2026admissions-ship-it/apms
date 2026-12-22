@@ -1,0 +1,7 @@
+{% if page.has_other_pages %}
+<nav class="batch-pager" aria-label="Pages">
+  {% if page.has_previous %}<a href="?{{ selection_query }}&page={{ page.previous_page_number }}#{{ anchor }}">Previous</a>{% endif %}
+  <span>{{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?{{ selection_query }}&page={{ page.next_page_number }}#{{ anchor }}">Next</a>{% endif %}
+</nav>
+{% endif %}

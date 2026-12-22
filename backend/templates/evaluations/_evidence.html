@@ -1,0 +1,114 @@
+{% load apms %}
+{% if earlier %}
+<div class="card mb-3 eval-earlier">
+  <div class="card-header"><h2 class="card-title">Earlier reviews</h2></div>
+  <div class="list-group list-group-flush small">
+    {% for e in earlier %}
+      <div class="list-group-item">
+        <div class="text-secondary mb-1">{{ e.review.name }} · {{ e.get_kind_display }} · {{ e.evaluator.user.full_name }} · {{ e.submitted_at|date:"d M" }}</div>
+        {% if e.remarks|length > 180 %}<div class="eval-remark"><div class="eval-remark-text">{{ e.remarks|linebreaksbr }}</div><details><summary><span class="eval-remark-more">more</span><span class="eval-remark-less">less</span><span class="visually-hidden"> of this remark</span></summary></details></div>
+        {% else %}<div class="eval-remark-text">{{ e.remarks|linebreaksbr }}</div>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% if progress %}
+<div class="card mb-3 eval-progress" id="eval-progress">
+  <div class="card-header"><h2 class="card-title">Progress</h2></div>
+  <div class="card-body py-2">
+    <div class="{% if progress.below %}text-warning{% endif %}"><strong>TRL {{ progress.trl }}</strong>{% if progress.expected %} · expected {{ progress.expected }} for {{ review.name }}{% endif %}</div>
+  </div>
+  <details class="eval-milestones">{# closed at every width: the summary line says the state #}
+    <summary class="card-body py-2 small">Milestones: {{ progress.approved }} of {{ progress.milestones|length }} approved{% if progress.overdue_count > 1 %} · <span class="text-danger">{{ progress.overdue_count }} overdue</span>{% elif progress.current %} · <span{% if progress.current.display == "Overdue" %} class="text-danger"{% endif %}>M{{ progress.current.definition.sequence_no }} {{ progress.current.display|lower }}</span>{% endif %}</summary>
+    <div class="list-group list-group-flush small">
+      {% for m in progress.milestones %}
+        <div class="list-group-item eval-ms">
+          <span class="eval-ms-no">M{{ m.definition.sequence_no }}</span>
+          <span class="eval-ms-name">{{ m.definition.name }}
+            {% if m.is_approved %}<span class="eval-ms-state text-success"><i class="ti ti-circle-check" aria-hidden="true"></i> Approved {{ m.approved_at|date:"d M" }}</span>
+            {% else %}<span class="eval-ms-state">{% status_badge m.display %}</span>{% endif %}</span>
+          {% if m.reviewer_items %}
+            <ul class="mb-0 mt-1">
+              {% for item in m.reviewer_items %}
+                <li>{{ item.name }}
+                  {% if item.file %} · <a href="{% url 'files:download' item.file.pk %}">{{ item.file.original_file_name }}</a>
+                  {% elif item.url %} · <a href="{{ item.url }}">{{ item.url }}</a>{% endif %}
+                  {% if item.feedback %} · {{ item.feedback }}{% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </details>
+  {% if evaluation.kind != "REVIEWER" or progress.challenge or progress.may_challenge %}
+  <div class="card-footer small">
+    {% if evaluation.kind == "REVIEWER" %}
+      {% if progress.challenge %}<span>Milestone / TRL challenge {% status_badge "Unresolved" %}</span>
+      {% else %}<a href="{% url 'disputes:raise' progress.project.pk %}"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Challenge Milestone / TRL</a>{% endif %}
+    {% else %}<a href="{% url 'projects:detail' progress.project.pk %}">Update on the project page</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% if register.total %}
+<details class="card mb-3 disclosure eval-register" id="eval-register" open>
+  <summary class="card-header"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i><h2 class="card-title">Progress register</h2><span class="ms-auto small text-secondary">{% if register.previous %}{% with n=register.recent|length %}{% if n %}{{ n }} entr{{ n|pluralize:"y,ies" }} since {{ register.previous.name }}{% else %}No entries since {{ register.previous.name }}{% endif %}{% endwith %}{% else %}{{ register.total }} entr{{ register.total|pluralize:"y,ies" }}{% endif %}{% if register.blocker %} · <span class="text-warning">blocker noted</span>{% endif %}</span></summary>
+  {% if register.recent %}
+  <div class="list-group list-group-flush small">
+    {% if register.previous %}<div class="list-group-item eval-register-divider">Since {{ register.previous.name }} · {{ register.since|date:"d M" }}</div>{% endif %}
+    {% for log in register.recent %}
+      <div class="list-group-item eval-log">
+        <div class="eval-log-head"><strong>{{ log.created_at|date:"d M Y" }}</strong> <span class="text-secondary">· {{ log.mentor.user.full_name }}{% if log.comment_count %} · {{ log.comment_count }} comment{{ log.comment_count|pluralize }}{% endif %}</span></div>
+        <dl class="eval-log-fields">
+          <dt>Work completed</dt><dd>{{ log.work_completed|linebreaksbr }}</dd>
+          <dt>Pending work</dt><dd>{{ log.pending_work|linebreaksbr }}</dd>
+          {% if log.has_blocker %}<dt class="text-warning">Issues / blockers</dt><dd>{{ log.issues_blockers|linebreaksbr }}</dd>{% endif %}
+          <dt>Next action</dt><dd>{{ log.next_action|linebreaksbr }}</dd>
+        </dl>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if register.older %}<div class="card-footer small"><a href="{% url 'projects:detail' batch.project.pk %}?tab=progress">Earlier entries ({{ register.older }})</a></div>{% endif %}
+</details>
+{% elif register %}<p class="small text-secondary mb-2">No project-hour entries yet.</p>
+{% endif %}
+{% if hour_attendance %}
+<div class="card mb-3" id="eval-hours">
+  <div class="card-header"><h2 class="card-title">Project hours</h2><span class="ms-auto small text-secondary">This semester</span></div>
+  <div class="list-group list-group-flush small">
+    {% for row in hour_attendance %}
+    <div class="list-group-item d-flex flex-wrap gap-2 align-items-baseline">
+      <span class="flex-fill min-w-0">{{ row.name }} <span class="text-secondary">{{ row.roll }}</span></span>
+      <span class="text-nowrap">{% if row.attendance %}{{ row.attendance.present_count }} of {{ row.attendance.total }}{% else %}Attendance unrecorded{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% if other %}
+  <div class="card mb-3 eval-other">
+    <div class="card-header"><h2 class="card-title">Reviewer's evaluation</h2><div class="card-actions">{% status_badge "Submitted" %}</div></div>
+    <div class="list-group list-group-flush small">
+      {% for sc in other_scores %}<div class="list-group-item d-flex flex-wrap gap-2">{{ sc.member.enrollment.student.user.full_name }}<span class="ms-auto">{% if sc.absent %}AB · {% endif %}<span class="text-secondary">{{ other.get_kind_display }} share</span> <strong>{{ sc.scaled|floatformat:"-2" }}</strong> of {{ other.scale_max|floatformat:"-2" }}</span></div>{% endfor %}
+    </div>
+    {% if other.remarks %}<div class="card-body small text-secondary">“{{ other.remarks|linebreaksbr }}”</div>{% endif %}
+  </div>
+{% endif %}
+<details class="card mb-3 disclosure eval-files" id="eval-files">
+  <summary class="card-header"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i><h2 class="card-title">Files</h2><span class="ms-auto small">{% if missing_docs %}<span data-missing-docs><i class="ti ti-alert-triangle text-warning me-1" aria-hidden="true"></i>Missing: {{ missing_docs|join:", " }}</span>{% elif evaluation.status != "SUBMITTED" %}<span class="text-secondary">{{ files|length }} document{{ files|length|pluralize }}</span>{% endif %}</span></summary>
+  <div class="list-group list-group-flush small">
+    {% if evaluation.status == "SUBMITTED" %}
+      {% for f in evaluated %}<div class="list-group-item">{% include "evaluations/_doc_row.html" with name=f.submission.document.name version=f.version %}</div>
+      {% empty %}<div class="list-group-item text-secondary">No files were uploaded when this was submitted.</div>{% endfor %}
+    {% else %}
+      {% for doc, sub, current in files %}<div class="list-group-item">{% if current %}{% include "evaluations/_doc_row.html" with name=doc.name version=current %}{% else %}{{ doc.name }} · {% if doc.required %}<span class="text-warning">missing</span>{% else %}<span class="text-secondary">optional · not uploaded</span>{% endif %}{% endif %}</div>
+      {% empty %}<div class="list-group-item text-secondary">No documents asked for.</div>{% endfor %}
+    {% endif %}
+  </div>
+  {% if evaluation.status == "SUBMITTED" %}<div class="card-footer small text-secondary">The versions assessed at submission.</div>
+  {% elif missing_docs and may_edit %}<div class="card-footer small text-secondary">A missing document never stops marking.</div>{% endif %}
+</details>

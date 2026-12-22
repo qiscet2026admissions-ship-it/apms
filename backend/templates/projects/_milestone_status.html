@@ -1,0 +1,1 @@
+{% with tone=status.0 word=status.1 detail=status.2 %}<p class="ms-status tone-{{ tone }}" data-status-line>{% if word %}<span class="ms-status-word">{{ word }}</span>{% endif %}{% if word and detail %} · {% endif %}{% if detail %}<span class="ms-status-detail">{{ detail }}</span>{% endif %}</p>{% endwith %}

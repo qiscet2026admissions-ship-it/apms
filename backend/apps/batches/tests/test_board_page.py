@@ -6,6 +6,7 @@ import pytest
 from django.urls import reverse
 
 from apps.batches import services
+from apps.dashboard import overview
 from conftest import enrollment_ids
 
 
@@ -55,7 +56,8 @@ def test_new_batch_picker_has_one_leader_choice_per_row_shown_only_when_ticked(c
 def test_batches_are_one_list_with_mine_first(client, board):
     _batch(board, "menon", 1, ["22CS001", "22CS002"])
     _batch(board, "kumar", 2, ["22CS003", "22CS004"])
-    html = _html(client, board["kumar"], board["url"])
+    html = _html(client, board["kumar"], board["url"] + "?view=batches")
+    html = html[html.index('class="row row-cards"') :]
     assert "Other Mentors" not in html and "My Batches</h2>" not in html
     assert html.index("Batch 2</strong>") < html.index("Batch 1</strong>")  # own Batch first
     batch1 = html[html.index("Batch 1</strong>") :][:400]
@@ -130,24 +132,59 @@ def test_a_failed_create_keeps_the_number_field_open(client, board):
     assert "Create Batch <span data-number-label>7</span>" in html
 
 
-def test_each_batch_is_one_line_until_opened(client, board):
-    _batch(board, "kumar", 1, ["22CS001", "22CS002", "22CS003"])
-    html = _html(client, board["kumar"], board["url"])
-    row = html[html.index('<details class="list-group-item disclosure') :]
-    row = row[: row.index("</details>")]
-    summary = row[: row.index("</summary>")]
-    assert "Batch 1</strong>" in summary and "3 students · Leader User 22CS001" in summary
-    assert "22CS002" not in summary and "22CS002" in row  # members inside, shown when opened
+def _card(html, batch):
+    card = html[html.index(f'id="batch-{batch.pk}"') :]
+    return card[: card.index("</article>")]
+
+
+def test_each_batch_shows_its_team_without_opening(client, board):
+    batch = _batch(board, "kumar", 1, ["22CS001", "22CS002", "22CS003"])
+    html = _html(client, board["kumar"], board["url"] + "?view=batches")
+    card = _card(html, batch)
+    assert "<summary>" not in card.split('class="member-list"')[0]
+    assert "Batch 1</strong><span>User EMP1088</span>" in card
+    assert all(roll in card for roll in ("22CS001", "22CS002", "22CS003"))
+    assert card.count(">Leader</span>") == 1
     assert "Batches</h2>" in html and 'Batches <span class="badge' not in html  # no count badge
 
 
-def test_ineligible_member_is_flagged_once_on_the_closed_row(client, board):
+def test_a_card_opens_the_project_and_shows_its_milestone_state(client, board, head):
+    batch = _batch(board, "kumar", 1, ["22CS001", "22CS002"])
+    for user in (head, board["kumar"]):
+        card = _card(_html(client, user, board["url"] + "?view=batches"), batch)
+        assert reverse("projects:detail", args=[batch.project.pk]) in card
+        assert overview.batch_states(board["o"].semester, batch_ids=[batch.pk])[0].label in card
+
+
+def test_progress_bar_goes_once_everyone_is_placed(client, board):
+    _batch(board, "kumar", 1, ["22CS001", "22CS002", "22CS003"])
+    _batch(board, "menon", 2, ["22CS004", "22CS005", "22CS006"])
+    html = _html(client, board["kumar"], board["url"])
+    assert 'aria-label="Students assigned"' not in html and "Confirm Batches" in html
+
+
+def test_students_are_listed_batch_by_batch(client, board):
+    _batch(board, "kumar", 2, ["22CS001", "22CS003"])
+    _batch(board, "menon", 1, ["22CS002", "22CS004"])
+    client.force_login(board["kumar"])
+    response = client.get(board["url"] + "?view=students")
+    rows = [
+        (r["batch"].number if r["batch"] else None, r["student"].roll_number)
+        for r in response.context["student_rows"]
+    ]
+    assert rows[:6] == [
+        (None, "22CS005"), (None, "22CS006"), (1, "22CS002"), (1, "22CS004"), (2, "22CS001"), (2, "22CS003"),
+    ]  # fmt: skip
+    assert response.content.decode().count('class="student-group"') >= 3
+
+
+def test_ineligible_members_are_flagged_in_the_roster(client, board):
     batch = _batch(board, "kumar", 1, ["22CS001", "22CS002", "22CS003"])
     for m in batch.members.all()[:2]:  # Detained students stop being eligible when the board syncs
         m.enrollment.student.status = "DETAINED"
         m.enrollment.student.save()
-    html = _html(client, board["kumar"], board["url"])
-    assert html.count("Ineligible members") == 1
+    html = _html(client, board["kumar"], board["url"] + "?view=batches")
+    assert _card(html, batch).count("Not eligible") == 2
 
 
 # ---------------------------------------------------- Edit Batch matches the board

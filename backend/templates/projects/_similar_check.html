@@ -1,0 +1,10 @@
+{% comment %}A private check of unsaved text: only the person who asked sees it, and typing clears it.{% endcomment %}
+<div class="pd-similar-result" data-token="{{ check.token }}" data-url="{{ check.url }}"{% if check.poll %} data-poll="{{ check.poll }}"{% endif %} role="status">
+  <span class="pd-similar-private">Private preview · Only you can see this check</span>
+  {% if check.ring %}
+    {% include "projects/_similar_ring.html" with ring=check.ring small=True %}
+  {% else %}
+    <span class="pd-similar-line">{{ check.line }}</span>
+    {% if check.note %}<span class="pd-similar-note">{{ check.note }}</span>{% endif %}
+  {% endif %}
+</div>

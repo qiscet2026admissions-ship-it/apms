@@ -34,8 +34,8 @@ def test_milestones_tab_shows_the_same_labels_without_locked_or_pending(client, 
     _dates(project, 10, 20, 30)
     client.force_login(section["kumar"])
     html = client.get(reverse("projects:detail", args=[project.pk]) + "?tab=milestones").content.decode()
-    tab = html.split('milestone-list"')[1]
-    assert ">Current</span>" in tab and ">Not started</span>" in tab
+    tab = html.split('class="ms-strip"')[1]
+    assert ", Current</span>" in tab and ", Not started</span>" in tab
     assert ">Locked<" not in tab and ">Pending<" not in tab and "ti-lock" not in tab
 
 

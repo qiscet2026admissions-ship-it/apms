@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Coordinators{% endblock %}
+{% block page_title %}Coordinators{% endblock %}
+{% block page_meta %}{{ assigned }} coordinator{{ assigned|pluralize }} · until you remove them{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>Year</th><th>Coordinators</th></tr></thead>
+      <tbody>
+        {% for year in years %}
+        <tr id="year-{{ year.pk }}">
+          <td class="fw-medium text-nowrap">{{ year }}</td>
+          <td>
+            {% for duty in year.duties %}
+            <div class="d-flex flex-wrap align-items-center gap-2{% if not forloop.last %} mb-2{% endif %}">
+              <span>{{ duty.faculty.user.full_name }} <span class="text-secondary">{{ duty.faculty.employee_id }}</span></span>
+              <form method="post" class="ms-auto" onsubmit="return confirm('Remove {{ duty.faculty.user.full_name|escapejs }} from {{ year }}?')">{% csrf_token %}
+                <input type="hidden" name="action" value="remove">
+                <input type="hidden" name="year" value="{{ year.pk }}">
+                <input type="hidden" name="duty" value="{{ duty.pk }}">
+                <button class="btn btn-sm btn-ghost-danger">Remove</button>
+              </form>
+            </div>
+            {% empty %}
+            <span class="text-secondary">None</span>
+            {% endfor %}
+            {% if year.choices %}
+            <form method="post" class="d-flex flex-wrap align-items-center gap-2{% if year.duties %} mt-2{% endif %}">{% csrf_token %}
+              <input type="hidden" name="action" value="add">
+              <input type="hidden" name="year" value="{{ year.pk }}">
+              <label class="visually-hidden" for="add-{{ year.pk }}">Mentor for {{ year }}</label>
+              <select id="add-{{ year.pk }}" name="faculty" class="form-select form-select-sm" style="width:16rem;max-width:100%" required>
+                <option value="">Add a Mentor…</option>
+                {% for person in year.choices %}<option value="{{ person.pk }}">{{ person.label }}</option>{% endfor %}
+              </select>
+              <button class="btn btn-sm">Add</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

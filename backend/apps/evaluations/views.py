@@ -15,9 +15,10 @@ from django.utils import timezone
 from apps.academics.models import branch_choices, offering_sort_key, section_choices
 from apps.batches.models import Batch, SectionOffering
 from apps.core import roles
-from apps.core.permissions import ActionNotAllowed, can, require
+from apps.core.permissions import ActionNotAllowed, can, decide, require
 from apps.reviews.models import Review, ReviewDocument, ReviewSession
-from apps.reviews.scheduling import marking_closed, reviewer_for
+from apps.reviews.policies import coordinator_year_ids
+from apps.reviews.scheduling import reviewer_for
 from apps.years.services import lock_semester
 
 from . import services
@@ -161,8 +162,11 @@ def worklist(request):
 @login_required
 def progress(request, review_id):
     review = get_object_or_404(Review.objects.select_related("semester__academic_year"), pk=review_id)
-    require(request.user, "review.extend_evaluation", review)
+    may_extend = can(request.user, "review.extend_evaluation", review)
+    if not may_extend and not coordinator_year_ids(request.user):
+        require(request.user, "review.extend_evaluation", review)
     if request.method == "POST":
+        require(request.user, "review.extend_evaluation", review)
         try:
             date = datetime.date.fromisoformat(request.POST.get("date", ""))
         except ValueError:
@@ -182,10 +186,10 @@ def progress(request, review_id):
     batches = Batch.objects.filter(offering__semester=review.semester).select_related(
         "offering__year", "offering__branch", "offering__section", "mentor_assignment__faculty__user"
     )
+    if not may_extend:
+        batches = batches.filter(offering__year_id__in=coordinator_year_ids(request.user))
     offerings = list(
-        SectionOffering.objects.filter(batches__in=batches)
-        .distinct()
-        .select_related("year", "branch", "section")
+        SectionOffering.objects.filter(batches__in=batches).distinct().select_related("year", "branch", "section")
     )
     offerings.sort(key=offering_sort_key)
     published = set(review.publications.values_list("offering_id", flat=True))
@@ -249,6 +253,8 @@ def progress(request, review_id):
         {
             "review": review,
             "rows": rows,
+            "may_extend": may_extend,
+            "overdue_count": 0 if may_extend else len(services.late_marks(review, scheduled)),
             # Reopening is explained only when a submitted evaluation (with its Reopen button) is listed.
             "may_reopen_any": any(
                 ev and ev.status == Evaluation.Status.SUBMITTED for r in rows for ev in (r["mentor"], r["reviewer"])
@@ -306,6 +312,12 @@ def _save_evaluation(request, evaluation):
     try:
         if request.POST.get("action") == "submit":
             services.submit(request.user, evaluation, marks, absent, remarks)
+            admin_only = request.user.has_role(roles.ADMIN) and not (
+                request.user.has_role(roles.MENTOR) or request.user.has_role(roles.REVIEWER)
+            )
+            if admin_only:
+                messages.success(request, "Evaluation submitted and locked.")
+                return redirect("evaluations:progress", evaluation.review_id)
             nxt = services.next_to_evaluate(request.user, evaluation.review, evaluation.batch, evaluation.kind)
             if nxt is None:
                 messages.success(request, "Evaluation submitted and locked.")
@@ -330,6 +342,60 @@ def _save_evaluation(request, evaluation):
             return JsonResponse({"ok": False, "error": exc.reason}, status=400)
         messages.error(request, exc.reason)
     return redirect(request.path)
+
+
+def _marksheet(evaluation, saved, scores):
+    marks = {(mark.criterion_id, mark.member_id): mark.score for mark in saved}
+    current = {member.pk for member in services.members(evaluation.batch)}
+    assessed = {member.pk for member in services.assessment_members(evaluation)}
+    students = [
+        {
+            "score": score,
+            "member": score.member,
+            "left": score.member.pk not in current and score.member.pk not in assessed,
+            "missing": 0,
+        }
+        for score in scores
+    ]
+    sections = []
+    first_individual = first_group = None
+    group_missing = 0
+    for section in evaluation.rubric.sections.all():
+        criteria = list(section.criteria.all())
+        rows = []
+        group_marks = []
+        if section.kind == "GROUP":
+            first_group = first_group or section.pk
+            group_marks = [{"criterion": c, "value": marks.get((c.pk, None), "")} for c in criteria]
+            group_missing += sum(cell["value"] == "" for cell in group_marks)
+        else:
+            first_individual = first_individual or section.pk
+            for student in students:
+                cells = [{"criterion": c, "value": marks.get((c.pk, student["member"].pk), "")} for c in criteria]
+                if not student["score"].absent:
+                    student["missing"] += sum(cell["value"] == "" for cell in cells)
+                rows.append({"student": student, "cells": cells})
+        sections.append(
+            {
+                "section": section,
+                "criteria": criteria,
+                "rows": rows,
+                "group_marks": group_marks,
+                "weight_hundredths": int(section.weight_pct * 100),
+            }
+        )
+    return {
+        "sections": sections,
+        "students": students,
+        "first_individual": first_individual,
+        "first_group": first_group,
+        "group_missing": group_missing,
+        "scoring": {
+            "weighted_max": int(evaluation.rubric.total_max * 10_000),
+            "scale_hundredths": int(evaluation.scale_max * 100),
+            "places": evaluation.review.score_decimals,
+        },
+    }
 
 
 @login_required
@@ -370,32 +436,13 @@ def evaluation_form(request, review_id, batch_id, kind):
         if saving:
             return _save_evaluation(request, evaluation)
 
-    may_edit = can(request.user, "evaluation.edit", evaluation)
-    opens = marking_closed(review, batch) if evaluation.status != "SUBMITTED" else None
+    editing = decide(request.user, "evaluation.edit", evaluation)
 
     if evaluation.pk:  # marks, absences and the rubric load once for every helper below
         prefetch_related_objects([evaluation], "marks", "absences", "rubric__sections__criteria")
     saved = services.saved_marks(evaluation)
     absent = services.absent_ids(evaluation)
-    members = services.score_roster(evaluation, saved, absent)
-    marks = {(m.criterion_id, m.member_id): m.score for m in saved}
-    sections = []
-    for s in evaluation.rubric.sections.all():
-        criteria = []
-        for c in s.criteria.all():
-            if s.kind == "GROUP":
-                criteria.append({"c": c, "value": marks.get((c.pk, None), "")})
-            else:
-                criteria.append(
-                    {
-                        "c": c,
-                        "cells": [
-                            {"member": m, "value": marks.get((c.pk, m.pk), ""), "absent": m.pk in absent}
-                            for m in members
-                        ],
-                    }
-                )
-        sections.append({"s": s, "criteria": criteria})
+    scores = services.student_scores(evaluation, saved, absent)
     other = None
     reviewer_absent = services.absent_at_review(review, batch) if kind == "MENTOR" else set()
     if kind == "MENTOR":
@@ -443,14 +490,13 @@ def evaluation_form(request, review_id, batch_id, kind):
         if kind == "REVIEWER":
             from apps.projects.services import attendance_counts
 
-            students = [member.enrollment.student for member in members]
+            students = [score.member.enrollment.student for score in scores]
             counts = attendance_counts(project, students)
             if counts:
                 hour_attendance = [
                     {"name": student.user.full_name, "roll": student.roll_number, "attendance": counts.get(student.pk)}
                     for student in students
                 ]
-    scores = services.student_scores(evaluation, saved, absent)
     return render(
         request,
         "evaluations/form.html",
@@ -464,23 +510,11 @@ def evaluation_form(request, review_id, batch_id, kind):
             "evaluation": evaluation,
             "nav": services.batch_navigation(request.user, review, batch, kind),
             "kind_slug": kind.lower(),
-            "may_edit": may_edit,
-            "opens": opens,
-            "sections": sections,
-            # AB sits beside each student's marks when there are individual marks; else in Attendance & scores.
-            "ab_in_marks": any(sec["s"].kind != "GROUP" for sec in sections),
-            # The AB help sits under the first table of individual marks, where the first AB box is.
-            "ab_help_at": next((sec["s"].pk for sec in sections if sec["s"].kind != "GROUP"), None),
-            "members": members,
-            "absent": absent,
+            "may_edit": editing.allowed,
+            "read_only_reason": "This evaluation is submitted and locked."
+            if evaluation.status == Evaluation.Status.SUBMITTED
+            else editing.reason,
             "scores": scores,
-            "totals": {sc.member.pk: sc.total for sc in scores},
-            "total_max": scores[0].total_max if scores else None,
-            "scaled": {sc.member.pk: sc.scaled for sc in scores},  # phone Score lines without JS
-            # Students with at least one mark (a Group mark counts for all): the others show a dash, not 0.
-            "marked": {sc.member.pk for sc in scores}
-            if any(m.member_id is None for m in saved)
-            else {m.member_id for m in saved},
             "missing": services.missing_marks(evaluation),
             "missing_docs": services.missing_documents(review, batch, files),
             "files": files,
@@ -491,14 +525,51 @@ def evaluation_form(request, review_id, batch_id, kind):
             "reviewer_absent": reviewer_absent,
             "other_scores": services.student_scores(other) if other else None,
             "deadline": services.deadline_for(review, evaluation),
-            "scoring": {
-                "sections": [
-                    {"id": s["s"].pk, "kind": s["s"].kind, "weight": float(s["s"].weight_pct)} for s in sections
-                ],
-                "total_max": float(evaluation.rubric.total_max),
-                "scale": float(evaluation.scale_max),
-                "places": evaluation.review.score_decimals,
-                "members": [m.pk for m in members],
-            },
+            **_marksheet(evaluation, saved, scores),
         },
     )
+
+
+def _remind_batches(review, years, data):
+    batches = Batch.objects.filter(offering__semester=review.semester, offering__year_id__in=years).select_related(
+        "offering__year", "offering__branch", "offering__section", "mentor_assignment__faculty__user"
+    )
+    year = data.get("year") or ""
+    if year.isdigit():
+        if int(year) not in years:
+            return batches.none()
+        batches = batches.filter(offering__year_id=int(year))
+    if (data.get("branch") or "").isdigit():
+        batches = batches.filter(offering__branch_id=int(data["branch"]))
+    if (data.get("sec") or "").isdigit():
+        batches = batches.filter(offering__section_id=int(data["sec"]))
+    return batches
+
+
+@login_required
+def remind_overdue(request, review_id):
+    """Preview, then remind every late Mentor and Reviewer in the coordinator's current filters."""
+    from apps.reviews.policies import _review_not_completed, _semester_editable
+
+    review = get_object_or_404(Review.objects.select_related("semester__academic_year"), pk=review_id)
+    years = coordinator_year_ids(request.user)
+    if not years:
+        raise ActionNotAllowed("Your role does not allow this action.")
+    for check in (_semester_editable, _review_not_completed):
+        result = check(request.user, review)
+        if result is not None:
+            raise ActionNotAllowed(result.reason)
+    data = request.POST if request.method == "POST" else request.GET
+    kept = {key: data.get(key, "") for key in ("year", "branch", "sec")}
+    marks = services.mark_late_duplicates(services.late_marks(review, _remind_batches(review, years, kept)))
+    back = reverse("evaluations:progress", args=[review.pk])
+    query = urlencode({k: v for k, v in kept.items() if v})
+    if query:
+        back = f"{back}?{query}"
+    ctx = {"review": review, "plan": marks, "back": back, "kept": kept}
+    if request.method == "POST":
+        sent, skipped, gone = services.send_late_marks(request.user, review, marks, request.POST.getlist("task"))
+        ctx.update(done=True, sent=sent, skipped=skipped, gone=gone)
+    ctx["sendable"] = sum(1 for mark in marks if not mark.duplicate)
+    ctx["recipients"] = len({mark.recipient.pk for mark in marks if not mark.duplicate})
+    return render(request, "evaluations/remind.html", ctx)

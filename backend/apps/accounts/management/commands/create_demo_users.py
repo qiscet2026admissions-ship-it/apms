@@ -1,9 +1,14 @@
+import re
+
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.academics.models import Branch, Department, Faculty, Section, Student, YearDefinition
+from apps.accounts import services as accounts
+from apps.accounts.demo_media import attach_photo
 from apps.accounts.models import User
 from apps.core import roles
+from apps.core.permissions import ActionNotAllowed
 
 # login_id, name, roles, must change password, faculty department / student placement
 DEMO_USERS = [
@@ -12,9 +17,20 @@ DEMO_USERS = [
     ("EMP1021F", "Dr. S. Rao", [roles.MENTOR, roles.REVIEWER], False, "CSE"),  # her faculty login
     ("EMP1088", "Dr. A. Kumar", [roles.MENTOR, roles.REVIEWER], False, "CSE"),
     ("EMP1102", "Dr. P. Shah", [roles.REVIEWER], False, "ECE"),
+    ("EMP1005", "Dr. M. Iyer", [roles.REVIEWER], False, "CSE"),  # also Head of Department: see HOD below
     ("22CS041", "Priya N", [roles.STUDENT], False, ("CSE", 4, 7, "II")),
     ("22CS099", "New Student", [roles.STUDENT], True, ("CSE", 4, 7, "II")),
 ]
+
+# A dedicated Head of Department login for a faculty member, as an Admin appoints one (BR-323).
+HOD = {"login_id": "HOD_CSE_ECE", "faculty": "EMP1005", "branches": ["CSE", "ECE"], "admin": "EMP0001"}
+
+
+def demo_contact(employee_id, full_name):
+    """A demo faculty member's email on the reserved .example domain, and a mobile of 90000 + the ID's digits:
+    "Dr. A. Kumar", EMP1088 -> a.kumar@college.example, 9000001088."""
+    handle = re.sub(r"\.+", ".", full_name.removeprefix("Dr. ").replace(" ", ".")).lower()
+    return {"email": f"{handle}@college.example", "phone": "9" + re.sub(r"\D", "", employee_id).rjust(9, "0")}
 
 
 class Command(BaseCommand):
@@ -40,7 +56,12 @@ class Command(BaseCommand):
             if user is None:
                 user = User.objects.create_user(login_id, name, password, is_staff=roles.ADMIN in role_codes)
             user.must_change_password = must_change
-            user.save(update_fields=["must_change_password"])
+            fields = ["must_change_password"]
+            if isinstance(extra, str) and not (user.email or user.phone):  # faculty: contacts for the HoD pages
+                for field, value in demo_contact(login_id, name).items():
+                    setattr(user, field, value)
+                fields += ["email", "phone"]
+            user.save(update_fields=fields)
             for code in role_codes:
                 user.grant_role(code)
             if isinstance(extra, str):
@@ -49,7 +70,7 @@ class Command(BaseCommand):
                 )
             elif isinstance(extra, tuple):
                 branch, year, semester, section = extra
-                Student.objects.get_or_create(
+                student, _ = Student.objects.get_or_create(
                     user=user,
                     defaults={
                         "roll_number": login_id,
@@ -59,5 +80,24 @@ class Command(BaseCommand):
                         "current_section": Section.objects.get(code=section),
                     },
                 )
+                attach_photo(student)
             self.stdout.write(f"{login_id:8}  {name:14}  {', '.join(roles.LABELS[c] for c in role_codes)}")
+        self._appoint_hod(password)
         self.stdout.write(self.style.SUCCESS(f"Password for all: {password}"))
+
+    def _appoint_hod(self, password):
+        if not User.objects.filter(login_id=HOD["login_id"]).exists():
+            try:
+                appointment = accounts.appoint_hod(
+                    User.objects.get(login_id=HOD["admin"]),
+                    faculty=Faculty.objects.get(employee_id=HOD["faculty"]),
+                    login_id=HOD["login_id"],
+                    initial_password=password,
+                    branches=Branch.objects.filter(code__in=HOD["branches"]),
+                )
+            except ActionNotAllowed as exc:
+                raise CommandError(f"Head of Department login {HOD['login_id']}: {exc.reason}") from None
+            accounts.password_changed(appointment.user)  # signs in with the demo password, like every demo login
+        hod = User.objects.get(login_id=HOD["login_id"])
+        branches = ", ".join(HOD["branches"])
+        self.stdout.write(f"{hod.login_id:8}  {hod.full_name:14}  {roles.LABELS[roles.HOD]} ({branches})")

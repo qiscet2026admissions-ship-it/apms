@@ -6,15 +6,7 @@ from apps.academics.models import ProjectDomain
 from apps.core.permissions import ActionNotAllowed
 
 from . import services
-from .models import DEFINITION_FIELDS, Project
-
-
-class DefinitionForm(TablerForm):
-    title = forms.CharField(label="Problem title", max_length=500)
-    description = forms.CharField(label="Problem description", widget=forms.Textarea(attrs={"rows": 4}))
-    abstract = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
-    objectives = forms.CharField(widget=forms.Textarea(attrs={"rows": 4}))
-    scope = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
+from .models import Project
 
 
 class DomainChoiceField(forms.ModelChoiceField):
@@ -50,11 +42,6 @@ class ProfileForm(TablerForm):
 
     def clean_keywords(self):
         return self._clean_list("keywords")
-
-
-class ProposalForm(TablerForm):
-    field_name = forms.ChoiceField(label="Change", choices=list(DEFINITION_FIELDS.items()))
-    proposed_value = forms.CharField(label="Proposed text", widget=forms.Textarea(attrs={"rows": 3}))
 
 
 class ExtensionForm(TablerForm):

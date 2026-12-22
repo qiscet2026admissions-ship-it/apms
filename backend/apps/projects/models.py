@@ -315,3 +315,11 @@ from .deliverable_models import (  # noqa: E402,F401
     ReviewSessionMark,
     WorkspacePlace,
 )
+from .problem_models import (  # noqa: E402,F401
+    ProblemDraft,
+    ProblemDraftConflict,
+    ProblemDraftSection,
+    ProblemSubmission,
+    ProblemVersion,
+)
+from .similarity_models import SimilarityPair, SimilarityText  # noqa: E402,F401

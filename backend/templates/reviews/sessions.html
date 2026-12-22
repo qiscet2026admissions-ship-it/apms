@@ -23,6 +23,7 @@
           <button class="btn btn-sm" data-auto-submit-button>Show</button>
           <div class="ms-auto small text-end">
             <div class="{% if s.scheduled == s.total %}text-success{% else %}text-warning{% endif %}"><i class="ti {% if s.scheduled == s.total %}ti-circle-check{% else %}ti-alert-triangle{% endif %} me-1" aria-hidden="true"></i>{{ s.scheduled }} of {{ s.total }} Batches have a session</div>
+            {% if published_lock %}<div>Scheduled. The Head of Projects can still change it.</div>{% endif %}
           </div>
         </form>
         {% if s.sessions %}

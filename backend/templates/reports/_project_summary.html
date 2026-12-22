@@ -1,0 +1,38 @@
+<div class="table-responsive project-report-summary" tabindex="0" role="region" aria-label="{{ ctx.report.title }} table">
+  <table class="table table-sm project-report-table{% if result.header_groups %} project-report-performance{% endif %}" data-no-sno>
+    {% for label, span in result.header_groups %}<colgroup span="{{ span }}"></colgroup>{% endfor %}
+    <thead>
+      {% if result.header_groups %}
+      <tr>
+        <th scope="col" rowspan="2" class="project-report-key">{{ result.headers.0 }}</th>
+        {% for label, span in result.header_groups %}
+          {% if label %}<th colspan="{{ span }}" scope="colgroup">{{ label }}</th>{% endif %}
+        {% endfor %}
+      </tr>
+      {% endif %}
+      <tr>
+        {% for label in result.headers %}
+          {% if not result.header_groups or not forloop.first %}
+          <th scope="col" class="{% if forloop.first %}project-report-key{% else %}text-end{% endif %}">{{ label }}</th>
+          {% endif %}
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row, meta in zipped_rows %}
+      <tr>
+        <th scope="row" class="project-report-key">{{ row.0 }}</th>
+        {% for value in row|slice:"1:" %}<td class="text-end tabular">{{ value }}</td>{% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% if result.totals_row %}
+    <tfoot>
+      <tr>
+        <th scope="row" class="project-report-key">{{ result.totals_row.0 }}</th>
+        {% for value in result.totals_row|slice:"1:" %}<td class="text-end tabular">{{ value }}</td>{% endfor %}
+      </tr>
+    </tfoot>
+    {% endif %}
+  </table>
+</div>

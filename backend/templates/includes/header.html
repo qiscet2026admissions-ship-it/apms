@@ -4,7 +4,15 @@
       <i class="ti ti-calendar-event me-1" aria-hidden="true"></i>{% if academic_context %}{{ academic_context }}{% else %}No active academic year{% endif %}
     </div>
     {% if user.is_authenticated %}
-    {% if current_role and current_role != "STUDENT" %}
+    {% if current_role == "HOD" %}{# the HoD's own students, Batches and Mentors, in the semester of the page it starts from #}
+    {% if not search_page %}<form method="get" action="{% url 'dashboard:hod_search' %}" class="header-search-form me-3" role="search">
+      {% if hod_scope.semester %}<input type="hidden" name="semester" value="{{ hod_scope.semester.pk }}">{% endif %}
+      <div class="input-icon">
+        <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>
+        <input type="search" name="q" class="form-control form-control-sm header-search" placeholder="Search students, Batches, Mentors" aria-label="Search students, Batches and Mentors">
+      </div>
+    </form>{% endif %}
+    {% elif current_role and current_role != "STUDENT" %}
     <form method="get" action="{% url 'projects:list' %}" class="header-search-form me-3" role="search">
       <div class="input-icon">
         <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>

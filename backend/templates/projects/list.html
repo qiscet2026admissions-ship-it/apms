@@ -55,8 +55,8 @@ The Mentor column is left out when the list holds only the viewer's own Batches.
       <tbody>
       {% for p in projects %}
         {% ifchanged p.batch.offering_id %}<tr><th colspan="6" scope="colgroup" class="bg-surface-secondary fw-medium text-body">{{ p.batch.offering }}</th></tr>{% endifchanged %}
-        <tr class="position-relative">
-          <td class="text-nowrap"><a href="{% url 'projects:detail' p.pk %}" class="stretched-link">Batch {{ p.batch.number }}</a>{% if not p.mine and current_role == "MENTOR" %} <span class="badge bg-secondary-lt">Read only</span>{% endif %}
+        <tr>
+          <td class="text-nowrap"><a href="{% url 'projects:detail' p.pk %}" data-project-link>Batch {{ p.batch.number }}</a>{% if not p.mine and current_role == "MENTOR" %} <span class="badge bg-secondary-lt">Read only</span>{% endif %}
             <div class="d-md-none small text-secondary text-wrap">{{ p.title|default:"No problem defined yet" }}</div>
             {% if p.status != "ACTIVE" %}<div class="d-md-none mt-1">{% status_badge p.get_status_display %}</div>{% endif %}</td>
           <td class="wrap d-none d-md-table-cell">{{ p.title|default:"No problem defined yet" }}</td>
@@ -75,3 +75,4 @@ The Mentor column is left out when the list holds only the viewer's own Batches.
   {% if page.has_other_pages %}{% include "includes/pagination.html" %}{% elif projects %}<div class="card-footer small text-secondary">{{ total }} {% if mine_only %}Batch{{ total|pluralize:",es" }}{% else %}project{{ total|pluralize }}{% endif %}</div>{% endif %}
 </div>
 {% endblock %}
+{% block extra_js %}<script src="{% asset 'js/project-list.js' %}"></script>{% endblock %}

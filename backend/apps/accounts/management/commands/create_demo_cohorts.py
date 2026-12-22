@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from apps.academics.models import Branch, Department, Faculty, Section, Student, YearDefinition
+from apps.accounts.management.commands.create_demo_users import demo_contact
 from apps.accounts.models import Role, User, UserRole
 from apps.core import roles
 
@@ -42,37 +43,57 @@ class Command(BaseCommand):
         parser.add_argument("--per-section", type=int, default=60, help="Students in each Section (default 60).")
         parser.add_argument("--faculty", type=int, default=40, help="Mentor/Reviewer faculty (default 40).")
         parser.add_argument("--password", default="Demo@2026", help="Password for every new account.")
+        parser.add_argument("--years", default="1,2,3,4", help="Year numbers to fill, comma-separated.")
+        parser.add_argument("--branches", default="", help="Branch codes to fill (default: all ten).")
+        parser.add_argument("--sections", default="", help="Section codes to fill (default: I–V).")
+        parser.add_argument(
+            "--only-empty", action="store_true", help="Leave a Section that already has students as it is."
+        )
 
     def handle(self, *args, per_section, faculty, password, **options):
         if not settings.DEBUG:
             raise CommandError("Demo data is only for development (DEBUG=True).")
-        years = list(YearDefinition.objects.filter(year_number__in=INTAKE))
-        if len(years) != len(INTAKE):
+        wanted_years = {int(n) for n in options["years"].split(",") if n.strip()}
+        years = list(YearDefinition.objects.filter(year_number__in=set(INTAKE) & wanted_years))
+        if len(years) != len(set(INTAKE) & wanted_years):
             raise CommandError("Run create_demo_users first.")
+        codes = {c.strip() for c in options["branches"].split(",") if c.strip()}
+        self.branches = [b for b in BRANCHES if not codes or b[0] in codes]
+        picked = {c.strip() for c in options["sections"].split(",") if c.strip()}
+        self.sections = [
+            (letter, code) for letter, code in zip("ABCDE", SECTIONS, strict=True) if not picked or code in picked
+        ]
+        self.only_empty = options["only_empty"]
         self.rng = random.Random(2026)
         self.hashed = make_password(password)
         self.taken = set(User.objects.values_list("login_id", flat=True))
 
         with transaction.atomic():
-            for code, name, _ in BRANCHES:
+            for code, name, _ in self.branches:
                 dept, _ = Department.objects.get_or_create(code=code, defaults={"name": name})
                 Branch.objects.get_or_create(code=code, defaults={"department": dept, "name": name})
-            for code in SECTIONS:
+            for _, code in self.sections:
                 Section.objects.get_or_create(code=code, defaults={"display_name": f"Section {code}"})
             students = sum(self._students(year, per_section) for year in years)
             added = self._faculty(faculty)
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"{students} students and {added} faculty added. Semester I of I–IV Year now has "
-                f"{Student.objects.filter(status='ACTIVE').count()} Active students across {len(BRANCHES)} branches "
-                f"× {len(SECTIONS)} Sections. Password for new accounts: {password}"
+                f"{students} students and {added} faculty added. Semester I now has "
+                f"{Student.objects.filter(status='ACTIVE').count()} Active students across {len(self.branches)} "
+                f"branches × {len(self.sections)} Sections. Password for new accounts: {password}"
             )
         )
 
-    def _users(self, logins, names):
+    def _users(self, logins, names, contact=False):
         return User.objects.bulk_create(
-            User(login_id=login, full_name=name, password=self.hashed, must_change_password=False)
+            User(
+                login_id=login,
+                full_name=name,
+                password=self.hashed,
+                must_change_password=False,
+                **(demo_contact(login, name) if contact else {}),
+            )
             for login, name in zip(logins, names, strict=True)
         )
 
@@ -84,9 +105,9 @@ class Command(BaseCommand):
     def _students(self, year, per_section):
         semester_no = year.course_semester(1)
         created = 0
-        for code, _, prefix in BRANCHES:
+        for code, _, prefix in self.branches:
             branch = Branch.objects.get(code=code)
-            for letter, section_code in zip("ABCDE", SECTIONS, strict=True):
+            for letter, section_code in self.sections:
                 section = Section.objects.get(code=section_code)
                 have = Student.objects.filter(
                     branch=branch,
@@ -95,6 +116,8 @@ class Command(BaseCommand):
                     current_section=section,
                     status="ACTIVE",
                 ).count()
+                if have and self.only_empty:
+                    continue
                 rolls, n = [], 0
                 while len(rolls) < per_section - have:
                     n += 1
@@ -121,12 +144,12 @@ class Command(BaseCommand):
 
     def _faculty(self, count):
         """EMP2001, EMP2002 …, spread over the departments."""
-        departments = list(Department.objects.filter(code__in=[b[0] for b in BRANCHES]).order_by("code"))
+        departments = list(Department.objects.filter(code__in=[b[0] for b in self.branches]).order_by("code"))
         ids = [f"EMP{2000 + n}" for n in range(1, count + 1)]
         new = [e for e in ids if e not in self.taken]
         self.taken.update(new)
         names = [f"Dr. {self.rng.choice(FIRST)} {self.rng.choice(INITIALS)}" for _ in new]
-        users = self._users(new, names)
+        users = self._users(new, names, contact=True)
         self._grant(users, roles.MENTOR, roles.REVIEWER)
         Faculty.objects.bulk_create(
             Faculty(user=u, employee_id=u.login_id, department=departments[int(u.login_id[-2:]) % len(departments)])

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Heads of Department{% endblock %}
+{% block page_title %}Heads of Department{% endblock %}
+{% block page_actions %}<a href="{% url 'accounts:hod_appoint' %}" class="btn btn-primary">Appoint HoD</a>{% endblock %}
+{% block content %}
+{% if unassigned %}
+<p class="mb-3">No HoD for {% for b in unassigned %}<a href="{% url 'accounts:hod_appoint' %}?branch={{ b.pk }}" title="{{ b.name }}">{{ b.code }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+{% endif %}
+<div class="card">
+  {% if appointments %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>Head of Department</th><th>Branches</th></tr></thead>
+      <tbody>
+        {% for appt in appointments %}
+        <tr>
+          <td>
+            <a class="fw-medium" href="{% url 'accounts:hod_edit' appt.pk %}">{{ appt.faculty.user.full_name }}</a>
+            <div class="small text-secondary">{{ appt.user.login_id }} · {{ appt.faculty.employee_id }} · {{ appt.faculty.department.code }}</div>
+            {% if not appt.user.is_active %}<div class="small text-danger">Account disabled</div>{% elif appt.faculty.status != "ACTIVE" %}<div class="small text-danger">Faculty record {{ appt.faculty.get_status_display|lower }}</div>{% elif appt.user.must_change_password %}<div class="small text-secondary">Has not changed the initial password</div>{% endif %}
+          </td>
+          <td>{% for b in appt.assigned_branches %}{{ b.code }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-secondary">None, so no access</span>{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-secondary">No Head of Department appointed yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

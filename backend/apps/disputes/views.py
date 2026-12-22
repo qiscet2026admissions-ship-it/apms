@@ -32,6 +32,8 @@ def _pair(request, project):
 @login_required
 def challenge_list(request):
     user = request.user
+    if user.has_role(roles.HOD):
+        raise ActionNotAllowed("Your role does not allow this action.")
     qs = Challenge.objects.filter(review__semester__academic_year__status="ACTIVE").select_related(
         "review",
         "project__batch__offering__year",

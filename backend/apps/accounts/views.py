@@ -9,11 +9,21 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.core import roles
-from apps.core.permissions import ActionNotAllowed, require
+from apps.core.permissions import ActionNotAllowed, can, require
 
 from . import services
-from .forms import ChangePasswordForm, LoginForm, ProfileForm, ResetPasswordForm
-from .models import Role, User
+from .forms import (
+    ChangePasswordForm,
+    HodAppointForm,
+    HodBranchEditForm,
+    LoginForm,
+    ProfileForm,
+    ResetPasswordForm,
+    RollNumberLookupForm,
+    normalize_roll_number,
+)
+from .models import HodAppointment, HodBranchAssignment, Role, User
+from .policies import mentor_password_reset_members
 
 
 class LoginView(auth_views.LoginView):
@@ -141,6 +151,38 @@ def reset_password(request, pk):
 
 
 @login_required
+def mentor_password_lookup(request):
+    require(request.user, "user.reset_student_password")
+    form = RollNumberLookupForm(request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        roll_number = form.cleaned_data["roll_number"]
+        members = mentor_password_reset_members(request.user).values_list(
+            "enrollment__student_id", "enrollment__student__roll_number", "pk"
+        )
+        matches = {student_id: pk for student_id, roll, pk in members if normalize_roll_number(roll) == roll_number}
+        if len(matches) == 1:
+            return redirect("accounts:mentor_student_password_reset", pk=next(iter(matches.values())))
+        form.add_error("roll_number", "Ask Admin for help resetting the password for this roll number.")
+    return render(request, "accounts/mentor_password_lookup.html", {"form": form})
+
+
+@login_required
+def mentor_student_password_reset(request, pk):
+    require(request.user, "user.reset_student_password")
+    members = mentor_password_reset_members(request.user).select_related(
+        "enrollment__student__user", "batch__offering__branch", "batch__offering__section", "batch__offering__year"
+    )
+    membership = get_object_or_404(members, pk=pk)
+    target = membership.enrollment.student.user
+    form = ResetPasswordForm(target, request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        services.reset_student_password(request.user, membership, form.cleaned_data["new_password"])
+        messages.success(request, f"Password reset for {target.full_name}. They must change it at next sign-in.")
+        return redirect("accounts:mentor_password_lookup")
+    return render(request, "accounts/reset_password.html", {"form": form, "target": target, "membership": membership})
+
+
+@login_required
 @require_POST
 def assign_head(request, pk):
     target = get_object_or_404(User, pk=pk)
@@ -151,3 +193,200 @@ def assign_head(request, pk):
     else:
         messages.success(request, f"{target.full_name} is now Head of Projects.")
     return redirect("accounts:user_list")
+
+
+def _hod_branch_rows(branches, selected_ids, current_appointment=None):
+    assignments = {
+        row.branch_id: row.appointment
+        for row in HodBranchAssignment.objects.filter(branch__in=branches).select_related(
+            "appointment__user", "appointment__faculty__user"
+        )
+    }
+    rows = []
+    for branch in branches:
+        owner = assignments.get(branch.pk)
+        rows.append(
+            {
+                "branch": branch,
+                "owner": owner,
+                "is_current_target": current_appointment is not None and owner == current_appointment,
+                "checked": branch.pk in selected_ids,
+            }
+        )
+    return rows
+
+
+@login_required
+def hod_list(request):
+    """Overview of branch HoD ownership and dedicated HoD accounts for Admin and Head of Projects."""
+    from apps.academics.models import Branch
+
+    require(request.user, "hod.manage")
+    branches = list(Branch.objects.filter(active=True).select_related("department").order_by("code"))
+    owner_by_branch = {
+        row.branch_id: row.appointment
+        for row in HodBranchAssignment.objects.filter(branch__in=branches).select_related(
+            "appointment__user", "appointment__faculty__user", "appointment__faculty__department"
+        )
+    }
+    appointments = list(
+        HodAppointment.objects.select_related("user", "faculty__user", "faculty__department")
+        .prefetch_related("branch_assignments__branch")
+        .order_by("faculty__user__full_name", "user__login_id")
+    )
+    for appt in appointments:
+        appt.assigned_branches = sorted(
+            (a.branch for a in appt.branch_assignments.all()),
+            key=lambda b: b.code,
+        )
+    return render(
+        request,
+        "accounts/hod_list.html",
+        {
+            "unassigned": [b for b in branches if b.pk not in owner_by_branch],
+            "appointments": appointments,
+        },
+    )
+
+
+@login_required
+def hod_appoint(request):
+    """Issue a new dedicated HoD login and initial branch assignments."""
+    from apps.academics.models import Branch, Faculty
+
+    require(request.user, "hod.manage")
+    faculty_qs = (
+        Faculty.objects.filter(status="ACTIVE", user__is_active=True, hod_appointment__isnull=True)
+        .select_related("user", "department")
+        .order_by("user__full_name", "employee_id")
+    )
+    branches = list(Branch.objects.filter(active=True).select_related("department").order_by("code"))
+    branch_qs = Branch.objects.filter(pk__in=[b.pk for b in branches]).select_related("department").order_by("code")
+    fresh_snapshot = services.encode_branch_snapshot(services.branch_owner_map(branches))
+    pending_transfers = []
+
+    if request.method == "POST":
+        data = request.POST.copy()
+        form = HodAppointForm(data, faculty_qs=faculty_qs, branch_qs=branch_qs)
+        if form.is_valid():
+            cleaned = form.cleaned_data
+            try:
+                expected = services.decode_branch_snapshot(cleaned.get("snapshot") or "")
+                appt = services.appoint_hod(
+                    request.user,
+                    faculty=cleaned["faculty"],
+                    login_id=cleaned["login_id"],
+                    initial_password=cleaned["initial_password"],
+                    branches=cleaned["branches"],
+                    expected_owners=expected,
+                    confirm_transfer=request.POST.get("confirm_transfer") == "1",
+                )
+            except services.HandoverConfirmationRequired as exc:
+                pending_transfers = exc.transfers
+            except services.ConcurrentAssignmentChange as exc:
+                data["snapshot"] = services.encode_branch_snapshot(services.branch_owner_map(branches))
+                form = HodAppointForm(data, faculty_qs=faculty_qs, branch_qs=branch_qs)
+                form.add_error(None, exc.reason)
+            except ActionNotAllowed as exc:
+                form.add_error(None, exc.reason)
+            else:
+                codes = ", ".join(b.code for b in sorted(cleaned["branches"], key=lambda b: b.code))
+                messages.success(
+                    request,
+                    f"Appointed {appt.faculty.user.full_name} as HoD for {codes}.",
+                )
+                return redirect("accounts:hod_list")
+        selected_ids = {int(v) for v in data.getlist("branches") if str(v).isdigit()}
+    else:
+        preselected = {int(v) for v in request.GET.getlist("branch") if str(v).isdigit()}
+        form = HodAppointForm(
+            initial={"snapshot": fresh_snapshot, "branches": list(preselected)},
+            faculty_qs=faculty_qs,
+            branch_qs=branch_qs,
+        )
+        selected_ids = preselected
+
+    return render(
+        request,
+        "accounts/hod_form.html",
+        {
+            "form": form,
+            "creating": True,
+            "appointment": None,
+            "branch_rows": _hod_branch_rows(branches, selected_ids),
+            "pending_transfers": pending_transfers,
+        },
+    )
+
+
+@login_required
+def hod_edit(request, pk):
+    """Manage branch assignments and handovers for an existing dedicated HoD account."""
+    from apps.academics.models import Branch
+
+    appointment = get_object_or_404(
+        HodAppointment.objects.select_related("user", "faculty__user", "faculty__department"),
+        pk=pk,
+    )
+    require(request.user, "hod.manage", appointment)
+    held_ids = set(appointment.branch_assignments.values_list("branch_id", flat=True))
+    branch_qs = Branch.objects.filter(Q(active=True) | Q(pk__in=held_ids)).select_related("department").order_by("code")
+    branches = list(branch_qs)
+    fresh_snapshot = services.encode_branch_snapshot(services.branch_owner_map(branches))
+    pending_transfers = []
+
+    if request.method == "POST":
+        data = request.POST.copy()
+        form = HodBranchEditForm(data, branch_qs=branch_qs)
+        if form.is_valid():
+            cleaned = form.cleaned_data
+            try:
+                expected = services.decode_branch_snapshot(cleaned.get("snapshot") or "")
+                services.update_hod_branches(
+                    request.user,
+                    appointment,
+                    branches=cleaned["branches"],
+                    expected_owners=expected,
+                    confirm_transfer=request.POST.get("confirm_transfer") == "1",
+                )
+            except services.HandoverConfirmationRequired as exc:
+                pending_transfers = exc.transfers
+            except services.ConcurrentAssignmentChange as exc:
+                data["snapshot"] = services.encode_branch_snapshot(services.branch_owner_map(branches))
+                form = HodBranchEditForm(data, branch_qs=branch_qs)
+                form.add_error(None, exc.reason)
+            except ActionNotAllowed as exc:
+                form.add_error(None, exc.reason)
+            else:
+                codes = [b.code for b in sorted(cleaned["branches"], key=lambda b: b.code)]
+                if codes:
+                    messages.success(
+                        request,
+                        f"Saved. {appointment.faculty.user.full_name} now has {', '.join(codes)}.",
+                    )
+                else:
+                    messages.success(
+                        request,
+                        f"Saved. {appointment.faculty.user.full_name} has no branches and no access.",
+                    )
+                return redirect("accounts:hod_list")
+        selected_ids = {int(v) for v in data.getlist("branches") if str(v).isdigit()}
+    else:
+        form = HodBranchEditForm(
+            initial={"branches": sorted(held_ids), "snapshot": fresh_snapshot},
+            branch_qs=branch_qs,
+        )
+        selected_ids = set(held_ids)
+
+    return render(
+        request,
+        "accounts/hod_form.html",
+        {
+            "form": form,
+            "creating": False,
+            "appointment": appointment,
+            "branch_rows": _hod_branch_rows(branches, selected_ids, current_appointment=appointment),
+            "pending_transfers": pending_transfers,
+            "may_reset_password": can(request.user, "user.reset_password", appointment.user),
+        },
+    )

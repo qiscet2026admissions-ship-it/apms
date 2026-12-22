@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{% if achievement %}Edit register event{% else %}Register event{% endif %}{% endblock %}
+{% block pretitle %}<a href="{% url 'achievements:list' %}">Achievements</a>{% endblock %}
+{% block page_title %}{% if achievement %}Edit register event{% else %}Register event{% endif %}{% endblock %}
+{% block content %}
+{% if not achievement and projects %}
+<nav class="mb-3 d-flex flex-wrap gap-2 align-items-center small" aria-label="Register event scope">
+  <a href="{% url 'achievements:outside_new' %}" class="btn btn-sm{% if not project %} btn-primary{% endif %}"{% if not project %} aria-current="true"{% endif %}>Personal</a>
+  {% for p in projects %}<a href="{% url 'achievements:outside_new' %}?project={{ p.pk }}" class="btn btn-sm{% if project.pk == p.pk %} btn-primary{% endif %}"{% if project.pk == p.pk %} aria-current="true"{% endif %}>Batch {{ p.batch.number }}</a>{% endfor %}
+</nav>
+{% endif %}
+<form method="post" class="card" style="max-width:44rem" novalidate>{% csrf_token %}
+  <div class="card-body">
+    {% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+    {% if form.students %}
+    <div class="mb-3">
+      <label class="form-label">Credited students</label>
+      <div class="d-flex flex-column gap-1">
+        {% for cb in form.students %}
+          <label class="form-check mb-0">{{ cb.tag }}<span class="form-check-label">{{ cb.choice_label }}</span></label>
+        {% endfor %}
+      </div>
+      {% for e in form.students.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    <div class="mb-3"><label class="form-label required" for="{{ form.title.id_for_label }}">Title</label>{{ form.title|widget }}
+      {% for e in form.title.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+    <div class="mb-3"><label class="form-label required" for="{{ form.achieved_on.id_for_label }}">Date</label>{{ form.achieved_on|widget }}
+      <div class="form-hint">The day the event starts.</div>
+      {% for e in form.achieved_on.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+    <div class="mb-3"><label class="form-label required" for="{{ form.organiser.id_for_label }}">Organiser</label>{{ form.organiser|widget }}
+      {% for e in form.organiser.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+    <div class="mb-0"><label class="form-label required" for="{{ form.level.id_for_label }}">Level</label>{{ form.level|widget }}
+      {% for e in form.level.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+  </div>
+  <div class="card-footer d-flex gap-2">
+    <a href="{% if achievement %}{% url 'achievements:detail' achievement.pk %}{% else %}{% url 'achievements:list' %}{% endif %}" class="btn">Cancel</a>
+    <button class="btn btn-primary ms-auto">Submit</button>
+  </div>
+</form>
+{% endblock %}

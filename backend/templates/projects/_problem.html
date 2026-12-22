@@ -1,0 +1,44 @@
+{% comment %}Project → Problem: the problem brief as one document. The outline sits beside it on wide screens and folds
+under the status on phones; the actions for whoever is writing or deciding stay in the bar at the bottom.{% endcomment %}
+<div class="pd-page pd-layout" id="pd-top" data-problem-page>
+  <div class="pd-head">
+    <div class="pd-head-status">
+      <span class="ms-pill {{ pd.status.tone }}">{{ pd.status.label }}</span>
+      {% if pd.status.extra %}<span class="ms-pill tone-role">{{ pd.status.extra }}</span>{% endif %}
+      {% if pd.status.meta %}<span class="pd-meta">{{ pd.status.meta }}</span>{% endif %}
+    </div>
+    {% include "projects/_problem_head_actions.html" %}
+  </div>
+
+  {% if pd.outline or pd.links %}
+  <details class="pd-outline" id="pd-outline" data-outline>
+    <summary class="pd-outline-toggle">
+      <span class="pd-when-wide"><span class="pd-when-open">Hide outline</span><span class="pd-when-closed">Show outline</span></span>
+      <span class="pd-when-narrow">Outline{% if pd.outline_head %} · <span data-outline-summary>{{ pd.outline_head }}</span>{% endif %}</span>
+      <i class="ti ti-chevron-down pd-outline-icon" aria-hidden="true"></i>
+    </summary>
+    <nav class="pd-outline-body" aria-label="Problem definition">
+      {% if pd.outline_head %}<div class="pd-outline-head" data-outline-head>{{ pd.outline_head }}</div>{% endif %}
+      {% if pd.outline %}<ul class="pd-outline-list">
+        {% for item in pd.outline %}<li><a class="pd-outline-link{% if pd.mode == 'edit' and item.done %} is-done{% endif %}" href="#pd-{{ item.key }}-section" data-focus="pd-{{ item.key }}"{% if pd.mode == "edit" %} data-outline-item="{{ item.key }}"{% endif %}>{% if pd.mode == "edit" %}<i class="ti ti-circle-check pd-done-icon" aria-hidden="true"></i><i class="ti ti-circle pd-todo-icon" aria-hidden="true"></i>{% endif %}{{ item.label }}{% if pd.mode == "edit" %}<span class="visually-hidden" data-outline-state>{% if item.done %}, written{% elif item.required %}, required{% else %}, optional{% endif %}</span>{% endif %}</a></li>{% endfor %}
+      </ul>{% endif %}
+      <ul class="pd-outline-links">
+        {% for link in pd.links %}<li><a class="pd-outline-link" href="{{ link.href }}"{% if link.opens %} data-opens="{{ link.opens }}"{% endif %}>{{ link.label }}</a></li>{% endfor %}
+      </ul>
+    </nav>
+  </details>
+  {% endif %}
+
+  <div class="pd-main min-w-0">
+    {% include "projects/_problem_notes.html" %}
+    {% if pd.mode == "edit" %}{% include "projects/_problem_edit.html" %}
+    {% elif pd.mode == "review" %}{% include "projects/_problem_review.html" %}
+    {% elif pd.mode == "define" %}{% include "projects/_problem_define.html" %}
+    {% else %}{% include "projects/_problem_doc.html" with rows=pd.rows %}{% endif %}
+    {% if similar.panel %}{% include "projects/_similar.html" with similar=similar.panel %}{% endif %}
+    {% include "projects/_problem_history.html" %}
+    {% include "projects/_problem_profile.html" %}
+  </div>
+
+  {% include "projects/_problem_bar.html" %}
+</div>

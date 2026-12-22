@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load apms %}
+
+{% block title %}{{ ctx.report.title }} · Project Reports{% endblock %}
+{% block page_class %} project-report{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% asset 'css/project-reports.css' %}">{% endblock %}
+{% block page_title %}{{ ctx.report.title }}{% endblock %}
+{% block page_meta %}
+  {% if ctx.semester %}
+    <span>{{ ctx.period_label }}</span>
+    {% if ctx.can_switch_mentor_scope %}
+      <nav class="project-report-scope" aria-label="Mentor project scope">
+        <a href="?ay={{ ctx.selected_ay.pk }}&amp;semester={{ ctx.semester.pk }}&amp;scope=batches{% for key, value in ctx.filters.items %}&amp;{{ key }}={{ value|urlencode }}{% endfor %}"{% if ctx.mentor_scope == 'batches' %} aria-current="true"{% endif %}>My Batches</a>
+        <a href="?ay={{ ctx.selected_ay.pk }}&amp;semester={{ ctx.semester.pk }}&amp;scope=sections{% for key, value in ctx.filters.items %}&amp;{{ key }}={{ value|urlencode }}{% endfor %}"{% if ctx.mentor_scope == 'sections' %} aria-current="true"{% endif %}>My Sections</a>
+      </nav>
+    {% else %}
+      <span class="project-report-scope">{{ ctx.scope_label }}</span>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<nav class="project-report-nav" aria-label="Project reports">
+  {% for group_key, group_label, items in report_groups %}
+    {% if group_key == "common" %}
+      {% for item in items %}
+      <a class="project-report-tab" href="{% url 'reports:project_report' item.slug %}{% if querystring %}?{{ querystring }}{% endif %}"{% if item.slug == ctx.report.slug %} aria-current="page"{% endif %}>{{ item.short_title }}</a>
+      {% endfor %}
+    {% else %}
+      <div class="dropdown">
+        <button type="button" class="project-report-tab dropdown-toggle{% if group_key == ctx.report.group %} is-current{% endif %}" data-bs-toggle="dropdown" aria-expanded="false">{{ group_label }}</button>
+        <div class="dropdown-menu">
+          {% for item in items %}
+          <a class="dropdown-item{% if item.slug == ctx.report.slug %} active{% endif %}" href="{% url 'reports:project_report' item.slug %}{% if querystring %}?{{ querystring }}{% endif %}"{% if item.slug == ctx.report.slug %} aria-current="page"{% endif %}>{{ item.short_title }}</a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  {% endfor %}
+</nav>
+
+{% if not ctx.semester %}
+<p class="text-secondary py-3 mb-0">No semester is available for your current role.</p>
+{% if switchable_roles %}<p class="text-secondary mb-0">Switch role in the header if you also work as a Mentor or Reviewer.</p>{% endif %}
+{% else %}
+  {% if ctx.mentor_closed %}
+  <p class="text-secondary small mt-3 mb-0">This semester is closed. Showing only your assigned batches.</p>
+  {% endif %}
+
+  {% include "reports/_project_filters.html" %}
+
+  {% if ctx.dropped %}
+  <div class="alert alert-warning py-2 px-3 small mb-3" role="status">
+    {% for item in ctx.dropped %}<div>{{ item }} is outside your scope and was left out.</div>{% endfor %}
+  </div>
+  {% endif %}
+
+  <section class="project-report-results" aria-labelledby="project-report-count">
+    <div class="project-report-result-bar">
+      <div>
+        <h2 id="project-report-count">{{ result.total_distinct_projects|thousands }} project{{ result.total_distinct_projects|pluralize }}</h2>
+        {% if page.has_other_pages %}<div class="text-secondary small">Exports include all {{ result.total_distinct_projects|thousands }} projects.</div>{% endif %}
+      </div>
+      <div class="btn-list">
+        <a class="btn btn-sm" data-export="print" href="?{{ querystring }}&amp;format=print" target="_blank" rel="noopener">Print / PDF</a>
+        <a class="btn btn-sm" data-export="xlsx" href="?{{ querystring }}&amp;format=xlsx">Excel</a>
+      </div>
+    </div>
+
+    {% if ctx.report.slug == "profile" %}
+    <nav class="project-report-followups" aria-label="Follow-up filters">
+      <a href="?{{ follow_awaiting }}"{% if ctx.filters.rank == 'awaiting' %} aria-current="true"{% endif %}>Awaiting release</a>
+      <a href="?{{ follow_default }}"{% if ctx.filters.trl_state == 'default' %} aria-current="true"{% endif %}>Default TRL</a>
+      <a href="?{{ follow_incomplete }}"{% if ctx.filters.status == 'INCOMPLETE' %} aria-current="true"{% endif %}>Incomplete</a>
+    </nav>
+    {% endif %}
+
+    {% if result.overlap_note %}
+    <p class="small text-secondary mb-3">{{ result.overlap_note }}</p>
+    {% endif %}
+
+    {% if result.groups or zipped_rows %}
+      {% if ctx.report.group == "common" %}
+        {% include "reports/_project_records.html" %}
+      {% else %}
+        {% include "reports/_project_summary.html" %}
+      {% endif %}
+      {% if page %}{% include "includes/pagination.html" %}{% endif %}
+    {% else %}
+      <p class="project-report-empty text-secondary mb-0">{% if ctx.filters_label != "None" %}No projects match the selected filters.{% else %}No projects in this scope for the selected semester.{% endif %}</p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if ctx.semester %}
+<script>
+(() => {
+  const form = document.getElementById("project-report-form");
+  const filterValues = () => new URLSearchParams(new FormData(form)).toString();
+  const appliedFilters = filterValues();
+
+  // Apply pending edits in this tab before exporting the results.
+  document.querySelectorAll("[data-export]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      if (filterValues() === appliedFilters) return;
+      event.preventDefault();
+      form.removeAttribute("target");
+      form.requestSubmit();
+    });
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

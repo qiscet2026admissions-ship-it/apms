@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block pretitle %}<a href="{% url 'dashboard:home' %}{% if qs %}?{{ qs }}{% endif %}">‹ Dashboard</a>{% endblock %}
+{% block page_title %}Search{% endblock %}
+{% block page_meta %}{% if q %}{{ total }} result{{ total|pluralize }} for “{{ q }}” · {{ hod_scope.semester.label }}{% elif hod_scope.semester %}{{ hod_scope.semester.label }}{% endif %}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block content %}
+<div class="role-dashboard role-dashboard--hod">
+  {# The page's own box at every width (the top bar leaves its box out here), so the menu's Search always has one. #}
+  <form method="get" class="hod-search" role="search">
+    {% if hod_scope.semester %}<input type="hidden" name="semester" value="{{ hod_scope.semester.pk }}">{% endif %}
+    <label class="visually-hidden" for="hod-q">Search students, Batches and Mentors</label>
+    <input id="hod-q" type="search" name="q" value="{{ q }}" class="form-control" placeholder="Roll number, name, Batch or Mentor"{% if not q %} autofocus{% endif %}>
+    <button class="btn" type="submit">Search</button>
+  </form>
+  {% if students %}
+  <section class="card dash-panel" aria-labelledby="found-students">
+    <div class="dash-panel-heading"><h2 class="card-title" id="found-students">Students</h2></div>
+    <ul class="hod-found">{% for m in students %}<li><a class="hod-found-link" href="{% url 'dashboard:hod_section' m.batch.offering_id %}?batch={{ m.batch_id }}#batch-{{ m.batch_id }}"><span class="hod-found-main">{{ m.enrollment.student.roll_number }} · {{ m.enrollment.student.user.full_name }}</span><span class="hod-found-where">{{ m.batch.offering }} · Batch {{ m.batch.number }}</span></a></li>{% endfor %}</ul>
+    {% if counts.students > students|length %}<p class="hod-found-more">{{ students|length }} of {{ counts.students }} shown</p>{% endif %}
+  </section>
+  {% endif %}
+  {% if batches %}
+  <section class="card dash-panel" aria-labelledby="found-batches">
+    <div class="dash-panel-heading"><h2 class="card-title" id="found-batches">Batches</h2></div>
+    <ul class="hod-found">{% for b in batches %}<li><a class="hod-found-link" href="{% url 'dashboard:hod_section' b.offering_id %}?batch={{ b.pk }}#batch-{{ b.pk }}"><span class="hod-found-main">Batch {{ b.number }} · {% if b.project.title %}{{ b.project.title }}{% else %}No title yet{% endif %}</span><span class="hod-found-where">{{ b.offering }}</span></a></li>{% endfor %}</ul>
+    {% if counts.batches > batches|length %}<p class="hod-found-more">{{ batches|length }} of {{ counts.batches }} shown</p>{% endif %}
+  </section>
+  {% endif %}
+  {% if mentors %}
+  <section class="card dash-panel" aria-labelledby="found-mentors">
+    <div class="dash-panel-heading"><h2 class="card-title" id="found-mentors">Mentors</h2></div>
+    <ul class="hod-found">{% for f in mentors %}<li><a class="hod-found-link" href="{% url 'dashboard:hod_mentors' %}{% if qs %}?{{ qs }}{% endif %}#mentor-{{ f.pk }}"><span class="hod-found-main">{{ f.user.full_name }}</span><span class="hod-found-where">{{ f.employee_id }}</span></a></li>{% endfor %}</ul>
+    {% if counts.mentors > mentors|length %}<p class="hod-found-more">{{ mentors|length }} of {{ counts.mentors }} shown</p>{% endif %}
+  </section>
+  {% endif %}
+  {% if q and not total %}<div class="dash-empty"><p>Nothing found for “{{ q }}”.</p></div>{% endif %}
+</div>
+{% endblock %}

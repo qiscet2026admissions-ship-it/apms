@@ -19,14 +19,13 @@ from apps.years.models import AcademicYear, MilestoneDefinition, SemesterProject
 from apps.years.services import end_of_day, lock_semester
 
 from .models import (
-    DEFINITION_FIELDS,
     PROFILE_FIELDS,
     DeadlineExtension,
-    DefinitionChange,
     DiscussionPost,
     MilestoneClockFrame,
     MilestoneClockFrameRow,
     MilestoneProgress,
+    ProblemDraftSection,
     ProgressAttendance,
     ProgressComment,
     ProgressLog,
@@ -74,6 +73,9 @@ def has_work(project):
         or project.scope
         or project.current_trl != 1
         or project.definition_changes.exists()
+        or project.problem_versions.exists()
+        or project.problem_submissions.exists()
+        or ProblemDraftSection.objects.filter(draft__project=project).exclude(text="").exists()
         or project.milestones.filter(status=P.APPROVED).exists()
         or project.milestones.exclude(student_note="").exists()
         or project.milestones.filter(submissions__isnull=False).exists()
@@ -739,138 +741,11 @@ def update_profile(actor, project, values):
         record(actor, "project.profile", project, old=old, new=new)
 
 
-@transaction.atomic
 def define(actor, project, values):
-    """The Mentor writes or edits the approved definition directly (BR-78, BR-79)."""
-    project = lock_milestone_project(project)
-    require(actor, "project.define", project)
-    for field, value in values.items():
-        if field not in DEFINITION_FIELDS:
-            continue
-        value = value.strip()
-        old = getattr(project, field)
-        if value == old:
-            continue
-        DefinitionChange.objects.create(
-            project=project,
-            field_name=field,
-            previous_value=old,
-            proposed_value=value,
-            proposed_by=actor,
-            decision=DefinitionChange.Decision.APPROVED,
-            reviewed_by=actor,
-            decision_at=timezone.now(),
-        )
-        setattr(project, field, value)
-    project.save()
+    """The Mentor writes or edits the approved definition directly (BR-78, BR-79); see problem.define."""
+    from . import problem
 
-
-@transaction.atomic
-def propose(actor, project, field, value):
-    """A student proposes a change; the approved value stays until the Mentor approves (BR-80..BR-82)."""
-    project = lock_milestone_project(project)
-    require(actor, "project.propose", project)
-    value = value.strip()
-    if field not in DEFINITION_FIELDS:
-        raise ActionNotAllowed("Choose what to change.")
-    if not value or value == getattr(project, field):
-        raise ActionNotAllowed("Enter a new value that differs from the current one.")
-    change = DefinitionChange.objects.create(
-        project=project,
-        field_name=field,
-        previous_value=getattr(project, field),
-        proposed_value=value,
-        proposed_by=actor,
-    )
-    notify(
-        [mentor_user(project)],
-        "project.proposal",
-        f"Batch {project.batch.number} proposed a new {DEFINITION_FIELDS[field].lower()}",
-        related=project,
-        link=url(project, "problem"),
-    )
-    return change
-
-
-@transaction.atomic
-def propose_problem(actor, project, values):
-    """Students propose the whole problem at once: one pending change per field, one notice (T-12)."""
-    project = lock_milestone_project(project)
-    require(actor, "project.propose", project)
-    changes = []
-    for field in DEFINITION_FIELDS:
-        value = (values.get(field) or "").strip()
-        if value and value != getattr(project, field):
-            changes.append(
-                DefinitionChange.objects.create(
-                    project=project,
-                    field_name=field,
-                    previous_value=getattr(project, field),
-                    proposed_value=value,
-                    proposed_by=actor,
-                )
-            )
-    if not changes:
-        raise ActionNotAllowed("Write the problem before sending it.")
-    notify(
-        [mentor_user(project)],
-        "project.proposal",
-        f"Batch {project.batch.number} proposed a problem definition",
-        related=project,
-        link=url(project, "problem"),
-    )
-    return changes
-
-
-@transaction.atomic
-def decide_all(actor, project, approve):
-    """Approve or reject every pending proposal of the project together (T-12)."""
-    project = lock_milestone_project(project)
-    require(actor, "project.review_proposal", project)
-    pending = list(project.definition_changes.filter(decision=DefinitionChange.Decision.PENDING))
-    now = timezone.now()
-    for change in pending:
-        change.decision = DefinitionChange.Decision.APPROVED if approve else DefinitionChange.Decision.REJECTED
-        change.reviewed_by, change.decision_at = actor, now
-        if approve:
-            change.previous_value = getattr(project, change.field_name)
-            setattr(project, change.field_name, change.proposed_value)
-        change.save()
-    if approve and pending:
-        project.save(update_fields=sorted({c.field_name for c in pending}))
-    if pending:
-        notify(
-            members(project),
-            "project.proposal_decided",
-            f"Your proposed problem definition was {'approved' if approve else 'not approved'}",
-            related=project,
-            link=url(project, "problem"),
-        )
-    return len(pending)
-
-
-@transaction.atomic
-def decide_proposal(actor, change, approve):
-    project = lock_milestone_project(change.project)
-    change.refresh_from_db()
-    require(actor, "project.review_proposal", project)
-    if change.decision != DefinitionChange.Decision.PENDING:
-        raise ActionNotAllowed("This proposal has already been decided.")
-    change.decision = DefinitionChange.Decision.APPROVED if approve else DefinitionChange.Decision.REJECTED
-    change.reviewed_by, change.decision_at = actor, timezone.now()
-    if approve:
-        change.previous_value = getattr(project, change.field_name)
-        setattr(project, change.field_name, change.proposed_value)
-        project.save(update_fields=[change.field_name])
-    change.save()
-    notify(
-        members(project),
-        "project.proposal_decided",
-        f"Your proposed {DEFINITION_FIELDS[change.field_name].lower()} was {'approved' if approve else 'not approved'}",
-        related=project,
-        link=url(project, "problem"),
-    )
-    return change
+    return problem.define(actor, project, values)
 
 
 # ------------------------------------------------------- progress log

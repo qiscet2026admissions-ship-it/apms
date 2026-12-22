@@ -1,0 +1,73 @@
+<section id="batch-selection" class="batch-anchor" aria-label="Sections">
+  {% if scoped_heading %}
+  <div class="batch-region-heading px-3 pt-2">
+    <h2>{% if focus == "awaiting" %}Awaiting confirmation{% elif focus == "finalised" %}Finalised sections{% elif focus == "setup" %}Setup incomplete{% elif focus == "pending" %}Pending sections{% else %}Sections{% endif %}</h2>
+    <a class="batch-inline-link ms-auto" href="{{ clear_selection_url }}">Clear selection</a>
+  </div>
+  {% endif %}
+  <div class="table-responsive">
+      <table class="table table-sm table-vcenter card-table batch-register">
+        <thead>
+          <tr>
+            <th scope="col">Branch</th>
+            <th scope="col">Section</th>
+            <th scope="col" class="text-end">Students</th>
+            <th scope="col" class="text-end">Assigned</th>
+            <th scope="col" class="text-end">Unassigned</th>
+            <th scope="col" class="text-end">Batches</th>
+            <th scope="col" class="text-end">Mentors</th>
+            <th scope="col" class="text-end">Confirmed</th>
+            <th scope="col" class="text-end">Requests</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="w-1"><span class="visually-hidden">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if section_page.object_list %}
+          {% regroup section_page.object_list by year as year_groups %}
+          {% for group in year_groups %}
+          <tr class="bg-surface-secondary">
+            <th colspan="11" scope="colgroup" class="fw-medium">{{ group.grouper }}</th>
+          </tr>
+          {% for o in group.list %}
+          <tr class="batch-anchor" id="{{ o.anchor }}">
+            <td>{% if o.branch_id %}{{ o.branch.code }}{% else %}Prime{% endif %}</td>
+            <th scope="row"><a href="{{ o.href }}" aria-label="{{ o }}">{{ o.section.label }}</a></th>
+            <td class="text-end" data-col="students">{{ o.students }}</td>
+            <td class="text-end" data-col="assigned">{{ o.placed }}</td>
+            <td class="text-end" data-col="unassigned">{{ o.unassigned }}</td>
+            <td class="text-end" data-col="batches">{{ o.batch_count }}</td>
+            <td class="text-end" data-col="mentors">{{ o.mentor_count }}</td>
+            <td class="text-end" data-col="confirmed">{% if o.mentor_count %}{{ o.confirmed }}{% endif %}</td>
+            <td class="text-end" data-col="requests">{% if o.decisions %}{{ o.decisions }}{% endif %}</td>
+            <td data-col="status" class="batch-register-status is-{{ o.tile.key }}">{% if o.mine_pending %}Your confirmation is due{% elif o.tile.reason %}{{ o.tile.reason }}{% else %}{{ o.tile.label }}{% endif %}</td>
+            <td class="batch-section-action text-end">
+              {% if o.action.remind %}
+              <form method="post" action="?{{ return_query }}">{% csrf_token %}
+                <input type="hidden" name="action" value="remind_section">
+                <input type="hidden" name="offering" value="{{ o.pk }}">
+                <button class="btn btn-sm btn-primary" aria-label="{{ o.action.label }} in {{ o }}">{{ o.action.label }}</button>
+              </form>
+              {% elif o.action.url %}
+              <a class="btn btn-sm {% if o.action.primary %}btn-primary{% else %}btn-ghost-secondary{% endif %}" href="{{ o.action.url }}" aria-label="{{ o.action.label }} in {{ o }}">{{ o.action.label }}</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          {% endfor %}
+          {% else %}
+          <tr><td colspan="11" class="text-secondary">No sections{% if filtered or focus %} match this selection{% endif %}.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+    {% if section_page.has_other_pages %}
+    <div class="card-footer d-flex align-items-center">
+      <span class="text-secondary small" data-page-start="{{ section_page.start_index }}">{{ section_page.start_index }}–{{ section_page.end_index }} of {{ section_page.paginator.count }}</span>
+      <div class="ms-auto btn-list">
+        {% if section_page.has_previous %}<a class="btn btn-sm" href="?{{ selection_query }}&page={{ section_page.previous_page_number }}#batch-selection">Previous</a>{% endif %}
+        {% if section_page.has_next %}<a class="btn btn-sm" href="?{{ selection_query }}&page={{ section_page.next_page_number }}#batch-selection">Next</a>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+</section>

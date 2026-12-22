@@ -16,7 +16,7 @@ from apps.years.access import closed_semesters
 from . import scheduling
 from .forms_schedule import SessionForm, VenueForm
 from .models import Review, ReviewSession, Venue
-from .policies import section_ids_for
+from .policies import allow_timetable, coordinator_year_ids, section_ids_for
 from .section_row import MISSING, active_reviewers, leave_note, ranges, row_url, save_reviewers
 
 
@@ -25,6 +25,21 @@ def _int(value):
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _can_edit(user, review, offering, action):
+    try:
+        allow_timetable(user, review, offering, action)
+    except ActionNotAllowed:
+        return False
+    return True
+
+
+def _published_lock(user, review, offering):
+    """The Section is published and this coordinator may no longer change it."""
+    if offering is None or can(user, "review.schedule", review):
+        return False
+    return offering.year_id in coordinator_year_ids(user) and review.is_published_for(offering)
 
 
 def _picked(request):
@@ -114,7 +129,6 @@ def sessions(request):
                 here += f"&edit={rescheduled}&" + urlencode(typed)
         return redirect(here)
 
-    may_edit = can(request.user, "review.schedule", review)
     edit = _int(request.GET.get("edit"))
     carried = {k: request.GET[k] for k in ("date", "start_time", "minutes", "venue") if request.GET.get(k)}
     offerings = _scheduling_counts(review)
@@ -128,6 +142,8 @@ def sessions(request):
         offering = next((o for o in offerings if o.pk == _int(request.GET.get("section"))), None) or _first_to_schedule(
             offerings, set(review.publications.values_list("offering_id", flat=True))
         )
+    may_edit = offering is not None and _can_edit(request.user, review, offering, "review.schedule")
+    published_lock = _published_lock(request.user, review, offering)
     section = None
     if offering is not None:
         offering_sessions = list(
@@ -177,6 +193,7 @@ def sessions(request):
             "section": section,
             "pickers": _picker_choices(offerings, offering) if offering else ([], [], []),
             "may_edit": may_edit,
+            "published_lock": published_lock,
             "venues": Venue.objects.all(),
             "venue_form": VenueForm(),
             "may_venue": can(request.user, "venue.manage"),
@@ -303,7 +320,9 @@ def reviewer_assignment(request):
             "only_missing": only_missing,
             "assignment_count": sum(o.total - o.missing for o in offerings),  # from the counts above, no extra query
             "reviewers": reviewers,
-            "may_edit": can(request.user, "review.assign_reviewers", review),
+            "may_edit": offering is not None and _can_edit(request.user, review, offering, "review.assign_reviewers"),
+            "may_copy": can(request.user, "review.assign_reviewers", review),
+            "published_lock": _published_lock(request.user, review, offering),
             "sources": list(
                 Review.objects.filter(
                     semester__academic_year=review.semester.academic_year, reviewer_assignments__isnull=False

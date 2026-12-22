@@ -1,0 +1,4 @@
+{# What is set now, shown before the fields that replace it: current = [(label, value)]. #}
+<dl class="batch-current">
+  {% for label, value in current %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+</dl>

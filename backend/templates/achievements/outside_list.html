@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Register events{% endblock %}
+{% block page_title %}Register events{% endblock %}
+{% block content %}
+<div class="card mb-3" id="to-approve">
+  <div class="card-header"><h2 class="card-title">To approve</h2></div>
+  {% include "achievements/_table.html" with rows=approve_queue hide_status=True empty="Nothing to approve." %}
+</div>
+<div class="card" id="your-branches">
+  <div class="card-header"><h2 class="card-title">Your branches</h2></div>
+  {% include "achievements/_table.html" with rows=branch_rows empty="No register events." %}
+</div>
+{% endblock %}

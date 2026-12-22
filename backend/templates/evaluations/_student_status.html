@@ -1,0 +1,8 @@
+<div class="eval-student-status" data-student-status="{{ student.member.pk }}">
+  <span class="text-secondary" data-row-outstanding{% if not student.missing and not group_missing %} hidden{% endif %}>
+    {% if student.missing %}{{ student.missing }} mark{{ student.missing|pluralize }} left{% elif group_missing %}Waiting for group marks{% endif %}
+  </span>
+  <span data-row-result{% if student.missing or group_missing %} hidden{% endif %}>{{ evaluation.get_kind_display }}
+    <strong><span data-score="{{ student.member.pk }}">{% if not student.missing and not group_missing %}{{ student.score.scaled|floatformat:"-2" }}{% endif %}</span>/{{ evaluation.scale_max|floatformat:"-2" }}</strong>
+  </span>
+</div>

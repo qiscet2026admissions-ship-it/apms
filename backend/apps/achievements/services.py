@@ -180,6 +180,8 @@ def submit(actor, data, students, proof_file=None, project=None):
 
 @transaction.atomic
 def update(actor, achievement, data, students, proof_file=None):
+    if achievement.outside:
+        raise ActionNotAllowed("This outside event is changed from its own form.")
     _lock_project(achievement)
     require(actor, "achievement.edit_own", achievement)
     data = {k: v for k, v in data.items() if k in EDITABLE}
@@ -203,6 +205,8 @@ def update(actor, achievement, data, students, proof_file=None):
 
 @transaction.atomic
 def withdraw(actor, achievement):
+    if achievement.outside:
+        raise ActionNotAllowed("This outside event is withdrawn from its own page.")
     _lock_project(achievement)
     require(actor, "achievement.edit_own", achievement)
     achievement.delete()
@@ -264,6 +268,8 @@ def _lock_project(achievement):
 
 @transaction.atomic
 def verify(actor, achievement):
+    if achievement.outside:
+        raise ActionNotAllowed("An outside event is approved, not verified.")
     _lock_project(achievement)
     require(actor, "achievement.verify", achievement)
     _decide(actor, achievement, Achievement.Status.VERIFIED, "achievement.verify")
@@ -320,11 +326,28 @@ def showcase(queryset, limit=6):
 WIN_RESULTS = (Achievement.Result.WINNER, Achievement.Result.RUNNER_UP)
 
 
+def _counted(queryset):
+    """pk, kind, and result. The model's date ordering is not part of this read."""
+    return set(queryset.order_by().values_list("pk", "kind", "result"))
+
+
 def totals(queryset):
-    """Verified counts for the active year: papers, patents, competition wins, everything else."""
-    ids = _verified_this_year(queryset).values_list("pk", "kind", "result")
+    """Verified counts for the active year, plus outside-event wins stored on an approved row."""
+    year = _active_year()
+    rows = _counted(_verified_this_year(queryset))
+    if year is not None:
+        rows.update(
+            _counted(
+                queryset.filter(
+                    outside=True,
+                    status=Achievement.Status.ATTENDING,
+                    academic_year=year,
+                    result__in=WIN_RESULTS,
+                )
+            )
+        )
     counts = {"papers": 0, "patents": 0, "wins": 0, "other": 0}
-    for _pk, kind, result in set(ids):
+    for _pk, kind, result in rows:
         if kind == Achievement.Kind.PAPER:
             counts["papers"] += 1
         elif kind == Achievement.Kind.PATENT:

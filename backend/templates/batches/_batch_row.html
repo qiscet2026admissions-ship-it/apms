@@ -1,30 +1,33 @@
-<details class="list-group-item disclosure p-0 batch-row{% if mine %} is-mine{% endif %}">
-  <summary>
-    <i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>
-    <strong class="batch-label">Batch {{ b.number }}</strong>
-    <span class="batch-row-facts">{% with n=b.members.all|length %}{{ n }} student{{ n|pluralize }}{% endwith %}{% for m in b.members.all %}{% if m.enrollment.student_id == b.leader_id %} · Leader {{ m.enrollment.student.user.full_name }}{% endif %}{% endfor %}</span>
-    {% if b.has_ineligible %}<span class="ms-pill tone-bad"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Ineligible members</span>{% endif %}
-    {% if not mine and not one_mentor %}<span class="batch-row-mentor"><i class="ti ti-user" aria-hidden="true"></i>{{ b.mentor_assignment.faculty.user.full_name }}</span>{% endif %}
-  </summary>
-  <div class="batch-row-body">
-    <ul class="member-list">
-      {% for m in b.members.all %}
-      <li class="member-row">
-        <span class="member-who">
-          <span class="member-roll">{{ m.enrollment.student.roll_number }}</span>
-          <span class="member-name">{{ m.enrollment.student.user.full_name }}</span>
-          {% if m.enrollment.student_id == b.leader_id %}<span class="ms-pill tone-role"><i class="ti ti-crown" aria-hidden="true"></i>Leader</span>{% endif %}
-          {% if m.enrollment.eligibility != "ELIGIBLE" %}<span class="ms-pill tone-bad">Not eligible</span>{% endif %}
-        </span>
-        {% if mine %}<span class="member-acts">{% include "batches/_member_actions.html" with batch=b enrollment=m.enrollment return_to="board" may_set_leader=b.may_set_leader destinations=b.move_destinations needs_reason=b.move_needs_reason replacements=b.leader_replacements %}</span>{% endif %}
-      </li>
-      {% endfor %}
-    </ul>
-    {% if mine and b.may_request_reassignment or mine and editable %}
-    <div class="batch-row-foot">
-      {% if b.may_request_reassignment %}<a href="{% url 'batches:reassign' b.pk %}" class="btn btn-sm"><i class="ti ti-user-share me-1" aria-hidden="true"></i>Reassign Batch</a>{% endif %}
-      {% if editable %}<a href="{% url 'batches:edit' b.pk %}" class="btn btn-sm"><i class="ti ti-pencil me-1" aria-hidden="true"></i>Edit Batch {{ b.number }}</a>{% endif %}
-    </div>
-    {% endif %}
+<article class="batch-card batch-anchor{% if b.open_roster %} is-selected{% endif %}" id="batch-{{ b.pk }}" aria-labelledby="batch-{{ b.pk }}-title">
+  <header class="batch-card-head">
+    <div class="batch-card-top"><strong class="batch-card-no">Batch {{ b.number }}</strong><span>{{ b.mentor_assignment.faculty.user.full_name }}</span></div>
+    <h3 class="batch-card-title" id="batch-{{ b.pk }}-title">{% if b.project_url %}<a href="{{ b.project_url }}">{{ b.project.title|default:"No title yet" }}</a>{% else %}{{ b.project.title|default:"No title yet" }}{% endif %}</h3>
+  </header>
+  {% if b.progress_state %}
+  <div class="batch-card-status is-{{ b.progress_state.state }}">
+    {% include "dashboard/_batch_state.html" with state=b.progress_state only %}
+    <span>{{ b.progress_state.reason }}{% if b.progress_state.deadline and b.progress_state.state != "awaiting" %} · due {{ b.progress_state.deadline|date:"j M, H:i" }}{% endif %}</span>
   </div>
-</details>
+  {% endif %}
+  <ul class="member-list">
+    {% for m in b.members.all %}
+    <li class="member-row{% if m.enrollment.student_id == b.leader_id %} is-leader{% endif %}">
+      <span class="member-who">
+        <span class="member-roll">{{ m.enrollment.student.roll_number }}</span>
+        <span class="member-name">{{ m.enrollment.student.user.full_name }}</span>
+        {% if m.enrollment.student_id == b.leader_id %}<span class="batch-card-leader">Leader</span>{% endif %}
+        {% if m.enrollment.eligibility != "ELIGIBLE" %}<span class="batch-register-status is-setup">Not eligible</span>{% endif %}
+      </span>
+      {% if mine %}<span class="member-acts">{% include "batches/_member_actions.html" with batch=b enrollment=m.enrollment return_to="board" may_set_leader=b.may_set_leader destinations=b.move_destinations needs_reason=b.move_needs_reason replacements=b.leader_replacements board_batch=b.pk %}{% include "batches/_member_remove.html" with batch=b enrollment=m.enrollment only %}</span>{% elif b.may_change_members %}<span class="member-acts">{% include "batches/_member_remove.html" with batch=b enrollment=m.enrollment only %}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if b.may_request_reassignment or b.may_edit or b.may_change_members or b.corrections %}
+  <div class="batch-card-foot">
+    {% if b.may_request_reassignment %}<a href="{{ b.reassign_url }}" class="btn btn-sm">Reassign Batch</a>{% endif %}
+    {% if b.may_change_members %}<a href="{{ b.add_url }}" class="btn btn-sm" data-add="{{ b.pk }}" data-batch="{{ b.number }}" data-action="{{ b.add_action }}">Add student</a>{% endif %}
+    {% if b.may_edit %}<a href="{{ b.edit_url }}" class="btn btn-sm">Edit Batch {{ b.number }}</a>{% endif %}
+    {% include "batches/_row_actions.html" with actions=b.corrections only %}
+  </div>
+  {% endif %}
+</article>

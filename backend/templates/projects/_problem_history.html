@@ -1,0 +1,32 @@
+{% comment %}Every version, newest first. Members also see their draft's edits and restores; everyone can open a version
+to read it as it stood. Field-by-field changes from before whole-document review follow at the end.{% endcomment %}
+{% if pd.history or pd.earlier %}
+<details class="disclosure ms-fold pd-fold" id="pd-history"{% if pd.history_open %} open{% endif %}>
+  <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Version history<span class="ms-fold-meta">{{ pd.history|length }} version{{ pd.history|length|pluralize }}{% if pd.earlier %}, earlier changes{% endif %}</span></summary>
+  <div class="ms-fold-body">
+    {% if pd.history %}
+    <ol class="pd-history">
+      {% for h in pd.history %}
+        <li class="pd-history-row{% if pd.version.pk == h.pk %} is-open{% endif %}">
+          <div class="min-w-0">
+            <div><span class="fw-medium">{{ h.title }}</span> <span class="pd-meta">{{ h.who }} · {{ h.at }}</span></div>
+            {% if h.detail %}<div class="pd-meta">{{ h.detail }}</div>{% endif %}
+            {% if h.feedback %}<div class="pd-history-feedback">{{ h.feedback|linebreaksbr }}</div>{% endif %}
+          </div>
+          <a class="btn btn-sm" href="?tab=problem&amp;version={{ h.pk }}#pd-top"{% if pd.version.pk == h.pk %} aria-current="true"{% endif %}>View<span class="visually-hidden">: {{ h.title }}, {{ h.at }}</span></a>
+        </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+    {% if pd.earlier %}
+      <h3 class="pd-label mt-3">Earlier changes</h3>
+      <ul class="list-unstyled small text-secondary mb-0">
+        {% for c in pd.earlier %}
+          <li class="mb-1">{{ c.decision_at|date:"d M Y" }} · {{ c.get_field_name_display }} {{ c.get_decision_display|lower }}
+            {% if c.proposed_by_id != c.reviewed_by_id %}(proposed by {{ c.proposed_by.full_name }}){% else %}by {{ c.reviewed_by.full_name }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+</details>
+{% endif %}

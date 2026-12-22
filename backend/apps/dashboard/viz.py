@@ -6,6 +6,8 @@ loops over every Batch of a semester.
 """
 
 import datetime
+import math
+from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from itertools import groupby
 
@@ -442,3 +444,51 @@ def section_grid(offerings, batches, late, completed, blocked, selected=None):
     legend = [{"state": k, "text": v[0].upper() + v[1:]} for k, v in GRID_STATES.items() if k in present]
     counts = {k: sum(1 for y in years for b in y["branches"] for c in b["cells"] if c["state"] == k) for k in present}
     return {"years": years, "legend": legend, "counts": counts}
+
+
+# ------------------------------------------------------------------ Pies
+
+
+@dataclass
+class PieSlice:
+    """One slice of an inline SVG pie in a 100×100 box: its path (none for a full circle) and where its count sits.
+
+    ``outside``: the count sits just beyond the rim, on the card, so it takes the text colour, not the slice's ink.
+    """
+
+    label: str
+    count: int
+    tone: str
+    d: str
+    x: str
+    y: str
+    full: bool
+    outside: bool = False
+
+
+def pie(parts, radius=48):
+    """[(label, count, tone)] → [PieSlice] from 12 o'clock, clockwise, in the given order; zero counts are skipped.
+
+    A count is printed on every slice: at 0.6 of the radius, or 0.7 on a slice of 0.9 rad or less, where the
+    pie is wider. A slice under 0.25 rad (about 14°, one Section in 26 or more) is narrower than its count, so the
+    count sits just outside its rim instead; neighbouring thin slices are then still a digit apart while a
+    department has 50 Sections or fewer. A lone slice is the whole circle, its count in the middle.
+    """
+    live = [(label, n, tone) for label, n, tone in parts if n]
+    total = sum(n for _, n, _ in live)
+    if len(live) == 1:
+        label, n, tone = live[0]
+        return [PieSlice(label, n, tone, "", "50.00", "50.00", True)]
+    out, at = [], -math.pi / 2
+    for label, n, tone in live:
+        sweep = 2 * math.pi * n / total
+        end = at + sweep
+        outside = sweep < 0.25
+        mid, reach = at + sweep / 2, radius * (1.19 if outside else 0.6 if sweep > 0.9 else 0.7)
+        start = f"{50 + radius * math.cos(at):.2f} {50 + radius * math.sin(at):.2f}"
+        stop = f"{50 + radius * math.cos(end):.2f} {50 + radius * math.sin(end):.2f}"
+        d = f"M50 50 L{start} A{radius} {radius} 0 {int(sweep > math.pi)} 1 {stop} Z"
+        x, y = f"{50 + reach * math.cos(mid):.2f}", f"{50 + reach * math.sin(mid):.2f}"
+        out.append(PieSlice(label, n, tone, d, x, y, False, outside))
+        at = end
+    return out

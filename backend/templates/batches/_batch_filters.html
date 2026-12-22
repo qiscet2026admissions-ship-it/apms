@@ -1,0 +1,25 @@
+{% if show_filters %}
+<details class="batch-panel batch-filter-panel"{% if filtered %} open{% endif %}>
+  <summary>Filters</summary>
+  <form method="get" class="batch-filter-fields batches-filters">
+    <input type="hidden" name="view" value="{{ landing_view }}">
+    {% if focus %}<input type="hidden" name="focus" value="{{ focus }}"><input type="hidden" name="open" value="{{ open_year }}">{% endif %}
+    {% if filters.todo %}<input type="hidden" name="todo" value="{{ filters.todo }}">{% endif %}
+    <select name="year" class="form-select w-auto" aria-label="Year" data-auto-submit>
+      <option value="all"{% if filters.year == "all" or not filters.year %} selected{% endif %}>All years</option>
+      {% for y in years %}<option value="{{ y.pk }}"{% if filters.year == y.pk|stringformat:"s" %} selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+    <select name="branch" class="form-select w-auto" aria-label="Branch" data-auto-submit>
+      <option value="">All branches</option>
+      {% for b in branches %}<option value="{{ b.pk }}"{% if filters.branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
+      {% if has_prime %}<option value="0"{% if filters.branch == "0" %} selected{% endif %}>Prime</option>{% endif %}
+    </select>
+    <select name="sec" class="form-select w-auto" aria-label="Section" data-auto-submit>
+      <option value="">All sections</option>
+      {% for x in sections %}<option value="{{ x.pk }}"{% if filters.sec == x.pk|stringformat:"s" %} selected{% endif %}>{{ x.display_name }}</option>{% endfor %}
+    </select>
+    <button class="btn" data-auto-submit-button>Apply</button>
+    {% if filtered %}<a href="{{ clear_filters_url }}">Clear filters</a>{% endif %}
+  </form>
+</details>
+{% endif %}

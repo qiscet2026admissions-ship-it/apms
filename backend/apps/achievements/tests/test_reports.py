@@ -162,7 +162,7 @@ def test_patents(client, head, make):
 def test_competitions(client, head, make):
     make(A.Kind.COMPETITION, "Hack", organiser="IIT", level=A.Level.STATE, result=A.Result.RUNNER_UP)
     headers, rows = table(get(client, head, "competitions"))
-    assert headers == ["Event", "Organiser", "Level", "Result", "Date", "Team"]
+    assert headers == ["Event", "Organiser", "Level", "Result", "Date", "Team", "Status"]
     assert rows[0][:5] == ["Hack", "IIT", "State", "Runner-up", datetime.date(2026, 9, 1)]
     assert rows[0][5].startswith("22CS001 — ")
 

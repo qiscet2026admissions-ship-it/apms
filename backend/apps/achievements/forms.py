@@ -104,3 +104,76 @@ class AchievementForm(forms.ModelForm):
                 chosen.append(self.student)
             cleaned["students"] = chosen
         return cleaned
+
+
+class OutsideEventForm(forms.Form):
+    title = forms.CharField(max_length=300)
+    achieved_on = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
+    organiser = forms.CharField(max_length=200)
+    level = forms.ChoiceField(choices=Achievement.Level.choices)
+    students = forms.ModelMultipleChoiceField(
+        queryset=Student.objects.none(), required=False, widget=forms.CheckboxSelectMultiple
+    )
+
+    def __init__(self, data=None, *, student, project=None, instance=None, **kwargs):
+        super().__init__(data, **kwargs)
+        self.student = student
+        self.project = project
+        self.instance = instance
+        if instance is not None:
+            self.fields["title"].initial = instance.title
+            self.fields["achieved_on"].initial = instance.achieved_on
+            self.fields["organiser"].initial = instance.organiser
+            self.fields["level"].initial = instance.level
+        field = self.fields["students"]
+        if project is not None:
+            members = Student.objects.filter(enrollments__membership__batch=project.batch).distinct()
+            field.queryset = members
+            field.initial = list(instance.students.all()) if instance is not None else list(members)
+        else:
+            del self.fields["students"]
+        _tabler(self)
+        for f in self.fields.values():
+            if isinstance(f.widget, forms.Select):
+                f.widget.attrs["class"] = "form-select"
+            elif isinstance(f.widget, forms.CheckboxSelectMultiple):
+                f.widget.attrs["class"] = "form-check-input"
+
+    def clean_achieved_on(self):
+        value = self.cleaned_data["achieved_on"]
+        if value < timezone.localdate():
+            raise forms.ValidationError("The date cannot be in the past.")
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.project is None:
+            cleaned["students"] = [self.student]
+        else:
+            chosen = list(cleaned.get("students") or [])
+            if self.student not in chosen:
+                chosen.append(self.student)
+            cleaned["students"] = chosen
+        return cleaned
+
+
+class OutsideResultForm(forms.Form):
+    result = forms.ChoiceField(choices=Achievement.Result.choices)
+    proof = forms.FileField(required=False, label="File")
+    proof_url = forms.URLField(required=False, label="Link")
+
+    def __init__(self, data=None, files=None, *, instance=None, **kwargs):
+        super().__init__(data, files, **kwargs)
+        self.instance = instance
+        if instance is not None and instance.result:
+            self.fields["result"].initial = instance.result
+            self.fields["proof_url"].initial = instance.proof_url
+        _tabler(self)
+        self.fields["result"].widget.attrs["class"] = "form-select"
+
+    def clean(self):
+        cleaned = super().clean()
+        held = self.instance is not None and self.instance.proof_file_id
+        if not cleaned.get("proof") and not held and not (cleaned.get("proof_url") or "").strip():
+            self.add_error(None, "Add a proof file or a link.")
+        return cleaned

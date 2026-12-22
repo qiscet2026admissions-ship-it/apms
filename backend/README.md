@@ -9,14 +9,18 @@ The UI uses the Tabler layout from `../frontend`.
 ```bash
 make setup        # venv + dev dependencies
 make migrate      # on var/pg when it exists (see PostgreSQL below), else var/dev.sqlite3
-.venv/bin/python manage.py create_demo_users   # development only
-.venv/bin/python manage.py create_demo_semester  # active year, IV CSE Section II with Mentors
-.venv/bin/python manage.py create_demo_cohorts   # optional: I–IV Year × 10 branches × 5 Sections × 60 students, 40 faculty
-# form Batches as EMP1021F (Form Batches), then:
-.venv/bin/python manage.py create_demo_results   # Reviews 1–3 evaluated and released; projects completed
+.venv/bin/python manage.py create_demo_data --reset  # development only: the stakeholder walkthrough
 make run          # http://127.0.0.1:8000/
 make check        # lint + tests + Django system/deploy checks
 ```
+
+`create_demo_data` builds IV CSE Section II halfway through the semester (four Batches, one of each kind of
+project, each at a different point), five more Sections with Review 1 released, and the announcements,
+resources, questions, achievements and reminders around them. Dates count from the day it runs. `--reset`
+empties the database first; `--full` adds every Year, Branch and Section (about 12,000 students). The
+presenter script is `docs/demo-walkthrough.md`. The step commands it runs (`create_demo_users`,
+`create_demo_semester`, `create_demo_cohorts`, `create_demo_batches`) still work on their own, and
+`create_demo_results` instead runs Reviews 1–3 to the end and completes every project.
 
 Demo users (password `Demo@2026`): `EMP0001` Admin, `EMP1021` Head of Projects,
 `EMP1021F` the same person's Mentor + Reviewer login (the Head's login never mentors or reviews),

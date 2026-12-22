@@ -178,23 +178,30 @@ def test_student_and_assigned_mentor_use_the_deliverable_screens(client, batch, 
     requirement = _requirement(progress.definition, "Design diagram")
     student = section["students"][0].user
     client.force_login(student)
-    opened = client.get(reverse("projects:detail", args=[project.pk]) + "?tab=milestones").content.decode()
-    assert opened.index('id="deliverable-work"') < opened.index("milestone-list")
-    assert 'data-action="upload"' in opened and "Design diagram" in opened
+    tab_url = reverse("projects:detail", args=[project.pk]) + "?tab=milestones"
+    opened = client.get(tab_url).content.decode()
+    # The strip, then the open milestone, then its checklist.
+    assert opened.index('class="ms-strip"') < opened.index('id="milestone-title"') < opened.index("Design diagram")
+    assert "0 of 1 required item ready" in opened
+    # "+ Upload" is the file picker itself; Submit for Approval waits until the required items are in.
+    assert f'id="file-{requirement.pk}"' in opened and f'for="file-{requirement.pk}"' in opened
+    assert "data-submit-form hidden" in opened
 
     saved = client.post(
         reverse("projects:deliverable_save", args=[project.pk]),
         {"progress": progress.pk, "requirement": requirement.pk, "revision": "0", "file": _file()},
         follow=True,
     ).content.decode()
-    assert "Submit for Approval" in saved
+    assert "Submit for Approval" in saved and "data-submit-form hidden" not in saved
+    assert "1 of 1 required item ready" in saved and ">Replace<" in saved
 
     submitted = client.post(
         reverse("projects:deliverable_submit", args=[project.pk]),
         {"progress": progress.pk},
         follow=True,
     ).content.decode()
-    assert "View Submission" in submitted and "Awaiting Mentor" in submitted
+    assert "Awaiting Mentor" in submitted and "data-submit-form" not in submitted
+    assert f'id="file-{requirement.pk}"' not in submitted  # nothing to edit while the Mentor decides
 
     submission = progress.submissions.get()
     review_url = reverse("projects:review", args=[submission.pk])
@@ -204,6 +211,9 @@ def test_student_and_assigned_mentor_use_the_deliverable_screens(client, batch, 
     assert "Only the Batch" in denied.content.decode()
 
     client.force_login(section["kumar"])
+    tab = client.get(tab_url).content.decode()
+    assert "Review Submission" in tab and f'href="{review_url}"' in tab
+    assert "Submitted" in tab.split("data-status-line")[1].split("</p>")[0]
     inbox = client.get(reverse("projects:inbox")).content.decode()
     assert f"Batch {project.batch.number}" in inbox and "Design diagram" not in inbox
     assert f"M{progress.definition.sequence_no}" in inbox

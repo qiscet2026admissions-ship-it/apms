@@ -24,7 +24,7 @@ from apps.disputes.models import Challenge
 from apps.evaluations.models import Evaluation
 from apps.evaluations.services import missing_documents, my_worklist, submissions_for
 from apps.notifications.models import Notification
-from apps.projects.models import DefinitionChange, Project
+from apps.projects.models import ProblemSubmission, Project
 from apps.projects.services import latest_project_hour, milestone_rows, progress_summaries, summarize_progress
 from apps.resources.services import latest_for_dashboard
 from apps.results import services as results
@@ -646,10 +646,10 @@ def mentor(user):
         .order_by("offering__year__year_number", "offering__section__code", "number")
     )
     projects = [b.project for b in batches if hasattr(b, "project")]
-    proposals = dict(
-        DefinitionChange.objects.filter(project__in=projects, decision=DefinitionChange.Decision.PENDING)
-        .values_list("project_id")
-        .annotate(n=Count("id"))
+    problems = set(  # one waiting problem definition per Batch at most
+        ProblemSubmission.objects.filter(project__in=projects, state=ProblemSubmission.State.AWAITING).values_list(
+            "project_id", flat=True
+        )
     )
     finals = {f.project_id: f for f in FinalSubmission.objects.filter(project__in=projects)}
     issues = set(
@@ -665,8 +665,8 @@ def mentor(user):
         summary = summaries.get(project.pk) if project else None
         final = finals.get(project.pk) if project else None
         notes = []
-        if project and proposals.get(project.pk):
-            notes.append(("Problem change", "warning", "problem"))
+        if project and project.pk in problems:
+            notes.append(("Problem definition", "warning", "problem"))
         if final and final.awaiting_mentor:
             notes.append(("Final submission", "warning", "final"))
         if project and project.pk in issues:

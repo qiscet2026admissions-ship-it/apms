@@ -6,8 +6,8 @@
   {% elif ev %}{% if ev.status == "DRAFT" %}{% status_badge "In progress" %}{% else %}{% status_badge ev.get_status_display %}{% endif %}
   {% elif off %}<span class="text-secondary">—</span>
   {% else %}<span class="text-secondary">No Reviewer assigned</span>{% endif %}
-  {% if ev %}<a href="{% url 'evaluations:form' ev.review_id ev.batch_id kind %}" class="small">Open</a>{% endif %}
-  {% if ev.status == "SUBMITTED" %}
+  {% if may_open and ev %}<a href="{% url 'evaluations:form' ev.review_id ev.batch_id kind %}" class="small">Open</a>{% endif %}
+  {% if may_open and ev.status == "SUBMITTED" %}
     <details class="reopen-edit">
       <summary class="small text-primary text-nowrap" style="cursor:pointer;list-style:none">Reopen…</summary>
       <form method="post" class="d-flex flex-wrap align-items-end gap-2 mt-2">{% csrf_token %}<input type="hidden" name="action" value="reopen"><input type="hidden" name="evaluation" value="{{ ev.pk }}">

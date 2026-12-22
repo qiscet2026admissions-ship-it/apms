@@ -1,0 +1,16 @@
+{% with s=student.member.enrollment.student %}
+<div class="eval-student-identity">
+  {% include "includes/student_avatar.html" %}
+  <div class="eval-student-details">
+    <div class="eval-student-name">{{ s.user.full_name }}</div>
+    <div class="eval-student-meta text-secondary small">
+      <span>{{ s.roll_number }}</span>{% if s.pk == batch.leader_id %}<span>Leader</span>{% endif %}
+      {% if student.left %}<span>Left Batch</span>{% endif %}
+      {% if student.member.pk in reviewer_absent %}<span class="eval-reviewer-ab" title="Marked absent by the Reviewer">AB at review</span>{% endif %}
+    </div>
+  </div>
+  {% if photo_actions and evaluation.kind == "MENTOR" and s.photo_id %}
+  <a href="#" role="button" class="btn btn-sm btn-ghost-secondary btn-icon photo-remove" data-form="rm-photo-{{ s.pk }}" title="Remove photo" aria-label="Remove {{ s.user.full_name }}'s photo"><i class="ti ti-photo-off" aria-hidden="true"></i></a>
+  {% endif %}
+</div>
+{% endwith %}

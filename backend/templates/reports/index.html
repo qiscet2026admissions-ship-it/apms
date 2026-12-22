@@ -5,6 +5,10 @@
 {% block page_actions %}{% endblock %}
 {% block content %}
 {% if not semester %}<div class="card card-body text-secondary">No academic year has started yet.</div>{% else %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <a class="btn btn-primary btn-sm" href="{% url 'reports:project_reports' %}?semester={{ semester.pk }}{% if scope_query %}&amp;{{ scope_query }}{% endif %}">Project reports</a>
+  <span class="text-secondary small">{{ semester.academic_year.name }} · {{ semester.label }}{% if open_scope %} · {{ open_scope }}{% endif %}</span>
+</div>
 <div class="card mb-3">
 <div class="card-header"><h2 class="card-title mb-0"><i class="ti ti-report-analytics me-2" aria-hidden="true"></i>Projects and reviews</h2></div>
 <details class="filter-fold border-bottom" data-filter-fold><summary class="filter-fold-bar"><span class="btn btn-sm"><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i>Filters <span class="badge bg-primary-lt ms-1" data-filter-count></span></span><span class="filter-chips" data-filter-chips></span></summary>
@@ -69,7 +73,7 @@
   {% if may_achievements %}
   <div class="col-12" id="achievements"><div class="card">
     <div class="card-header d-block"><h2 class="card-title mb-1"><i class="ti ti-award me-2" aria-hidden="true"></i>Achievements</h2>
-      <p class="text-secondary small mb-0">Student and Batch achievements. Every report counts verified ones, except Verification status, which lists those waiting or rejected. These filters apply to every report below; Year of study, Branch and Section mean where the students were in that academic year.</p></div>
+      <p class="text-secondary small mb-0">Blank status counts verified achievements. Verification status lists those waiting or rejected until a status is chosen. Year of study, Branch and Section mean where the students were in that academic year.</p></div>
     <details class="filter-fold border-bottom" data-filter-fold><summary class="filter-fold-bar"><span class="btn btn-sm"><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i>Filters <span class="badge bg-primary-lt ms-1" data-filter-count></span></span><span class="filter-chips" data-filter-chips></span></summary>
     <form method="get" class="card-body pt-2">
       <input type="hidden" name="semester" value="{{ semester.pk }}">
@@ -92,6 +96,9 @@
       <div class="col-6 col-md-2"><label class="form-label small" for="a-level">Level</label>
         <select id="a-level" name="a_level" class="form-select" data-auto-submit><option value="">All</option>
           {% for value, label in ach_levels %}<option value="{{ value }}"{% if ach.level == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="a-status">Status</label>
+        <select id="a-status" name="a_status" class="form-select" data-auto-submit><option value="">Verified</option>
+          {% for value, label in ach_statuses %}{% if value != "VERIFIED" %}<option value="{{ value }}"{% if ach.status == value %} selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select></div>
       <div class="col-auto"><button class="btn" data-auto-submit-button>Show</button></div>
       </div>
     </form>

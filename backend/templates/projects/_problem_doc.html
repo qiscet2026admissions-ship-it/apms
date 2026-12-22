@@ -1,0 +1,11 @@
+{% comment %}The finished brief: filled sections only, no hints and no fields.{% endcomment %}
+<article class="pd-doc pd-read">
+  {% for row in rows %}
+    <section class="pd-section" id="pd-{{ row.key }}-section">
+      <h2 class="pd-label">{{ row.label }}</h2>
+      <div class="pd-text">{{ row.html }}</div>
+    </section>
+  {% empty %}
+    <p class="text-secondary mb-0">{% if project.title %}Only the title is defined so far.{% else %}No problem definition yet.{% endif %}</p>
+  {% endfor %}
+</article>

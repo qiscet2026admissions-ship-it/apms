@@ -1,0 +1,34 @@
+{# Six cards over the tiles' Sections: a pie of Sections per band, then every Section's figure in its slice's colour. #}
+<section class="hod-results" aria-label="Results by Section">
+  <div class="hod-results-grid">
+    {% for card in results %}
+    <article class="card dash-panel hod-result">
+      <header class="hod-result-head">
+        <h2 class="hod-result-title">{{ card.title }}</h2>
+        {% if card.figure %}<p class="hod-result-figure">{{ card.figure }}</p>{% endif %}
+      </header>
+      {% if card.empty %}
+      <p class="hod-result-empty">None yet</p>
+      {% else %}
+      <div class="hod-result-pie">
+        <svg class="hod-pie" viewBox="0 0 100 100" role="img" aria-label="{{ card.aria }}">
+          {% for s in card.slices %}{% if s.full %}<circle class="hod-tone-{{ s.tone }}" cx="50" cy="50" r="48"><title>{{ s.label }}: {{ s.count }}</title></circle>{% else %}<path class="hod-tone-{{ s.tone }}" d="{{ s.d }}"><title>{{ s.label }}: {{ s.count }}</title></path>{% endif %}{% endfor %}
+          {% for s in card.slices %}<text class="hod-tone-{{ s.tone }}{% if s.outside %} is-outside{% endif %}" x="{{ s.x }}" y="{{ s.y }}" aria-hidden="true">{{ s.count }}</text>{% endfor %}
+        </svg>
+        <ul class="hod-legend">{% for label, tone in card.legend %}<li><i class="hod-tone-{{ tone }}"></i>{{ label }}</li>{% endfor %}</ul>
+      </div>
+      {% if card.lines %}
+      <div class="hod-values">
+        {% for line in card.lines %}
+        <div class="hod-values-line">
+          <span class="hod-values-label">{{ line.label }}</span>
+          <ul class="hod-values-chips">{% for v in line.values %}<li class="hod-chip hod-tone-{{ v.tone }}" title="{{ v.title }}"><span class="hod-chip-name">{{ v.numeral }}</span>{{ v.text }}</li>{% endfor %}</ul>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>

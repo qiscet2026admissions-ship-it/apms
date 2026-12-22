@@ -29,7 +29,7 @@
         {% ifchanged s.current_year_id s.branch_id s.current_section_id %}<tr class="bg-surface-secondary"><th colspan="4" scope="colgroup" class="small fw-medium py-2">{{ s.current_year|default:"No Year" }} · {{ s.branch.code }} · Section {{ s.current_section.label|default:"—" }}{% if not show_sem and s.term %} · Sem {{ s.term|roman }}{% endif %}</th></tr>{% endifchanged %}
         <tr>
           <td class="text-nowrap"><a href="{% url 'academics:student_edit' s.pk %}">{{ s.roll_number }}</a></td><td>{{ s.user.full_name }}{% if s.status != "ACTIVE" %} <span class="text-nowrap">{% status_badge s.get_status_display %}</span>{% endif %}</td>{% if show_sem %}<td class="d-none d-sm-table-cell">{{ s.term|roman|default:"—" }}</td>{% endif %}
-          <td class="text-end">{% include "academics/_person_actions.html" with edit_url="academics:student_edit" status_url="academics:student_status" pk=s.pk user_id=s.user_id name=s.user.full_name %}</td>
+          <td class="text-end">{% include "academics/_person_actions.html" with edit_url="academics:student_edit" status_url="academics:student_status" correct_url="academics:student_correct" pk=s.pk user_id=s.user_id name=s.user.full_name %}</td>
         </tr>
       {% empty %}
         <tr><td colspan="4" class="text-center text-secondary py-4">No students found</td></tr>

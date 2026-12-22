@@ -13,6 +13,7 @@ from apps.batches.models import BatchMember, SectionOffering
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.files import services as files
+from apps.notifications import reminders
 from apps.notifications.services import notify, remind_once
 from apps.projects.services import lock_milestone_project
 from apps.reviews import services as review_services
@@ -177,7 +178,7 @@ def save_draft(actor, evaluation, marks, absent_ids, remarks=""):
     evaluation.review.semester = semester
     require(actor, "evaluation.edit", evaluation)
     criteria = {c.pk: (c, s.kind) for s in evaluation.rubric.sections.all() for c in s.criteria.all()}
-    member_ids = {m.pk for m in members(evaluation.batch)}
+    member_ids = {m.pk for m in assessment_members(evaluation)}
     absent_ids = {int(m) for m in absent_ids if int(m) in member_ids}
     # A student who already left keeps the marks recorded on this evaluation.
     kept_marks = list(evaluation.marks.filter(member_id__isnull=False).exclude(member_id__in=member_ids))
@@ -223,7 +224,7 @@ def missing_marks(evaluation):
     """Count of required marks still empty (BR-163, BR-173)."""
     have = {(m.criterion_id, m.member_id) for m in saved_marks(evaluation)}
     absent = absent_ids(evaluation)
-    present = [m.pk for m in members(evaluation.batch) if m.pk not in absent]
+    present = [m.pk for m in assessment_members(evaluation) if m.pk not in absent]
     count = 0
     for section in evaluation.rubric.sections.all():
         for c in section.criteria.all():
@@ -242,13 +243,15 @@ def submit(actor, evaluation, marks, absent_ids, remarks=""):
     if missing:
         raise ActionNotAllowed(f"{missing} required mark{'s are' if missing > 1 else ' is'} missing.")
     resubmitting = evaluation.status == E.REOPENED
+    if hasattr(evaluation.batch, "_members"):
+        del evaluation.batch._members
+    # Capture the roster before status flips, so a draft still uses the live assessment set.
+    roster = score_roster(evaluation) if _seats_affect(evaluation) else members(evaluation.batch)
     evaluation.status, evaluation.submitted_by, evaluation.submitted_at = E.SUBMITTED, actor, timezone.now()
     evaluation.reopened_until = None
     evaluation.save()
-    # Who was in the Batch at this submit. A later move must not change it.
-    if hasattr(evaluation.batch, "_members"):
-        del evaluation.batch._members
-    evaluation.roster.set(members(evaluation.batch))
+    # Who was assessed at this submit. A later move must not change it.
+    evaluation.roster.set(roster)
     evaluation.evaluated_files.all().delete()
     for _, submission, current in submissions_for(evaluation.review, evaluation.batch):
         if current is not None:
@@ -346,6 +349,30 @@ def _locked_members(evaluation):
     return rows
 
 
+def assessment_members(evaluation):
+    """Students this evaluation marks now: current members, adjusted for an Admin review seat."""
+    from .seats import seat_split
+
+    current = list(members(evaluation.batch))
+    here, away = seat_split(evaluation.review_id, evaluation.batch_id, {member.pk for member in current}, evaluation)
+    kept = [member for member in current if member.pk not in away]
+    have = {member.pk for member in kept}
+    return kept + [member for member in here if member.pk not in have]
+
+
+def _seats_affect(evaluation):
+    from .seats import seat_split
+
+    current = members(evaluation.batch)
+    here, away = seat_split(evaluation.review_id, evaluation.batch_id, {member.pk for member in current}, evaluation)
+    return bool(here or away)
+
+
+def _with_seats(current, here):
+    have = {member.pk for member in current}
+    return current + [member for member in here if member.pk not in have]
+
+
 def score_roster(evaluation, mark_rows=None, absent=None):
     """Who this evaluation counts.
 
@@ -353,16 +380,23 @@ def score_roster(evaluation, mark_rows=None, absent=None):
     already left back onto a later submission's group score. With no snapshot, a
     leaver counts only when they left after the submission, and a student who
     has come back counts when this evaluation already has their mark or absence.
+    An Admin move can keep a student on this Batch for a review whose session
+    has started, or keep them off it when another Batch owns that review.
     """
-    current = members(evaluation.batch)
+    from .seats import seat_split
+
+    current = list(members(evaluation.batch))
+    here, away = seat_split(evaluation.review_id, evaluation.batch_id, {member.pk for member in current}, evaluation)
+    current = [member for member in current if member.pk not in away]
     if not evaluation.pk or evaluation.status == E.DRAFT or not evaluation.submitted_at:
-        return current
+        return _with_seats(current, here)
     locked = _locked_members(evaluation)
     if locked:
+        kept = [member for member in locked if member.pk not in away]
         if evaluation.status != E.REOPENED:
-            return locked
-        have = {member.pk for member in locked}
-        return locked + [member for member in current if member.pk not in have]
+            return _with_seats(kept, here)
+        have = {member.pk for member in kept}
+        return _with_seats(kept + [member for member in current if member.pk not in have], here)
     submitted = evaluation.submitted_at
     if mark_rows is None:
         mark_rows = saved_marks(evaluation)
@@ -370,20 +404,18 @@ def score_roster(evaluation, mark_rows=None, absent=None):
         absent = absent_ids(evaluation)
     marked_ids = {row.member_id for row in mark_rows if row.member_id}
     marked_ids.update(member_id for member_id in absent if member_id)
-    stayed = [
-        member for member in current if member.joined_at <= submitted or member.pk in marked_ids
-    ]
+    stayed = [member for member in current if member.joined_at <= submitted or member.pk in marked_ids]
     current_ids = {member.pk for member in current}
     extra_ids = marked_ids - current_ids
     if not extra_ids:
-        return stayed
+        return _with_seats(stayed, here)
     departed = list(
         BatchMember.objects.filter(pk__in=extra_ids, joined_at__gt=submitted).select_related(
             "enrollment__student__user"
         )
     )
     departed.sort(key=lambda member: member.enrollment.student.roll_number)
-    return stayed + departed
+    return _with_seats(stayed + departed, here)
 
 
 def student_scores(evaluation, saved=None, absent=None):
@@ -474,7 +506,8 @@ def progress_register(review, batch, project):
     previous = review.semester.reviews.filter(number__lt=review.number).order_by("-number").first()
     since = _previous_review_day(previous, batch) if previous else None
     logs = list(
-        project.progress_logs.visible().select_related("mentor__user")
+        project.progress_logs.visible()
+        .select_related("mentor__user")
         .annotate(comment_count=Count("comments"))
         .order_by("-created_at", "-id")  # a grouped query drops Meta.ordering
     )
@@ -616,6 +649,109 @@ def review_progress(review, batches=None):
 
 def _due_within_a_day(deadline, now):
     return deadline is not None and now < deadline <= now + datetime.timedelta(days=1)
+
+
+@dataclass
+class LateMark:
+    """One person who still owes marks after the deadline."""
+
+    recipient: object
+    task_key: str
+    title: str
+    link: str
+    about: str
+    duplicate: bool = False
+
+    @property
+    def token(self):
+        return f"{self.recipient.pk}|{self.task_key}"
+
+
+def late_marks(review, batches, now=None):
+    """Mentor and Reviewer evaluations that are late in `batches`.
+
+    A sheet counts when the Section is published, the sitting has started, and the effective
+    deadline has passed. Submitted sheets are omitted. A missing Reviewer is omitted.
+    The Pending chip is not consulted: the caller passes the Batches the filters already chose.
+    """
+    from apps.reviews.scheduling import started_batches
+
+    now = now or timezone.now()
+    batches = list(batches)
+    if not batches:
+        return []
+    from apps.reviews.models import ReviewerAssignment
+
+    batch_ids = [b.pk for b in batches]
+    published = set(review.publications.values_list("offering_id", flat=True))
+    started = started_batches(review, batch_ids, now)
+    existing = {(e.batch_id, e.kind): e for e in review.evaluations.filter(batch__in=batches)}
+    reviewers = {
+        a.batch_id: a.reviewer
+        for a in ReviewerAssignment.objects.filter(review=review, batch_id__in=batch_ids).select_related(
+            "reviewer__user"
+        )
+    }
+    found = []
+    for batch in batches:
+        if batch.offering_id not in published or batch.pk not in started:
+            continue
+        for kind, label in (("MENTOR", "Mentor"), ("REVIEWER", "Reviewer")):
+            if kind == "MENTOR" and not review.mentor_evaluates:
+                continue
+            if kind == "REVIEWER" and not review.reviewer_evaluates:
+                continue
+            if kind == "MENTOR":
+                duty = batch.mentor_assignment
+                who = duty.faculty if duty.active else None
+            else:
+                who = reviewers.get(batch.pk)
+            evaluation = existing.get((batch.pk, kind))
+            if who is None or (evaluation and evaluation.status == E.SUBMITTED):
+                continue
+            reopened = evaluation and evaluation.status == E.REOPENED and evaluation.reopened_until
+            deadline = evaluation.reopened_until if reopened else review.evaluation_deadline
+            if not deadline or deadline >= now:
+                continue
+            found.append(
+                LateMark(
+                    who.user,
+                    reminders.evaluation_key(review.pk, batch.pk, kind),
+                    f"Reminder: {review} evaluation is past its deadline",
+                    reverse("evaluations:form", args=[review.pk, batch.pk, kind.lower()]),
+                    f"{label} · {batch.offering} · Batch {batch.number}",
+                )
+            )
+    return found
+
+
+def mark_late_duplicates(marks, now=None):
+    seen = reminders.recent([m.recipient.pk for m in marks], [m.task_key for m in marks], now)
+    for mark in marks:
+        mark.duplicate = (mark.recipient.pk, mark.task_key) in seen
+    return marks
+
+
+def send_late_marks(actor, review, marks, tokens):
+    """Send the confirmed reminders. Returns (sent, skipped, gone)."""
+    current = {m.token: m for m in marks}
+    sent, skipped, gone = [], [], []
+    for token in dict.fromkeys(tokens):
+        mark = current.get(token)
+        if mark is None:
+            gone.append(token)
+            continue
+        delivered = reminders.deliver(
+            mark.recipient,
+            mark.task_key,
+            "evaluation.reminder",
+            mark.title,
+            f"{actor.full_name} sent this.",
+            related=review,
+            link=mark.link,
+        )
+        (sent if delivered else skipped).append(mark)
+    return sent, skipped, gone
 
 
 def send_evaluation_reminders(now=None):

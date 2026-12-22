@@ -28,7 +28,8 @@ def test_mentor_moves_their_batch_leader_in_one_save(client, batch, section):
 
     assert "Student transferred to Batch 2." in response.content.decode()
     assert response.request["PATH_INFO"] == board
-    assert "Leader User 22CS002" in response.content.decode()
+    batch.refresh_from_db()
+    assert batch.leader.roll_number == "22CS002"
     client.force_login(section["students"][0].user)
     assert client.get(reverse("projects:mine")).url == reverse("projects:detail", args=[target.project.pk])
 
@@ -52,7 +53,7 @@ def test_cross_mentor_transfer_waits_for_the_receiving_mentor(client, batch, sec
     assert client.get(reverse("projects:mine")).url == reverse("projects:detail", args=[batch.project.pk])
 
     client.force_login(section["menon"])
-    html = client.get(board_url).content.decode()
+    html = client.get(board_url, {"view": "requests"}).content.decode()
     assert "Move to the accessibility project" in html
     decision = re.search(r'action="([^"]+/decide/)"', html).group(1)
     client.force_login(section["kumar"])
@@ -77,14 +78,14 @@ def test_finalising_keeps_a_pending_transfer_for_the_receiving_mentor(client, ba
         {"student": student, "destination": target.pk, "reason": "Balance group sizes"},
     ).status_code == 302
     client.force_login(section["menon"])
-    decision = re.search(r'action="([^"]+/decide/)"', client.get(board).content.decode()).group(1)
+    decision = re.search(r'action="([^"]+/decide/)"', client.get(board, {"view": "requests"}).content.decode()).group(1)
 
     client.force_login(section["kumar"])
     client.post(board, {"action": "confirm"})
     client.force_login(section["menon"])
-    page = client.post(board, {"action": "confirm"}, follow=True).content.decode()
-    assert "Batches finalised." in page and "Balance group sizes" in page
-    assert ">Expired</span>" not in page
+    page = client.post(board, {"action": "confirm", "section_view": "requests"}, follow=True)
+    assert "Batches finalised." in page.content.decode() and not page.context["past_requests"]
+    assert page.context["pending_requests"][0]["change"].reason == "Balance group sizes"
 
     approved = client.post(decision, {"decision": "approve"}, follow=True)
     assert "Change approved." in approved.content.decode()
@@ -109,7 +110,8 @@ def test_releasing_a_student_expires_the_transfer_and_allows_another_mentor_to_a
         {"number": 1, "members": [leader, remaining], "leader": leader},
         follow=True,
     )
-    assert ">Expired</span>" in response.content.decode()
+    earlier = client.get(reverse("batches:board", args=[offering.pk]), {"view": "requests"})
+    assert [change.outcome for change in earlier.context["past_requests"]] == ["Expired"]
 
     client.force_login(section["menon"])
     response = client.post(
@@ -140,7 +142,7 @@ def test_head_approves_reassignment_of_one_batch_after_review_one_starts(client,
     assert "Reassignment requested." in page.content.decode()
 
     client.force_login(world["head"])
-    html = client.get(board_url).content.decode()
+    html = client.get(board_url, {"view": "requests"}).content.decode()
     assert "Share mentoring duties" in html
     decision = re.search(r'action="([^"]+/decide/)"', html).group(1)
     client.force_login(world["menon"])

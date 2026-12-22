@@ -1,0 +1,29 @@
+{% comment %}The optional project profile: descriptive details outside the problem brief. Folded until wanted; it opens by
+itself when a save needs a correction. Changes take effect when saved, without the Mentor's approval.{% endcomment %}
+<details class="disclosure ms-fold pd-fold" id="project-profile"{% if profile_form.is_bound %} open{% endif %}>
+  <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Project profile<span class="ms-fold-meta">{% if project.domain or project.project_type %}{{ project.domain|default:"" }}{% if project.domain and project.project_type %} · {% endif %}{{ project.get_project_type_display }}{% elif may.edit_profile %}Optional{% elif not profile_has_details %}Not filled in{% endif %}</span></summary>
+  <div class="ms-fold-body">
+  {% if may.edit_profile %}
+    <p class="pd-hint" id="profile-save-help">Profile changes take effect when you save. They need no approval.</p>
+    <form method="post" novalidate data-unsaved-form data-unsaved-peers aria-describedby="profile-save-help">{% csrf_token %}<input type="hidden" name="action" value="profile">
+      {% if profile_form.errors %}<div class="alert alert-danger" role="alert" id="profile-errors" tabindex="-1" autofocus>
+        <div>Check these fields.</div>
+        <ul class="mb-0">{% for field in profile_form %}{% if field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}</a></li>{% endif %}{% endfor %}</ul>
+        {% for error in profile_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+      </div>{% endif %}
+      <div class="pd-profile-grid">{% for field in profile_form %}{% include "includes/field.html" %}{% endfor %}</div>
+      <button class="btn">Save Profile</button>
+    </form>
+  {% elif profile_has_details %}
+    <dl class="text-break mb-0">
+      {% if project.domain %}<dt>Domain</dt><dd>{{ project.domain }}</dd>{% endif %}
+      {% if project.project_type %}<dt>Project type</dt><dd>{{ project.get_project_type_display }}</dd>{% endif %}
+      {% if project.technologies %}<dt>Technologies</dt><dd>{{ project.technologies }}</dd>{% endif %}
+      {% if project.keywords %}<dt>Keywords</dt><dd>{{ project.keywords }}</dd>{% endif %}
+      {% if project.repository_url %}<dt>Repository</dt><dd><a href="{{ project.repository_url }}" target="_blank" rel="noopener noreferrer">{{ project.repository_url }}<i class="ti ti-external-link ms-1" aria-hidden="true"></i><span class="visually-hidden"> (opens in a new tab)</span></a></dd>{% endif %}
+      {% if project.demo_url %}<dt>Demo</dt><dd><a href="{{ project.demo_url }}" target="_blank" rel="noopener noreferrer">{{ project.demo_url }}<i class="ti ti-external-link ms-1" aria-hidden="true"></i><span class="visually-hidden"> (opens in a new tab)</span></a></dd>{% endif %}
+      {% if project.industry_partner %}<dt>Industry partner</dt><dd>{{ project.industry_partner }}</dd>{% endif %}
+    </dl>
+  {% else %}<p class="text-secondary mb-0">No profile details.</p>{% endif %}
+  </div>
+</details>

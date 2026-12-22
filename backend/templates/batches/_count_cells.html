@@ -1,0 +1,11 @@
+<td class="num">{% include "batches/_count.html" with href=row.links.sections count=row.sections %}</td>
+{% if landing_view == "management" %}
+<td class="num">{% include "batches/_count.html" with href=row.links.batches count=row.batches %}</td>
+<td class="num">{% include "batches/_count.html" with href=row.links.students count=row.students %}</td>
+<td class="num">{% include "batches/_count.html" with href=row.links.mentors count=row.mentors %}</td>
+<td class="num">{% include "batches/_count.html" with href=row.links.changes count=row.changes %}</td>
+{% else %}
+<td class="num">{% include "batches/_count.html" with href=row.links.finalised count=row.finalised %}</td>
+<td class="num">{% include "batches/_count.html" with href=row.links.awaiting count=row.awaiting %}</td>
+<td class="num">{% include "batches/_count.html" with href=row.links.unassigned count=row.unassigned %}</td>
+{% endif %}

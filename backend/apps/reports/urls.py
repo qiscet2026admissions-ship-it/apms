@@ -1,11 +1,13 @@
 from django.urls import path
 
-from . import views
+from . import project_views, views
 
 app_name = "reports"
 
 urlpatterns = [
     path("reports/", views.index, name="index"),
+    path("reports/project/", project_views.report_view, {"slug": "profile"}, name="project_reports"),
+    path("reports/project/<slug:slug>/", project_views.report_view, name="project_report"),
     path("reports/deliverables/", views.deliverables_report, name="deliverables"),
     path("reports/projects/<int:semester_id>/", views.projects_report, name="projects"),
     path("reports/review/<int:review_id>/", views.review_report, name="review"),

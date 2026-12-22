@@ -4,8 +4,7 @@ import pytest
 from django.urls import reverse
 
 from apps.notifications.models import Notification
-from apps.projects import services
-from apps.projects.models import DefinitionChange
+from apps.projects import problem, services
 from conftest import enrollment_ids
 
 PROBLEM = {
@@ -62,27 +61,30 @@ def test_t07_project_page_links_to_the_mentors_next_batch(client, two_batches):
 
 def test_t12_students_propose_the_whole_problem_at_once(two_batches):
     project = two_batches["b1"].project
-    student = two_batches["students"][0].user
-    services.propose_problem(student, project, PROBLEM)
-    assert DefinitionChange.objects.filter(project=project, decision="PENDING").count() == 4
+    leader = two_batches["students"][0].user
+    problem.save_draft(two_batches["students"][1].user, project, {"title": PROBLEM["title"]})
+    problem.save_draft(leader, project, PROBLEM)
+    submission = problem.submit(leader, project)
+    assert project.problem_submissions.count() == 1 and submission.text["scope"] == PROBLEM["scope"]
     assert Notification.objects.filter(user=two_batches["kumar"], notification_type="project.proposal").count() == 1
-    services.decide_all(two_batches["kumar"], project, approve=True)
+    problem.decide(two_batches["kumar"], project, submission.pk, "approve")
     project.refresh_from_db()
     assert (project.title, project.scope) == (PROBLEM["title"], PROBLEM["scope"])
 
 
-def test_t12_problem_tab_offers_the_full_form_and_approve_all(client, two_batches):
+def test_t12_problem_tab_offers_the_full_form_and_one_decision(client, two_batches):
     project = two_batches["b1"].project
     url = reverse("projects:detail", args=[project.pk]) + "?tab=problem"
     client.force_login(two_batches["students"][0].user)
     html = client.get(url).content.decode()
     for field in PROBLEM:
         assert f'name="{field}"' in html
-    page = client.post(url, {"action": "propose_problem", **PROBLEM}, follow=True).content.decode()
-    assert "Proposal sent to your Mentor." in page
+    page = client.post(url, {"action": "submit_problem", **PROBLEM}, follow=True).content.decode()
+    assert "V1 sent to your Mentor." in page
     client.force_login(two_batches["kumar"])
-    page = client.post(url, {"action": "approve_all_proposals"}, follow=True).content.decode()
-    assert "Proposals approved." in page
+    submission = problem.awaiting(project)
+    page = client.post(url, {"action": "approve_problem", "submission": submission.pk}, follow=True).content.decode()
+    assert "V1 approved." in page
     project.refresh_from_db()
     assert project.title == PROBLEM["title"]
 
@@ -92,7 +94,10 @@ def test_t12_problem_tab_offers_the_full_form_and_approve_all(client, two_batche
 
 def test_t19_project_rows_are_links(client, two_batches):
     client.force_login(two_batches["kumar"])
-    assert "stretched-link" in client.get(reverse("projects:list")).content.decode()
+    html = client.get(reverse("projects:list")).content.decode()
+    for batch in (two_batches["b1"], two_batches["b2"]):
+        url = reverse("projects:detail", args=[batch.project.pk])
+        assert f'<a href="{url}" data-project-link>Batch {batch.number}</a>' in html
 
 
 def test_t07_next_batch_link_stays_after_the_project_is_completed(client, two_batches):

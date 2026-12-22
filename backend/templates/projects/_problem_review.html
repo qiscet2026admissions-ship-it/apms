@@ -1,0 +1,72 @@
+{% comment %}The Mentor's review of a waiting version. A first version reads as a clean document; a revision marks what
+changed against the approved (or last returned) text, in place or side by side. The Mentor may edit before approving,
+and then sees the exact text before it becomes official.{% endcomment %}
+<form method="post" class="pd-doc pd-review{% if pd.layout == 'side' %} is-side{% endif %}" id="pd-review" novalidate data-unsaved-form data-unsaved-peers>{% csrf_token %}
+  {# Enter in a field must not approve or return: the first submit button is a disabled stop. #}
+  <button type="submit" disabled hidden aria-hidden="true" tabindex="-1"></button>
+  <input type="hidden" name="submission" value="{{ pd.waiting.pk }}">
+  <input type="hidden" name="close_key" value="{{ pd.close_key }}">
+  {% if pd.editing %}<input type="hidden" name="editing" value="1">{% endif %}
+
+  {% if pd.confirm %}
+    <input type="hidden" name="confirmed" value="1">
+    {% for key, text in pd.final.items %}<textarea name="edit-{{ key }}" hidden aria-hidden="true" tabindex="-1">{{ text }}</textarea>{% endfor %}
+    {% for key, pick in pd.picks.items %}<input type="hidden" name="pick-{{ key }}" value="{{ pick }}">{% endfor %}
+    <div class="ms-callout tone-role pd-callout">
+      <i class="ti ti-eye-check" aria-hidden="true"></i>
+      <div class="min-w-0"><span class="ms-callout-from">Check the text you are approving</span>
+        <p>Your edits to the {{ pd.rewritten_label }} are marked. Approve makes this text the official definition.</p></div>
+    </div>
+    {% for row in pd.confirm_rows %}
+      <section class="pd-section{% if row.changed %} is-changed{% endif %}" id="pd-{{ row.key }}-section">
+        <h2 class="pd-label">{{ row.label }}{% if row.changed %} <span class="pd-tag">Your edit</span>{% endif %}</h2>
+        <div class="pd-text{% if row.changed %} pd-diff{% endif %}">{{ row.html }}</div>
+      </section>
+    {% endfor %}
+  {% else %}
+    <div class="pd-review-head">
+      <div class="pd-meta">
+        {% if pd.against %}Proposed V{{ pd.waiting.number }} compared with {{ pd.against.label|lower }}{% if pd.against.when %} ({{ pd.against.when }}){% endif %}
+        {% else %}First version: nothing to compare with{% endif %}
+      </div>
+      {% if pd.comparisons|length > 1 %}
+        <nav class="pd-seg" aria-label="Compare with">
+          {% for option in pd.comparisons %}<a class="pd-seg-item" href="?tab=problem&amp;against={{ option.key }}{% if pd.layout == 'side' %}&amp;layout=side{% endif %}#pd-top"{% if option.key == pd.against.key %} aria-current="true"{% endif %}>{{ option.label }}</a>{% endfor %}
+        </nav>
+      {% endif %}
+      {% if pd.changed and not pd.editing %}<div class="pd-legend" aria-hidden="true"><ins class="pd-ins">Added</ins><del class="pd-del">Removed</del></div>{% endif %}
+    </div>
+    {% for row in pd.rows %}
+      <section class="pd-section{% if row.changed %} is-changed{% endif %}" id="pd-{{ row.key }}-section">
+        <h2 class="pd-label">{% if pd.editing and not row.choices %}<label for="pd-{{ row.key }}">{{ row.label }}</label>{% else %}{{ row.label }}{% endif %}{% if row.changed and pd.against %} <span class="pd-tag">{% if row.choices %}Choose one{% else %}Changed{% endif %}</span>{% endif %}</h2>
+        {% if row.choices %}
+          <fieldset class="pd-choices"><legend class="visually-hidden">{{ row.label }}: choose the text to approve</legend>
+            {% for option in row.choices %}
+              <label class="pd-choice"><input type="radio" class="form-check-input" name="pick-{{ row.key }}" value="{{ option.index }}"{% if option.checked %} checked{% endif %}>
+                <span class="pd-text">{{ option.html }}</span></label>
+            {% endfor %}
+          </fieldset>
+        {% elif pd.editing %}
+          <textarea class="form-control pd-input pd-input-mentor{% if row.key == 'title' %} pd-input-title{% endif %}" id="pd-{{ row.key }}" name="edit-{{ row.key }}"
+            rows="{% if row.key == 'title' %}1{% else %}4{% endif %}" maxlength="{{ row.limit }}"{% if row.required %} aria-required="true"{% endif %} data-grow>{{ row.text }}</textarea>
+        {% elif row.left %}
+          <div class="pd-sides">
+            <div class="pd-side"><div class="pd-side-label">{{ pd.against.label }}</div><div class="pd-text pd-diff">{{ row.left }}</div></div>
+            <div class="pd-side"><div class="pd-side-label">Proposed V{{ pd.waiting.number }}</div><div class="pd-text pd-diff">{{ row.right }}</div></div>
+          </div>
+        {% else %}
+          <div class="pd-text{% if row.changed %} pd-diff{% endif %}">{{ row.html }}</div>
+        {% endif %}
+      </section>
+    {% endfor %}
+  {% endif %}
+
+  {% if pd.may.review %}
+    <div class="pd-section pd-feedback">
+      <label class="pd-label" for="pd-feedback">Overall feedback <span class="pd-optional">Optional</span></label>
+      <textarea class="form-control pd-input" id="pd-feedback" name="feedback" rows="2" maxlength="4000" data-grow
+        aria-describedby="pd-feedback-hint">{{ pd.feedback }}</textarea>
+      <p class="pd-hint" id="pd-feedback-hint">The Batch sees it with this version, whether you approve or return it.</p>
+    </div>
+  {% endif %}
+</form>

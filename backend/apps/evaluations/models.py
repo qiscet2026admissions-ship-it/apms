@@ -109,6 +109,26 @@ class EvaluationMark(models.Model):
         return f"{self.criterion.name}: {self.score}"
 
 
+class ReviewSeat(models.Model):
+    """The Batch that assesses this student for one review after an Admin move.
+
+    Absent when the student's current Batch assesses that review.
+    """
+
+    review = models.ForeignKey(Review, on_delete=models.PROTECT, related_name="seats")
+    student = models.ForeignKey("academics.Student", on_delete=models.PROTECT, related_name="review_seats")
+    batch = models.ForeignKey(Batch, on_delete=models.PROTECT, related_name="review_seats")
+    member = models.ForeignKey(BatchMember, on_delete=models.PROTECT, related_name="review_seats")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["review", "student"], name="one_review_seat_per_student"),
+        ]
+
+    def __str__(self):
+        return f"{self.student.roll_number} · {self.review} · Batch {self.batch.number}"
+
+
 class Absence(models.Model):
     """A student marked AB in one evaluation: Individual criteria are not marked (BR-167..BR-170)."""
 

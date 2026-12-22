@@ -3,14 +3,15 @@
 from dataclasses import dataclass
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.academics.models import Faculty, Student, YearDefinition, prime_numeral
+from apps.academics.models import SEMESTERS_PER_YEAR, Faculty, Student, YearDefinition, prime_numeral
 from apps.audit.services import record
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, require
+from apps.notifications.reminders import deliver_bundle
 from apps.notifications.services import notify
 from apps.years.services import lock_semester
 
@@ -19,11 +20,13 @@ from .models import (
     BatchChangeRequest,
     BatchConfirmation,
     BatchMember,
+    FormationReminderConfig,
     MentorAssignment,
     SectionOffering,
     StudentEnrollment,
+    YearCoordinator,
 )
-from .policies import mentor_assignment_for
+from .policies import _locked, mentor_assignment_for
 
 Formation = SectionOffering.Status
 E = StudentEnrollment.Eligibility
@@ -46,11 +49,12 @@ def cohort_students(offering):
 
     A Prime offering covers every branch: the students keep their own branch.
     """
+    term = (F("current_year__year_number") - 1) * SEMESTERS_PER_YEAR + offering.semester.semester_no
     students = Student.objects.filter(
         status=Student.Status.ACTIVE,
-        current_year=offering.year,
-        current_section=offering.section,
-        current_semester_no=offering.student_semester_no,
+        current_year_id=offering.year_id,
+        current_section_id=offering.section_id,
+        current_semester_no=term,
     )
     if offering.branch_id is not None:
         students = students.filter(branch_id=offering.branch_id)
@@ -157,6 +161,43 @@ def assign_mentor(actor, semester, year, branch, section, faculty):
 
 
 @transaction.atomic
+def assign_coordinator(actor, faculty, year):
+    """Name an active Mentor as coordinator of a programme year, until the Head removes them."""
+    require(actor, "coordinator.assign")
+    if actor.pk == faculty.user_id:
+        raise ActionNotAllowed("You cannot assign yourself.")
+    if faculty.status != Faculty.Status.ACTIVE or not faculty.user.has_role(roles.MENTOR):
+        raise ActionNotAllowed(f"{faculty.user.full_name} is not an active Mentor.")
+    duty, created = YearCoordinator.objects.get_or_create(
+        faculty=faculty, year=year, defaults={"assigned_by": actor}
+    )
+    if not created and duty.active:
+        raise ActionNotAllowed(f"{faculty.user.full_name} already coordinates {year}.")
+    if not created:
+        duty.active, duty.assigned_by, duty.assigned_at = True, actor, timezone.now()
+        duty.save()
+    record(actor, "coordinator.assign", duty, new={"faculty": faculty.employee_id, "year": str(year)})
+    return duty
+
+
+@transaction.atomic
+def remove_coordinator(actor, duty):
+    """Deactivate the duty. Adding the same Mentor again turns it back on."""
+    require(actor, "coordinator.assign")
+    if not duty.active:
+        raise ActionNotAllowed(f"{duty.faculty.user.full_name} is not a coordinator of {duty.year}.")
+    duty.active = False
+    duty.save(update_fields=["active"])
+    record(
+        actor,
+        "coordinator.remove",
+        duty,
+        old={"faculty": duty.faculty.employee_id, "year": str(duty.year)},
+    )
+    return duty
+
+
+@transaction.atomic
 def expire_change_requests(requests):
     requests.filter(status=BatchChangeRequest.Status.PENDING).update(
         status=BatchChangeRequest.Status.EXPIRED, decided_at=timezone.now()
@@ -166,15 +207,16 @@ def expire_change_requests(requests):
 def expire_project_transfers(project):
     """A closed project can no longer take or release a student."""
     expire_change_requests(
-        BatchChangeRequest.objects.filter(kind=BatchChangeRequest.Kind.TRANSFER).filter(
+        BatchChangeRequest.objects.exclude(kind=BatchChangeRequest.Kind.REASSIGNMENT).filter(
             Q(batch_id=project.batch_id) | Q(destination_id=project.batch_id)
         )
     )
 
 
 def expire_invalid_transfers(batch):
-    """Close pending moves whose source roster can no longer fulfil the request."""
-    transfers = BatchChangeRequest.objects.filter(batch=batch, kind=BatchChangeRequest.Kind.TRANSFER)
+    """Close pending moves and removals whose source roster can no longer fulfil the request."""
+    kinds = BatchChangeRequest.Kind
+    transfers = BatchChangeRequest.objects.filter(batch=batch, kind__in=[kinds.TRANSFER, kinds.REMOVE])
     if batch.members.count() > MIN_SIZE:
         roster = batch.members.values("enrollment_id")
         transfers = transfers.filter(
@@ -332,6 +374,51 @@ def create_batch(actor, offering, number, enrollment_ids, leader_id):
     return batch
 
 
+@transaction.atomic
+def create_batches(actor, offering, specs):
+    """Create every validated batch in one submit. A failure rolls the whole submit back."""
+    created = []
+    for number, enrollment_ids, leader_id in specs:
+        created.append(create_batch(actor, offering, number, enrollment_ids, leader_id))
+    return created
+
+
+def allocation_students(actor, batch, enrollment_ids):
+    """Validate an allocation for both the preview and the final save."""
+    require(actor, "batch.allocate", batch.offering)
+    enrollment_ids = list(dict.fromkeys(enrollment_ids))
+    if not enrollment_ids:
+        raise ActionNotAllowed("Choose at least one student.")
+    enrollments = list(
+        batch.offering.enrollments.select_related("student__user", "membership").filter(pk__in=enrollment_ids)
+    )
+    if len(enrollments) != len(enrollment_ids):
+        raise ActionNotAllowed("Some selected students are not in this Section.")
+    eligible = set(cohort_students(batch.offering).values_list("pk", flat=True))
+    for enrollment in enrollments:
+        if enrollment.student_id not in eligible:
+            raise ActionNotAllowed(f"{enrollment.student.roll_number} is not eligible for a Batch.")
+        if hasattr(enrollment, "membership"):
+            raise ActionNotAllowed(f"{enrollment.student.roll_number} already belongs to a Batch.")
+    return enrollments
+
+
+@transaction.atomic
+def allocate_unassigned(actor, batch, enrollment_ids):
+    """Admin places eligible, unassigned students of this Section into an existing Batch."""
+    offering = _lock_batch_offering(batch)
+    enrollments = allocation_students(actor, batch, enrollment_ids)
+    BatchMember.objects.bulk_create(BatchMember(batch=batch, enrollment=enrollment) for enrollment in enrollments)
+    _reset_confirmations(offering)
+    record(
+        actor,
+        "batch.allocate",
+        batch,
+        new={"students": [e.student.roll_number for e in enrollments], "batch": batch.number},
+    )
+    return batch
+
+
 def _lock_batch_offering(batch):
     """Reload the Batch after taking the same Section lock as transfers and reassignments."""
     offering = lock_offering(batch.offering)
@@ -395,6 +482,19 @@ def set_venue(actor, batch, venue):
     """The Batch's Mentor, the Head or an Admin sets where the Batch meets; None clears it."""
     _lock_batch_offering(batch)
     require(actor, "batch.set_venue", batch)
+    return _set_venue(actor, batch, venue)
+
+
+@transaction.atomic
+def set_section_venue(actor, batch, venue):
+    """Set the shared room as a Section Mentor, Head or Admin and audit each changed Batch."""
+    offering = _lock_batch_offering(batch)
+    require(actor, "batch.set_section_venue", offering)
+    for target in offering.batches.select_related("venue").order_by("number"):
+        _set_venue(actor, target, venue)
+
+
+def _set_venue(actor, batch, venue):
     if venue is not None and not venue.active:
         raise ActionNotAllowed("Choose an active venue.")
     if batch.venue_id == (venue.pk if venue else None):
@@ -433,22 +533,29 @@ class FormationSummary:
 
 def summary(offering):
     """Counts and anything blocking finalisation (UC-04 preconditions)."""
-    enrollments = list(offering.enrollments.select_related("student"))
-    members = {m.enrollment_id: m for m in BatchMember.objects.filter(batch__offering=offering)}
-    eligible = [e for e in enrollments if e.eligibility == E.ELIGIBLE]
+    members = BatchMember.objects.filter(batch__offering=offering).select_related("batch", "enrollment__student")
+    if offering.formation_status == Formation.OPEN and offering.semester.status == "ACTIVE":
+        # The overview and reminder job can run before the board has synchronised enrolments.
+        eligible = set(cohort_students(offering).values_list("pk", flat=True))
+    else:
+        eligible = set(offering.enrollments.filter(eligibility=E.ELIGIBLE).values_list("student_id", flat=True))
+    assigned = set()
     problems = []
-    unassigned = [e for e in eligible if e.pk not in members]
-    if not eligible:  # nothing to confirm; students promoted in later would never join a final Section
-        problems.append("No students are in this Section yet.")
-    if unassigned:
-        problems.append(
-            f"{len(unassigned)} eligible student{'s are' if len(unassigned) > 1 else ' is'} not in a Batch."
-        )
-    for e in enrollments:
-        if e.eligibility != E.ELIGIBLE and e.pk in members:
+    for member in members:
+        enrollment = member.enrollment
+        if enrollment.student_id in eligible and enrollment.offering_id == offering.pk:
+            assigned.add(enrollment.student_id)
+        else:
             problems.append(
-                f"{e.student.roll_number} is no longer eligible; remove them from Batch {members[e.pk].batch.number}."
+                f"{enrollment.student.roll_number} is no longer eligible; remove them from Batch {member.batch.number}."
             )
+    unassigned = len(eligible - assigned)
+    if not eligible:  # nothing to confirm; students promoted in later would never join a final Section
+        problems.insert(0, "No students are in this Section yet.")
+    if unassigned:
+        problems.insert(
+            0, f"{unassigned} eligible student{'s are' if unassigned > 1 else ' is'} not in a Batch."
+        )
     for b in offering.batches.annotate(size=Count("members")):  # one query for every Batch's size
         size = b.size
         if size < MIN_SIZE:
@@ -459,36 +566,109 @@ def summary(offering):
             problems.append(f"Batch {b.number} has no Batch Leader.")
     if not offering.mentor_assignments.filter(active=True).exists():
         problems.append("No Mentor is assigned to this Section.")
-    return FormationSummary(
-        eligible=len(eligible), assigned=sum(1 for e in eligible if e.pk in members), problems=problems
-    )
+    return FormationSummary(eligible=len(eligible), assigned=len(assigned), problems=problems)
 
 
 def pending_mentors(offering):
     """The Section's active Mentors who have not confirmed its Batches yet."""
+    from .changes import active_mentors
+
     confirmed = offering.confirmations.filter(confirmed=True).values("mentor_assignment")
-    return list(
-        offering.mentor_assignments.filter(active=True).exclude(pk__in=confirmed).select_related("faculty__user")
-    )
+    return list(active_mentors(offering).exclude(pk__in=confirmed).select_related("faculty__user"))
 
 
-def remind_mentors(actor, offerings):
-    """Ask the Mentors still to confirm to finish their Sections' Batches; returns how many were reminded."""
-    reminded = 0
+def _formation_lines(offering, recipient_id=None):
+    """One instruction per Mentor for the next actionable formation task."""
+    from .changes import active_mentors
+
+    if (
+        not offering.pk
+        or offering.formation_status != Formation.OPEN
+        or offering.semester.status != "ACTIVE"
+        or _locked(offering)
+    ):
+        return []
+    formation = summary(offering)
+    if formation.unassigned:
+        noun = "student" if formation.unassigned == 1 else "students"
+        kind = "allocate"
+        line = f"Place {formation.unassigned} {noun} into Batches in {offering}."
+        assignments = active_mentors(offering).select_related("faculty__user")
+    elif not formation.problems:
+        kind = "confirm"
+        line = f"Confirm the Batches of {offering}."
+        assignments = pending_mentors(offering)
+    else:
+        return []
+    return [
+        (assignment.faculty.user, f"formation-{kind}:{offering.pk}", line, offering)
+        for assignment in assignments
+        if recipient_id is None or assignment.faculty.user_id == recipient_id
+    ]
+
+
+def _dispatch_reminders(offerings, actor, source, *, recipient_id=None, now=None):
+    """One notification per mentor. Returns how many mentors were notified."""
+    bundles = {}
     for offering in offerings:
-        require(actor, "batch.remind", offering)
-        if offering.formation_status != Formation.OPEN or offering.semester.is_closed:
-            continue
-        users = [a.faculty.user for a in pending_mentors(offering)]
-        notify(
-            users,
-            "batch.remind",
-            f"Finish and confirm the Batches of {offering}",
-            link=reverse("batches:board", args=[offering.pk]),
+        for user, key, line, section in _formation_lines(offering, recipient_id):
+            bundles.setdefault(user, {})[key] = (line, section)
+    sent = 0
+    touched = set()
+    for user, items in bundles.items():
+        tasks = {}
+        for key, (line, section) in items.items():
+            url = reverse("batches:board", args=[section.pk])
+            if key.startswith("formation-allocate:"):
+                url += "?view=batches#assign-students"
+            tasks[key] = (line, url)
+        delivered = deliver_bundle(
+            user, tasks, "batch.remind", "Batches need your attention", reverse("batches:formation"),
+            source=source, now=now,
         )
-        record(actor, "batch.remind", offering, new={"mentors": len(users)})
-        reminded += len(users)
-    return reminded
+        if delivered:
+            sent += 1
+            touched.update(items[key][1] for key in delivered)
+    for offering in touched:
+        record(actor, "batch.remind", offering, new={"source": source})
+    return sent
+
+
+def remind_mentors(actor, offerings, *, recipient_id=None):
+    """Remind all pending Mentors in scope, or the one selected by the sender."""
+    require(actor, "batch.remind")
+    return _dispatch_reminders(offerings, actor, "manual", recipient_id=recipient_id)
+
+
+@transaction.atomic
+def send_scheduled_formation_reminders(now=None):
+    """Automatic formation reminders. Admin sets the days, the hour and the pause."""
+    if now is None:
+        now = timezone.localtime()
+    elif timezone.is_naive(now):
+        now = timezone.make_aware(now, timezone.get_current_timezone())
+    else:
+        now = timezone.localtime(now)
+    config = FormationReminderConfig.load()
+    if config.paused or now.hour != config.hour:
+        return 0
+    config = FormationReminderConfig.objects.select_for_update().get(pk=config.pk)
+    if config.paused or now.hour != config.hour:
+        return 0
+    if config.last_sent_on and (now.date() - config.last_sent_on).days < config.frequency_days:
+        return 0
+    offerings = list(
+        SectionOffering.objects.filter(
+            semester__status="ACTIVE",
+            semester__academic_year__status="ACTIVE",
+            formation_status=Formation.OPEN,
+        ).select_related("semester", "year", "branch", "section")
+    )
+    sent = _dispatch_reminders(offerings, None, "scheduled", now=now)
+    if sent:
+        config.last_sent_on = now.date()
+        config.save(update_fields=["last_sent_on"])
+    return sent
 
 
 @transaction.atomic

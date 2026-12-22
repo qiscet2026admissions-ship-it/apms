@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% load apms static %}
+{% block page_class %} batch-screen{% endblock %}
 {% block title %}Edit Batch {{ batch.number }}{% endblock %}
-{% block pretitle %}<a href="{% url 'batches:board' batch.offering_id %}">{{ batch.offering }}</a>{% endblock %}
+{% block pretitle %}<a href="{{ board_url }}">{{ batch.offering }}</a>{% endblock %}
 {% block page_title %}Edit Batch {{ batch.number }}{% endblock %}
 {% block content %}
 <div class="batch-page">
 <div class="card batch-edit">
+{% include "batches/_action_head.html" %}
+{% include "batches/_current.html" %}
 <form method="post" id="batch-edit" data-picker data-min="{{ min_size }}">{% csrf_token %}
   <div class="card-body border-bottom pick-search batch-edit-head">
     <div><label class="form-label" for="number">Batch number</label>
@@ -28,8 +31,8 @@
     <div class="small mb-2" data-pick-status aria-live="polite">Select at least {{ min_size }} students.</div>
     <div class="d-flex flex-wrap align-items-center gap-2">
       {# its own form, so Enter in a field saves instead of asking to delete #}
-      <button class="btn btn-ghost-danger" form="delete-batch" onclick="return confirm('Delete Batch {{ batch.number }} and unassign its students?')"><i class="ti ti-trash me-1" aria-hidden="true"></i>Delete Batch</button>
-      <a href="{% url 'batches:board' batch.offering_id %}" class="btn ms-auto">Cancel</a>
+      <button class="btn btn-sm btn-ghost-danger" form="delete-batch" onclick="return confirm('Delete Batch {{ batch.number }} and unassign its students?')">Delete Batch</button>
+      <a href="{{ board_url }}" class="btn ms-auto">Cancel</a>
       <button class="btn btn-primary" name="action" value="save" data-create>Save</button>
     </div>
   </div>

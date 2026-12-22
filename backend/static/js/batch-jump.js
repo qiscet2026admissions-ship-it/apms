@@ -5,7 +5,13 @@
 (function () {
   document.querySelectorAll('select[data-batch-jump]').forEach(function (s) {
     var here = s.value, keyed = false;
-    function go() { if (s.value !== here) window.location.href = s.value; }
+    function go() {
+      if (s.value === here) return;
+      // The evaluation sheet can finish saving a draft before following the chosen Batch.
+      var event = new CustomEvent('batch-jump', { bubbles: true, cancelable: true, detail: s.value });
+      if (s.dispatchEvent(event)) window.location.href = s.value;
+      else s.value = here;
+    }
     function opens(e) {
       return e.key === ' ' || e.key === 'F4' || (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp'));
     }

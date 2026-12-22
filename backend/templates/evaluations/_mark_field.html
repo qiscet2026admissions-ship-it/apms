@@ -1,0 +1,6 @@
+<input class="form-control form-control-sm score-input" inputmode="numeric" id="m-{{ cell.criterion.pk }}-{{ member }}" name="m-{{ cell.criterion.pk }}-{{ member }}"
+       value="{% if not student.score.absent %}{{ cell.value }}{% endif %}" data-section="{{ section }}" data-member="{{ member }}"
+       data-criterion="{{ cell.criterion.pk }}" data-max="{{ cell.criterion.max_marks }}"{% if student.score.absent or student.left %} disabled{% endif %}
+       aria-label="{{ cell.criterion.name }}{% if student %} for {{ student.member.enrollment.student.roll_number }}{% endif %}"
+       aria-describedby="h-{{ cell.criterion.pk }}-{{ member }}">
+<div class="invalid-feedback" id="h-{{ cell.criterion.pk }}-{{ member }}">Whole number, 0–{{ cell.criterion.max_marks }}</div>

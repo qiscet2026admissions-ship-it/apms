@@ -14,6 +14,7 @@ The roles are:
 - Mentor
 - Reviewer
 - Student
+- Head of Department (read-only monitoring; see §49)
 
 A faculty member may hold both **Mentor** and **Reviewer** roles simultaneously, but permission checks must still consider the specific Batch and Review assignment.
 
@@ -58,6 +59,8 @@ Admin override actions should be:
 - exceptional
 - explicit
 - auditable
+
+Admin corrections are separate from those overrides. Admin can correct a Roll Number or Employee ID, an admission Branch, and a mistaken final status, and can enable a disabled Head of Department login for the same faculty member. In the active semester Admin can change one Batch's Mentor, name its Leader, and move a student across Sections without a second approval. Each correction shows the current and proposed values, requires a reason, is audited, and notifies the people affected without the reason. Existing Mentor approvals and existing Admin powers stay as they are. Once either Batch's session for a review has started, an Admin move leaves that review with the original Batch.
 
 ---
 
@@ -104,6 +107,7 @@ Admin override actions should be:
 | Logout | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Change Own Password | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Reset Another User Password | ✓ | — | — | — | — |
+| Reset Student Password in Own Batch During the Active Semester | ✓ | — | ✓ (own Batch) | — | — |
 | Force Password Change | ✓ | — | — | — | — |
 | View Own Profile | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Edit Permitted Own Profile Fields | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -222,11 +226,12 @@ Students cannot self-select Batches.
 |---|---|---|---|---|---|
 | View Current Problem | ✓ | ✓ | ✓ Own/Same Section RO | ✓ Assigned | ✓ Own |
 | Define Initial Problem | ✓ | — | ✓ Own | — | Proposal Only |
-| Edit Approved Problem Directly | ✓ | — | ✓ Own | — | — |
-| Propose Change | ✓ | — | ✓ | — | ✓ Own |
-| Approve Student Proposal | ✓ | — | ✓ Own Mentor | — | — |
-| Reject Proposal | ✓ | — | ✓ Own Mentor | — | — |
-| View Change History | ✓ | ✓ | ✓ Own | ✓ Assigned | Limited Own |
+| Edit Approved Problem Directly | ✓ | — | ✓ Own, not while a proposal waits | — | — |
+| Write Shared Draft | ✓ | — | — | — | ✓ Own Batch |
+| Send or Withdraw Proposal | ✓ | — | — | — | Batch Leader Only (BR-75) |
+| Approve or Return Whole Proposal | ✓ | — | ✓ Own Mentor | — | — |
+| Edit Proposal Before Approving | ✓ | — | ✓ Own Mentor | — | — |
+| View Change History | ✓ | ✓ | ✓ Own, without draft edits | ✓ Assigned | ✓ Own, with draft edits |
 | Change After Project Completion | Admin Exceptional Override | — | — | — | — |
 
 ---
@@ -483,7 +488,11 @@ Most notifications should be generated automatically from workflow events.
 | Results Report | ✓ | ✓ | Relevant | Relevant | Own |
 | Ranking Report | ✓ | ✓ | View | View | View |
 | Audit Report | ✓ | — | — | — | — |
-| Export Excel/PDF | ✓ | ✓ | — | — | — |
+| Export Excel/PDF (`report.export`) | ✓ | ✓ | — | — | — |
+| Project Reports — Common (`report.project_common`: Project Profile incl. Batch Rank, Technology Readiness, Achievements) | ✓ | ✓ | Own / My Sections (active role) | Assigned RO (active role) | — |
+| Project Reports — Analytical (`report.project_analytics`: Branch, Year, Section, Mentor, Domain, Technology, Project Type) | ✓ | ✓ | — | — | — |
+
+HoDs hold scoped access to all 10 Project Reports (`report.project_common` and `report.project_analytics`) strictly within their assigned and selected branches and eligible semesters of the active academic year. Every HoD Excel and Print/PDF export is audited via `hod.export`. Multi-role users switching between Mentor and Reviewer see only the selected role's project set.
 
 ---
 
@@ -1046,3 +1055,24 @@ The Role and Permission Model is now sufficient to drive:
 The major design models for implementation are therefore now aligned:
 
 **Requirements → Domain/Data Model → Activity Model → State Model → Sequence Model → Interface Design → Role/Permission Model → Architecture.**
+
+---
+
+# 49. Head of Department
+
+The Head of Department (HoD) is a dedicated, read-only login scoped to assigned branches (BR-316 to BR-323).
+
+| Action | Admin | Head | HoD | Mentor | Reviewer | Student |
+|---|---|---|---|---|---|---|
+| Appoint an HoD, issue the initial password, change branches (`hod.manage`) | M | M | — | — | — | — |
+| Reset an HoD password after the first sign-in | M | — | — | — | — | — |
+| Sections home, Section page, Mentors tab, search (`hod.view`) | — | — | V (assigned branches) | — | — | — |
+| Excel of the home page; Excel and print of a Section (`hod.export`) | — | — | X (assigned branches) | — | — | — |
+| A visible Batch's project page, read-only: every tab, submitted files, released marks (`project.view`, `progress.view`, `discussion.view`, `achievement.view`, `file.download`) | per existing rules | per existing rules | V (visible Batches) | per existing rules | per existing rules | per existing rules |
+| General reports (`report.export`), rankings, project-title report | per existing rules | per existing rules | — | per existing rules | per existing rules | per existing rules |
+| Scoped Project Reports (`report.project_common`, `report.project_analytics`) | all 10 | all 10 | all 10 (branch-scoped, audited; Batch Rank field in Project Profile only) | 3 common | 3 common | — |
+| Edit, approve, assign, schedule, evaluate, release, remind | per existing rules | per existing rules | — | per existing rules | per existing rules | per existing rules |
+
+Record scope for `hod.view` and `hod.export`: the active academic year's active and completed semesters; Batches of the assigned and selected branches, including Prime Batches with at least one member in those branches; student rows from those branches only. The scope is resolved on the server for every page and every report. Identifiers or filters outside it are refused, never widened. Broad permissions once granted to every role (rankings, the project-title report, project search, updates, the assistant) exclude the HoD role. Project viewing and file downloads admit an HoD only for Batches in this scope, never for drafts not yet sent or unreleased marks, and every change sent from a project page by an HoD is refused. The Sections home shows each Section's results over this same scope, with marks from released results only. Revised on 17 December 2026 for the Sections pages and on 19 December 2026 for the results on their home.
+
+Audited actions: `account.hod_assigned`, `account.hod_handover`, `account.hod_branches_updated`, `account.hod_branches_cleared` and `hod.export`.

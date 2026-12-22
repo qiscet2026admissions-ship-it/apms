@@ -3,6 +3,7 @@
   <div class="dropdown-menu dropdown-menu-end">
     <a class="dropdown-item" href="{% url edit_url pk %}"><i class="ti ti-pencil me-2" aria-hidden="true"></i>Edit</a>
     <a class="dropdown-item" href="{% url status_url pk %}"><i class="ti ti-toggle-left me-2" aria-hidden="true"></i>Change status</a>
+    {% if correct_url %}<a class="dropdown-item" href="{% url correct_url pk %}"><i class="ti ti-tool me-2" aria-hidden="true"></i>Correct record</a>{% endif %}
     <a class="dropdown-item" href="{% url 'accounts:reset_password' user_id %}"><i class="ti ti-key me-2" aria-hidden="true"></i>Reset password</a>
   </div>
 </div>

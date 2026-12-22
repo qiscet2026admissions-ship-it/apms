@@ -2,6 +2,7 @@
 
 import csv
 import io
+import re
 from dataclasses import dataclass, field
 
 from django.contrib.auth.password_validation import validate_password
@@ -197,6 +198,9 @@ def change_faculty_status(actor, faculty, new_status):
     faculty.status = new_status
     faculty.save()
     _sync_sign_in(faculty.user, new_status == F.ACTIVE)
+    hod_appt = getattr(faculty, "hod_appointment", None)
+    if hod_appt is not None and new_status != F.ACTIVE:
+        _sync_sign_in(hod_appt.user, False)
     record(actor, "faculty.status_change", faculty, old={"status": old_status}, new={"status": new_status})
     return faculty
 
@@ -310,9 +314,11 @@ def import_faculty(actor, rows, password):
     for n, row in enumerate(rows, start=2):
         emp, name = row.get("employee_id", ""), row.get("full_name", "")
         department = departments.get(row.get("department", "").upper())
-        role_text = row.get("roles", "").upper()
-        mentor = "MENTOR" in role_text or not role_text
-        reviewer = "REVIEWER" in role_text or not role_text
+        role_text = row.get("roles", "").upper().strip()
+        role_tokens = [token for token in re.split(r"[,;/\s]+", role_text) if token]
+        invalid_roles = sorted(set(role_tokens) - {roles.MENTOR, roles.REVIEWER})
+        mentor = roles.MENTOR in role_tokens or not role_tokens
+        reviewer = roles.REVIEWER in role_tokens or not role_tokens
         problems = []
         if not emp or not name:
             problems.append("employee_id and full_name are required")
@@ -320,6 +326,10 @@ def import_faculty(actor, rows, password):
             problems.append(f"{emp} already exists")
         if department is None:
             problems.append(f"unknown or inactive department '{row.get('department', '')}'")
+        if invalid_roles:
+            problems.append(
+                f"unsupported faculty import role(s) '{', '.join(invalid_roles)}' (only Mentor and Reviewer are allowed)"
+            )
         if problems:
             result.errors.append((n, "; ".join(problems)))
             continue

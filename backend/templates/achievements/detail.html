@@ -1,10 +1,17 @@
 {% extends "base.html" %}
 {% load apms %}
 {% block title %}{{ a.title }}{% endblock %}
-{% block pretitle %}{% if may_open_list %}<a href="{% url 'achievements:list' %}">Achievements</a>{% elif a.project_id %}<a href="{% url 'projects:detail' a.project_id %}?tab=achievements">Project achievements</a>{% endif %}{% endblock %}
+{% block pretitle %}{% if back_url %}<a href="{{ back_url }}">{{ back_label }}</a>{% endif %}{% endblock %}
 {% block page_title %}{{ a.title }}{% endblock %}
 {% block page_actions %}
-  {% if can_edit %}
+  {% if a.outside %}
+    {% if can_revise or can_withdraw_outside %}
+    <div class="btn-list">
+      {% if can_revise %}<a href="{% url 'achievements:outside_edit' a.pk %}" class="btn"><i class="ti ti-pencil me-1" aria-hidden="true"></i>Edit</a>{% endif %}
+      {% if can_withdraw_outside %}<form method="post">{% csrf_token %}<button class="btn btn-ghost-danger" name="action" value="withdraw" onclick="return confirm('Remove this register event for everyone on it?')">Withdraw</button></form>{% endif %}
+    </div>
+    {% endif %}
+  {% elif can_edit %}
   <div class="btn-list">
     {% if can_open_form %}<a href="{% url 'achievements:edit' a.pk %}" class="btn"><i class="ti ti-pencil me-1" aria-hidden="true"></i>Edit</a>{% endif %}
     <form method="post">{% csrf_token %}<button class="btn btn-ghost-danger" name="action" value="withdraw" onclick="return confirm('Remove this achievement for everyone credited?')">Withdraw</button></form>
@@ -16,18 +23,20 @@
   <div class="card-body">
     <div class="d-flex flex-wrap gap-1 mb-3">
       <span class="badge bg-secondary-lt">{{ a.get_kind_display }}</span>
+      {% if a.outside %}<span class="badge bg-secondary-lt">Register event</span>{% endif %}
       {% status_badge a.get_status_display %}
+      {% if a.outside and a.result %}{% status_badge a.badge %}{% endif %}
     </div>
     <dl class="row mb-0">
       <dt class="col-sm-3">Credited to</dt>
       <dd class="col-sm-9">{% for s in a.students.all %}{{ s.user.full_name }} <span class="text-secondary">{{ s.roll_number }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
-      {% if a.project %}<dt class="col-sm-3">Project</dt><dd class="col-sm-9"><a href="{% url 'projects:detail' a.project_id %}">Batch {{ a.project.batch.number }}</a></dd>{% endif %}
+      {% if a.project %}<dt class="col-sm-3">{% if a.outside %}Batch{% else %}Project{% endif %}</dt><dd class="col-sm-9"><a href="{% url 'projects:detail' a.project_id %}">Batch {{ a.project.batch.number }}</a></dd>{% endif %}
       <dt class="col-sm-3">Date</dt><dd class="col-sm-9">{{ a.achieved_on|date:"d M Y" }}</dd>
       {% if a.description %}<dt class="col-sm-3">Description</dt><dd class="col-sm-9">{{ a.description|linebreaksbr }}</dd>{% endif %}
       {% if a.kind == "COMPETITION" %}
         <dt class="col-sm-3">Organiser</dt><dd class="col-sm-9">{{ a.organiser }}</dd>
         <dt class="col-sm-3">Level</dt><dd class="col-sm-9">{{ a.get_level_display }}</dd>
-        <dt class="col-sm-3">Result</dt><dd class="col-sm-9">{{ a.get_result_display }}</dd>
+        {% if a.result or not a.outside %}<dt class="col-sm-3">Result</dt><dd class="col-sm-9">{{ a.get_result_display }}</dd>{% endif %}
       {% elif a.kind == "PAPER" %}
         <dt class="col-sm-3">Authors</dt><dd class="col-sm-9">{{ a.authors|linebreaksbr }}</dd>
         <dt class="col-sm-3">Venue</dt><dd class="col-sm-9">{{ a.venue }} ({{ a.get_venue_type_display }})</dd>
@@ -42,21 +51,65 @@
         {% if a.published_on %}<dt class="col-sm-3">Published on</dt><dd class="col-sm-9">{{ a.published_on|date:"d M Y" }}</dd>{% endif %}
         {% if a.granted_on %}<dt class="col-sm-3">Granted on</dt><dd class="col-sm-9">{{ a.granted_on|date:"d M Y" }}</dd>{% endif %}
       {% endif %}
+      {% if not a.outside or a.proof_file or a.proof_url %}
       <dt class="col-sm-3">Proof</dt>
       <dd class="col-sm-9">
         {% if a.proof_file %}<a href="{% url 'files:download' a.proof_file_id %}" class="d-block text-break"><i class="ti ti-paperclip me-1" aria-hidden="true"></i>{{ a.proof_file.original_file_name }}</a>{% endif %}
         {% if a.proof_url %}<a href="{{ a.proof_url }}" class="d-block text-break" rel="noopener noreferrer" target="_blank">{{ a.proof_url }}</a>{% endif %}
       </dd>
+      {% endif %}
+      {% if branch_lines %}
+      <dt class="col-sm-3">Branches</dt>
+      <dd class="col-sm-9">{% for code, state in branch_lines %}{{ code }} · {{ state }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+      {% endif %}
       <dt class="col-sm-3">Submitted</dt><dd class="col-sm-9">{{ a.submitted_by.full_name }}, {{ a.submitted_at|date:"d M Y" }}</dd>
       {% if a.decided_by and a.status != "SUBMITTED" %}<dt class="col-sm-3">Decided</dt><dd class="col-sm-9">{{ a.decided_by.full_name }}, {{ a.decided_at|date:"d M Y" }}</dd>{% endif %}
     </dl>
-    {% if a.status == "REJECTED" and a.rejection_reason %}
+    {% if a.status == "REJECTED" or a.status == "RETURNED" %}{% if a.rejection_reason %}
       <div class="alert alert-danger mt-3 mb-0"><strong>Reason</strong><br>{{ a.rejection_reason|linebreaksbr }}</div>
-    {% endif %}
+    {% endif %}{% endif %}
   </div>
 </div>
 
-{% if can_verify %}
+{% if result_waiting %}<p class="text-secondary">{{ result_waiting }}</p>{% endif %}
+
+{% if can_save_result %}
+<div class="card mb-3" style="max-width:40rem">
+  <div class="card-header"><h2 class="card-title">Result</h2></div>
+  <div class="card-body">
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      {% for e in result_form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+      <div class="mb-3"><label class="form-label required" for="{{ result_form.result.id_for_label }}">Result</label>{{ result_form.result|widget }}
+        {% for e in result_form.result.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+      <div class="mb-3"><label class="form-label" for="{{ result_form.proof.id_for_label }}">File</label>{{ result_form.proof|widget }}
+        {% if a.proof_file %}<div class="form-hint">Current file: {{ a.proof_file.original_file_name }}</div>{% endif %}
+        {% for e in result_form.proof.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+      <div class="mb-3"><label class="form-label" for="{{ result_form.proof_url.id_for_label }}">Link</label>{{ result_form.proof_url|widget }}
+        {% for e in result_form.proof_url.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+      <button class="btn btn-primary" name="action" value="save_result">Save result</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if can_decide %}
+<div class="card" style="max-width:40rem">
+  <div class="card-header"><h2 class="card-title">Decision</h2></div>
+  <div class="card-body">
+    <form method="post" class="mb-3">{% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button class="btn btn-success" name="action" value="approve"><i class="ti ti-check me-1" aria-hidden="true"></i>Approve</button>
+    </form>
+    <form method="post" class="border-top pt-3">{% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <label class="form-label" for="reason">Reason for sending back</label>
+      <div class="d-flex flex-wrap gap-2">
+        <input class="form-control flex-fill w-auto" id="reason" name="reason" required aria-describedby="reason-hint" style="min-width:12rem">
+        <button class="btn btn-outline-danger" name="action" value="send_back">Send back</button>
+      </div>
+      <small class="form-hint" id="reason-hint">The students see this reason.</small>
+    </form>
+  </div>
+</div>
+{% elif can_verify %}
 <div class="card" style="max-width:40rem">
   <div class="card-header"><h2 class="card-title">Decision</h2></div>
   <div class="card-body">

@@ -25,6 +25,7 @@
       <button class="btn btn-sm" data-auto-submit-button>Show</button>
       <span class="w-100 small {% if s.assigned == s.total %}text-success{% else %}text-warning{% endif %}">
         <i class="ti {% if s.assigned == s.total %}ti-circle-check{% else %}ti-alert-triangle{% endif %} me-1" aria-hidden="true"></i>{{ s.assigned }} of {{ s.total }} Batches have a Reviewer</span>
+        {% if published_lock %}<span class="w-100 small text-secondary">Scheduled. The Head of Projects can still change Reviewers.</span>{% endif %}
       </div>
     </form>
     {% if may_edit %}<form method="post" data-unsaved-form>{% csrf_token %}<input type="hidden" name="action" value="section"><input type="hidden" name="offering" value="{{ s.offering.pk }}">
@@ -70,7 +71,7 @@
 {% endwith %}{% else %}
   <div class="card"><div class="card-body text-secondary">No Section has Batches yet.</div></div>
 {% endif %}
-{% if may_edit and sources %}
+{% if may_copy and sources %}
 <details class="card disclosure mb-3">
   <summary class="card-header"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i><span class="card-title">Copy assignments from another review</span></summary>
   <div class="card-body">

@@ -64,7 +64,7 @@ Sections shall be represented using uppercase Roman numerals, such as:
 **I, II, III, IV**
 
 ### BR-14 — Student Branch
-A student's Branch shall remain fixed after creation.
+A student's Branch shall remain fixed after creation. Ordinary edits and promotion do not change it. Admin may correct an admission error explicitly: the preview shows the current and proposed Branch, and any Batch move the current Batch would need. The home Branch is not otherwise changed.
 
 ### BR-15 — Editable Student Academic Placement
 Admin may modify a student's Year, Semester and Section when required.
@@ -117,7 +117,7 @@ Admin shall assign the initial default password.
 Users shall be forced to change the default password after first login.
 
 ### BR-29 — Password Reset
-Forgotten passwords shall be reset by Admin.
+Admin can reset any account password. A Mentor can reset a student password while the student belongs to one of that Mentor's Batches in the active semester of the active academic year. The Mentor finds the student by the full Roll Number, ignoring case and spaces. Every reset is audited and requires a password change at the account holder's next sign-in.
 
 ### BR-30 — Identifier Protection
 Users shall not be allowed to edit their own Roll Number or Employee ID.
@@ -151,10 +151,10 @@ Only Active students shall be eligible for new Batch formation.
 Detained students shall not be promoted or allocated to a new Batch until reactivated as Active.
 
 ### BR-37 — Discontinued Students
-Discontinued students shall remain disabled while historical records are preserved.
+Discontinued students shall remain disabled while historical records are preserved. Admin may reverse a mistaken Discontinued status. The student becomes Active and can sign in. Former Batch duties are not restored.
 
 ### BR-38 — Passed Out Students
-Passed Out students shall remain permanently disabled and shall not be reactivated.
+Passed Out students shall remain disabled and shall not be reactivated through the ordinary status form. Admin may reverse a mistaken Passed Out status in the same way as a mistaken Discontinued status.
 
 ### BR-39 — Inactive Students
 Inactive students may be reactivated.
@@ -173,6 +173,8 @@ Faculty status shall support:
 - Inactive
 - Retired
 - Left Institution
+
+Admin may reverse a mistaken Retired or Left Institution status. The faculty member becomes Active and can sign in. Former duties are not restored. The Head of Department login stays disabled until Admin restores that same login.
 
 ### BR-42 — Faculty Assignment Eligibility
 Only Active faculty shall be eligible for new Mentor or Reviewer assignments.
@@ -278,10 +280,20 @@ All Mentors assigned to the Section shall confirm Batch formation before finalis
 Finalised Batch formation may be reopened before Review 1 only through agreement of the Section Mentors.
 
 ### BR-70 — Permanent Batch Lock
-After the first formal review begins, Batch composition shall remain permanently locked for that semester.
+After the first formal review begins, Batch composition shall remain permanently locked for that semester. Admin may still change one Batch's Mentor, name a Leader, or move a student. Those corrections do not reopen formation or unlock a completed semester.
+
+Once formation is finalised or locked, the Batch's Mentor may ask to remove a student (Detained, Discontinued, placed in the wrong Batch, or another stated reason) or to add an Active student of the Section who has no Batch. The Head or Admin approves or declines the request until the semester closes. The Head and Admin may also add or remove a student themselves, with a reason and at once, before or after finalisation. A Batch keeps at least two students, removing the Leader names a new one, and a student with review marks in the Batch cannot be removed. Removal does not change the student's college record.
+
+After formation, a Mentor may also ask for a student who is in another Batch of the Section. The student's current Mentor, the Head or Admin decides; between one Mentor's own Batches, or when the Head or Admin does it, the move applies at once. If the student's record keeps them out, the Mentor may report it to Admin.
 
 ### BR-71 — Cross-Mentor Transfer
-During open formation, a Mentor can request a transfer to another Mentor’s Batch in the same Section Offering. The receiving Mentor must approve it. Finalising formation expires pending requests. Mentors in that Section Offering can add eligible students from its unassigned pool.
+During open formation, a Mentor can request a transfer to another Mentor’s Batch in the same Section Offering. The receiving Mentor must approve it; the Head or Admin may approve or decline it in their place. Finalising formation expires pending requests. Mentors in that Section Offering can add eligible students from its unassigned pool.
+
+The Mentor who asked may withdraw a transfer or reassignment request until it is decided. That Mentor, the Head and Admin may remind the person who decides it, at most once in 24 hours. The decider is notified when a request arrives, and the Mentor who asked is notified of the decision.
+
+Admin may move a student immediately, including to another Mentor and to another Section of the same programme year and semester, without a second approval. Both projects must be open. Each Batch keeps at least two students. A move of the Leader names the replacement in the same action. Mentor requests and approvals are unchanged.
+
+For an Admin move, each review is assessed by one Batch. If neither Batch's session has started, the destination Batch assesses it. If either session has started, the original Batch keeps that review, its timetable, marks and release, including after a later move, a reopened evaluation or a rescheduled session. Mentor-led transfers do not use this rule.
 
 ### BR-72 — Fresh Semester II Batches
 Semester II shall use fresh Batch formation.
@@ -294,10 +306,10 @@ Batch numbering may restart in Semester II according to the normal Section-level
 # 11. Batch Leader Rules
 
 ### BR-74 — Batch Leader Selection
-The Mentor shall select one Batch Leader.
+The Mentor shall select one Batch Leader. During the running semester Admin may name a current member as Leader directly. Confirmations and formation status stay as they are.
 
 ### BR-75 — Batch Leader Permissions
-Batch Leader status shall not provide additional system permissions.
+Batch Leader status shall not provide additional system permissions, with one exception: only the Batch Leader sends the Batch's problem definition to the Mentor and withdraws it before the Mentor decides (BR-325). A change of Leader moves this authority at once.
 
 ---
 
@@ -326,16 +338,16 @@ The initial problem definition shall include at least:
 - Objectives
 
 ### BR-80 — Student Change Proposal
-Students may propose changes to project title, objectives or scope.
+Students propose the problem definition, and any change to it, as one shared draft of the whole document: title, description, objectives, abstract and scope (BR-324).
 
 ### BR-81 — Mentor Approval of Project Changes
-Proposed changes shall become official only after Mentor approval.
+Proposed changes shall become official only after Mentor approval. The Mentor approves or returns the whole document at once (BR-326).
 
 ### BR-82 — Existing Value Remains Active
 Until a proposed change is approved, the current approved value shall remain active.
 
 ### BR-83 — Project Definition History
-Project-definition changes shall retain appropriate history.
+Project-definition changes shall retain appropriate history: saved draft changes with author and time, every version sent, withdrawn, returned or approved, and the Mentor's own edits. Restoring an earlier version adds a new draft revision; nothing is deleted.
 
 ### BR-84 — Problem Uniqueness Responsibility
 Problem-statement uniqueness within the same review venue shall be managed operationally by Mentors rather than automatically enforced by the system.
@@ -952,7 +964,7 @@ Ranking may be searched by Roll Number, Student Name and Batch Number.
 Ranking may be filtered by Year, Branch, Section and Semester without altering the underlying overall semester rank.
 
 ### BR-248 — Ranking Export
-Only Head of Projects and Admin shall export ranking data to Excel/PDF.
+Only Head of Projects and Admin shall export standalone ranking data (full ranking tables, formulas, and student rankings) to Excel/PDF. As a scoped exception under the Project Reports catalogue (`project-reports-plan.md`), Mentor, Reviewer, Head of Projects, Admin and HoD may view and export the **Batch Rank** field inside **Project Profile** strictly for the projects in their active role's permitted scope; this grants no access to the standalone Rankings page or ranking formula.
 
 ---
 
@@ -1194,19 +1206,23 @@ Important Admin Super User actions should be auditable where appropriate.
 # 40. Reporting and Backup Rules
 
 ### BR-305 — Export Formats
-Head of Projects and Admin may export authorised data to:
+Head of Projects and Admin may export authorised general report data (`report.export`) to:
 
 - Excel
 - PDF
 
+Under the scoped **Project Reports** catalogue (`project-reports-plan.md`), Mentor and Reviewer may export their 3 common reports (Project Profile, Technology Readiness, Achievements), and Head of Projects, Admin and HoD may export all 10 reports (3 common + 4 performance + 3 analysis), to Excel and Print/PDF strictly within their active role's permitted project scope. Students receive no new export access.
+
 ### BR-306 — Export Content
-Exports may include:
+General exports (`report.export`) may include:
 
 - project data
 - review marks
 - progress logs
 - final results
 - rankings
+
+Scoped Project Reports exports include the columns defined in `project-reports-plan.md` (including overall Batch Rank in Project Profile for all five authorised roles, verified project-linked achievement counts only, and released student marks averaged per permitted student in the four performance reports).
 
 ### BR-307 — Manual Backup
 Manual full system-data export/backup shall be supported.
@@ -1273,3 +1289,65 @@ This Business Rules Catalogue is aligned with the current approved SRS and Use C
 - UI validation
 - workflow implementation
 - test-case preparation
+
+---
+
+# 44. Head of Department Rules
+
+Added for the Head of Department role (see `head-of-department-plan.md`). BR-305 and BR-306 still apply to Admin and the Head of Projects. An HoD exports only under BR-323. BR-321 and BR-323 were revised on 17 December 2026 for the Sections pages (`docs/superpowers/specs/2026-12-17-hod-sections-design.md`).
+
+### BR-316 — Monitoring Only
+A Head of Department (HoD) monitors progress and contacts Mentors outside the system. An HoD cannot edit projects, approve, assign, schedule, evaluate, release results or send in-app reminders. The Head of Projects keeps every existing approval power.
+
+### BR-317 — Dedicated Login
+An HoD uses a dedicated login linked to exactly one active faculty member. The same person uses a separate login for Mentor or Reviewer duties. An HoD login holds no other role and can never become the Head of Projects. A former HoD's credentials are never transferred to a successor. Returning a faculty member to Active does not by itself enable that login. Admin may enable the same login and confirm its branches. The login is never copied to another person, and a second login is not created.
+
+### BR-318 — Appointment and Passwords
+Admin or the Head of Projects appoints an HoD and issues the initial password. The first sign-in forces a password change. Only Admin resets a password after that.
+
+### BR-319 — Branch Ownership
+An HoD may hold one or more branches, including branches from different departments. Each branch has at most one current HoD. A new branch starts unassigned. A faculty member's home department never grants access. A handover shows the current HoD and needs explicit confirmation. A handover is saved as one change. A confirmation made from an outdated view is rejected. The actor and the old and new assignments are audited, never passwords.
+
+### BR-320 — Access Window
+An HoD sees the active and completed semesters of the active academic year only. Semesters being set up, draft years and archived years are excluded. Access needs an enabled account, an active faculty record and at least one assigned branch. A branch removed by a handover is no longer visible, even through saved links, open sessions or report requests.
+
+### BR-321 — Shared Prime Batches
+A Prime Batch is visible when at least one of its members belongs to a selected branch. A Prime Section shows on its own line under its Year and counts only those Batches. Student rows on the Section page, in search and in exports are limited to the assigned and selected branches, and exports of a Prime Section say so. The project page of a shared Prime Batch shows all its members. Membership is recalculated after student transfers.
+
+### BR-322 — Needs Attention
+A Batch needs attention when it is:
+
+- **blocked**: an unresolved milestone/TRL issue, or suspended submissions;
+- **overdue student submission**: required work is late under the effective deadline;
+- **overdue Mentor evaluation**: a Mentor evaluation is late under the review, session and reopening rules (a Reviewer's delay never counts against the Mentor);
+- **awaiting Mentor decision**: at three active days of waiting, paused time excluded, restarting on resubmission.
+
+All applicable reasons are shown on one row. A submission awaiting the Mentor is never missing student work. The three-day threshold applies only to HoD pages. The Head of Projects' seven-day follow-up and existing reminders are unchanged.
+
+### BR-323 — HoD Visibility and Reports
+An HoD lands on the Sections of their branches, by Year, each with the number of its Batches needing attention. A Section shows its Mentors with contacts, their Batches with status or attention reasons, and each Batch's students with names, roll numbers and attendance. Attendance is present out of recorded project hours in the selected semester. Withdrawn entries are excluded. No records is distinct from zero attendance, and below 75% is marked.
+
+An HoD also opens the project page of any visible Batch, read-only: every tab, submitted files, progress notes, discussions and released marks, the Mentor's included. Drafts not yet sent, unreleased marks and rankings are never shown. Nothing an HoD does there changes the project.
+
+The home page has one Excel of every visible Batch. The Section page has Excel and a printable page, which can be saved as PDF, one row per student. The Mentors tab has no export, and the project page offers an HoD only what it offers any viewer: the printable released marks. Under the Project Reports catalogue (`project-reports-plan.md`), an HoD may also view and export the 10 scoped Project Reports (including the Batch Rank field in Project Profile for permitted projects only, with no access to the standalone ranking list or formula). Each report states its academic year, semester, scope, filters and branches, and matches the screen. Access is checked again for each report. Each export is audited with actor, time, report, format, scope and row count. HoDs never receive the general report permission (`report.export`). Copies already downloaded or printed remain with the recipient.
+
+---
+
+# 45. Problem Definition Document Rules
+
+Added for the problem definition page (see `problem-definition-page-plan.md`). They refine BR-78 to BR-83.
+
+### BR-324 — Shared Draft
+Every member of the Batch writes the same draft. Changes save as they are made. When two members change the same section at once, both texts are kept until a member chooses one. The Mentor sees a draft only once it is sent.
+
+### BR-325 — Sending and Withdrawal
+Only the Batch Leader sends the draft, once the title, description and objectives are written and no competing text waits. While a version waits for the Mentor, nobody edits the draft. The Leader may withdraw a waiting version: it becomes the editable draft again and the withdrawal records who withdrew. A Batch without a Leader keeps writing, and the Mentor is asked to choose one.
+
+### BR-326 — One Decision per Version
+The Mentor approves or returns a sent version as a whole, with one optional overall comment. The Mentor may edit the text before approving and sees the exact final text before it becomes official. Returning brings the sent text back as the draft with the comment. While a version waits, the Mentor cannot edit the approved definition directly.
+
+### BR-327 — Approved Text During a Revision
+The approved definition stays official while the Batch revises it. If the Mentor edits the approved definition meanwhile, the Batch sees the difference before the Leader sends.
+
+### BR-328 — Earlier Field Proposals
+Field-by-field proposals still waiting when whole-document review starts become one sent version per Batch. Competing values for the same field are kept for the Mentor to choose. Decided field proposals stay in the history.

@@ -1,0 +1,6 @@
+<label class="form-check m-0 eval-ab">
+  <input class="form-check-input {% if primary %}absent-toggle{% else %}absent-mirror{% endif %}" type="checkbox" data-member="{{ student.member.pk }}"
+         {% if primary %}name="absent" value="{{ student.member.pk }}"{% endif %}{% if student.score.absent %} checked{% endif %}{% if student.left %} disabled{% endif %}
+         aria-label="AB, absent: {{ student.member.enrollment.student.user.full_name }}" aria-describedby="ab-help">
+  <span class="form-check-label eval-ab-label">AB</span>
+</label>

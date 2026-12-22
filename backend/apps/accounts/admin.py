@@ -2,7 +2,7 @@ from django.contrib import admin
 
 from apps.core.admin import ReadOnlyAdmin
 
-from .models import Role, User, UserRole
+from .models import HodAppointment, HodBranchAssignment, Role, User, UserRole
 
 
 class UserRoleInline(admin.TabularInline):
@@ -38,3 +38,23 @@ class UserAdmin(ReadOnlyAdmin):
 @admin.register(Role)
 class RoleAdmin(ReadOnlyAdmin):
     list_display = ["code", "name"]
+
+
+class HodBranchAssignmentInline(admin.TabularInline):
+    model = HodBranchAssignment
+    extra = 0
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(HodAppointment)
+class HodAppointmentAdmin(ReadOnlyAdmin):
+    list_display = ["user", "faculty", "created_by", "created_at"]
+    inlines = [HodBranchAssignmentInline]

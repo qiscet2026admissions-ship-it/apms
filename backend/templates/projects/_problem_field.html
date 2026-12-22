@@ -1,0 +1,28 @@
+<div class="pd-field-head">
+  <label class="pd-label" for="pd-{{ s.key }}">{{ s.label }}</label>
+  {% if not s.required %}<span class="pd-optional">Optional</span>{% endif %}
+  <span class="pd-by" data-by="{{ s.key }}">{% if s.by %}{{ s.by|capfirst }} · {{ s.at }}{% endif %}</span>
+</div>
+<div class="pd-hint-row">
+  <p class="pd-hint" id="pd-{{ s.key }}-hint">{{ s.hint }}</p>
+  <details class="pd-example"><summary>Example</summary><p>{{ s.example }}</p></details>
+</div>
+<input type="hidden" name="rev-{{ s.key }}" value="{{ s.revision }}" data-rev="{{ s.key }}">
+<input type="hidden" name="sum-{{ s.key }}" value="{{ s.sum }}">
+<textarea class="form-control pd-input{% if s.key == 'title' %} pd-input-title{% endif %}" id="pd-{{ s.key }}" name="{{ s.key }}"
+  rows="{% if s.key == 'title' %}1{% elif s.key == 'objectives' %}4{% else %}3{% endif %}" maxlength="{{ s.limit }}"
+  aria-describedby="pd-{{ s.key }}-hint"{% if s.required %} aria-required="true"{% endif %}
+  data-section-input="{{ s.key }}" data-short="{{ s.short }}"{% if s.unsaved %} data-unsaved{% endif %}{% if s.key == "objectives" %} data-objectives{% endif %}>{{ s.text }}</textarea>
+{% for c in s.conflicts %}
+  <div class="ms-callout tone-wait pd-conflict" role="group" aria-label="Competing {{ s.short|lower }}">
+    <i class="ti ti-arrows-split-2" aria-hidden="true"></i>
+    <div class="min-w-0 flex-fill">
+      <span class="ms-callout-from">{% if c.mine %}Your version · {{ s.by|default:"a teammate" }} saved first{% else %}{{ c.who }}'s version{% endif %} · {{ c.at }}</span>
+      <div class="pd-text">{{ c.html }}</div>
+      <div class="pd-conflict-actions">
+        <button class="btn btn-sm" form="pd-conflict-{{ c.pk }}" name="keep" value="other">Use this version</button>
+        <button class="btn btn-sm btn-ghost-secondary" form="pd-conflict-{{ c.pk }}" name="keep" value="current">Keep the text above</button>
+      </div>
+    </div>
+  </div>
+{% endfor %}

@@ -1,0 +1,26 @@
+<section id="batch-selection" class="batch-anchor" aria-labelledby="selection-title">
+  <div class="batch-region-heading">
+    <h2 id="selection-title">{{ selection_title }}</h2>
+    <a class="batch-inline-link ms-auto" href="{{ clear_selection_url }}">Clear selection</a>
+  </div>
+  <ul class="batch-results">
+    {% for row in selection_rows %}
+      {% if row.student %}
+        {% include "batches/_search_hit.html" %}
+      {% elif row.batch %}
+        <li class="batch-result-row">
+          <a href="{{ row.href }}">Batch {{ row.batch.number }}{% if row.batch.project.title %} · {{ row.batch.project.title }}{% endif %}</a>
+          <div class="small text-secondary">{{ row.offering }} · {{ row.batch.mentor_assignment.faculty.user.full_name }}</div>
+        </li>
+      {% else %}
+        <li class="batch-result-row">
+          <a href="{{ row.href }}">{{ row.assignment.faculty.user.full_name }}</a>
+          <div class="small text-secondary">{{ row.offering }} · {{ row.batches }} Batch{{ row.batches|pluralize:"es" }} · {{ row.students }} student{{ row.students|pluralize }} · {{ row.status }}</div>
+        </li>
+      {% endif %}
+    {% empty %}
+      <li class="batch-quiet-row">No {{ selection_title|lower }} in this selection.</li>
+    {% endfor %}
+  </ul>
+  {% include "batches/_workspace_pager.html" with page=selection_page anchor="batch-selection" %}
+</section>

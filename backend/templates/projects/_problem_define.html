@@ -1,0 +1,14 @@
+{% comment %}The Mentor edits the approved definition directly (BR-78). It takes effect when saved.{% endcomment %}
+<form method="post" class="pd-doc pd-edit pd-define" id="pd-define" novalidate data-unsaved-form data-unsaved-peers>{% csrf_token %}
+  <button type="submit" disabled hidden aria-hidden="true" tabindex="-1"></button>
+  {% for s in pd.sections %}
+    <section class="pd-section" id="pd-{{ s.key }}-section">
+      <div class="pd-field-head">
+        <label class="pd-label" for="pd-{{ s.key }}">{{ s.label }}</label>
+        {% if not s.required %}<span class="pd-optional">Optional</span>{% endif %}
+      </div>
+      <textarea class="form-control pd-input pd-input-mentor{% if s.key == 'title' %} pd-input-title{% endif %}" id="pd-{{ s.key }}" name="{{ s.key }}"
+        rows="{% if s.key == 'title' %}1{% else %}3{% endif %}" maxlength="{{ s.limit }}"{% if s.required %} aria-required="true"{% endif %} data-grow>{{ s.text }}</textarea>
+    </section>
+  {% endfor %}
+</form>

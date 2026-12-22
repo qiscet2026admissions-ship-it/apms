@@ -1,0 +1,95 @@
+{% comment %}The More menu's dialogs for the open milestone. Each one is the confirmation for its action, so the forms
+post without a second "Are you sure?".{% endcomment %}
+{% with n=selected.definition.sequence_no %}
+{% if "history" in milestone_menu %}
+<div class="modal fade ms-dialog" id="ms-history" tabindex="-1" aria-labelledby="ms-history-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title" id="ms-history-title">M{{ n }} version history</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <ol class="ms-history">
+        {% for version in work.history %}
+          <li>
+            <span class="ms-version">V{{ version.version_no }}</span>
+            <span class="ms-history-who">{{ version.submitted_by.full_name }}<small>{{ version.submitted_at|date:"d M Y, H:i" }}{% if version.is_first_complete %} · {% if version.on_time %}On time{% else %}Late{% endif %}{% endif %}</small></span>
+            {% if version.decision_label %}<span class="ms-pill tone-{{ version.decision_tone }}">{{ version.decision_label }}</span>{% else %}<span></span>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div></div>
+</div>
+{% endif %}
+{% if "guidance" in milestone_menu %}
+<div class="modal fade ms-dialog" id="ms-guidance" tabindex="-1" aria-labelledby="ms-guidance-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><form method="post" action="{% url 'projects:deliverable_guidance' project.pk %}" class="modal-content">{% csrf_token %}
+    <input type="hidden" name="progress" value="{{ selected.pk }}">
+    <div class="modal-header"><h2 class="modal-title" id="ms-guidance-title">Guidance for the Batch</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <label class="form-label" for="guidance-{{ selected.pk }}">What should the Batch focus on for M{{ n }}?</label>
+      <textarea class="form-control" id="guidance-{{ selected.pk }}" name="guidance" rows="4" maxlength="4000" aria-describedby="guidance-help-{{ selected.pk }}">{{ work.guidance }}</textarea>
+      <div class="form-hint" id="guidance-help-{{ selected.pk }}">The Batch sees this above the checklist. Leave it empty to remove it.</div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save guidance</button></div>
+  </form></div>
+</div>
+{% endif %}
+{% if "note" in milestone_menu %}
+<div class="modal fade ms-dialog" id="ms-note" tabindex="-1" aria-labelledby="ms-note-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><form method="post" class="modal-content">{% csrf_token %}
+    <input type="hidden" name="action" value="note">
+    <input type="hidden" name="progress" value="{{ selected.pk }}">
+    <div class="modal-header"><h2 class="modal-title" id="ms-note-title">Note for your Mentor</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <label class="visually-hidden" for="note-{{ selected.pk }}">Note for your Mentor about M{{ n }}</label>
+      <textarea class="form-control" id="note-{{ selected.pk }}" name="note" rows="3" maxlength="2000" placeholder="Anything your Mentor should know about M{{ n }}">{{ selected.student_note }}</textarea>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save note</button></div>
+  </form></div>
+</div>
+{% endif %}
+{% if "extend" in milestone_menu %}
+<div class="modal fade ms-dialog" id="ms-extend" tabindex="-1" aria-labelledby="ms-extend-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><form method="post" class="modal-content">{% csrf_token %}
+    <input type="hidden" name="action" value="extend">
+    <input type="hidden" name="progress" value="{{ selected.pk }}">
+    <div class="modal-header"><h2 class="modal-title" id="ms-extend-title">Extend M{{ n }} for this Batch</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <label class="form-label" for="extend-{{ selected.pk }}">New deadline</label>
+      <input type="date" class="form-control" id="extend-{{ selected.pk }}" name="new_deadline" required aria-describedby="extend-help-{{ selected.pk }}">
+      <div class="form-hint" id="extend-help-{{ selected.pk }}">Now due {{ selected.due_label }}.</div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Extend for this Batch</button></div>
+  </form></div>
+</div>
+{% endif %}
+{% if "exception" in milestone_menu %}
+<div class="modal fade ms-dialog" id="ms-exception" tabindex="-1" aria-labelledby="ms-exception-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><form method="post" class="modal-content">{% csrf_token %}
+    <input type="hidden" name="action" value="approve_milestone">
+    <input type="hidden" name="progress" value="{{ selected.pk }}">
+    <div class="modal-header"><h2 class="modal-title" id="ms-exception-title">Approve M{{ n }} with an exception</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <label class="form-label" for="exception-reason-{{ selected.pk }}">Reason</label>
+      <textarea class="form-control" id="exception-reason-{{ selected.pk }}" name="exception_reason" required maxlength="4000" rows="3" aria-describedby="exception-help-{{ selected.pk }}"></textarea>
+      <div class="form-hint" id="exception-help-{{ selected.pk }}">For evidence that cannot be submitted. The Head is told, and the reason stays with the approval.</div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Approve with exception</button></div>
+  </form></div>
+</div>
+{% endif %}
+{% if "revoke" in milestone_menu %}
+<div class="modal fade ms-dialog" id="ms-revoke" tabindex="-1" aria-labelledby="ms-revoke-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><form method="post" class="modal-content">{% csrf_token %}
+    <input type="hidden" name="action" value="revoke_milestone">
+    <input type="hidden" name="progress" value="{{ selected.pk }}">
+    <div class="modal-header"><h2 class="modal-title" id="ms-revoke-title">Return M{{ n }} to Pending</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <label class="form-label" for="revoke-reason-{{ selected.pk }}">Reason</label>
+      <textarea class="form-control" id="revoke-reason-{{ selected.pk }}" name="reason" required maxlength="500" rows="3" aria-describedby="revoke-help-{{ selected.pk }}"></textarea>
+      <div class="form-hint" id="revoke-help-{{ selected.pk }}">The Batch is told why. Later milestones pause until M{{ n }} is approved again.</div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger">Revoke approval</button></div>
+  </form></div>
+</div>
+{% endif %}
+{% endwith %}

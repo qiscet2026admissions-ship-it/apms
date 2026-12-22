@@ -1,0 +1,66 @@
+{% load apms %}
+
+{% if result.groups %}
+<nav class="project-report-levels" aria-label="Technology readiness levels">
+  {% for level, count in result.trl_summary %}
+    {% if count %}
+    <a href="#report-trl-{{ level }}">TRL {{ level }} <strong>({{ count|thousands }})</strong></a>
+    {% else %}
+    <span>TRL {{ level }} <strong>(0)</strong></span>
+    {% endif %}
+  {% endfor %}
+</nav>
+{% endif %}
+
+<table class="table project-report-table project-report-records" data-report="{{ ctx.report.slug }}" data-no-sno role="table">
+  <thead role="rowgroup">
+    <tr role="row">
+      <th scope="col" role="columnheader">Project</th>
+      <th scope="col" role="columnheader">Year · Branch · Section</th>
+      <th scope="col" role="columnheader">Mentor</th>
+      {% for label in project_metric_labels.values %}
+      <th scope="col" role="columnheader"{% if label != "Status" %} class="text-end"{% endif %}>{{ label }}</th>
+      {% endfor %}
+    </tr>
+  </thead>
+  {% for group_label, group_count, level, items in result.groups %}
+  <tbody role="rowgroup">
+    <tr role="row" class="project-report-level-heading" id="report-trl-{{ level }}">
+      <th role="rowheader" scope="rowgroup" colspan="3">{{ group_label }} <span class="text-secondary fw-normal">{{ group_count|thousands }} project{{ group_count|pluralize }}</span></th>
+    </tr>
+    {% for item in items %}
+    <tr role="row">{% include "reports/_project_identity.html" with row=item.cells default_trl=item.is_default only %}</tr>
+    {% endfor %}
+  </tbody>
+  {% empty %}
+  <tbody role="rowgroup">
+    {% for row, meta in zipped_rows %}
+    <tr role="row">
+      {% include "reports/_project_identity.html" with row=row only %}
+      {% for value in row|slice:"6:" %}
+        {% with label=project_metric_labels|get_item:forloop.counter0 %}
+        <td role="cell" class="project-report-metric{% if label != 'Status' %} text-end tabular{% endif %}" data-label="{{ label }}">
+          {% if label == "Status" %}
+            {% status_badge value %}
+          {% else %}
+            {{ value }}
+            {% if label == "TRL" and meta.trl_default %}<span class="text-secondary small d-block">Default</span>{% endif %}
+          {% endif %}
+        </td>
+        {% endwith %}
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% endfor %}
+  {% if result.totals_row %}
+  <tfoot role="rowgroup">
+    <tr role="row">
+      <th scope="row" role="rowheader" colspan="3">Total</th>
+      {% for value in result.totals_row|slice:"6:" %}
+      <td role="cell" class="project-report-metric text-end tabular" data-label="{{ project_metric_labels|get_item:forloop.counter0 }}">{{ value }}</td>
+      {% endfor %}
+    </tr>
+  </tfoot>
+  {% endif %}
+</table>

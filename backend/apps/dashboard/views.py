@@ -9,6 +9,7 @@ from . import services
 TEMPLATES = {
     roles.ADMIN: "dashboard/admin.html",
     roles.HEAD: "dashboard/head.html",
+    roles.HOD: "dashboard/hod.html",
     roles.MENTOR: "dashboard/mentor.html",
     roles.REVIEWER: "dashboard/faculty.html",
     roles.STUDENT: "dashboard/student.html",
@@ -21,6 +22,10 @@ def home(request):
     builder = services.BUILDERS.get(role)
     if role == roles.HEAD:
         context = builder(request.user, request.GET.get("section"), request.GET)
+    elif role == roles.HOD:
+        from .hod_views import home_context
+
+        context = home_context(request)
     elif role == roles.MENTOR and settings.APMS_MENTOR_DASHBOARD_V2:
         context = builder(request.user, request.session)
     elif role == roles.MENTOR:  # the previous landing page, kept during rollout

@@ -185,7 +185,13 @@ def compute(semester, stage="final"):
     evaluations = (
         Evaluation.objects.filter(batch__in=use, review__in=stage_reviews, status="SUBMITTED")
         .select_related("rubric", "review")
-        .prefetch_related("rubric__sections__criteria", "marks", "absences", "roster__enrollment__student__user")
+        .prefetch_related(
+            "rubric__sections__criteria",
+            "marks",
+            "absences",
+            "roster__enrollment__student__user",
+            "review__seats__member__enrollment__student__user",
+        )
     )
     parts = {}  # (batch, review) -> {member: (score, indiv, group)}
     included = {}  # (batch, review, member) -> earliest submission that actually included them

@@ -20,7 +20,7 @@ def test_five_tasks_from_several_sources_count_once(client, run, monkeypatch):  
         _task("Review M2: Design", "/milestones/review/7/", key="milestone:1:2", since=now),
         _task("M2: Follow up Design", "/projects/1/?tab=milestones", key="milestone:1:2"),  # same decision
         _task("Final submission to review", "/projects/1/?tab=final"),
-        _task("Problem changes to review", "/projects/1/?tab=problem"),  # a second decision for the Batch
+        _task("Problem definition to review", "/projects/1/?tab=problem"),  # a second decision for the Batch
         _task("Review 1: submit evaluation", "/evaluations/1/1/mentor/", deadline=now - datetime.timedelta(hours=1)),
         _task("Verify: Hackathon", "/achievements/3/"),
         _task("Verify: Hackathon", "/achievements/3/"),  # listed twice by its source

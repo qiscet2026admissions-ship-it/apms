@@ -1,0 +1,46 @@
+{% if year_rows %}
+<section class="batch-year-totals batch-anchor" id="batch-year-totals" aria-labelledby="batch-year-totals-title">
+  <div class="batch-region-heading"><h2 id="batch-year-totals-title">Year totals</h2></div>
+  <nav class="batch-summary-nav" aria-label="Year totals views">
+    <a href="?view=formation&totals=1{% if filter_query %}&{{ filter_query }}{% endif %}"{% if landing_view == "formation" %} aria-current="page"{% endif %}>Formation</a>
+    <a href="?view=management&totals=1{% if filter_query %}&{{ filter_query }}{% endif %}"{% if landing_view == "management" %} aria-current="page"{% endif %}>Management</a>
+  </nav>
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-sm table-vcenter card-table batch-register" data-no-sno>
+        <caption class="visually-hidden">{% if landing_view == "management" %}Management{% else %}Formation{% endif %} totals</caption>
+        <thead>
+          <tr>
+            <th scope="col">Year</th>
+            <th scope="col" class="num">Sections</th>
+            {% if landing_view == "management" %}
+            <th scope="col" class="num">Batches</th>
+            <th scope="col" class="num">Students</th>
+            <th scope="col" class="num">Mentors</th>
+            <th scope="col" class="num">Requests</th>
+            {% else %}
+            <th scope="col" class="num">Finalised</th>
+            <th scope="col" class="num">Awaiting</th>
+            <th scope="col" class="num">Unassigned</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in year_rows %}
+          <tr>
+            <th scope="row">{{ row.year }}</th>
+            {% include "batches/_count_cells.html" %}
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            {% include "batches/_count_cells.html" with row=year_totals %}
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}

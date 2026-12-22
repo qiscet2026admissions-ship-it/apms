@@ -5,11 +5,28 @@
   {% if reports_link %}<a href="{{ reports_link }}" class="btn">Download reports</a>{% endif %}
   {% if portfolio_link %}<a href="{{ portfolio_link }}" class="btn" target="_blank">My portfolio</a>{% endif %}
   {% if batches_report_link %}<a href="{{ batches_report_link }}" class="btn" target="_blank">My Batches report</a>{% endif %}
-  {% if can_record %}<a href="{% url 'achievements:new' %}" class="btn btn-primary">Add achievement</a>{% endif %}
+  {% if can_record or can_record_outside %}
+  <div class="btn-list">
+    {% if can_record %}<a href="{% url 'achievements:new' %}" class="btn btn-primary">Add achievement</a>{% endif %}
+    {% if can_record_outside %}<a href="{% url 'achievements:outside_new' %}" class="btn">Register event</a>{% endif %}
+  </div>
+  {% endif %}
 {% endblock %}
 {% block content %}
 {% comment %}Admin: the queue card appears only when something waits (Mentors verify their own Batches); a Mentor
 always sees it, so an empty queue says so.{% endcomment %}
+{% if role == "MENTOR" or approve_queue %}
+<div class="card mb-3" id="to-approve">
+  <div class="card-header"><h2 class="card-title">To approve</h2></div>
+  {% include "achievements/_table.html" with rows=approve_queue hide_status=True empty="Nothing to approve." %}
+</div>
+{% endif %}
+{% if role == "MENTOR" %}
+<div class="card mb-3" id="outside-events">
+  <div class="card-header"><h2 class="card-title">Register events</h2></div>
+  {% include "achievements/_table.html" with rows=outside_rows empty="No register events." %}
+</div>
+{% endif %}
 {% if role == "MENTOR" or role == "ADMIN" and queue %}
 <div class="card mb-3" id="to-verify">
   <div class="card-header"><h2 class="card-title">To verify</h2></div>

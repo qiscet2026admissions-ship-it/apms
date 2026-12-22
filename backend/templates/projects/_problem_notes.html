@@ -1,0 +1,71 @@
+{% if pd.mode == "version" %}
+  <div class="pd-banner" role="region" aria-label="Earlier version">
+    <div class="min-w-0"><strong>{{ pd.version_title }}</strong> <span class="pd-meta">{{ pd.version_who }} · {{ pd.version_at }}</span></div>
+    <div class="pd-banner-actions">
+      {% if pd.may_restore %}
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="action" value="restore_problem">
+          <input type="hidden" name="version" value="{{ pd.version.pk }}">
+          <input type="hidden" name="draft_revision" value="{{ pd.draft_revision }}">
+          <button class="btn btn-sm btn-primary">Restore this version</button>
+        </form>
+      {% endif %}
+      <a class="btn btn-sm" href="?tab=problem">Close</a>
+    </div>
+  </div>
+{% elif pd.mode == "preview" %}
+  <div class="pd-banner"><div class="min-w-0"><strong>Preview</strong> <span class="pd-meta">The draft as a finished brief</span></div>
+    <a class="btn btn-sm" href="?tab=problem">Back to editing</a></div>
+{% elif pd.mode == "approved" %}
+  <div class="pd-banner"><div class="min-w-0"><strong>Approved definition</strong></div>
+    <a class="btn btn-sm" href="?tab=problem">Back to the draft</a></div>
+{% endif %}
+
+{% if pd.unsaved %}
+  <div class="ms-callout tone-bad pd-callout" role="alert">
+    <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+    <div class="min-w-0 flex-fill"><span class="ms-callout-from">Your last changes were not saved</span>
+      <p>Copy them before you leave this page.</p>
+      {% for u in pd.unsaved %}
+        <label class="pd-label mt-2" for="pd-unsaved-{{ u.key }}">{{ u.label }}</label>
+        <textarea class="form-control pd-input" id="pd-unsaved-{{ u.key }}" rows="2" readonly>{{ u.text }}</textarea>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+{% for note in pd.callouts %}
+  <div class="ms-callout {{ note.tone }} pd-callout" id="pd-feedback-note">
+    <i class="ti ti-message-2" aria-hidden="true"></i>
+    <div class="min-w-0"><span class="ms-callout-from">{{ note.from }}</span>
+      <p>{% if note.text %}{{ note.text|linebreaksbr }}{% else %}Returned without a comment.{% endif %}</p></div>
+  </div>
+{% endfor %}
+
+{% if pd.basis_changes %}
+  <div class="ms-callout tone-wait pd-callout">
+    <i class="ti ti-git-compare" aria-hidden="true"></i>
+    <div class="min-w-0 flex-fill"><span class="ms-callout-from">{{ pd.basis_who }} changed the approved definition while the Batch was writing</span>
+      {% for change in pd.basis_changes %}
+        <div class="pd-basis">
+          <div class="pd-basis-head"><strong>{{ change.label }}</strong>
+            <form method="post">{% csrf_token %}
+              <input type="hidden" name="action" value="take_official">
+              <input type="hidden" name="section" value="{{ change.key }}">
+              <button class="btn btn-sm">Use the approved {{ change.short|lower }}</button>
+            </form>
+          </div>
+          <div class="pd-text pd-diff">{{ change.html }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+{% if pd.no_leader and pd.staff %}
+  <div class="ms-callout tone-wait pd-callout">
+    <i class="ti ti-crown" aria-hidden="true"></i>
+    <div class="min-w-0"><span class="ms-callout-from">No Batch Leader</span>
+      <p>Only the Leader can send the problem definition to you.{% if may_set_leader %} <a href="?tab=overview">Choose one on Overview</a> with Make leader.{% endif %}</p></div>
+  </div>
+{% endif %}

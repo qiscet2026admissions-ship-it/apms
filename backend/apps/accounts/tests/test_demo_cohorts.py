@@ -41,6 +41,8 @@ def test_forty_faculty(client, demo):
     faculty = Faculty.objects.get(employee_id="EMP2040")
     assert faculty.user.role_codes() == {roles.MENTOR, roles.REVIEWER}
     assert client.login(username="EMP2040", password="Demo@2026")
+    # Contacts an HoD can use: the reserved .example domain, and 90000 + the ID's digits.
+    assert faculty.user.email.endswith("@college.example") and faculty.user.phone == "9000002040"
 
 
 def test_running_again_adds_nobody(demo):

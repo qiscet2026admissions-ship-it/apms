@@ -23,6 +23,7 @@
               </a>
               <div class="dropdown-menu{% if item.active %} show{% endif %}">
                 {% for child in item.children %}
+                  {% ifchanged child.group %}{% if child.group %}<div class="nav-group-label">{{ child.group }}</div>{% endif %}{% endifchanged %}
                   <a class="dropdown-item{% if child.active %} active{% endif %}" href="{{ child.href }}"{% if child.current %} aria-current="{{ child.current }}"{% endif %}>{{ child.label }}{% if not child.available %}<span class="badge badge-sm bg-secondary-lt ms-auto">soon</span>{% endif %}</a>
                 {% endfor %}
               </div>

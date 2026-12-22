@@ -79,6 +79,7 @@ def _detail_context(request, question, answer_body=""):
 @login_required
 @require_safe
 def question_list(request):
+    require(request.user, "question.view")
     query = request.GET.get("q", "")
     tag = request.GET.get("tag", "")
     page = Paginator(services.questions_for(query, tag), 40).get_page(request.GET.get("page"))
@@ -101,6 +102,7 @@ def question_list(request):
 @login_required
 @require_safe
 def question_detail(request, pk):
+    require(request.user, "question.view")
     return render(request, "questions/detail.html", _detail_context(request, _question(pk)))
 
 
@@ -228,6 +230,7 @@ def delete_answer(request, pk, answer_pk):
 @login_required
 @require_safe
 def tag_list(request):
+    require(request.user, "question.view")
     tags = Tag.objects.annotate(question_count=Count("questions"))
     return render(
         request,

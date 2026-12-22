@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.dashboard import services as dashboard
-from apps.projects import services as projects
+from apps.projects import problem
 from apps.reviews import scheduling
 from apps.reviews.models import Review
 from conftest import submit_final
@@ -58,10 +58,12 @@ def test_t02_unfinalised_batches_name_the_section(section, semester, head):
 # ------------------------------------------ T-09 dashboard links to the right tab
 
 
-def test_t09_problem_change_links_to_problem_tab(review_world):
+def test_t09_problem_definition_links_to_problem_tab(review_world):
     w = review_world
-    projects.propose(w["students"][0].user, w["b1"].project, "title", "Smart Street Light")
-    item = next(i for i in dashboard.mentor(w["kumar"])["attention"] if "Problem change" in i["text"])
+    leader, project = w["b1"].leader.user, w["b1"].project
+    problem.save_draft(leader, project, {"title": "Smart Street Light", "description": "D", "objectives": "O"})
+    problem.submit(leader, project)
+    item = next(i for i in dashboard.mentor(w["kumar"])["attention"] if "Problem definition" in i["text"])
     assert item["link"].endswith("?tab=problem")
 
 

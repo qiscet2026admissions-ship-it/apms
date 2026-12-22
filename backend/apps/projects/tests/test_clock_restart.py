@@ -75,7 +75,9 @@ def test_current_milestone_post_restarts_only_that_project(client, clock_project
     url = reverse("projects:detail", args=[project.pk]) + "?tab=milestones"
     first = _milestones(project)[0]
     response = client.post(url, {"action": "approve_up_to", "progress": first.pk}, follow=True)
-    assertContains(response, "(restarted from 15 Dec 2026)", count=2)
+    assertContains(response, "(restarted from 15 Dec)", count=1)
+    last = _milestones(project)[-1]
+    assertContains(client.get(f"{url}&milestone={last.pk}"), "(restarted from 15 Dec)", count=1)
 
     notices = Notification.objects.filter(notification_type="milestone.approved", related_entity_id=project.pk)
     assert set(notices.values_list("title", flat=True)) == {f"M1 {first.definition.name} approved"}

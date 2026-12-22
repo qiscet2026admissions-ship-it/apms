@@ -17,6 +17,16 @@ from apps.projects.models import Project
 def current_tasks(ctx):
     from .tools import _date, _num, _project_line
 
+    if ctx.role == roles.HOD:
+        decision = decide(ctx.user, "hod.view")
+        if not decision.allowed:
+            return {
+                "summary": decision.reason,
+                "needs_attention": [],
+                "attention_count": 0,
+                "upcoming_sessions": [],
+            }
+
     semester = active_semester()
     if semester is None:
         return {"summary": "No semester is running."}

@@ -2,15 +2,18 @@
 
 ADMIN = "ADMIN"
 HEAD = "HEAD_PROJECTS"
+HOD = "HOD"
 MENTOR = "MENTOR"
 REVIEWER = "REVIEWER"
 STUDENT = "STUDENT"
 
-ALL_ROLES = (ADMIN, HEAD, MENTOR, REVIEWER, STUDENT)
+ALL_ROLES = (ADMIN, HEAD, HOD, MENTOR, REVIEWER, STUDENT)
+NON_HOD_ROLES = (ADMIN, HEAD, MENTOR, REVIEWER, STUDENT)
 
 LABELS = {
     ADMIN: "Admin",
     HEAD: "Head of Projects",
+    HOD: "Head of Department",
     MENTOR: "Mentor",
     REVIEWER: "Reviewer",
     STUDENT: "Student",
@@ -20,26 +23,43 @@ LABELS = {
 LOOKS = {
     ADMIN: ("admin", "shield-lock"),
     HEAD: ("head", "briefcase"),
+    HOD: ("hod", "building-arch"),
     MENTOR: ("mentor", "school"),
     REVIEWER: ("reviewer", "clipboard-check"),
     STUDENT: ("student", "backpack"),
 }
 
 # Updates never opens by itself for these roles: their dashboard leads with the same task list.
-MANUAL_UPDATES = frozenset({HEAD, MENTOR})
+MANUAL_UPDATES = frozenset({HEAD, HOD, MENTOR})
 
-# The Head's login never mentors or reviews; a Head who also does that work uses a separate faculty login.
-NOT_WITH_HEAD = frozenset({MENTOR, REVIEWER})
+# The Head's login never mentors, reviews or acts as HoD; a Head who also does that work uses a separate faculty login.
+NOT_WITH_HEAD = frozenset({HOD, MENTOR, REVIEWER})
 HEAD_CONFLICT = "The Head of Projects login cannot be a Mentor or Reviewer. Use a separate faculty login for that work."
+HOD_CONFLICT = "A Head of Department login cannot hold any other role. Use a separate login for other duties."
 
 
 def head_conflict(codes):
-    """True when a set of role codes puts Mentor or Reviewer on the Head's login."""
+    """True when a set of role codes puts Mentor, Reviewer or HoD on the Head's login."""
     return HEAD in codes and bool(NOT_WITH_HEAD & set(codes))
 
 
+def hod_conflict(codes):
+    """True when a set of role codes combines HoD with any other role."""
+    codes = set(codes)
+    return HOD in codes and len(codes) > 1
+
+
+def role_conflict(codes):
+    """Reason a set of role codes breaks dedicated-login rules, or None."""
+    if hod_conflict(codes):
+        return HOD_CONFLICT
+    if head_conflict(codes):
+        return HEAD_CONFLICT
+    return None
+
+
 # When a user holds several roles, the menu starts with the first one listed here.
-PRIORITY = (ADMIN, HEAD, MENTOR, REVIEWER, STUDENT)
+PRIORITY = (ADMIN, HEAD, HOD, MENTOR, REVIEWER, STUDENT)
 
 
 def held_roles(user):

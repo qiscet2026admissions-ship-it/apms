@@ -113,7 +113,7 @@ def _achievement_filters(request):
 
     chosen = {
         k: v
-        for k in ("year", "study_year", "branch", "section", "kind", "level")
+        for k in ("year", "study_year", "branch", "section", "kind", "level", "status")
         if (v := request.GET.get(f"a_{k}", ""))
     }
     valid = {
@@ -123,6 +123,7 @@ def _achievement_filters(request):
         "section": lambda v: v.isdigit(),
         "kind": lambda v: v in Achievement.Kind.values,
         "level": lambda v: v in Achievement.Level.values,
+        "status": lambda v: v in Achievement.Status.values,
     }
     chosen = {k: v for k, v in chosen.items() if valid[k](v)}
     return {
@@ -144,6 +145,7 @@ def _achievement_filters(request):
         ],
         "ach_kinds": Achievement.Kind.choices,
         "ach_levels": Achievement.Level.choices,
+        "ach_statuses": Achievement.Status.choices,
         "ach": chosen,
         "ach_query": urlencode(chosen),
     }
@@ -285,6 +287,7 @@ def index(request):
             "sections": section_choices(o.section for o in offerings),
             "scope": scope,
             "scope_query": "&".join(f"{k}={v}" for k, v in scope.items()),
+            "open_scope": _scope_text(scope),
         },
     )
 

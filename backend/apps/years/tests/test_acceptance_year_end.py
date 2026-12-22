@@ -108,7 +108,12 @@ def test_head_opens_every_semester_report(client, ended):
     one = ended["one"]
     assert client.get(reverse("reports:index")).status_code == 200
     page = _text(client.get(reverse("reports:projects", args=[one.pk])))
-    for title in ("Smart Irrigation Scheduler", "Campus Bus Tracker", "Library Seat Finder", "Canteen Pre-order App"):
+    for title in (
+        "Resume Screening Assistant",
+        "Face-Recognition Attendance Kiosk",
+        "Hostel Complaint Management App",
+        "Fake News Detection: Comparing NLP Models",
+    ):
         assert title in page
     assert client.get(reverse("reports:projects", args=[one.pk]) + "?format=xlsx")["Content-Type"] == XLSX
     for review in one.reviews.all():
@@ -120,7 +125,7 @@ def test_reports_narrow_to_a_section(client, ended):
     o = ended["offering"]
     url = reverse("reports:projects", args=[ended["one"].pk])
     page = _text(client.get(url + f"?year={o.year_id}&branch={o.branch_id}&section={o.section_id}"))
-    assert "Canteen Pre-order App" in page
+    assert "Fake News Detection: Comparing NLP Models" in page
 
 
 def test_user_lists_are_for_the_admin_and_reports_not_for_mentors(client, ended):

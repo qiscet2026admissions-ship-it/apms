@@ -18,6 +18,10 @@ class Achievement(models.Model):
         SUBMITTED = "SUBMITTED", "Awaiting verification"
         VERIFIED = "VERIFIED", "Verified"
         REJECTED = "REJECTED", "Rejected"
+        AWAITING_MENTOR = "AWAITING_MENTOR", "Awaiting Mentor"
+        AWAITING_HOD = "AWAITING_HOD", "Awaiting Head of Department"
+        RETURNED = "RETURNED", "Returned"
+        ATTENDING = "ATTENDING", "Attending"
 
     class Level(models.TextChoices):
         COLLEGE = "COLLEGE", "College"
@@ -55,6 +59,7 @@ class Achievement(models.Model):
     kind = models.CharField(max_length=20, choices=Kind.choices)
     scope = models.CharField(max_length=20, choices=Scope.choices)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.SUBMITTED)
+    outside = models.BooleanField(default=False)
     project = models.ForeignKey(
         "projects.Project", null=True, blank=True, on_delete=models.PROTECT, related_name="achievements"
     )
@@ -122,3 +127,23 @@ class Achievement(models.Model):
         if self.kind == self.Kind.PATENT and self.patent_status:
             return self.get_patent_status_display()
         return ""
+
+
+class OutsideDecision(models.Model):
+    """One branch still owes a yes, or has given it, on an outside event."""
+
+    achievement = models.ForeignKey(Achievement, on_delete=models.CASCADE, related_name="outside_decisions")
+    branch = models.ForeignKey("academics.Branch", on_delete=models.PROTECT, related_name="+")
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["branch__code"]
+        constraints = [
+            models.UniqueConstraint(fields=["achievement", "branch"], name="one_outside_decision_per_branch"),
+        ]
+
+    def __str__(self):
+        return f"{self.branch_id} on {self.achievement_id}"

@@ -1,0 +1,19 @@
+{% if actions|length == 1 %}
+  {% with action=actions.0 %}<a class="btn btn-sm" href="{{ action.href }}">{{ action.label }}</a>{% endwith %}
+{% elif actions %}
+  {% if student %}
+    {% for action in actions %}{% if action.label == "Move student" %}
+      <a class="btn btn-sm" href="{{ action.href }}">Move</a>
+    {% endif %}{% endfor %}
+  {% endif %}
+  <div class="dropdown">
+    <button class="btn btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
+    <div class="dropdown-menu dropdown-menu-end">
+      {% for action in actions %}
+        {% if not student or action.label != "Move student" %}
+        <a class="dropdown-item" href="{{ action.href }}">{{ action.label }}</a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}

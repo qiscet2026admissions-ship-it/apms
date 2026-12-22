@@ -3,7 +3,6 @@
 from collections import defaultdict
 
 from django.db.models import F
-
 from django.urls import reverse
 from django.utils import timezone
 
@@ -250,9 +249,17 @@ def patents(request, queryset):
 
 
 def competitions(request, queryset):
-    headers = ["Event", "Organiser", "Level", "Result", "Date", "Team"]
+    headers = ["Event", "Organiser", "Level", "Result", "Date", "Team", "Status"]
     rows = [
-        [a.title, a.organiser, a.get_level_display(), a.get_result_display(), a.achieved_on, _joined(a)]
+        [
+            a.title,
+            a.organiser,
+            a.get_level_display(),
+            a.get_result_display(),
+            a.achieved_on,
+            _joined(a),
+            a.get_status_display(),
+        ]
         for a in queryset.filter(kind=K.COMPETITION)
     ]
     return "Competitions", headers, rows
@@ -365,11 +372,19 @@ def portfolio_student(request):
     return own if not value else None
 
 
+def _portfolio_label(achievement):
+    label = _label(achievement)
+    if not achievement.outside:
+        return label
+    status = achievement.get_status_display()
+    return f"{label} · {status}" if label else status
+
+
 def portfolio(request, queryset):
     student = portfolio_student(request)
     headers = ["Kind", "Title", "Details", "Date", "Level / Status"]
     rows = [
-        [a.get_kind_display(), a.title, _details(a), a.achieved_on, _label(a)]
+        [a.get_kind_display(), a.title, _details(a), a.achieved_on, _portfolio_label(a)]
         for a in queryset.filter(students=student).order_by("-achieved_on", "-pk")
     ]
     return f"{student.user.full_name} ({student.roll_number}) — Achievements", headers, rows

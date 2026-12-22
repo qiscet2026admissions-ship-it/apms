@@ -492,7 +492,7 @@ Batch 1:1 Project
 
 # 20. ProjectDefinitionChange
 
-Stores proposed changes to title/objectives/scope.
+Stores field-by-field proposals made before whole-document review (20.1). No new rows are added; decided rows stay as history.
 
 ### Attributes
 
@@ -511,6 +511,17 @@ Stores proposed changes to title/objectives/scope.
 - Pending
 - Approved
 - Rejected
+
+---
+
+# 20.1 Problem definition document
+
+The approved definition stays on the Project. Proposals are whole documents.
+
+- ProblemDraft is one shared working copy per Project, with a revision, a state (editing, sent, closed) and the approved text it started from.
+- ProblemDraftSection holds one section's text with its own revision and last contributor. A competing edit of the same section revision is kept as a ProblemDraftConflict until the Batch chooses one.
+- ProblemSubmission is a numbered version sent by the Batch Leader: awaiting, withdrawn, returned or approved, with the deciding actor, the overall feedback and the final approved text.
+- ProblemVersion is the history: grouped draft edits, restores, sends, withdrawals, returns, approvals (marking the Mentor's edits) and the Mentor's direct edits.
 
 ---
 
@@ -1477,3 +1488,25 @@ The next design stage should convert every entity into concrete tables with:
 - audit fields
 
 After that, the database schema can be converted directly into PostgreSQL/MySQL SQL.
+
+---
+
+# 63. Head of Department Entities
+
+### HodAppointment
+
+Links one dedicated HoD login to one existing faculty member, so faculty are never duplicated.
+
+- User ID (unique; the dedicated HoD login)
+- Faculty ID (unique; must be active)
+- Created by, created at, updated at
+
+### HodBranchAssignment
+
+One current branch of an HoD.
+
+- Appointment ID
+- Branch ID (unique: at most one current HoD per branch)
+- Assigned by, assigned at
+
+Cardinalities: an HoD appointment has zero or more branch assignments. A branch has zero or one. A Prime Batch's participating branches are derived from its members' branches, not stored.

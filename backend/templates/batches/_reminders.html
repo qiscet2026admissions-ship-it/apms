@@ -1,0 +1,52 @@
+{% if workload or may_configure_reminders %}
+<details class="batch-panel batch-reminders">
+  <summary>Reminders</summary>
+  {% if workload %}
+  <div class="batch-reminder-tools">
+    <form method="post" action="?{{ selection_query }}">{% csrf_token %}
+      <input type="hidden" name="action" value="remind">
+      <button class="btn btn-sm">Remind all</button>
+    </form>
+  </div>
+  <ul class="batch-reminder-list">
+    {% for row in workload %}
+    <li class="batch-reminder-row">
+      <div>
+        <strong>{{ row.user.full_name }}</strong>
+        <ul class="list-unstyled mt-1 mb-1 small">
+          {% for task in row.tasks %}
+          <li><a href="{{ task.offering.href }}{% if task.allocate %}&amp;view=batches#assign-students{% endif %}">{{ task.offering }}</a> · {{ task.label }}</li>
+          {% endfor %}
+        </ul>
+        {% with latest=row.history|first %}
+        {% if latest %}
+        <details class="small">
+          <summary>Recent reminders · {{ latest.created_at|date:"j M, H:i" }}</summary>
+          <ul class="mt-1 mb-0">
+            {% for note in row.history %}<li class="mb-2"><time datetime="{{ note.created_at|date:'c' }}">{{ note.created_at|date:"j M, H:i" }}</time><br>{{ note.message|linebreaksbr }}</li>{% endfor %}
+          </ul>
+        </details>
+        {% endif %}
+        {% endwith %}
+      </div>
+      <form method="post" action="?{{ selection_query }}">{% csrf_token %}
+        <input type="hidden" name="action" value="remind_user">
+        <input type="hidden" name="user" value="{{ row.user.pk }}">
+        <button class="btn btn-sm" aria-label="Remind {{ row.user.full_name }}">Remind</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if may_configure_reminders %}
+  <form method="post" action="?{{ selection_query }}" class="batch-reminder-settings">{% csrf_token %}
+    <input type="hidden" name="action" value="reminder_settings">
+    <label><span class="form-label">Days between reminders</span><input class="form-control paste-number" type="number" min="1" max="30" name="frequency_days" value="{{ reminder_config.frequency_days }}" required></label>
+    <label><span class="form-label">Send at (hour)</span><input class="form-control paste-number" type="number" min="0" max="23" name="hour" value="{{ reminder_config.hour }}" required></label>
+    <label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="paused" value="1"{% if reminder_config.paused %} checked{% endif %}> Paused</label>
+    <button class="btn">Save</button>
+  </form>
+  {% endif %}
+</details>
+{% endif %}

@@ -1,0 +1,46 @@
+{% comment %}Similar project ideas (analysis/project-idea-similarity-plan.md). Students get the sentence only: the matching
+Batches are never in their page, not even hidden. A finished count is drawn as a ring; every other state is words. The
+panel refreshes itself while a check runs.{% endcomment %}
+<section class="pd-similar" id="pd-similar" data-similar data-url="{{ similar.url }}"{% if similar.poll %} data-poll="{{ similar.poll }}"{% endif %} aria-labelledby="pd-similar-title">
+  <div class="pd-similar-head">
+    <h2 class="pd-similar-title" id="pd-similar-title">Similar project ideas</h2>
+    {% if similar.kinds|length > 1 %}
+      <nav class="pd-seg" aria-label="Idea to check">
+        {% for k in similar.kinds %}<a class="pd-seg-item" href="?tab=problem&amp;similar={{ k.key }}#pd-similar" data-similar-kind="{{ k.url }}"{% if k.current %} aria-current="true"{% endif %}>{{ k.label }}</a>{% endfor %}
+      </nav>
+    {% else %}
+      <span class="pd-similar-kind">{{ similar.kinds.0.label }} idea</span>
+    {% endif %}
+  </div>
+  {% if similar.ring %}
+    {% include "projects/_similar_ring.html" with ring=similar.ring live=True %}
+  {% else %}
+    <p class="pd-similar-line" role="status">{{ similar.line }}</p>
+  {% endif %}
+  {% if similar.note %}<p class="pd-similar-note">{{ similar.note }}</p>{% endif %}
+  {% if similar.retry %}
+    <form method="post" action="{{ similar.retry_url }}" class="pd-similar-retry" data-similar-retry>{% csrf_token %}
+      <input type="hidden" name="kind" value="{{ similar.kind }}">
+      <button class="btn btn-sm">Retry</button>
+    </form>
+  {% endif %}
+  {% if similar.rows %}
+    <details class="pd-similar-matches" data-similar-matches>
+      <summary>{% with n=similar.rows|length %}Show the {{ n }} Batch{{ n|pluralize:"es" }}{% endwith %}</summary>
+      <ul class="pd-similar-list">
+        {% for row in similar.rows %}
+          <li class="pd-similar-row{% if row.link %} has-link{% endif %}">
+            <span class="pd-similar-dot is-{{ row.dot }}" aria-hidden="true"></span>
+            <div class="pd-similar-body">
+              <div class="pd-similar-who">{% if row.link %}<a href="{{ row.link }}">{{ row.batch }}</a>{% else %}{{ row.batch }}{% endif %}</div>
+              <div class="pd-similar-meta">{{ row.status }} · Mentor {{ row.mentor }}{% if row.venue %} · Same venue, {{ row.venue }}{% endif %}</div>
+              {% if row.title %}<div class="pd-similar-name">{{ row.title }}</div>{% endif %}
+              {% if row.reason %}<p class="pd-similar-reason">{{ row.reason }}</p>{% endif %}
+              {% if row.contact %}<p class="pd-similar-note">Contact the Mentor to compare proposals.</p>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+</section>

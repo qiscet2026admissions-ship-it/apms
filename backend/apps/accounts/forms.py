@@ -47,6 +47,21 @@ class ResetPasswordForm(forms.Form):
         return password
 
 
+def normalize_roll_number(roll_number):
+    return "".join(roll_number.split()).casefold()
+
+
+class RollNumberLookupForm(forms.Form):
+    roll_number = forms.CharField(label="Roll number", widget=forms.TextInput(attrs={"autofocus": True}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _tabler(self)
+
+    def clean_roll_number(self):
+        return normalize_roll_number(self.cleaned_data["roll_number"])
+
+
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
@@ -73,3 +88,73 @@ class ProfileForm(forms.ModelForm):
         if not re.fullmatch(r"[6-9][0-9]{9}", phone):
             raise forms.ValidationError("Enter a 10-digit mobile number.")
         return phone
+
+
+class _FacultyChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return f"{obj.user.full_name} · {obj.employee_id} · {obj.department.code}"
+
+
+class HodAppointForm(forms.Form):
+    faculty = _FacultyChoiceField(
+        queryset=None,
+        label="Faculty member",
+        empty_label="Select faculty member",
+    )
+    login_id = forms.CharField(
+        max_length=100,
+        label="HoD login ID",
+    )
+    initial_password = forms.CharField(
+        label="Initial password",
+        widget=forms.PasswordInput(render_value=True),
+        strip=False,
+        help_text=password_validators_help_text_html(),
+    )
+    branches = forms.ModelMultipleChoiceField(
+        queryset=None,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label="Branches",
+    )
+    snapshot = forms.CharField(widget=forms.HiddenInput, required=False)
+
+    def __init__(self, *args, faculty_qs=None, branch_qs=None, **kwargs):
+        from apps.academics.models import Branch, Faculty
+
+        super().__init__(*args, **kwargs)
+        self.fields["faculty"].queryset = (
+            faculty_qs
+            if faculty_qs is not None
+            else Faculty.objects.filter(status="ACTIVE", user__is_active=True, hod_appointment__isnull=True)
+            .select_related("user", "department")
+            .order_by("employee_id")
+        )
+        self.fields["branches"].queryset = (
+            branch_qs
+            if branch_qs is not None
+            else Branch.objects.filter(active=True).select_related("department").order_by("code")
+        )
+        self.fields["faculty"].widget.attrs.setdefault("class", "form-select")
+        self.fields["login_id"].widget.attrs.setdefault("class", "form-control")
+        self.fields["initial_password"].widget.attrs.setdefault("class", "form-control")
+
+
+class HodBranchEditForm(forms.Form):
+    branches = forms.ModelMultipleChoiceField(
+        queryset=None,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label="Branches",
+    )
+    snapshot = forms.CharField(widget=forms.HiddenInput, required=False)
+
+    def __init__(self, *args, branch_qs=None, **kwargs):
+        from apps.academics.models import Branch
+
+        super().__init__(*args, **kwargs)
+        self.fields["branches"].queryset = (
+            branch_qs
+            if branch_qs is not None
+            else Branch.objects.filter(active=True).select_related("department").order_by("code")
+        )

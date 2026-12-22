@@ -12,10 +12,11 @@ from apps.audit.services import record
 from apps.batches.models import Batch, SectionOffering
 from apps.batches.services import lock_formation
 from apps.core import roles
-from apps.core.permissions import ActionNotAllowed, require
+from apps.core.permissions import ActionNotAllowed, can, require
 from apps.notifications.services import notify
 
 from .models import Review, ReviewerAssignment, ReviewSession, SectionPublication, SessionBatch, Venue
+from .policies import allow_timetable, coordinator_year_ids
 from .services import lock_review, review_problems
 
 DEFAULT_MINUTES = 120  # BR-124
@@ -150,12 +151,13 @@ def _notify_session(session, title):
 @transaction.atomic
 def save_session(actor, review, offering, *, date, start_time, venue, batches, minutes=DEFAULT_MINUTES, session=None):
     """Create or change a session; changes after publication notify everyone involved (BR-132)."""
-    require(actor, "review.schedule", lock_review(review))
+    review = lock_review(review)
     if not venue.active:
         raise ActionNotAllowed(f"{venue} is not in use.")
     if offering.semester_id != review.semester_id:
         raise ActionNotAllowed("This Section is not in the review's semester.")
     offering = SectionOffering.objects.select_for_update(no_key=True).get(pk=offering.pk)
+    allow_timetable(actor, review, offering, "review.schedule")
     if session is not None:
         _persist_started_formation(offering, review)
     batch_ids = [batch.pk for batch in batches]
@@ -197,8 +199,9 @@ def save_session(actor, review, offering, *, date, start_time, venue, batches, m
 @transaction.atomic
 def cancel_session(actor, session):
     """Cancelled sessions stay visible; no reason is required (BR-134..BR-136)."""
-    require(actor, "review.schedule", lock_review(session.review))
+    review = lock_review(session.review)
     offering = SectionOffering.objects.select_for_update(no_key=True).get(pk=session.offering_id)
+    allow_timetable(actor, review, offering, "review.schedule")
     _persist_started_formation(offering, session.review)
     session.status = ReviewSession.Status.CANCELLED
     session.save(update_fields=["status"])
@@ -219,8 +222,9 @@ def _check_reviewer(batch, reviewer):
 
 @transaction.atomic
 def assign_reviewer(actor, review, batch, reviewer):
-    require(actor, "review.assign_reviewers", lock_review(review))
-    SectionOffering.objects.select_for_update(no_key=True).get(pk=batch.offering_id)
+    review = lock_review(review)
+    offering = SectionOffering.objects.select_for_update(no_key=True).get(pk=batch.offering_id)
+    allow_timetable(actor, review, offering, "review.assign_reviewers")
     try:
         batch.refresh_from_db()
     except Batch.DoesNotExist as exc:
@@ -257,10 +261,21 @@ def assign_reviewer(actor, review, batch, reviewer):
 
 
 def assign_by_mentor(actor, review, mentor, reviewer):
-    """Give every Batch of one Mentor in this semester the same Reviewer (BR-141)."""
+    """Give every Batch of one Mentor in this semester the same Reviewer (BR-141).
+
+    A coordinator's write covers only unpublished Batches in the years they coordinate.
+    """
     batches = list(review_batches(review).filter(mentor_assignment__faculty=mentor, mentor_assignment__active=True))
     if not batches:
         raise ActionNotAllowed(f"{mentor.user.full_name} has no Batches this semester.")
+    if not can(actor, "review.assign_reviewers", review):
+        published = set(review.publications.values_list("offering_id", flat=True))
+        years = coordinator_year_ids(actor)
+        batches = [b for b in batches if b.offering.year_id in years and b.offering_id not in published]
+        if not batches:
+            raise ActionNotAllowed(
+                f"No unpublished Batch of {mentor.user.full_name} is in a year you coordinate."
+            )
     with transaction.atomic():
         for b in batches:
             assign_reviewer(actor, review, b, reviewer)
@@ -270,10 +285,13 @@ def assign_by_mentor(actor, review, mentor, reviewer):
 def copy_assignments(actor, review, source):
     """Copy Reviewer assignments from another review, then adjust (BR-142).
 
+    Head and Admin only. A coordinator prepares Reviewers Batch by Batch.
+
     From the same semester the Batch-by-Batch assignments are copied. From the other semester
     (Semester II starts with new Batches) the pattern is copied instead: each Mentor's Batches
     get the Reviewer that Mentor's Batches had in the source review (BR-268).
     """
+    require(actor, "review.assign_reviewers", review)
     if source.semester.academic_year_id != review.semester.academic_year_id:
         raise ActionNotAllowed("Copy Reviewers only within the same academic year.")
     if source.semester_id == review.semester_id:

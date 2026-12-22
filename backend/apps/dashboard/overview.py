@@ -72,8 +72,10 @@ class BatchState:
         return (timezone.now() - self.since).days if self.since else None
 
 
-def _batches(semester, mentor=None):
+def _batches(semester, mentor=None, batch_ids=None):
     qs = Batch.objects.filter(offering__semester=semester)
+    if batch_ids is not None:  # a caller's permitted Batches only (HoD scope)
+        qs = qs.filter(pk__in=batch_ids)
     if mentor is not None:  # one Mentor's current Batches
         qs = qs.filter(mentor_assignment__active=True, mentor_assignment__faculty__user=mentor)
     return list(
@@ -121,10 +123,14 @@ def _current_milestones(semester, projects):
     return current, needs_files
 
 
-def batch_states(semester, now=None, mentor=None):
-    """[BatchState] for every Batch of the semester (or one Mentor's), in Year, Branch, Section and Batch order."""
+def batch_states(semester, now=None, mentor=None, batch_ids=None):
+    """[BatchState] for every Batch of the semester (or one Mentor's), in Year, Branch, Section and Batch order.
+
+    Each active Batch also carries extra["flags"]: every rule that applies, not only the first, so a
+    list that shows several reasons per Batch (the HoD's) uses the same rules as the single status.
+    """
     now = now or timezone.now()
-    batches = _batches(semester, mentor)
+    batches = _batches(semester, mentor, batch_ids)
     projects = [b.project for b in batches if hasattr(b, "project")]
     active = [p for p in projects if not p.is_closed]
     issues = set(
@@ -157,6 +163,7 @@ def batch_states(semester, now=None, mentor=None):
         name = f"M{milestone.definition.sequence_no} {milestone.definition.name}" if milestone else ""
         deadline = milestone.effective_deadline if milestone else None
         sub = latest.get(milestone.pk) if milestone and milestone.pk else None
+        flags = _flags(project, milestone, sub, deadline, now, issues, needs_files, withdrawn, returned)
         if project.pk in issues:
             out.append(BatchState(batch, BLOCKED, "Open milestone/TRL issue", milestone=milestone))
         elif milestone and milestone.submissions_suspended:
@@ -184,7 +191,26 @@ def batch_states(semester, now=None, mentor=None):
             out.append(BatchState(batch, DUE_SOON, f"{name}", deadline=deadline, milestone=milestone))
         else:
             out.append(BatchState(batch, ON_TRACK, name, deadline=deadline, milestone=milestone))
+        out[-1].extra["flags"] = flags
     return out
+
+
+def _flags(project, milestone, sub, deadline, now, issues, needs_files, withdrawn, returned):
+    """Every status rule that applies to one active Batch (the single status keeps the first)."""
+    files = bool(milestone and needs_files.get(milestone.definition_id))
+    blocked = []
+    if project.pk in issues:
+        blocked.append("Open milestone/TRL issue")
+    if milestone and milestone.submissions_suspended:
+        blocked.append("Submissions suspended")
+    since = None
+    if sub is not None and sub.pk not in withdrawn:
+        since = sub.submitted_at + datetime.timedelta(seconds=sub.paused_seconds or 0)
+    elif milestone and not files and deadline and deadline < now:
+        since = deadline
+    unsent = sub is None or (sub.pk in withdrawn and sub.pk not in returned)  # a revoked version counts as unsent
+    late = files and deadline is not None and deadline < now and unsent
+    return {"blocked": blocked, "awaiting_since": since, "overdue": late}
 
 
 def awaiting_formation(semester):
@@ -197,7 +223,7 @@ def awaiting_formation(semester):
     )
 
 
-def overdue_evaluations(semester, now=None):
+def overdue_evaluations(semester, now=None, batch_ids=None):
     """[(batch, review, evaluation or None)] for Mentor evaluations past their effective deadline.
 
     Only published Sections whose Batch session has started count; a Reviewer's marks are never
@@ -231,7 +257,10 @@ def overdue_evaluations(semester, now=None):
         )
     }
     out = []
-    for batch in Batch.objects.filter(offering__semester=semester).select_related(
+    batches = Batch.objects.filter(offering__semester=semester)
+    if batch_ids is not None:
+        batches = batches.filter(pk__in=batch_ids)
+    for batch in batches.select_related(
         "offering__year", "offering__branch", "offering__section", "mentor_assignment__faculty__user"
     ):
         for review in reviews:

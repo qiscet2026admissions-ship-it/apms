@@ -1,0 +1,51 @@
+{# One Add and one Remove dialog for the whole Section; members.js points them at the Batch or student clicked. #}
+<dialog class="member-dialog" id="add-dialog" aria-labelledby="add-dialog-title">
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="section_view" value="{{ section_view }}">
+    <header><h2 id="add-dialog-title">Add to Batch <span data-batch-no></span></h2><button type="button" class="btn-close btn-close-white" data-close aria-label="Close"></button></header>
+    <div class="member-dialog-top">
+      <label class="form-label" for="add-search">Name or roll number</label>
+      <input class="form-control" id="add-search" type="search" autocomplete="off">
+    </div>
+    <ul class="add-list">
+      {% for row in add_rows %}
+      <li data-find="{{ row.student.roll_number|lower }} {{ row.student.user.full_name|lower }}" data-in="{{ row.batch.pk|default:"" }}">
+        <span class="member-roll">{{ row.student.roll_number }}</span>
+        <span class="add-who"><span class="member-name">{{ row.student.user.full_name }}</span>
+          <small>{% if row.batch %}Batch {{ row.batch.number }} · {{ row.batch.mentor_assignment.faculty.user.full_name }}{% if row.leader %} · Leader{% endif %}{% else %}No Batch{% endif %}</small></span>
+        {% if row.waiting %}<span class="member-waiting">Waiting</span>
+        {% elif row.closed %}<span class="member-waiting">Project closed</span>
+        {% elif row.move_url %}<a class="btn btn-sm" data-move="{{ row.move_url }}" href="{{ row.move_url }}">Move<span class="visually-hidden"> {{ row.student.user.full_name }}</span></a>
+        {% elif row.leader %}<a class="btn btn-sm" data-roll="{{ row.student.roll_number }}" href="#">Add<span class="visually-hidden"> {{ row.student.user.full_name }}</span></a>
+        {% else %}<button class="btn btn-sm btn-primary" name="student" value="{{ row.student.pk }}">Add<span class="visually-hidden"> {{ row.student.user.full_name }}</span></button>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="add-none" hidden>Not in this Section. <a data-elsewhere href="#">Look up this roll number</a></p>
+    <footer>
+      <label class="form-label" for="add-reason">Reason</label>
+      <input class="form-control" id="add-reason" name="reason" maxlength="300" value="Missing from this Batch" required>
+      {% if changes_need_approval %}<small>The Head or Admin approves. A student in another Batch can also be released by their Mentor.</small>{% endif %}
+    </footer>
+  </form>
+</dialog>
+<dialog class="member-dialog" id="remove-dialog" aria-labelledby="remove-dialog-title">
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="section_view" value="{{ section_view }}">
+    <input type="hidden" name="return" value="board">
+    <input type="hidden" name="student">
+    <header><h2 id="remove-dialog-title">Remove <span data-name></span> from Batch <span data-batch-no></span></h2><button type="button" class="btn-close btn-close-white" data-close aria-label="Close"></button></header>
+    <div class="member-dialog-top">
+      <div class="remove-causes" role="group" aria-label="Reason">
+        <button class="btn" name="cause" value="DETAINED">Detained</button>
+        <button class="btn" name="cause" value="DISCONTINUED">Discontinued</button>
+        <button class="btn" name="cause" value="WRONG_BATCH">Wrong Batch</button>
+      </div>
+      <label class="form-label" for="remove-reason">Other reason</label>
+      <div class="d-flex gap-2"><input class="form-control" id="remove-reason" name="reason" maxlength="300"><button class="btn" name="cause" value="OTHER">Remove</button></div>
+      {% if changes_need_approval %}<small>The Head or Admin approves before the student leaves.</small>{% endif %}
+    </div>
+  </form>
+</dialog>

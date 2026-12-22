@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ offering }}{% endblock %}
+{% block pretitle %}<a href="{% url 'dashboard:home' %}{% if qs %}?{{ qs }}{% endif %}">‹ Dashboard</a>{% endblock %}
+{% block page_title %}{{ offering }}{% endblock %}
+{% block page_meta %}{{ batch_count }} Batch{{ batch_count|pluralize:"es" }} · {{ students_count }} student{{ students_count|pluralize }}{% if attention %} · {{ attention }} need{{ attention|pluralize:"s," }} attention{% endif %}{% endblock %}
+{% block page_actions %}{% if batch_count %}{% url 'dashboard:hod_section' offering.pk as here %}<div class="btn-list"><a class="btn" href="{{ here }}?format=xlsx">Excel</a><a class="btn" href="{{ here }}?format=print" target="_blank" rel="noopener">Print</a></div>{% endif %}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block content %}
+<div class="role-dashboard role-dashboard--hod">
+{% for g in groups %}
+  <section class="card dash-panel" aria-labelledby="hod-group-{{ forloop.counter }}">
+    <header class="hod-mentor-head"{% if g.mentor %} id="mentor-{{ g.mentor.pk }}"{% endif %}>
+      <h2 class="hod-mentor-name" id="hod-group-{{ forloop.counter }}">{% if g.mentor %}{{ g.mentor.user.full_name }}{% else %}No Mentor assigned{% endif %}</h2>
+      <span class="hod-mentor-count">{{ g.rows|length }} Batch{{ g.rows|length|pluralize:"es" }}</span>
+      {% if g.mentor %}{% if g.mentor.user.phone or g.mentor.user.email %}<span class="hod-contact-links">{% if g.mentor.user.phone %}<a class="hod-contact-link" href="tel:{{ g.mentor.user.phone }}">{{ g.mentor.user.phone }}</a>{% endif %}{% if g.mentor.user.email %}<a class="hod-contact-link" href="mailto:{{ g.mentor.user.email }}">{{ g.mentor.user.email }}</a>{% endif %}</span>{% else %}<span class="hod-contact-none">No phone or email recorded</span>{% endif %}{% endif %}
+    </header>
+    <ul class="hod-batches">
+      {% for r in g.rows %}
+      <li>
+        <details class="hod-batch" id="batch-{{ r.batch.pk }}"{% if r.batch.pk == open_batch %} open{% endif %}>
+          <summary>
+            <span class="hod-batch-label">Batch {{ r.batch.number }}</span>
+            {% if r.batch.project.title %}<span class="hod-batch-title">{{ r.batch.project.title }}</span>{% else %}<span class="hod-batch-title is-empty">No title yet</span>{% endif %}
+            {% include "dashboard/_hod_reasons.html" with row=r %}
+          </summary>
+          <div class="hod-batch-body">
+            <table class="hod-students-table">
+              <thead><tr><th scope="col">Roll number</th><th scope="col">Name</th><th scope="col" class="hod-att">Attendance</th></tr></thead>
+              <tbody>{% for s in r.students %}<tr><td class="hod-roll">{{ s.student.roll_number }}</td><td>{{ s.student.user.full_name }}{% if s.is_leader %}<span class="hod-leader">Leader</span>{% endif %}</td>{% if s.recorded %}<td class="hod-att{% if s.low %} hod-low{% endif %}">{{ s.present }} of {{ s.recorded }}</td>{% else %}<td class="hod-att hod-none">No records</td>{% endif %}</tr>{% endfor %}</tbody>
+            </table>
+            {% if r.batch.project %}<a class="hod-open" href="{% url 'projects:detail' r.batch.project.pk %}">Open project ›</a>{% endif %}
+          </div>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% empty %}
+  <div class="dash-empty"><p>No Batches yet</p></div>
+{% endfor %}
+</div>
+{% endblock %}

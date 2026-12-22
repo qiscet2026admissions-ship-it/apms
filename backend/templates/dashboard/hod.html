@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_meta %}{% if hod_scope.semester %}{{ sections }} Section{{ sections|pluralize }}{% if attention %} · {{ attention }} Batch{{ attention|pluralize:"es" }} need{{ attention|pluralize:"s," }} attention{% endif %}{% elif hod_scope.access_allowed %}{% for b in hod_scope.assigned_branches %}{{ b.code }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% endblock %}
+{% block page_actions %}{% if has_batches %}<a class="btn" href="{% url 'dashboard:hod_export' %}?{{ qs }}{% if qs %}&amp;{% endif %}format=xlsx">Excel</a>{% endif %}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block content %}
+<div class="role-dashboard role-dashboard--hod">
+{% if not hod_scope.access_allowed %}
+  <div class="dash-empty"><p>{{ hod_scope.denied_reason }}</p></div>
+{% elif not hod_scope.academic_year %}
+  <div class="dash-empty"><p>No active academic year is currently running.</p></div>
+{% elif not hod_scope.semester %}
+  <div class="dash-empty"><p>No active or completed semester is available in {{ hod_scope.academic_year.name }}.</p></div>
+{% else %}
+  {% include "dashboard/_hod_bar.html" %}
+  {% if results %}{% include "dashboard/_hod_results.html" %}{% endif %}
+  {% if groups %}
+  {# One tile per Section. The only signal on it is the red count of Batches needing attention. #}
+  <div class="card dash-panel hod-years">
+    {% for group in groups %}
+    <section class="hod-year" aria-labelledby="hod-year-{{ group.year.pk }}">
+      <h2 class="hod-year-title" id="hod-year-{{ group.year.pk }}">{{ group.year }}</h2>
+      {% for line in group.lines %}
+      <div class="hod-line{% if not line.label %} is-unlabelled{% endif %}">
+        {% if line.label %}<span class="hod-line-label">{{ line.label }}</span>{% endif %}
+        <ul class="hod-tiles">{% for tile in line.tiles %}<li><a class="hod-tile{% if tile.attention %} is-attention{% endif %}" href="{% url 'dashboard:hod_section' tile.offering.pk %}" aria-label="{{ tile.aria }}"><span class="hod-tile-name">{{ tile.numeral }}</span>{% if tile.attention %}<span class="hod-tile-count">{{ tile.attention }}</span>{% endif %}</a></li>{% endfor %}</ul>
+      </div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  {% if attention %}<p class="hod-key">Red number: Batches needing attention</p>{% endif %}
+  {% else %}<div class="dash-empty"><p>No Sections in {{ hod_scope.semester.label }} yet.</p></div>{% endif %}
+{% endif %}
+</div>
+{% endblock %}

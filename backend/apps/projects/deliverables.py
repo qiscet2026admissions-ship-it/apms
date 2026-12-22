@@ -12,7 +12,7 @@ from django.core.validators import URLValidator
 from django.db import IntegrityError, transaction
 from django.db.models import Exists, OuterRef, Prefetch, ProtectedError, Q, Subquery
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import formats, timezone
 
 from apps.audit.services import record
 from apps.core import roles
@@ -21,7 +21,7 @@ from apps.files import services as files
 from apps.files.models import FileRecord
 from apps.notifications import reminders
 from apps.notifications.services import notify
-from apps.projects import services
+from apps.projects import links, services
 from apps.projects.deliverable_models import (
     ActionReceipt,
     DeliverableConflict,
@@ -36,7 +36,6 @@ from apps.projects.deliverable_models import (
     MilestoneDecision,
     ReviewSession,
     ReviewSessionMark,
-    WorkspacePlace,
 )
 from apps.projects.models import MilestoneProgress
 from apps.projects.policies import is_assigned_mentor, is_member
@@ -47,6 +46,7 @@ ACCEPTED = DeliverableItemOutcome.Outcome.ACCEPTED
 CORRECTION = DeliverableItemOutcome.Outcome.CORRECTION
 RETURNED = MilestoneDecision.Kind.RETURN
 REVOKED = MilestoneDecision.Kind.REVOKE
+PDF = "application/pdf"
 _HTTP = URLValidator(schemes=["http", "https"])
 
 
@@ -383,87 +383,123 @@ def _timeliness(progress):
     return "On time" if first.on_time else "Late"
 
 
+def _day(moment):
+    """A short date: "20 Dec", with the year only when it is not this year."""
+    if isinstance(moment, datetime.datetime):
+        moment = timezone.localtime(moment)
+    return formats.date_format(moment, "j M" if moment.year == timezone.localdate().year else "j M Y")
+
+
+# The progress strip: one state per milestone, always with words (Approved, Awaiting approval …) and an icon shape,
+# so colour is never the only signal.
+STEPS = {
+    "approved": ("Approved", "ti-check"),
+    "waiting": ("Awaiting approval", "ti-hourglass-high"),
+    "correction": ("Correction required", "ti-exclamation-mark"),
+    "paused": ("Paused", "ti-player-pause"),
+    "overdue": ("Overdue", "ti-exclamation-mark"),
+    "current": ("Current", ""),
+    "behind": ("Behind", "ti-clock"),
+    "upcoming": ("Not started", ""),
+}
+
+
+def _step(row):
+    if row.is_approved:
+        return "approved"
+    if row.evidence_state == "submitted":
+        return "waiting"
+    if row.evidence_state == "changes":
+        return "correction"
+    if row.evidence_state == "suspended":
+        return "paused"
+    if row.display == "Overdue":
+        return "overdue"
+    if row.is_current:
+        return "current"
+    return "behind" if row.display == "Behind" else "upcoming"
+
+
 def annotate_rows(rows):
-    """Short evidence labels for the milestone list. Display labels such as Overdue stay as they are."""
-    progress_ids = [row.pk for row in rows]
+    """Evidence state, strip state and due date for each milestone. Display labels such as Overdue stay as they are."""
     counts = {}
-    for requirement in DeliverableRequirement.objects.filter(definition__progress__in=progress_ids):
-        counts.setdefault(requirement.definition_id, {"all": 0, "required": 0})
-        counts[requirement.definition_id]["all"] += 1
-        if requirement.required:
-            counts[requirement.definition_id]["required"] += 1
-    latest = {}
-    for submission in DeliverableSubmission.objects.filter(progress_id__in=progress_ids).order_by("version_no"):
-        latest[submission.progress_id] = submission
+    for definition_id in DeliverableRequirement.objects.filter(
+        definition__progress__in=[row.pk for row in rows]
+    ).values_list("definition_id", flat=True):
+        counts[definition_id] = counts.get(definition_id, 0) + 1
     for row in rows:
-        info = counts.get(row.definition_id, {"all": 0, "required": 0})
-        row.deliverable_count = info["all"]
-        row.required_count = info["required"]
-        row.evidence_state = work_state(row) if info["all"] else ""
-        row.evidence_label = {
-            "missing": "Required items still needed",
-            "ready": "Ready to submit",
-            "submitted": "Awaiting Mentor",
-            "changes": "Correction requested",
-            "resubmit": "Ready to resubmit",
-            "approved": "Approved",
-            "suspended": "Paused",
-        }.get(row.evidence_state, "")
-        row.timeliness_label = _timeliness(row) if info["all"] else ""
-        current = latest.get(row.pk)
-        row.waiting_label = wait_label(current.submitted_at) if current is not None and is_awaiting(current) else ""
-        accepted = 0
-        if current is not None:
-            for item in current.items.all():
-                outcome = _outcome(item)
-                if outcome is not None and outcome.outcome == ACCEPTED:
-                    accepted += 1
-        row.accepted_count = accepted
+        row.deliverable_count = counts.get(row.definition_id, 0)
+        row.evidence_state = work_state(row) if row.deliverable_count else ""
+        row.step = _step(row)
+        row.step_label, row.step_icon = STEPS[row.step]
+        row.due_label = _day(row.effective_deadline)
+        origin = row.project.milestone_clock_origin
+        row.due_note = (
+            "extended" if row.is_extended else f"restarted from {_day(origin)}" if row.clock_restarted else ""
+        )
 
 
-def choose_progress(rows, user, project, requested):
-    """Current work on a first visit. A new correction wins over an older saved place."""
-    by_id = {row.pk: row for row in rows}
-    current = next((row for row in rows if row.is_current), None)
-    place = WorkspacePlace.objects.filter(user=user, project=project, kind=WorkspacePlace.Kind.PROJECT).first()
-    correction = next((row for row in rows if row.evidence_state == "changes"), None)
-    if requested and requested in by_id:
-        chosen = by_id[requested]
-    elif correction is not None and (place is None or place.progress_id != correction.pk):
-        chosen = correction
-    elif place is not None and place.progress_id in by_id:
-        chosen = by_id[place.progress_id]
-        latest = _latest_submission(chosen)
-        newer = latest is not None and place.seen_submission_id not in (None, latest.pk)
-        if newer or (correction is not None and chosen.pk != correction.pk):
-            chosen = correction or current or chosen
-    else:
-        chosen = current or (rows[0] if rows else None)
-    return chosen
+def choose_progress(rows, requested=None):
+    """The milestone a visit opens: the one asked for, else the current one, else the last (all approved)."""
+    chosen = next((row for row in rows if row.pk == requested), None) if requested else None
+    return chosen or next((row for row in rows if row.is_current), rows[-1] if rows else None)
 
 
-def remember_place(user, project, progress, requirement=None):
-    latest = _latest_submission(progress) if progress is not None else None
-    decision = progress.milestone_decisions.order_by("-id").first() if progress is not None else None
-    WorkspacePlace.objects.update_or_create(
-        user=user,
-        project=project,
-        defaults={
-            "kind": WorkspacePlace.Kind.PROJECT,
-            "semester": project.semester,
-            "progress": progress,
-            "requirement": requirement,
-            "seen_submission": latest,
-            "seen_decision": decision,
-        },
-    )
+def approvable_now(row):
+    """One click approves it: the current milestone, with no evidence still to check."""
+    return row.is_current and not row.is_approved and not row.submissions_suspended and evidence_blocker(row) is None
 
 
-def _advice(project):
-    log = project.progress_logs.order_by("-created_at", "-id").first()
-    if log is None:
-        return ""
-    return (log.next_action or log.pending_work or "").strip()
+def _count(number, noun):
+    return f"{number} {noun}" if number == 1 else f"{number} {noun}s"
+
+
+def status_line(row, panel=None, *, member=False, current=None):
+    """The one line under the milestone's name: where it stands and, for the Batch, what is left to do.
+
+    Returns (tone, word, detail). Only the Batch sees its unsubmitted draft; everyone else reads
+    "Not submitted yet" until a version is sent.
+    """
+    state = panel["state"] if panel is not None else row.evidence_state or ("approved" if row.is_approved else "direct")
+    overdue = row.display == "Overdue"
+    if row.is_approved:
+        decision = row.milestone_decisions.order_by("-id").first()
+        exception = decision is not None and decision.kind == MilestoneDecision.Kind.EXCEPTION
+        word = f"Approved{' with an exception' if exception else ''} on {_day(row.approved_at)}"
+        details = ["late" if row.approved_late else "", decision.reason if exception else ""]
+        return "ok", word, " · ".join(part for part in details if part)
+    if state == "suspended" or row.submissions_suspended:
+        return "quiet", "Paused until the earlier milestone is approved again", ""
+    if not row.is_current:
+        word = "Behind" if row.display == "Behind" else "Not started"
+        detail = f"opens after M{current.definition.sequence_no} is approved" if current is not None else ""
+        return "bad" if row.display == "Behind" else "quiet", word, detail
+    if state == "direct":
+        detail = "no deliverables, your Mentor approves it directly" if member else "no deliverables to check"
+        return ("bad", "Overdue", detail) if overdue else ("quiet", detail[:1].upper() + detail[1:], "")
+    latest = panel["version"] if panel is not None else _latest_submission(row)
+    decision = latest.decisions.last() if latest is not None else None
+    if state == "submitted":
+        ago = f"{wait_label(latest.submitted_at)} ago"
+        timeliness = _timeliness(row)
+        if member:
+            return "wait", "Awaiting Mentor", " · ".join(part for part in (f"submitted {ago}", timeliness) if part)
+        return "wait", f"{'Resubmitted' if latest.version_no > 1 else 'Submitted'} {ago}", timeliness
+    if decision is not None and decision.kind == REVOKED and state in ("changes", "resubmit"):
+        tone = "role" if member and state == "resubmit" else "bad"
+        return tone, f"Approval revoked on {_day(decision.created_at)}", decision.reason
+    if state in ("changes", "resubmit") and not member:
+        return "bad", f"Returned for corrections{f' on {_day(decision.created_at)}' if decision else ''}", ""
+    if state == "changes":
+        left = sum(1 for entry in panel["items"] if entry["status"] == "correction")
+        return "bad", "Correction required", f"{_count(left, 'item')} to replace, then resubmit"
+    if state == "resubmit":
+        return "role", "Corrections saved", "resubmit for approval"
+    if not member:
+        return ("bad", "Overdue", "not submitted yet") if overdue else ("quiet", "Not submitted yet", "")
+    total = panel["required_total"]
+    progress = f"{panel['ready']} of {_count(total, 'required item')} ready" if total else "Nothing is required"
+    return ("bad", "Overdue", progress) if overdue else ("role", "", progress)
 
 
 def _item_status(state, requirement, outcome, drafted, replaced, submitted):
@@ -481,19 +517,8 @@ def _item_status(state, requirement, outcome, drafted, replaced, submitted):
     return "missing" if requirement.required else "optional"
 
 
-def _meter_label(state, ready, total):
-    noun = "item" if total == 1 else "items"
-    if state == "approved":
-        return f"All {total} required {noun} accepted" if total > 1 else f"Required {noun} accepted"
-    if state == "submitted":
-        return f"{ready} of {total} required {noun} submitted"
-    if state in ("changes", "resubmit"):
-        return f"{ready} of {total} required {noun} accepted or fixed"
-    return f"{ready} of {total} required {noun} ready"
-
-
-def student_panel(progress, rows, *, for_member=True):
-    """The open milestone: one primary action, corrections first, accepted work collapsed.
+def student_panel(progress, *, for_member=True, may_edit=False):
+    """The open milestone: its checklist in order, whose turn it is and the one action.
 
     A page view never rewrites the draft. The assigned Mentor sees submitted evidence only.
     """
@@ -505,18 +530,15 @@ def student_panel(progress, rows, *, for_member=True):
         and draft.configuration_revision != progress.definition.configuration_revision
     )
     latest = _latest_submission(progress)
-    revoked = latest is not None and latest.decisions.filter(kind=REVOKED).exists()
+    decisions = list(latest.decisions.all()) if latest is not None else []
+    revoked = any(decision.kind == REVOKED for decision in decisions)
     state = work_state(progress)
     label, action = _primary(progress, state)
-    if not for_member and action not in ("view", "next"):
-        label, action = "", ""
-    index = next((i for i, row in enumerate(rows) if row.pk == progress.pk), 0)
-    previous = rows[index - 1] if index else None
-    following = rows[index + 1] if index + 1 < len(rows) else None
+    current = _is_current(progress)
+    suspended = progress.submissions_suspended
+    # The Batch edits only the current milestone, and not while a version waits or after approval.
+    editable = may_edit and for_member and current and state in ("missing", "ready", "changes", "resubmit")
     items = []
-    accepted = []
-    meter = []
-    focus = None
     for requirement in requirements:
         draft_item = draft_items.get(requirement.pk)
         submitted = None
@@ -528,85 +550,56 @@ def student_panel(progress, rows, *, for_member=True):
             if found is not None and not revoked:
                 outcome = found.outcome
                 feedback = found.feedback
-        if not for_member:
-            draft_item = None
         drafted = draft_item is not None and bool(draft_item.file_id or draft_item.url)
         status = _item_status(
             state, requirement, outcome, drafted, drafted and draft_item.carried_item_id is None, submitted
         )
-        entry = {
-            "requirement": requirement,
-            "draft": draft_item,
-            "submitted": submitted,
-            "evidence": draft_item if drafted else submitted,
-            "status": status,
-            "outcome": outcome,
-            "feedback": feedback,
-            "conflicts": list(draft_item.conflicts.select_related("contributor", "file")) if draft_item else [],
-            "limit": size_label(_limit(requirement, progress.project.semester)),
-            "accept": accept_attr(requirement),
-            "formats": ", ".join(ext.upper() for ext in _formats(requirement)),
-        }
-        if requirement.required:
-            meter.append({"pk": requirement.pk, "name": requirement.name, "status": status})
-        needs_work = outcome == CORRECTION or (
-            state == "missing" and requirement.required and not _filled(requirement, draft_item)
+        evidence = draft_item if drafted else submitted
+        items.append(
+            {
+                "requirement": requirement,
+                "draft": draft_item,
+                "submitted": submitted,
+                "evidence": evidence,
+                "note": (evidence.note if evidence is not None else "") or (draft_item.note if draft_item else ""),
+                "status": status,
+                "outcome": outcome,
+                "editable": editable and outcome != ACCEPTED,  # accepted items carry into the next version
+                "feedback": feedback,
+                "conflicts": list(draft_item.conflicts.select_related("contributor", "file")) if draft_item else [],
+                "limit": size_label(_limit(requirement, progress.project.semester)),
+                "accept": accept_attr(requirement),
+                "formats": ", ".join(ext.upper() for ext in _formats(requirement)),
+            }
         )
-        if needs_work:
-            if focus is None:
-                focus = requirement.pk
-            items.append(entry)
-        elif outcome == ACCEPTED and state in ("changes", "resubmit", "submitted", "approved"):
-            accepted.append(entry)
-        else:
-            items.append(entry)
-    if focus is None and state == "submitted" and requirements:
-        focus = requirements[0].pk
     history = list(
         progress.submissions.order_by("-version_no").select_related("submitted_by").prefetch_related("decisions")
     )
     for version in history:
-        decisions = list(version.decisions.all())
-        last = decisions[-1] if decisions else None
+        last = list(version.decisions.all())[-1:]
+        last = last[0] if last else None
         version.decision_label = last.get_kind_display() if last else ("Awaiting Mentor" if is_awaiting(version) else "")
         version.decision_tone = {"APPROVE": "ok", "EXCEPTION": "ok", "RETURN": "bad"}.get(
             last.kind if last else "", "wait" if version.decision_label else "quiet"
         )
-    required_accepted = sum(1 for entry in accepted if entry["requirement"].required)
-    ready = sum(1 for part in meter if part["status"] in ("accepted", "fixed", "saved", "submitted"))
+    required = [entry for entry in items if entry["requirement"].required]
     return {
         "progress": progress,
         "state": state,
         "primary_label": label,
         "primary_action": action,
-        "focus": focus,
-        "timeliness": _timeliness(progress),
-        "waiting": wait_label(latest.submitted_at) if latest is not None and is_awaiting(latest) else "",
         "version": latest,
-        "decision": latest.decisions.last() if latest is not None else None,
+        "decision": decisions[-1] if decisions else None,
         "items": items,
-        "accepted": accepted,
-        "accepted_required": required_accepted,
-        "meter": meter,
-        "meter_label": _meter_label(state, ready, len(meter)) if meter else "",
-        "corrections": sum(1 for entry in items if entry["status"] == "correction"),
-        "fixed": sum(1 for entry in items if entry["status"] == "fixed"),
-        "required_total": sum(1 for req in requirements if req.required),
-        "optional_total": sum(1 for req in requirements if not req.required),
+        "required_total": len(required),
+        "ready": sum(1 for entry in required if entry["status"] in ("accepted", "fixed", "saved", "submitted")),
         "for_member": for_member,
         "history": history,
         "guidance": progress.mentor_guidance,
-        "advice": _advice(progress.project),
-        "position": index + 1,
-        "total": len(rows),
-        "previous": previous,
-        "following": following,
-        "read_only": not for_member
-        or state in ("submitted", "approved", "suspended", "direct")
-        or not _is_current(progress),
-        "can_exception": not progress.is_approved and _is_current(progress) and not progress.submissions_suspended,
+        "editable": editable,
+        # The exception route is for a checklist that cannot be completed; a milestone without one is approved directly.
+        "can_exception": bool(requirements) and current and not progress.is_approved and not suspended,
         "changed_notice": stale,
-        "objective": objective(progress.project),
         "draft_revision": draft.revision if draft is not None else 0,
     }
 
@@ -1193,6 +1186,8 @@ def awaiting_queryset(actor, semester):
         .exclude(Exists(returned))
         .select_related(
             "progress__definition",
+            "progress__project__batch__offering__year",
+            "progress__project__batch__offering__branch",
             "progress__project__batch__offering__section",
             "submitted_by",
         )
@@ -1262,6 +1257,13 @@ def _wait_level(start, now=None):
     return ""
 
 
+def _replaced(prior, item):
+    """The earlier version handed in a file or link that this one replaces (a changed note alone doesn't count)."""
+    if prior is None or not (prior.file_id or prior.url):
+        return False
+    return (prior.file_id, prior.url or "") != (item.file_id, item.url or "")
+
+
 def review_panel(actor, submission, queue):
     project = submission.progress.project
     label, changed = change_label(submission)
@@ -1290,6 +1292,13 @@ def review_panel(actor, submission, queue):
             ),
             "viewable": bool(item.file_id and files.viewable(item.file.mime_type)),
             "is_image": bool(item.file_id and (item.file.mime_type or "").lower().startswith("image/")),
+            "is_pdf": bool(item.file_id and (item.file.mime_type or "").split(";")[0].strip().lower() == PDF),
+            # A revised item keeps a way back to what the Mentor saw last time, to compare the fix against.
+            "before": prior if _replaced(prior, item) else None,
+            # A link: a YouTube video plays beside the checklist; any other site gets a card that opens it.
+            "player": links.youtube_player(item.url) if item.url and not item.file_id else "",
+            "site": links.site(item.url) if item.url else "",
+            "link_text": links.shown(item.url) if item.url else "",
         }
         if entry["changed"] and focus is None:
             focus = item.pk
@@ -1312,13 +1321,15 @@ def review_panel(actor, submission, queue):
     return {
         "submission": submission,
         "project": project,
-        "objective": objective(project) or f"Batch {project.batch.number} · Objective unavailable",
+        "objective": objective(project),
         "change": label,
-        "wait": wait_label(submission.submitted_at),
         "previous": previous,
         "items": visible,
         "accepted": collapsed,
         "focus": focus,
+        # Several reports get a row of their names above the document, to move between them.
+        "several": len(items) > 1,
+        "left": sum(1 for entry in visible if not entry["outcome"]),
         "position": position,
         "total": len(queue),
         "can_approve": can_approve,
@@ -1364,6 +1375,23 @@ def session_counts(actor, semester):
     return counts
 
 
+def session_marks(actor, semester):
+    """Each version decided or skipped in the Mentor's open review session, in the order first marked."""
+    session = (
+        ReviewSession.objects.filter(mentor=actor, semester=semester, closed_at__isnull=True).order_by("-id").first()
+    )
+    if session is None:
+        return []
+    return list(
+        session.marks.select_related(
+            "submission__progress__definition",
+            "submission__progress__project__batch__offering__year",
+            "submission__progress__project__batch__offering__branch",
+            "submission__progress__project__batch__offering__section",
+        ).order_by("id")
+    )
+
+
 # ----------------------------------------------------------------------- files
 
 
@@ -1383,6 +1411,8 @@ def may_open_deliverable(user, record):
     if project is None:
         return False
     closed = project.semester.is_closed or project.semester.academic_year.status == "ARCHIVED"
+    if _hod_may_read(user, project) and not _is_draft_file(record):  # submitted work only, never a draft
+        return True
     if closed:
         return is_assigned_mentor(user, project)
     if _is_draft_file(record):
@@ -1390,6 +1420,12 @@ def may_open_deliverable(user, record):
     if is_member(user, project) or is_assigned_mentor(user, project):
         return True
     return _reviewer_may_read(user, project)
+
+
+def _hod_may_read(user, project):
+    from apps.batches import hod_scope
+
+    return hod_scope.permits_project(user, project)
 
 
 def _is_draft_file(record):
@@ -1437,9 +1473,12 @@ def _project_for_file(record):
 
 
 def _may_open_template(user, requirement):
+    from apps.batches import hod_scope
     from apps.batches.models import BatchMember
 
     semester = requirement.definition.semester
+    if hod_scope.permits_semester(user, semester):
+        return True
     closed = semester.is_closed or semester.academic_year.status == "ARCHIVED"
     mentors = semester.offerings.filter(mentor_assignments__active=True, mentor_assignments__faculty__user=user)
     if closed:

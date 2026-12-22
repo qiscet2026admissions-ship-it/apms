@@ -1,0 +1,35 @@
+{# Pending requests: whose turn it is, what approving changes, and what this viewer can do about it. #}
+<div class="batch-cards">
+  {% for row in pending_requests %}{% with change=row.change %}
+  <article class="batch-card batch-anchor" id="request-{{ change.pk }}" aria-labelledby="request-{{ change.pk }}-title">
+    <header class="batch-card-head">
+      <div class="batch-card-top"><strong class="batch-card-no">{{ change.get_kind_display }}</strong>{% if show_section %}<span>{{ change.offering }}</span>{% endif %}</div>
+      <h3 class="batch-card-title" id="request-{{ change.pk }}-title">{% if change.enrollment_id %}{{ change.enrollment.student.user.full_name }} <span class="change-card-roll">{{ change.enrollment.student.roll_number }}</span>{% else %}Batch {{ change.batch_number }}: {{ change.batch.project.title|default:"No title yet" }}{% endif %}</h3>
+    </header>
+    <div class="batch-card-status{% if row.may_decide %} is-awaiting{% endif %}">
+      <strong>{% if row.is_mine %}Your decision{% else %}Waiting for {{ row.waiting_for }}{% endif %}</strong>
+      <span>Asked by {{ change.asked_by.full_name }} {{ change.requested_at|timesince }} ago</span>
+    </div>
+    <div class="change-card-body">
+      <dl class="change-card-route">
+        {% for side in row.sides %}<div><dt>{{ side.label }}</dt><dd>{{ side.name }}</dd>
+          {% if side.mentor %}<dd class="change-card-note">{{ side.mentor }}</dd>{% endif %}
+          <dd class="change-card-note">{{ side.size }}</dd></div>{% endfor %}
+        {% if change.cause == "DETAINED" or change.cause == "DISCONTINUED" %}<div><dt>Student record</dt><dd>{{ change.enrollment.student.get_status_display }}</dd></div>{% endif %}
+        {% if change.replacement_id %}<div class="change-card-wide"><dt>New Leader of Batch {{ change.batch_number }}</dt><dd>{{ change.replacement.student.user.full_name }}</dd></div>{% endif %}
+        <div class="change-card-wide"><dt>Reason</dt><dd class="change-card-reason">{{ change.why }}</dd></div>
+      </dl>
+    </div>
+    {% if row.may_decide or row.may_withdraw or row.may_remind %}
+    <div class="batch-card-foot change-card-foot">
+      {% if row.may_remind and row.told_at %}<span class="change-card-told">Notified {{ row.told_at|timesince }} ago</span>{% endif %}
+      {% if row.may_withdraw %}<form method="post" action="{% url "batches:withdraw_change" change.pk %}{% if decision_query %}?{{ decision_query }}{% endif %}">{% include "batches/_change_fields.html" %}<button class="btn">Withdraw</button></form>{% endif %}
+      {% if row.may_remind and not row.told_at %}<form method="post" action="{% url "batches:remind_change" change.pk %}{% if decision_query %}?{{ decision_query }}{% endif %}">{% include "batches/_change_fields.html" %}<button class="btn{% if not row.may_decide %} btn-primary{% endif %}">Remind</button></form>{% endif %}
+      {% if row.may_decide %}<form method="post" action="{% url "batches:decide_change" change.pk %}{% if decision_query %}?{{ decision_query }}{% endif %}">{% include "batches/_change_fields.html" %}
+        <button class="btn" name="decision" value="decline">Decline</button>
+        <button class="btn btn-primary" name="decision" value="approve">Approve</button></form>{% endif %}
+    </div>
+    {% endif %}
+  </article>
+  {% endwith %}{% endfor %}
+</div>

@@ -1,0 +1,78 @@
+{% load apms %}
+{% comment %}The Milestones tab. A strip of every milestone (one click opens any of them), then the open milestone:
+its name, due date and where it stands in one line, the checklist, and the one action. History, guidance, notes
+and the exceptional actions sit in the More menu. A visit opens the current milestone.{% endcomment %}
+{% if selected %}
+<section class="ms-page" id="deliverable-work" aria-labelledby="milestone-title"{% if work.editable %}
+  data-deliverable-work
+  data-progress="{{ selected.pk }}"
+  data-draft-revision="{{ work.draft_revision }}"
+  data-save-url="{% url 'projects:deliverable_save' project.pk %}"{% endif %}>
+  <nav class="ms-strip" aria-label="Milestones">
+    <ol class="ms-steps tab-scroll" data-tab-scroll>
+      {% for r in rows %}{% include "projects/_milestone_step.html" %}{% endfor %}
+    </ol>
+  </nav>
+
+  <div class="ms-head">
+    <h2 class="ms-title" id="milestone-title"><span class="visually-hidden">M{{ selected.definition.sequence_no }} </span>{{ selected.definition.name }}</h2>
+    <div class="ms-head-side">
+      <span class="ms-due">Due {{ selected.due_label }}{% if selected.due_note %} <span class="ms-due-note">({{ selected.due_note }})</span>{% endif %}</span>
+      {% if milestone_menu %}
+      <div class="dropdown">
+        <button type="button" class="btn btn-icon btn-ghost-secondary ms-more" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for M{{ selected.definition.sequence_no }}"><i class="ti ti-dots" aria-hidden="true"></i></button>
+        <div class="dropdown-menu dropdown-menu-end">
+          {% if "history" in milestone_menu %}<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#ms-history">Version history<span class="ms-menu-meta">{{ work.history|length }}</span></button>{% endif %}
+          {% if "guidance" in milestone_menu %}<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#ms-guidance">Guidance for the Batch{% if work.guidance %}<span class="ms-menu-meta">Shown</span>{% endif %}</button>{% endif %}
+          {% if "note" in milestone_menu %}<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#ms-note">Note for your Mentor</button>{% endif %}
+          {% if "advice" in milestone_menu %}<a class="dropdown-item" href="?tab=milestones&amp;milestone={{ selected.pk }}&amp;advice_for={{ selected.pk }}#project-hour-advice">Project Hour advice</a>{% endif %}
+          {% if "extend" in milestone_menu %}<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#ms-extend">Extend deadline for this Batch</button>{% endif %}
+          {% if "exception" in milestone_menu %}<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#ms-exception">Approve with an exception</button>{% endif %}
+          {% if "revoke" in milestone_menu %}<button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#ms-revoke">Revoke approval</button>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% include "projects/_milestone_status.html" %}
+  </div>
+  {% if selected.definition.description %}<p class="ms-desc">{{ selected.definition.description|linebreaksbr }}</p>{% endif %}
+
+  {% if work.changed_notice %}
+    <div class="ms-callout tone-wait mt-3" role="status"><i class="ti ti-refresh-alert" aria-hidden="true"></i>
+      <div><span class="ms-callout-from">The checklist changed</span><p>Review each item, then save or submit again.</p></div></div>
+  {% endif %}
+  {% if work.guidance and work.for_member %}<p class="ms-aside"><span class="ms-aside-from">From your Mentor</span>{{ work.guidance|linebreaksbr }}</p>{% endif %}
+  {% if selected.student_note %}<p class="ms-aside"><span class="ms-aside-from">{% if work.for_member %}Your note to the Mentor{% else %}Note from the Batch{% endif %}</span>{{ selected.student_note }}</p>{% endif %}
+
+  {% if work.items %}
+    <ul class="ms-rows" aria-label="Deliverables for M{{ selected.definition.sequence_no }}">
+      {% for entry in work.items %}{% include "projects/_deliverable_item.html" %}{% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if work.editable %}
+    <div class="ms-foot{% if work.primary_action == 'submit' or work.primary_action == 'resubmit' %} is-ready{% endif %}" data-submit-foot>
+      <span class="ms-save" data-save-status aria-live="polite"></span>
+      <form method="post" action="{% url 'projects:deliverable_submit' project.pk %}" data-submit-form{% if work.primary_action != "submit" and work.primary_action != "resubmit" %} hidden{% endif %}>{% csrf_token %}
+        <input type="hidden" name="progress" value="{{ selected.pk }}">
+        <input type="hidden" name="expected_revision" value="{{ work.draft_revision }}" data-expected-revision>
+        <input type="hidden" name="request_key" value="">
+        <button class="btn btn-primary" type="submit" data-primary data-action="{{ work.primary_action }}">{% if work.primary_action == "resubmit" %}Resubmit for Approval{% else %}Submit for Approval{% endif %}</button>
+      </form>
+    </div>
+  {% elif can_guide and work.state == "submitted" and work.version %}
+    <div class="ms-foot"><a class="btn btn-primary" href="{% url 'projects:review' work.version.pk %}">Review Submission</a></div>
+  {% elif approve_now %}
+    <form method="post" class="ms-foot">{% csrf_token %}
+      <input type="hidden" name="action" value="approve_milestone">
+      <input type="hidden" name="progress" value="{{ selected.pk }}">
+      <button class="btn btn-success">Approve Milestone</button>
+    </form>
+  {% endif %}
+
+  {% if hour_advice.item_id == selected.pk %}{% include "projects/_hour_advice_list.html" %}{% endif %}
+</section>
+{% else %}
+  <p class="text-secondary mb-0">No milestones set.</p>
+{% endif %}
+{% if final_opens_after and not project.is_closed %}<p class="small text-secondary mt-3 mb-0">Final submission opens when {{ final_opens_after }} results are released.</p>{% endif %}

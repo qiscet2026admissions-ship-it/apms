@@ -1,0 +1,11 @@
+<div class="dropdown">
+  <button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Export</button>
+  <div class="dropdown-menu dropdown-menu-end">
+    {% url "batches:export" as export %}
+    {% for report, label in exports.items %}
+    <h6 class="dropdown-header">{{ label }}</h6>
+    <a class="dropdown-item" href="{{ export }}?report={{ report }}&{{ selection_query }}">Print / PDF</a>
+    <a class="dropdown-item" href="{{ export }}?report={{ report }}&format=xlsx&{{ selection_query }}">Excel</a>
+    {% endfor %}
+  </div>
+</div>

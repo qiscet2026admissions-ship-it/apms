@@ -3,7 +3,8 @@
 so titles wrap on phones and the Verified group does not repeat a Verified badge on every row.{% endcomment %}
 {% if may_record or batch_report_link %}
   <div class="btn-list mb-3">
-    {% if may_record %}<a href="{% url 'achievements:new' %}?project={{ project.pk }}" class="btn btn-primary">Add achievement</a>{% endif %}
+    {% if may_record %}<a href="{% url 'achievements:new' %}?project={{ project.pk }}" class="btn btn-primary">Add achievement</a>
+    <a href="{% url 'achievements:outside_new' %}?project={{ project.pk }}" class="btn">Register event</a>{% endif %}
     {% if batch_report_link %}<a href="{{ batch_report_link }}" class="btn" target="_blank"><i class="ti ti-printer me-1" aria-hidden="true"></i>Batch report</a>{% endif %}
   </div>
 {% endif %}
@@ -13,6 +14,14 @@ so titles wrap on phones and the Verified group does not repeat a Verified badge
     <div class="list-group list-group-flush list-bleed">{% for a in mine %}{% include "achievements/_project_tab_row.html" with show_status=True %}{% endfor %}</div>
   </section>
 {% endif %}
+<section class="mb-4">
+  <h3 class="mb-2">Register events</h3>
+  {% if outside_rows %}
+    <div class="list-group list-group-flush list-bleed">{% for a in outside_rows %}{% include "achievements/_project_tab_row.html" with show_status=True %}{% endfor %}</div>
+  {% else %}
+    <p class="text-secondary mb-0">No register events.</p>
+  {% endif %}
+</section>
 <section>
   <h3 class="mb-2">Verified</h3>
   {% if verified %}

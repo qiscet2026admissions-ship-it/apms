@@ -14,4 +14,11 @@ urlpatterns = [
     path("users/", views.user_list, name="user_list"),
     path("users/<int:pk>/reset-password/", views.reset_password, name="reset_password"),
     path("users/<int:pk>/make-head/", views.assign_head, name="assign_head"),
+    path("students/reset-password/", views.mentor_password_lookup, name="mentor_password_lookup"),
+    path(
+        "students/reset-password/<int:pk>/", views.mentor_student_password_reset, name="mentor_student_password_reset"
+    ),
+    path("hods/", views.hod_list, name="hod_list"),
+    path("hods/appoint/", views.hod_appoint, name="hod_appoint"),
+    path("hods/<int:pk>/", views.hod_edit, name="hod_edit"),
 ]

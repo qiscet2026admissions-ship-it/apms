@@ -1,98 +1,78 @@
 {% load apms %}
-{% with req=entry.requirement ev=entry.evidence editable=may.note %}
-<article class="ms-item"
-  {% if req.pk == work.focus %}id="deliverable-focus"{% endif %}
-  data-requirement="{{ req.pk }}"
-  data-revision="{{ entry.draft.revision|default:0 }}"
-  data-kind="{{ req.kind }}"
-  data-status="{{ entry.status }}">
-  <span class="ms-item-icon" aria-hidden="true"><i data-item-icon class="ti {% if entry.status == 'accepted' %}ti-check{% elif entry.status == 'correction' %}ti-alert-triangle{% elif req.kind == 'URL' %}ti-link{% elif req.kind == 'EITHER' %}ti-paperclip{% else %}ti-file-text{% endif %}"></i></span>
-  <div class="ms-item-body">
-    <div class="ms-item-head">
-      <h3 class="ms-item-name">{{ req.name }}</h3>
-      <span class="ms-pill" data-status-text>{% if entry.status == "accepted" %}Accepted{% elif entry.status == "correction" %}Needs a correction{% elif entry.status == "fixed" %}Corrected{% elif entry.status == "saved" %}Saved{% elif entry.status == "submitted" %}Submitted{% elif entry.status == "missing" %}Missing{% elif entry.status == "omitted" %}Not included{% else %}Optional{% endif %}</span>
-      {% if req.template_id %}<a class="ms-template" href="{% url 'files:download' req.template_id %}"><i class="ti ti-file-download" aria-hidden="true"></i>Template</a>{% endif %}
-    </div>
-    <div class="ms-item-meta">{% if req.required %}Required{% else %}Optional{% endif %}<span class="sep" aria-hidden="true">·</span>{% if req.kind == "URL" %}Link{% else %}{% if req.kind == "EITHER" %}File or link{% else %}File{% endif %}{% if entry.formats %}<span class="sep" aria-hidden="true">·</span>{{ entry.formats }}{% endif %}<span class="sep" aria-hidden="true">·</span>up to {{ entry.limit }}{% endif %}</div>
-    {% if req.instructions %}<p class="ms-item-text">{{ req.instructions|linebreaksbr }}</p>{% endif %}
-    {% if entry.feedback %}
-      <div class="ms-callout tone-bad"><i class="ti ti-message-2" aria-hidden="true"></i>
-        <div><span class="ms-callout-from">{% if work.for_member %}Your Mentor asked{% else %}You asked{% endif %}{% if entry.status == "fixed" %} · replaced since{% endif %}</span><p>{{ entry.feedback|linebreaksbr }}</p></div></div>
-    {% endif %}
-    {% if ev %}
-      <div class="ms-file">
-        {% if ev.file_id %}
-          <i class="ms-file-icon ti {% if ev.file.mime_type == 'application/pdf' %}ti-file-type-pdf is-pdf{% elif 'image/' in ev.file.mime_type %}ti-photo is-image{% else %}ti-file{% endif %}" aria-hidden="true"></i>
-          <div class="ms-file-main">
-            <a class="ms-file-name" href="{% url 'files:download' ev.file_id %}" data-file-name>{{ ev.file.original_file_name }}</a>
-            <span class="ms-file-meta">{{ ev.file.file_size_bytes|filesizeformat }}{% if ev.contributor %} · {{ ev.contributor.full_name }}{% endif %}{% if ev.contributed_at %} · {{ ev.contributed_at|date:"d M, H:i" }}{% endif %}{% if ev == entry.submitted and work.version %} · sent in V{{ work.version.version_no }}{% endif %}</span>
-          </div>
-          {% if ev.file|viewable %}<div class="ms-file-actions"><a class="btn btn-sm btn-ghost-primary" href="{% url 'files:view' ev.file_id %}" target="_blank" rel="noopener"><i class="ti ti-eye me-1" aria-hidden="true"></i>View<span class="visually-hidden"> {{ ev.file.original_file_name }}</span></a></div>{% endif %}
-        {% else %}
-          <i class="ms-file-icon ti ti-world" aria-hidden="true"></i>
-          <div class="ms-file-main">
-            <a class="ms-file-name" href="{{ ev.url }}" target="_blank" rel="noopener" data-file-name>{{ ev.url }}</a>
-            <span class="ms-file-meta">Link{% if ev.contributor %} · {{ ev.contributor.full_name }}{% endif %}{% if ev.contributed_at %} · {{ ev.contributed_at|date:"d M, H:i" }}{% endif %}{% if ev == entry.submitted and work.version %} · sent in V{{ work.version.version_no }}{% endif %}</span>
-          </div>
-        {% endif %}
-      </div>
-    {% endif %}
-    {% for conflict in entry.conflicts %}
-      <div class="ms-callout ms-conflict" role="status"><i class="ti ti-git-merge" aria-hidden="true"></i>
-        <div>
-          <span class="ms-callout-from">{{ conflict.contributor.full_name }} also saved this item</span>
-          {% if conflict.file_id %}<p><a href="{% url 'files:download' conflict.file_id %}">{{ conflict.file.original_file_name }}</a></p>{% endif %}
-          {% if conflict.url %}<p><a href="{{ conflict.url }}" rel="noopener" target="_blank">{{ conflict.url }}</a></p>{% endif %}
-          {% if conflict.note %}<p>{{ conflict.note }}</p>{% endif %}
-          <form method="post" action="{% url 'projects:deliverable_conflict' project.pk %}" class="d-flex flex-wrap gap-2">{% csrf_token %}
-            <input type="hidden" name="progress" value="{{ work.progress.pk }}">
-            <input type="hidden" name="conflict" value="{{ conflict.pk }}">
-            <button class="btn btn-sm" name="keep" value="current">Keep the saved item</button>
-            <button class="btn btn-sm" name="keep" value="other">Keep {{ conflict.contributor.full_name }}'s edit</button>
-          </form>
-        </div>
-      </div>
-    {% endfor %}
-    {% if editable and not work.read_only and entry.outcome != "ACCEPTED" %}
-      <form method="post" action="{% url 'projects:deliverable_save' project.pk %}" enctype="multipart/form-data" class="ms-form" data-item-form>{% csrf_token %}
-        <input type="hidden" name="progress" value="{{ work.progress.pk }}">
-        <input type="hidden" name="requirement" value="{{ req.pk }}">
-        <input type="hidden" name="revision" value="{{ entry.draft.revision|default:0 }}">
-        {% if req.kind != "URL" %}
-          <div class="ms-drop{% if ev.file_id and entry.status != 'correction' %} is-compact{% endif %}" data-drop>
-            <input id="file-{{ req.pk }}" class="ms-drop-input" type="file" name="file"{% if entry.accept %} accept="{{ entry.accept }}"{% endif %} aria-describedby="file-hint-{{ req.pk }}">
-            <span class="ms-drop-icon" aria-hidden="true"><i class="ti {% if ev.file_id and entry.status != 'correction' %}ti-replace{% else %}ti-upload{% endif %}"></i></span>
-            <span class="ms-drop-text">
-              <label for="file-{{ req.pk }}" class="mb-0"><strong>{% if entry.status == "correction" %}Upload the corrected file{% elif ev.file_id %}Replace file{% else %}Choose a file{% endif %}</strong><span class="visually-hidden"> for {{ req.name }}</span>{% if not ev.file_id or entry.status == "correction" %} or drop it here{% endif %}</label>
-              {% if not ev.file_id or entry.status == "correction" %}<small id="file-hint-{{ req.pk }}">{% if entry.formats %}{{ entry.formats }} · {% endif %}up to {{ entry.limit }}</small>{% else %}<small id="file-hint-{{ req.pk }}" class="visually-hidden">{% if entry.formats %}{{ entry.formats }}, {% endif %}up to {{ entry.limit }}</small>{% endif %}
-            </span>
-          </div>
-        {% endif %}
-        {% if req.kind != "FILE" %}
-          {% if req.kind == "EITHER" and ev.file_id and entry.status != "correction" %}<details class="disclosure ms-alt"{% if entry.draft.url %} open{% endif %}><summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Use a link instead</summary>
-          {% elif req.kind == "EITHER" %}<div class="ms-or">or add a link</div>{% endif %}
-          <div class="ms-link">
-            <label class="form-label{% if req.kind == 'EITHER' %} visually-hidden{% endif %}" for="url-{{ req.pk }}">{% if entry.status == "correction" %}Corrected link{% else %}Link{% endif %}<span class="visually-hidden"> for {{ req.name }}</span></label>
-            <div class="input-icon">
-              <span class="input-icon-addon"><i class="ti ti-link" aria-hidden="true"></i></span>
-              <input id="url-{{ req.pk }}" class="form-control" type="url" name="url" data-url value="{{ entry.draft.url|default:'' }}" placeholder="https://" inputmode="url">
-            </div>
-          </div>
-          {% if req.kind == "EITHER" and ev.file_id and entry.status != "correction" %}</details>{% endif %}
-        {% endif %}
-        <div class="ms-form-foot">
-          <span class="ms-chosen" data-chosen aria-live="polite"></span>
-          <details class="disclosure"{% if entry.draft and entry.draft.note %} open{% endif %}>
-            <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>{% if entry.draft and entry.draft.note %}Note for your Mentor{% else %}Add a note for your Mentor{% endif %}</summary>
-            <label class="visually-hidden" for="note-{{ req.pk }}">Note for your Mentor about {{ req.name }}</label>
-            <textarea id="note-{{ req.pk }}" class="form-control mt-2" name="note" data-note rows="2" maxlength="2000">{{ entry.draft.note|default:'' }}</textarea>
-          </details>
-          <button class="btn btn-sm ms-auto" data-manual-save><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Save</button>
-        </div>
-      </form>
-    {% elif entry.draft and entry.draft.note or entry.submitted and entry.submitted.note %}
-      <p class="ms-quote"><span class="visually-hidden">Note: </span>{{ entry.draft.note|default:entry.submitted.note }}</p>
-    {% endif %}
+{% comment %}One checklist row: a state icon, the item with its file or link, then View and Upload or Replace.
+"+ Upload" is the file picker itself, so one click starts an upload, and the file saves as soon as it is chosen.
+Wide screens put the actions beside the name; phones put them under it, before any instructions.
+After an autosave deliverables.js swaps each [data-slot] for the server's new copy, except a slot that holds the
+field being typed in, so nothing typed is lost.{% endcomment %}
+{% with req=entry.requirement ev=entry.evidence state=entry.status %}
+<li class="ms-row" data-requirement="{{ req.pk }}" data-name="{{ req.name }}" data-revision="{{ entry.draft.revision|default:0 }}" data-kind="{{ req.kind }}" data-status="{{ state }}">
+  <span class="ms-row-icon" data-slot="icon" aria-hidden="true">{% if state == "correction" %}<i class="ti ti-exclamation-mark"></i>{% elif state != "missing" and state != "optional" and state != "omitted" %}<i class="ti ti-check"></i>{% endif %}</span>
+  <div class="ms-row-head" data-slot="body">
+    <h3 class="ms-row-name">{{ req.name }}{% if state == "accepted" %} <span class="ms-row-tag">Accepted</span>{% elif state == "correction" %} <span class="ms-row-tag">Needs a correction</span>{% elif state == "fixed" %} <span class="ms-row-tag">Corrected</span>{% elif state == "omitted" %} <span class="ms-row-tag">Not included</span>{% elif state == "missing" %}<span class="visually-hidden"> (missing)</span>{% elif state == "saved" %}<span class="visually-hidden"> (saved)</span>{% elif state == "submitted" %}<span class="visually-hidden"> (submitted)</span>{% endif %}</h3>
+    <div class="ms-row-meta">{% spaceless %}
+      {% if ev.file_id %}<a class="ms-row-file" href="{% url 'files:download' ev.file_id %}">{{ ev.file.original_file_name }}</a><span>{{ ev.file.file_size_bytes|filesizeformat }}</span>
+      {% elif ev.url %}{% if not entry.editable %}<span class="ms-row-file">{{ ev.url }}</span>{% endif %}
+      {% else %}<span>{% if req.kind == "URL" %}Link{% elif req.kind == "EITHER" %}File or link{% else %}File{% endif %}</span>{% if req.kind != "URL" %}{% if entry.formats %}<span>{{ entry.formats }}</span>{% endif %}<span>{{ entry.limit }}</span>{% endif %}{% if not req.required %}<span>Optional</span>{% endif %}{% if req.template_id %}<a href="{% url 'files:download' req.template_id %}">Template</a>{% endif %}
+      {% endif %}
+      {% if ev.contributor %}<span>{{ ev.contributor.full_name }}</span>{% endif %}
+    {% endspaceless %}</div>
   </div>
-</article>
+  <div class="ms-row-actions" data-slot="actions">{% spaceless %}
+    {% if ev.file_id and ev.file|viewable %}<a class="btn btn-sm btn-ghost-secondary" href="{% url 'files:view' ev.file_id %}" target="_blank" rel="noopener">View<span class="visually-hidden"> {{ req.name }} (opens in a new tab)</span></a>
+    {% elif ev.url and not ev.file_id %}<a class="btn btn-sm btn-ghost-secondary" href="{{ ev.url }}" target="_blank" rel="noopener">Open<span class="visually-hidden"> {{ req.name }} (opens in a new tab)</span></a>{% endif %}
+    {% if entry.editable and req.kind != "URL" %}
+      <input type="file" class="ms-upload-input" id="file-{{ req.pk }}" name="file" form="item-{{ req.pk }}"{% if entry.accept %} accept="{{ entry.accept }}"{% endif %}>
+      <label class="btn btn-sm{% if ev and state != 'correction' %} btn-ghost-secondary{% endif %}" for="file-{{ req.pk }}">{% if ev.file_id %}Replace{% else %}<i class="ti ti-plus" aria-hidden="true"></i>Upload{% endif %}<span class="visually-hidden"> {{ req.name }}</span></label>
+    {% endif %}
+  {% endspaceless %}</div>
+  <div class="ms-row-more" data-slot="info">{% spaceless %}
+    {% if req.instructions and entry.editable %}{% if state == "missing" or state == "optional" or state == "correction" %}<p class="ms-row-text">{{ req.instructions|linebreaksbr }}</p>{% endif %}{% endif %}
+    {% if entry.feedback %}<p class="ms-row-feedback"><span class="ms-row-from">{% if work.for_member %}Your Mentor asked{% else %}You asked{% endif %}{% if state == "fixed" %}, replaced since{% endif %}</span>{{ entry.feedback|linebreaksbr }}</p>{% endif %}
+    {% if entry.note and not entry.editable %}<p class="ms-row-note"><span class="visually-hidden">Note: </span>{{ entry.note }}</p>{% endif %}
+  {% endspaceless %}</div>
+  {% for conflict in entry.conflicts %}
+    <div class="ms-callout ms-conflict" role="status"><i class="ti ti-git-merge" aria-hidden="true"></i>
+      <div>
+        <span class="ms-callout-from">{{ conflict.contributor.full_name }} also saved this item</span>
+        {% if conflict.file_id %}<p><a href="{% url 'files:download' conflict.file_id %}">{{ conflict.file.original_file_name }}</a></p>{% endif %}
+        {% if conflict.url %}<p><a href="{{ conflict.url }}" rel="noopener" target="_blank">{{ conflict.url }}</a></p>{% endif %}
+        {% if conflict.note %}<p>{{ conflict.note }}</p>{% endif %}
+        <form method="post" action="{% url 'projects:deliverable_conflict' project.pk %}" class="d-flex flex-wrap gap-2">{% csrf_token %}
+          <input type="hidden" name="progress" value="{{ work.progress.pk }}">
+          <input type="hidden" name="conflict" value="{{ conflict.pk }}">
+          <button class="btn btn-sm" name="keep" value="current">Keep the saved item</button>
+          <button class="btn btn-sm" name="keep" value="other">Keep {{ conflict.contributor.full_name }}'s edit</button>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+  {% if entry.editable %}
+    <form method="post" action="{% url 'projects:deliverable_save' project.pk %}" enctype="multipart/form-data" class="ms-row-edit" id="item-{{ req.pk }}" data-item-form>{% csrf_token %}
+      <input type="hidden" name="progress" value="{{ work.progress.pk }}">
+      <input type="hidden" name="requirement" value="{{ req.pk }}">
+      <input type="hidden" name="revision" value="{{ entry.draft.revision|default:0 }}">
+      {% if req.kind == "URL" %}
+        <div data-slot="link">
+          <label class="visually-hidden" for="url-{{ req.pk }}">Link for {{ req.name }}</label>
+          <input id="url-{{ req.pk }}" class="form-control" type="url" name="url" data-url value="{{ entry.draft.url|default:'' }}" placeholder="https://" inputmode="url" autocomplete="url">
+        </div>
+      {% elif req.kind == "EITHER" %}
+        <details class="ms-row-alt" data-slot="link"{% if entry.draft.url %} open{% endif %}>
+          <summary>{% if entry.draft.url %}Link{% elif ev.file_id %}Use a link instead{% else %}Add a link instead{% endif %}</summary>
+          <label class="visually-hidden" for="url-{{ req.pk }}">Link for {{ req.name }}</label>
+          <input id="url-{{ req.pk }}" class="form-control" type="url" name="url" data-url value="{{ entry.draft.url|default:'' }}" placeholder="https://" inputmode="url" autocomplete="url">
+        </details>
+      {% endif %}
+      <div data-slot="note">{% if ev or entry.draft.note %}
+        <details class="ms-row-alt"{% if entry.draft.note %} open{% endif %}>
+          <summary>{% if entry.draft.note %}Note for your Mentor{% else %}Add a note for your Mentor{% endif %}</summary>
+          <label class="visually-hidden" for="note-{{ req.pk }}">Note for your Mentor about {{ req.name }}</label>
+          <textarea id="note-{{ req.pk }}" class="form-control" name="note" data-note rows="2" maxlength="2000">{{ entry.draft.note|default:'' }}</textarea>
+        </details>
+      {% endif %}</div>
+      <noscript><button class="btn btn-sm mt-2">Save</button></noscript>
+    </form>
+    <p class="ms-row-error" data-row-error role="alert" hidden></p>
+  {% endif %}
+</li>
 {% endwith %}

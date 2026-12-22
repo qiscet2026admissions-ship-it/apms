@@ -6,6 +6,7 @@ from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.years.models import AcademicYear, SemesterProject
 
@@ -16,6 +17,8 @@ from .models import Resource
 @login_required
 @require_safe
 def resource_list(request):
+    if request.user.has_role(roles.HOD):
+        raise ActionNotAllowed("Your role does not allow this action.")
     resources = (
         services.visible_to(request.user)
         .select_related("published_by", "semester__academic_year")
@@ -28,6 +31,8 @@ def resource_list(request):
 @login_required
 @require_safe
 def resource_detail(request, pk):
+    if request.user.has_role(roles.HOD):
+        raise ActionNotAllowed("Your role does not allow this action.")
     resources = services.visible_to(request.user).select_related("published_by", "semester__academic_year")
     resource = get_object_or_404(resources.prefetch_related("attachments", "links"), pk=pk)
     return render(

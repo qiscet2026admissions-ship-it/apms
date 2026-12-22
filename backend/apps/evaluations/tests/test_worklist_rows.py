@@ -3,7 +3,6 @@
 import datetime
 
 from django.contrib.staticfiles import finders
-from django.template.loader import get_template
 from django.urls import reverse
 from django.utils import timezone
 
@@ -74,15 +73,14 @@ def test_an_absent_students_marks_row_is_dimmed(client, review_world):
     services.save_draft(w["shah"].user, ev, {}, [str(member.pk)], "")
     client.force_login(w["shah"].user)
     html = client.get(reverse("evaluations:form", args=[w["r1"].pk, w["b1"].pk, "reviewer"])).content.decode()
-    assert f'<tr data-row="{member.pk}" class="absent">' in html
-    source = get_template("evaluations/form.html").template.source
-    assert "row.classList.toggle('absent', ab);" in source
+    assert f'<tr data-row="{member.pk}" class="absent" role="row">' in html
+    js = open(finders.find("js/evaluation-sheet.js"), encoding="utf-8").read()
+    assert "row.classList.toggle('absent', ab);" in js
 
 
 def test_a_failed_save_clears_an_earlier_rejection():
-    source = get_template("evaluations/form.html").template.source
-    catch = source.split(".catch(function (e) {", 1)[1].split("});", 1)[0]
-    assert "document.getElementById('autosave-error').replaceChildren();" in catch
+    js = open(finders.find("js/evaluation-sheet.js"), encoding="utf-8").read()
+    assert "saveStatus('Not saved'," in js and "saveError.textContent = problem;" in js
 
 
 def test_skip_link_is_44px_under_touch():
@@ -138,6 +136,5 @@ def test_group_headings_name_the_section_without_extra_queries(review_world, dja
 
 
 def test_autosave_announces_saving_once_per_save():
-    source = get_template("evaluations/form.html").template.source
-    assert "if (state && !pending) state.innerHTML = '<span class=\"text-secondary\">Saving…</span>';" in source
-    assert source.index("if (state && !pending)") < source.index("pending = true;")
+    js = open(finders.find("js/evaluation-sheet.js"), encoding="utf-8").read()
+    assert "if (saveState.textContent !== label) saveState.textContent = label;" in js

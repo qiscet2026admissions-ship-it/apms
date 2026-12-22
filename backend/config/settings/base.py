@@ -162,6 +162,27 @@ APMS_LLM_API_KEY = env("APMS_LLM_API_KEY", "") or (
     Path(_key_file).read_text().strip() if _key_file and Path(_key_file).exists() else ""
 )
 
+# Project idea similarity (analysis/project-idea-similarity-plan.md). The user chose OpenRouter's free models on
+# 18 Dec 2026, knowing free providers may keep what they are sent, and the same day asked for a fallback once the
+# free limit is over. Off until enabled; the key never goes in the repo.
+APMS_SIMILARITY_ENABLED = env_bool("APMS_SIMILARITY_ENABLED", default=False)
+APMS_SIMILARITY_URL = env("APMS_SIMILARITY_URL", "https://openrouter.ai/api/v1")
+APMS_SIMILARITY_MODELS = env(
+    "APMS_SIMILARITY_MODELS",
+    "nvidia/nemotron-3.5-super-vl:free,google/gemma-4-31b-it:free,z-ai/glm-5.3:free@low,"
+    "nvidia/nemotron-3.5-super-vl@off@crusoe",
+)  # in order of preference: when one stops answering, the next one takes over. The free models share 1,000 requests
+# a day; once those are used up, the paid Nemotron answers, sent only to Crusoe, which runs it at full precision (bf16).
+APMS_SIMILARITY_EMBEDDER = env("APMS_SIMILARITY_EMBEDDER", "mongodb/voyage-4")  # paid: vectors have no fallback
+APMS_SIMILARITY_PACE = float(env("APMS_SIMILARITY_PACE", "3.5"))  # seconds between requests: free models allow 20/min
+APMS_SIMILARITY_WORKER = env_bool("APMS_SIMILARITY_WORKER", default=True)  # the reading thread in the web process
+_similarity_key_file = env("APMS_SIMILARITY_API_KEY_FILE", str(BASE_DIR / "var" / "openrouter.key"))
+APMS_SIMILARITY_API_KEY = env("APMS_SIMILARITY_API_KEY", "") or (
+    Path(_similarity_key_file).read_text(encoding="ascii").strip()
+    if _similarity_key_file and Path(_similarity_key_file).exists()
+    else ""
+)
+
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "dashboard:home"
 LOGOUT_REDIRECT_URL = "accounts:login"

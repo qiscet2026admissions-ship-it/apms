@@ -1,0 +1,93 @@
+{% load static apms %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} — {{ period }}</title>
+  <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+  <link rel="stylesheet" href="{% asset 'css/project-print.css' %}">
+</head>
+<body>
+  <nav class="print-actions" aria-label="Report actions">
+    <a href="{{ back_url }}">Back to report</a>
+    <button type="button" onclick="window.print()">Print / Save as PDF</button>
+  </nav>
+
+  <header class="print-heading">
+    <img src="{% static 'img/qis-logo.png' %}" alt="" width="40" height="40">
+    <div>
+      <p>{{ college_name }}</p>
+      <h1>{{ title }}</h1>
+    </div>
+  </header>
+
+  <main>
+    <dl class="print-context">
+      {% for label, value in metadata %}
+      <div{% if label == "Filters" %} class="print-filters"{% endif %}>
+        <dt>{{ label }}</dt><dd>{{ value }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+
+    {% if result.overlap_note %}<p class="print-overlap">{{ result.overlap_note }}</p>{% endif %}
+    {% if result.rows %}
+    <div class="print-table-scroll" role="region" aria-label="{{ title }} table" tabindex="0">
+      <table class="print-table print-table-{{ result.report.group }}{% if result.print_groups %} print-table-levels{% endif %}">
+        {% for label, span in result.header_groups %}<colgroup span="{{ span }}"></colgroup>{% endfor %}
+        <thead>
+          {% if result.header_groups %}
+          <tr>
+            <th scope="col" rowspan="2">{{ headers.0 }}</th>
+            {% for label, span in result.header_groups %}
+              {% if label %}<th scope="colgroup" colspan="{{ span }}">{{ label }}</th>{% endif %}
+            {% endfor %}
+          </tr>
+          {% endif %}
+          <tr>
+            {% for label in headers %}
+              {% if not result.header_groups or not forloop.first %}
+              <th scope="col"{% if forloop.counter0 in right_cols %} class="print-number"{% endif %}>{{ label }}</th>
+              {% endif %}
+            {% endfor %}
+          </tr>
+        </thead>
+
+        {% for group, rows in row_groups %}
+        <tbody>
+          {% if group %}<tr class="print-level"><th scope="rowgroup" colspan="{{ headers|length }}">{{ group }}</th></tr>{% endif %}
+          {% for row in rows %}
+          <tr>
+            {% for value in row %}
+              {% if result.report.group == "common" and forloop.counter0 == 5 or result.report.group != "common" and forloop.first %}
+              <th scope="row">{{ value }}</th>
+              {% else %}
+              <td{% if forloop.counter0 in right_cols %} class="print-number"{% endif %}>{{ value|default_if_none:"" }}</td>
+              {% endif %}
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% endfor %}
+
+        {% if result.totals_row %}
+        <tfoot>
+          <tr>
+            {% for value in result.totals_row %}
+              {% if forloop.first %}
+              <th scope="row"{% if result.report.group == "common" %} colspan="6"{% endif %}>{{ value }}</th>
+              {% elif result.report.group != "common" or forloop.counter0 >= 6 %}
+              <td{% if forloop.counter0 in right_cols %} class="print-number"{% endif %}>{{ value|default_if_none:"" }}</td>
+              {% endif %}
+            {% endfor %}
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+    {% else %}
+    <p class="print-empty">{{ result.empty_message }}</p>
+    {% endif %}
+  </main>
+</body>
+</html>

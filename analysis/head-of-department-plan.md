@@ -1,10 +1,23 @@
 # Head of Department
 
-**15 December 2026 · Product scope confirmed · Implementation pending approval**
+**15 December 2026 · Product scope confirmed · Phases 1–5 implemented, not yet deployed**
 
 An HoD opens APMS, sees which Batches need attention across their branches, and finds the responsible Mentor's phone number or email. They can take the same information to a department meeting in print or Excel. The Head of Projects keeps institution-wide responsibility and all existing approval powers.
 
 The interview confirmed the scope below (Q1–Q17). The implementation steps and acceptance tests are proposed work.
+
+## Rules that change (17 December 2026)
+
+The HoD pages were rebuilt around Sections: tiles by Year on the home page, a Section page with its Mentors, Batches and students, a Mentors tab, search, and a read-only project page ([design](../docs/superpowers/specs/2026-12-17-hod-sections-design.md)). Appointments, handovers, the access window and the attention reasons below are unchanged. Where this plan says otherwise, the table wins.
+
+| 15 December rule | Now |
+| --- | --- |
+| Marks, rankings, free-text progress notes, discussions and submitted files stay outside HoD access | HoDs see the whole project page read-only: files, progress notes, discussions and **released** marks. Rankings stay hidden. |
+| Restrict student rows to the HoD's branches | Still true on the Section page, search and exports. The project page of a shared Prime Batch shows all its members. |
+| Excel and printable output for every HoD view | Excel and Print on the Section page; one Excel on the home. Mentors tab and project page have none. |
+| Needs attention is the landing view | Sections tiles are the landing view; attention is a count per Section. |
+
+**Results on the home page (19 December 2026).** Above the tiles, six cards report the semester picked in the bar over the same Sections and students as the tiles: Projects completed, Milestones completed, Average marks, Target TRL reached, Achievements and Project types ([design](../docs/superpowers/specs/2026-12-19-hod-landing-charts-design.md)). Each of the first five has a pie counting Sections in fixed bands, the department figure beside its title, and every Section's own figure below in its band's colour; Project types is one pie for the department. Average marks use released marks only: a review counts for a Section once its results are released there. A Prime Section counts only the HoD's own students for marks and achievements. A running semester shows its figures so far, and a card with nothing to count says None yet.
 
 ## Appointments and handovers
 
@@ -36,6 +49,8 @@ Use the three-day threshold for the HoD list only. Existing reminders continue i
 
 ### Explore progress (Q5–Q9)
 
+*Replaced on 17 December by the Section page and Mentors tab: see Rules that change.*
+
 Keep **Branches** and **Mentors** one tap from the landing view. Allow an HoD to open any permitted Batch, including one with no outstanding issues. Keep the selected semester and branch filters when returning from a Batch.
 
 | View | Visible and exportable information |
@@ -62,6 +77,8 @@ For example, Prime Batch 1 has two CSE students and one ECE student. Batch 2 in 
 In the combined view, CSE has one Batch and ECE has two, while the overall total is **two**. Count each Batch once per participating branch and once overall, including in the attention list and Mentor workload. Explain the overlap beside totals and in exports. Recalculate membership after student transfers. Never expose a different Batch just because it shares a Section or Mentor.
 
 ## Reports (Q9, Q12, Q16)
+
+*Narrowed on 17 December: see Rules that change.*
 
 Offer Excel and printable output, including browser Save as PDF, for every HoD view above. Include the academic year, semester and branch selection. Match the visible fields and filters, including Mentor contacts and permitted attendance. A CSE-only report excludes ECE student rows even when the requesting HoD also manages ECE.
 

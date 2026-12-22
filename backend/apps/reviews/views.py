@@ -21,7 +21,7 @@ from .forms import (
     kept,
 )
 from .models import Review, Rubric, RubricSection
-from .policies import section_ids_for
+from .policies import coordinator_year_ids, section_ids_for
 from .presets import PRESETS
 from .sections_tab import sections_tab
 
@@ -147,6 +147,7 @@ def review_list(request):
             "sections": sections,
             "total": total,
             "may_add": can(request.user, "review.add", semester),
+            "may_progress": can(request.user, "review.extend_evaluation"),
             "presets": PRESETS,
         },
     )
@@ -350,7 +351,8 @@ def review_detail(request, pk):
             "scheduled_count": scheduled_count,
             "review_badge": _review_badge(request.user, review, scheduled_count, sections["summary"]["total"]),
             "docs": docs,
-            "may_progress": can(request.user, "review.extend_evaluation", review),
+            "may_progress": can(request.user, "review.extend_evaluation", review)
+            or bool(coordinator_year_ids(request.user)),
             "shared_rubric": shared_rubric,
             "document_sources": Review.objects.filter(
                 semester__academic_year=review.semester.academic_year, documents__isnull=False

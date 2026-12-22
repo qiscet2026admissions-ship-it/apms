@@ -14,7 +14,7 @@ from django.utils import timezone
 from apps.academics.models import Faculty
 from apps.batches.models import Batch, SectionOffering
 from apps.core import roles
-from apps.core.permissions import ActionNotAllowed, require
+from apps.core.permissions import ActionNotAllowed
 from apps.core.templatetags.apms import by_department
 
 from . import scheduling
@@ -91,7 +91,9 @@ def handle(request, review):
     carry = {}
     try:
         if action == "row_session":
-            require(request.user, "review.schedule", review)
+            from .policies import allow_timetable
+
+            allow_timetable(request.user, review, offering, "review.schedule")
             typed = {k: request.POST.get(k, "") for k in TYPED}
             carry = typed  # a mistake comes back with what was typed
             form = SessionForm(request.POST)
@@ -105,7 +107,9 @@ def handle(request, review):
                 request, offering.pk, "success", [f"Session saved for Batch{'es' if len(batches) > 1 else ''} {label}."]
             )
         elif action == "row_reviewers":
-            require(request.user, "review.assign_reviewers", review)
+            from .policies import allow_timetable
+
+            allow_timetable(request.user, review, offering, "review.assign_reviewers")
             saved, refused = save_reviewers(request, review, offering)
             if saved:
                 texts = [f"Reviewer saved for {saved} Batch{'es' if saved != 1 else ''}.", *refused]

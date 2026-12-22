@@ -1,0 +1,29 @@
+{% comment %}The Batch's shared draft. Required sections come first; empty optional ones fold to one line until opened.
+Each change saves itself after a pause (problem.js); without scripts, Save draft does the same.{% endcomment %}
+<form method="post" class="pd-doc pd-edit" id="pd-draft" novalidate
+  data-problem-draft data-save-url="{% url 'projects:problem_save' project.pk %}">{% csrf_token %}
+  <input type="hidden" name="draft_revision" value="{{ pd.draft_revision }}" data-draft-revision>
+  <input type="hidden" name="basis_seen" value="{{ pd.basis_fingerprint }}">
+  <input type="hidden" name="request_key" value="{{ pd.request_key }}">
+  {% for s in pd.sections %}
+    {% if s.open %}
+      <section class="pd-section" id="pd-{{ s.key }}-section" data-section="{{ s.key }}">
+        {% include "projects/_problem_field.html" %}
+      </section>
+    {% else %}
+      <details class="pd-section pd-fold-section" id="pd-{{ s.key }}-section" data-section="{{ s.key }}">
+        <summary class="pd-fold-summary"><span class="pd-label">{{ s.label }}</span><span class="pd-optional">Optional</span><span class="pd-add"><i class="ti ti-plus" aria-hidden="true"></i><span class="visually-hidden">Add</span></span></summary>
+        {% include "projects/_problem_field.html" %}
+      </details>
+    {% endif %}
+  {% endfor %}
+</form>
+{% for s in pd.sections %}{% for c in s.conflicts %}
+  <form method="post" id="pd-conflict-{{ c.pk }}" hidden>{% csrf_token %}
+    <input type="hidden" name="action" value="resolve_problem_conflict">
+    <input type="hidden" name="conflict" value="{{ c.pk }}">
+  </form>
+{% endfor %}{% endfor %}
+{% if pd.may_cancel %}
+  <form method="post" id="pd-cancel" hidden>{% csrf_token %}<input type="hidden" name="action" value="cancel_revision"></form>
+{% endif %}

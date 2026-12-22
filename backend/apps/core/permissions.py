@@ -42,9 +42,11 @@ Check = Callable[[object, object], Decision | None]
 class ActionNotAllowed(Exception):
     """Raised by `require()`; rendered as the 'not allowed' page."""
 
-    def __init__(self, reason):
+    def __init__(self, reason, *, recovery_url="", recovery_label=""):
         super().__init__(reason)
         self.reason = reason
+        self.recovery_url = recovery_url
+        self.recovery_label = recovery_label
 
 
 @dataclass(frozen=True)

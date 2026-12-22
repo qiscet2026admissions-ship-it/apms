@@ -1,0 +1,20 @@
+{% comment %}Actions for reading modes sit level with the status; writing and deciding use the bar at the bottom.{% endcomment %}
+{% if pd.mode == "submitted" and pd.may.withdraw %}
+  <form method="post" class="pd-head-actions">{% csrf_token %}
+    <input type="hidden" name="action" value="withdraw_problem">
+    <input type="hidden" name="submission" value="{{ pd.waiting.pk }}">
+    <button class="btn">Withdraw and edit</button>
+  </form>
+{% elif pd.mode == "official" and pd.member and pd.may.edit and pd.stage == "approved" %}
+  <form method="post" class="pd-head-actions">{% csrf_token %}
+    <input type="hidden" name="action" value="start_revision">
+    <button class="btn">Start a revision</button>
+  </form>
+{% elif pd.mode == "official" and pd.staff and pd.may.define and not pd.waiting %}
+  <div class="pd-head-actions"><a class="btn" href="?tab=problem&amp;edit=1#pd-top">{% if pd.has_official %}Edit definition{% else %}Define the problem{% endif %}</a></div>
+{% elif pd.mode == "review" and not pd.confirm and pd.comparisons %}
+  <div class="pd-head-actions">
+    {% if pd.layout == "side" %}<a class="btn" href="?tab=problem{% if pd.against %}&amp;against={{ pd.against.key }}{% endif %}#pd-top">Show changes in place</a>
+    {% elif pd.changed %}<a class="btn" href="?tab=problem&amp;layout=side{% if pd.against %}&amp;against={{ pd.against.key }}{% endif %}#pd-top">Compare versions</a>{% endif %}
+  </div>
+{% endif %}

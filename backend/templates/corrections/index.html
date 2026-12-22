@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block pretitle %}<a href="{{ back }}">{{ back_label }}</a>{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_meta %}<span>{{ who }}</span>{% endblock %}
+{% block content %}
+<div class="card" style="max-width:44rem">
+  <div class="list-group list-group-flush">
+    {% for action in actions %}
+      <a class="list-group-item list-group-item-action d-flex align-items-center gap-3" href="{{ action.href }}">
+        <span class="flex-fill min-w-0">
+          <span class="fw-medium d-block">{{ action.label }}</span>
+          <span class="small text-secondary">{{ action.detail }}</span>
+        </span>
+        <span class="text-secondary text-nowrap">Correct</span>
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

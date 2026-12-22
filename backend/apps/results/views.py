@@ -31,8 +31,8 @@ def view_rules(user, project):
         member = BatchMember.objects.filter(batch=project.batch, enrollment__student__user=user).first()
         return member, True
     mentor = is_assigned_mentor(user, project) if project.semester.is_closed else is_section_mentor(user, project)
-    if user.has_role(roles.HEAD) or user.has_role(roles.ADMIN) or mentor:
-        return None, True
+    if user.has_role(roles.HEAD) or user.has_role(roles.ADMIN) or user.has_role(roles.HOD) or mentor:
+        return None, True  # an HoD has reached here through project.view: released marks, as the Head sees them
     return None, False  # assigned Reviewer: never Mentor marks (BR-184)
 
 
@@ -44,15 +44,46 @@ def reviews_batch(user, review, project):
 
 def project_results_tab(request, project):
     member, include_mentor = view_rules(request.user, project)
+    from apps.evaluations.seats import personal_released
+
+    seated = personal_released(member, project.batch) if member is not None else []
+    seated_ids = {seat.review_id for seat in seated}
     items = []
     for review in services.released_reviews(project.batch.offering):
         # BR-184: the Batch's Reviewer in this review never sees Mentor marks, even as a co-Mentor.
         mentor_marks = include_mentor and not reviews_batch(request.user, review, project)
-        items.append({"review": review, **services.batch_results(review, project.batch, member, mentor_marks)})
+        data = services.batch_results(review, project.batch, member, mentor_marks)
+        if member is not None and not data["rows"] and review.pk in seated_ids:
+            continue
+        items.append({"review": review, "where": "", **data})
+    for seat in seated:
+        if any(item["review"].pk == seat.review_id for item in items):
+            continue
+        mentor_marks = include_mentor and not reviews_batch(request.user, seat.review, project)
+        data = services.batch_results(seat.review, seat.batch, member, mentor_marks)
+        items.append(
+            {
+                "review": seat.review,
+                "where": f"Marked with {seat.batch.offering} · Batch {seat.batch.number}.",
+                **data,
+            }
+        )
+    items.sort(key=lambda item: item["review"].number)
+    published_here = set(
+        project.batch.offering.semester.reviews.filter(publications__offering=project.batch.offering).values_list(
+            "pk", flat=True
+        )
+    )
+    seated_results = [item for item in items if item["where"] and item["review"].pk not in published_here]
     pending = project.batch.offering.semester.reviews.exclude(pk__in=[i["review"].pk for i in items]).filter(
         publications__offering=project.batch.offering
     )
-    return {"result_items": items, "pending_reviews": pending, "include_mentor": include_mentor}
+    return {
+        "result_items": items,
+        "seated_results": seated_results,
+        "pending_reviews": pending,
+        "include_mentor": include_mentor,
+    }
 
 
 @login_required
@@ -62,11 +93,24 @@ def print_results(request, review_id, project_id):
     )
     review = get_object_or_404(Review, pk=review_id, semester=project.batch.offering.semester)
     require(request.user, "project.view", project)
-    if not services.is_released(review, project.batch.offering):
-        raise ActionNotAllowed(f"{review} results are not released yet.")
     member, include_mentor = view_rules(request.user, project)
     include_mentor = include_mentor and not reviews_batch(request.user, review, project)
-    data = services.batch_results(review, project.batch, member, include_mentor)
+    from apps.evaluations.models import ReviewSeat
+
+    seat = None
+    if member is not None:
+        seat = (
+            ReviewSeat.objects.filter(review=review, member=member)
+            .exclude(batch_id=project.batch_id)
+            .select_related("batch__offering")
+            .first()
+        )
+    if seat is not None and services.is_released(review, seat.batch.offering):
+        data = services.batch_results(review, seat.batch, member, include_mentor)
+    else:
+        if not services.is_released(review, project.batch.offering):
+            raise ActionNotAllowed(f"{review} results are not released yet.")
+        data = services.batch_results(review, project.batch, member, include_mentor)
     return render(
         request, "results/print.html", {"project": project, "review": review, **data, "include_mentor": include_mentor}
     )
@@ -74,6 +118,7 @@ def print_results(request, review_id, project_id):
 
 @login_required
 def release_page(request):
+    require(request.user, "results.release")
     reviews = list(
         Review.objects.filter(semester__academic_year__status="ACTIVE")
         .exclude(status="CONFIGURATION")

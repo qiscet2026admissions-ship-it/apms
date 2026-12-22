@@ -8,6 +8,7 @@ from django.utils.dateparse import parse_date
 from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
+from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.submissions.services import has_final_uploads
 
@@ -28,6 +29,8 @@ TABS = [("milestones", "Milestones"), ("submission", "Final Submission"), ("rank
 
 
 def _visible_years(user):
+    if user.has_role(roles.HOD):
+        raise ActionNotAllowed("Your role does not allow this action.")
     years = AcademicYear.objects.all()
     if not can(user, "academic_year.view_draft"):
         semesters = visible_semesters(
@@ -226,6 +229,8 @@ def year_activate(request, pk):
 @login_required
 def semester_setup(request):
     """Open the semester being run, otherwise the draft year's Semester I."""
+    if request.user.has_role(roles.HOD):
+        raise ActionNotAllowed("Your role does not allow this action.")
     semester = (
         SemesterProject.objects.filter(academic_year__status="ACTIVE", status="ACTIVE").first()
         or SemesterProject.objects.filter(academic_year__status="ACTIVE", status="CONFIGURATION").first()

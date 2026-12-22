@@ -6,9 +6,11 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.core.permissions import ActionNotAllowed
+from apps.core import roles
+from apps.core.permissions import ActionNotAllowed, can
 from apps.years.models import SemesterProject
 
 from . import deliverables, services
@@ -58,6 +60,29 @@ def _with_primary(progress, payload):
     return payload
 
 
+def _fragments(request, progress, requirement_id):
+    """The saved item's row, the status line and the strip's step, rendered exactly as the page renders them."""
+    project = progress.project
+    rows = services.milestone_rows(project)
+    deliverables.annotate_rows(rows)
+    row = next((r for r in rows if r.pk == progress.pk), None)
+    if row is None:
+        return {}
+    work = deliverables.student_panel(row, for_member=True, may_edit=can(request.user, "milestone.note", project))
+    current = next((r for r in rows if r.is_current), None)
+    context = {
+        "project": project,
+        "work": work,
+        "status": deliverables.status_line(row, work, member=True, current=current),
+        "entry": next((e for e in work["items"] if str(e["requirement"].pk) == str(requirement_id)), None),
+    }
+    return {
+        "row_html": render_to_string("projects/_deliverable_item.html", context, request) if context["entry"] else "",
+        "status_html": render_to_string("projects/_milestone_status.html", context, request),
+        "step_html": render_to_string("projects/_milestone_step.html", {"r": row, "selected": row}, request),
+    }
+
+
 @login_required
 @require_POST
 def save_item(request, pk):
@@ -85,7 +110,10 @@ def save_item(request, pk):
         messages.error(request, getattr(exc, "reason", "Enter a valid value."))
         return _back(progress)
     if _autosave(request):
-        return JsonResponse(_with_primary(progress, result))
+        payload = _with_primary(progress, result)
+        if not result.get("conflict"):  # a conflict reloads the page to ask which edit to keep
+            payload.update(_fragments(request, progress, request.POST.get("requirement")))
+        return JsonResponse(payload)
     if result.get("conflict"):
         messages.warning(request, "A teammate edited this item too. Choose which edit to keep.")
     else:
@@ -128,7 +156,7 @@ def submit_version(request, pk):
         messages.error(request, getattr(exc, "reason", "Enter a valid value."))
         return _back(progress)
     _forget(request, name)
-    messages.success(request, f"V{submission.version_no} submitted. Awaiting Mentor.")
+    messages.success(request, f"V{submission.version_no} submitted.")  # the status line says who is next
     return _back(progress)
 
 
@@ -189,6 +217,8 @@ def _filters(request, semester, user):
 
 @login_required
 def inbox(request):
+    if request.user.has_role(roles.HOD):
+        raise ActionNotAllowed("Your role does not allow this action.")
     semesters = list(_semesters(request.user))
     semester = _chosen_semester(request, semesters)
     rows = []
@@ -208,7 +238,14 @@ def inbox(request):
             only_ids=only,
             skip_ids=() if skipped else deliverables.skipped_ids(request.user, semester),
         )
-        sections = list(semester.offerings.select_related("section").order_by("section__code"))
+        sections = list(  # only the Sections where this Mentor has Batches
+            semester.offerings.filter(
+                batches__mentor_assignment__faculty__user=request.user, batches__mentor_assignment__active=True
+            )
+            .distinct()
+            .select_related("year", "branch", "section")
+            .order_by("section__code")
+        )
         definitions = list(semester.milestones.filter(active=True))
     return render(
         request,
@@ -222,9 +259,18 @@ def inbox(request):
             "skipped": skipped,
             "section_id": section_id if semester is not None else None,
             "definition_id": definition_id if semester is not None else None,
-            "counts": deliverables.session_counts(request.user, semester) if semester else {},
+            "session": _session_line(deliverables.session_counts(request.user, semester) if semester else {}),
+            # A filter shows only when the rows span more than one choice, or while it is set, so it can be cleared.
+            "filter_section": bool(section_id) or len({row["batch"].offering.section_id for row in rows}) > 1,
+            "filter_milestone": bool(definition_id) or len({row["submission"].progress.definition for row in rows}) > 1,
+            "several_sections": len({row["batch"].offering_id for row in rows}) > 1,
         },
     )
+
+
+def _session_line(counts):
+    """The open review session in a few words, such as "2 approved, 1 skipped"; empty before any decision."""
+    return ", ".join(f"{counts[kind]} {kind}" for kind in ("approved", "returned", "skipped") if counts.get(kind))
 
 
 def _queue(actor, submission, skipped_only=False):
@@ -257,6 +303,8 @@ def _next_review(actor, submission, queue):
 @login_required
 @require_http_methods(["GET", "POST"])
 def review(request, pk):
+    if request.user.has_role(roles.HOD):
+        raise ActionNotAllowed("Your role does not allow this action.")
     submission = get_object_or_404(
         DeliverableSubmission.objects.select_related(
             "progress__definition",
@@ -319,6 +367,20 @@ def review(request, pk):
     panel = deliverables.review_panel(request.user, submission, _queue(request.user, submission))
     panel["request_key"] = _key(request, name)
     panel["earlier"] = _earlier(project, submission)
+    # The Section is named only for a Mentor with Batches in more than one.
+    panel["several_sections"] = (
+        project.semester.offerings.filter(
+            batches__mentor_assignment__faculty__user=request.user, batches__mentor_assignment__active=True
+        )
+        .distinct()
+        .count()
+        > 1
+    )
+    # A PDF opens at page width without the viewer's toolbar, so it reads as a page on the desk. Chrome fits the width
+    # with view=FitH once its thumbnail strip is closed. Edge's viewer ignores view= and fits zoom=page-width to the
+    # whole window, not the frame, so there the script sets a numeric zoom that fits the frame.
+    panel["pdf_open"] = "toolbar=0&navpanes=0&view=FitH"
+    panel["pdf_fit_by_width"] = "Edg/" in request.headers.get("User-Agent", "")
     return render(request, "projects/review.html", panel)
 
 
@@ -344,17 +406,24 @@ def _earlier(project, submission):
 
 @login_required
 def session_summary(request):
+    if request.user.has_role(roles.HOD):
+        raise ActionNotAllowed("Your role does not allow this action.")
     semesters = list(_semesters(request.user))
     semester = _chosen_semester(request, semesters)
     if request.method == "POST" and semester is not None:
         deliverables.close_session(request.user, semester)
         messages.success(request, "Review session closed.")
         return redirect("projects:inbox")
+    counts = deliverables.session_counts(request.user, semester) if semester else {}
+    marks = deliverables.session_marks(request.user, semester) if semester else []
     return render(
         request,
         "projects/review_session.html",
         {
             "semester": semester,
-            "counts": deliverables.session_counts(request.user, semester) if semester else {},
+            "counts": counts,
+            "session": _session_line(counts),
+            "marks": marks,
+            "several_sections": len({mark.submission.progress.project.batch.offering_id for mark in marks}) > 1,
         },
     )

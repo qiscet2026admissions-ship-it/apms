@@ -402,7 +402,8 @@ def test_head_sees_every_section_and_watches_the_board(client, section):
     client.force_login(section["kumar"].user)
     _create(client, o, 1, ROLLS[:3], ROLLS[0])
     client.force_login(section["head"])
-    assert client.get(reverse("batches:formation")).url == _board(o)
+    overview = client.get(reverse("batches:formation"))
+    assert overview.status_code == 200 and _board(o) in _text(overview)
     board = client.get(_board(o))
     assert board.status_code == 200
     page = _text(board)

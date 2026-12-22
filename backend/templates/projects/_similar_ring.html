@@ -1,0 +1,10 @@
+{% comment %}A finished count, drawn: a ring that fills with its share of the other Batches, the count inside, the words
+beside. The words say it all; the ring's label gives the share as a rate to whoever hovers or listens.{% endcomment %}
+<div class="pd-ring{% if small %} is-small{% endif %}">
+  <svg class="pd-ring-art" viewBox="0 0 72 72" role="img" aria-label="{{ ring.label }}"><title>{{ ring.label }}</title>
+    <circle class="pd-ring-track" cx="36" cy="36" r="28"/>
+    {% if ring.arc %}<circle class="pd-ring-fill" cx="36" cy="36" r="28" stroke-dasharray="{{ ring.arc }} 176" transform="rotate(-90 36 36)"/>{% endif %}
+    <text class="pd-ring-count is-d{{ ring.digits }}" x="36" y="36" dy=".35em" text-anchor="middle">{{ ring.count }}</text>
+  </svg>
+  <p class="pd-similar-line pd-ring-text"{% if live %} role="status"{% endif %}><strong>{{ ring.lead }}</strong> {{ ring.rest }}</p>
+</div>

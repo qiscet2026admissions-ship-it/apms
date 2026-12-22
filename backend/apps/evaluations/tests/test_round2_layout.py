@@ -2,6 +2,7 @@
 
 from django.urls import reverse
 
+from apps.evaluations import services
 from apps.reviews.models import SectionPublication
 
 
@@ -51,16 +52,37 @@ def test_only_the_first_worklist_row_is_a_filled_button(client, review_world):
     assert ">As</th>" not in html  # one role listed: no "As" column
 
 
-def test_ab_sits_beside_each_students_marks_and_the_attendance_card_keeps_scores(client, review_world):
+def test_the_student_grid_posts_one_absence_control_per_student(client, review_world):
     w = review_world
     client.force_login(w["shah"].user)
     html = client.get(reverse("evaluations:form", args=[w["r1"].pk, w["b1"].pk, "reviewer"])).content.decode()
-    assert 'class="table table-vcenter card-table eval-grid"' in html  # the rubric has individual marks
-    assert "absent-mirror" in html and 'd-lg-none"><input class="form-check-input absent-mirror' not in html
-    # The card is hidden on phones; the posted AB boxes stay in it.
-    attendance = html.split('class="eval-attendance d-none"', 1)[1].split("</div>", 1)[0]
-    assert 'class="absent-toggle" type="checkbox" name="absent"' in attendance and "hidden>" in attendance
-    assert ">AB</span></label>" not in attendance and "Attendance &amp; scores" not in html
+    assert 'data-no-sno role="table"' in html
+    for m in services.members(w["b1"]):
+        row = html.split(f'data-row="{m.pk}"', 1)[1].split("</tr>", 1)[0]
+        assert row.count(f'name="absent" value="{m.pk}"') == 1
+        assert 'type="checkbox"' in row and "eval-student-status" in row
+    assert "Attendance &amp; scores" not in html
+
+
+def test_group_only_marks_are_counted_once_even_with_an_absent_student(client, review_world):
+    w = review_world
+    user = w["shah"].user
+    ev = services.get_or_start(user, w["r1"], w["b1"], "REVIEWER")
+    ev.rubric.sections.filter(kind="INDIVIDUAL").delete()
+    group = ev.rubric.sections.get(kind="GROUP")
+    group.weight_pct = 100
+    group.save(update_fields=["weight_pct"])
+    criterion = group.criteria.first()
+    member = services.members(w["b1"])[0]
+    services.save_draft(user, ev, {(criterion.pk, None): 0}, [member.pk])
+
+    client.force_login(user)
+    html = client.get(reverse("evaluations:form", args=[w["r1"].pk, w["b1"].pk, "reviewer"])).content.decode()
+    assert "Attendance &amp; scores" in html and f'name="absent" value="{member.pk}" checked' in html
+    field = html.split(f'name="m-{criterion.pk}-g"', 1)[1].split(">", 1)[0]
+    assert 'value="0"' in field
+    assert '<span data-remaining aria-live="polite">3 marks left</span>' in html
+    assert html.count("Waiting for group marks") == 3
 
 
 def test_the_project_title_is_a_plain_line_and_the_picker_has_no_status(client, review_world):

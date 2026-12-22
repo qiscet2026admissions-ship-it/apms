@@ -1,0 +1,59 @@
+<form method="post" action="#paste-review" class="card mt-2 batch-anchor" id="{% if paste_rows %}paste-batches{% else %}paste-review{% endif %}">{% csrf_token %}
+  <input type="hidden" name="back" value="{{ back }}">
+  <input type="hidden" name="section_view" value="batches">
+  <div class="card-body">
+    <label class="visually-hidden" for="paste">Paste batches</label>
+    <textarea class="form-control" name="paste" id="paste" rows="4" placeholder="Roll numbers or Excel rows" required>{{ paste_text }}</textarea>
+    <label class="form-check mt-2 mb-0"><input class="form-check-input" type="checkbox" name="first_leader" value="1"{% if paste_first %} checked{% endif %}> First student leads each batch</label>
+    <details class="small mt-2">
+      <summary>Accepted formats</summary>
+      <ul class="mb-0 mt-1">
+        <li>One batch per line</li>
+        <li>One roll number per line, blank lines between batches</li>
+        <li>Excel columns for Batch, Roll number and Leader</li>
+      </ul>
+    </details>
+    {% if paste_empty %}<p class="text-danger mt-2 mb-0" role="alert">Paste at least one batch to preview.</p>{% endif %}
+  </div>
+  <div class="card-footer"><button class="btn" name="action" value="preview_paste">Preview</button></div>
+</form>
+
+{% if paste_rows %}
+<form method="post" action="#paste-review" class="card mt-3 batch-anchor" aria-labelledby="paste-preview" id="paste-review">{% csrf_token %}
+  <input type="hidden" name="back" value="{{ back }}">
+  <input type="hidden" name="section_view" value="batches">
+  <input type="hidden" name="first_leader" value="{% if paste_first %}1{% endif %}">
+  <textarea name="paste" hidden>{{ paste_text }}</textarea>
+  <div class="card-header"><h2 class="card-title" id="paste-preview">Review batches</h2></div>
+  <ul class="list-group list-group-flush">
+    {% for row in paste_rows %}
+    <li class="list-group-item">
+      <label class="form-label" for="b{{ forloop.counter0 }}-number">Batch number</label>
+      <input class="form-control form-control-sm paste-number" id="b{{ forloop.counter0 }}-number" type="number" min="1" name="b{{ forloop.counter0 }}_number" value="{{ row.draft.number|default_if_none:'' }}">
+      <ul class="list-unstyled small mb-2 mt-2">
+        {% for member in row.members %}
+        <li>
+          <label class="form-check">
+            <input class="form-check-input" type="checkbox" name="b{{ forloop.parentloop.counter0 }}_members" value="{{ member.value }}"{% if member.checked %} checked{% endif %}>
+            <span class="form-check-label">{{ member.roll }}</span>
+          </label>
+        </li>
+        {% endfor %}
+      </ul>
+      <label class="form-label" for="b{{ forloop.counter0 }}-leader">Leader</label>
+      <select class="form-select form-select-sm w-auto" id="b{{ forloop.counter0 }}-leader" name="b{{ forloop.counter0 }}_leader">
+        <option value="">Choose a leader</option>
+        {% for value, roll in row.leaders %}
+        <option value="{{ value }}"{% if roll == row.draft.leader and not row.draft.conflict %} selected{% endif %}>{{ roll }}</option>
+        {% endfor %}
+      </select>
+      {% if row.errors %}<ul class="text-danger small mb-0 mt-2" role="alert">{% for error in row.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="card-footer d-flex flex-wrap gap-2">
+    {% if not paste_ok %}<button class="btn" name="action" value="check_paste">Check changes</button>{% endif %}
+    <button class="btn btn-primary" name="action" value="create_pasted">Create {{ paste_rows|length }} batch{{ paste_rows|length|pluralize:"es" }}</button>
+  </div>
+</form>
+{% endif %}

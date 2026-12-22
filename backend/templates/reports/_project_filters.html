@@ -1,0 +1,142 @@
+<form id="project-report-form" method="get" class="project-report-filters" action="{% url 'reports:project_report' ctx.report.slug %}">
+  {% if ctx.can_switch_mentor_scope %}
+  <input type="hidden" name="scope" value="{{ ctx.mentor_scope }}">
+  {% endif %}
+  <div class="project-report-fields">
+    <div class="project-report-search">
+      <label class="form-label" for="pr-q">Project title</label>
+      <input id="pr-q" name="q" type="search" class="form-control form-control-sm" value="{{ ctx.filters.q|default:'' }}">
+    </div>
+    <div>
+      <label class="form-label" for="pr-ay">Academic year</label>
+      <select id="pr-ay" name="ay" class="form-select form-select-sm">
+        {% for ay in ctx.academic_years %}
+        <option value="{{ ay.pk }}"{% if ay.pk == ctx.selected_ay.pk %} selected{% endif %}>{{ ay.name }}{% if ay.status == "ARCHIVED" %} (archived){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="pr-sem">Semester</label>
+      <select id="pr-sem" name="semester" class="form-select form-select-sm">
+        {% for s in ctx.semesters %}
+        <option value="{{ s.pk }}"{% if s.pk == ctx.semester.pk %} selected{% endif %}>{{ s.label }}{% if s.is_closed %} (closed){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <details class="filter-fold filter-fold-inline project-report-more" data-filter-fold>
+    <summary>
+      <span class="project-report-disclosure">More filters <i class="ti ti-chevron-down" aria-hidden="true"></i></span>
+      <span class="filter-chips" data-filter-chips></span>
+    </summary>
+    <div class="project-report-extra-fields">
+      {% if ctx.is_hod %}
+      <fieldset class="project-report-branches" aria-describedby="pr-branch-hint">
+        <legend class="form-label">Branches</legend>
+        <div class="d-flex flex-wrap gap-3">
+          {% for b in ctx.branches %}
+          <label class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" name="branch" value="{{ b.pk }}"{% if not ctx.hod.all_branches_selected and b.pk in selected_branch_ids %} checked{% endif %}>
+            <span class="form-check-label">{{ b.code }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div id="pr-branch-hint" class="form-hint">Leave all unchecked to include every assigned branch.</div>
+      </fieldset>
+      {% endif %}
+      <div>
+        <label class="form-label" for="pr-year">Year of study</label>
+        <select id="pr-year" name="year" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for y in ctx.year_levels %}
+          <option value="{{ y.pk }}"{% if y.pk == ctx.filters.year %} selected{% endif %}>{{ y.display_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% if not ctx.is_hod %}
+      <div>
+        <label class="form-label" for="pr-branch">Branch</label>
+        <select id="pr-branch" name="branch" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for b in ctx.branches %}
+          <option value="{{ b.pk }}"{% if b.pk == ctx.filters.branch %} selected{% endif %}>{{ b.code }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div>
+        <label class="form-label" for="pr-section">Section</label>
+        <select id="pr-section" name="section" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for s in ctx.sections %}
+          <option value="{{ s.pk }}"{% if s.pk == ctx.filters.section %} selected{% endif %}>{{ s.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="pr-mentor">Mentor</label>
+        <select id="pr-mentor" name="mentor" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for m in ctx.mentors %}
+          <option value="{{ m.pk }}"{% if m.pk == ctx.filters.mentor %} selected{% endif %}>{{ m.user.full_name }} ({{ m.employee_id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="pr-batch">Batch number</label>
+        <input id="pr-batch" name="batch" type="number" min="1" class="form-control form-control-sm" value="{{ ctx.filters.batch|default_if_none:'' }}">
+      </div>
+      <div>
+        <label class="form-label" for="pr-type">Project type</label>
+        <select id="pr-type" name="type" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for value, label in ctx.project_types %}
+          <option value="{{ value }}"{% if value == ctx.filters.type %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+          <option value="none"{% if ctx.filters.type == "none" %} selected{% endif %}>Not set</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="pr-domain">Domain</label>
+        <select id="pr-domain" name="domain" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for d in ctx.domains %}
+          <option value="{{ d.pk }}"{% if d.pk == ctx.filters.domain %} selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+          <option value="none"{% if ctx.filters.domain == "none" %} selected{% endif %}>Not set</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="pr-trl">TRL</label>
+        <select id="pr-trl" name="trl" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for t in ctx.trl_levels %}
+          <option value="{{ t }}"{% if t == ctx.filters.trl %} selected{% endif %}>TRL {{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="pr-status">Project status</label>
+        <select id="pr-status" name="status" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for value, label in ctx.status_choices %}
+          <option value="{{ value }}"{% if value == ctx.filters.status %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="pr-ach">Achievements</label>
+        <select id="pr-ach" name="achievements" class="form-select form-select-sm">
+          {% for value, label in ctx.achievement_choices %}
+          <option value="{% if value != 'all' %}{{ value }}{% endif %}"{% if value == ctx.filters.achievements or value == 'all' and not ctx.filters.achievements %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </details>
+  <div class="project-report-filter-actions">
+    {% if ctx.filters_label != "None" %}<a href="{{ clear_url }}" class="btn btn-sm btn-ghost-secondary">Clear filters</a>{% endif %}
+    <button type="submit" class="btn btn-primary btn-sm">Apply filters</button>
+  </div>
+</form>

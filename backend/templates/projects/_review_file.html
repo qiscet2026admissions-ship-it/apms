@@ -1,0 +1,16 @@
+{# Narrow screens have no viewer: the item names its file, which opens in a new tab, or its link, which opens the site or the YouTube app. #}
+{% with item=entry.item %}
+<div class="rv-item-file">
+  {% if item.file_id or item.url %}
+    <div class="ms-file-main">
+      {% if item.url and not item.file_id %}<a class="ms-file-name rv-link" href="{{ item.url }}" target="_blank" rel="noopener">{{ entry.link_text }}</a>
+      {% elif entry.viewable %}<a class="ms-file-name" href="{% url 'files:view' item.file_id %}" target="_blank" rel="noopener">{{ item.file.original_file_name }}</a>
+      {% else %}<span class="ms-file-name">{{ item.file.original_file_name }}</span>{% endif %}
+      {% include "projects/_review_meta.html" %}
+    </div>
+    {% if item.file_id %}<a class="rv-tool" href="{% url 'files:download' item.file_id %}" aria-label="Download" title="Download"><i class="ti ti-download" aria-hidden="true"></i></a>{% endif %}
+  {% else %}
+    <p class="rv-missing">Not included in this version.</p>
+  {% endif %}
+</div>
+{% endwith %}

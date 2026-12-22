@@ -27,6 +27,9 @@
           <td class="text-nowrap d-none d-md-table-cell">{{ r.evaluation_deadline|date:"d M Y"|default:"—" }}</td>
           <td class="text-wrap d-none d-md-table-cell">{% include "reviews/_list_status.html" %}</td>
           <td class="text-end">
+            {% if may_progress and not r.is_configurable %}
+              <a href="{% url 'evaluations:progress' r.pk %}" class="btn btn-sm">Evaluations</a>
+            {% endif %}
             {% if may_add and forloop.last and r.is_configurable %}
               <form method="post" onsubmit="return confirm('Remove {{ r.name }} and its rubric?')">{% csrf_token %}
                 <input type="hidden" name="action" value="remove"><input type="hidden" name="review" value="{{ r.pk }}">

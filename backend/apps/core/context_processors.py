@@ -25,5 +25,5 @@ def layout(request):
         "updates_auto": bool(
             role and role not in roles.MANUAL_UPDATES and role not in request.session.get("startup_updates_seen", [])
         ),
-        "menu": menu_for(role, request.path) if role else [],
+        "menu": menu_for(role, request.path, user) if role else [],
     }

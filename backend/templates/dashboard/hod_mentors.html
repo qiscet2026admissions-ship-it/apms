@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Mentors{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_meta %}{% if hod_scope.semester %}{{ people|length }} Mentor{{ people|length|pluralize }}{% if attention %} · {{ attention }} Batch{{ attention|pluralize:"es" }} need{{ attention|pluralize:"s," }} attention{% endif %}{% endif %}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block content %}
+<div class="role-dashboard role-dashboard--hod">
+{% if not hod_scope.semester %}<div class="dash-empty"><p>No active or completed semester is available.</p></div>{% else %}
+{% include "dashboard/_hod_bar.html" %}
+{% if people %}
+{# One row per Mentor of a permitted Batch; a tile for each Section where they mentor one, red with what needs attention there. #}
+<div class="card dash-panel">
+  <ul class="hod-people">
+    {% for p in people %}
+    <li class="hod-person" id="mentor-{{ p.faculty.pk }}">
+      {% include "dashboard/_hod_contact.html" with faculty=p.faculty named=True %}
+      <ul class="hod-tiles">{% for t in p.tiles %}<li><a class="hod-tile{% if t.attention %} is-attention{% endif %}" href="{% url 'dashboard:hod_section' t.offering.pk %}#mentor-{{ p.faculty.pk }}" aria-label="{{ t.aria }}"><span class="hod-tile-name">{{ t.label }}</span>{% if t.attention %}<span class="hod-tile-count">{{ t.attention }}</span>{% endif %}</a></li>{% endfor %}</ul>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% if attention %}<p class="hod-key">Red number: Batches needing attention</p>{% endif %}
+{% else %}<div class="dash-empty"><p>No Mentor has Batches in your branches this semester.</p></div>{% endif %}
+{% endif %}
+</div>
+{% endblock %}

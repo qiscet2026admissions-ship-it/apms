@@ -27,11 +27,11 @@ def _asker(user, answer):
     return None
 
 
-permissions.register("question.view", roles.ALL_ROLES)
-permissions.register("question.ask", roles.ALL_ROLES)
-permissions.register("question.answer", roles.ALL_ROLES)
-permissions.register("question.vote", roles.ALL_ROLES, state=[_not_author])
-permissions.register("question.accept", roles.ALL_ROLES, state=[_asker])
-permissions.register("question.edit", roles.ALL_ROLES, state=[_author_only])
+permissions.register("question.view", roles.NON_HOD_ROLES)
+permissions.register("question.ask", roles.NON_HOD_ROLES)
+permissions.register("question.answer", roles.NON_HOD_ROLES)
+permissions.register("question.vote", roles.NON_HOD_ROLES, state=[_not_author])
+permissions.register("question.accept", roles.NON_HOD_ROLES, state=[_asker])
+permissions.register("question.edit", roles.NON_HOD_ROLES, state=[_author_only])
 permissions.register("question.delete", [roles.MENTOR, roles.HEAD, roles.ADMIN])
 permissions.register("question.moderate", [roles.MENTOR, roles.HEAD, roles.ADMIN])

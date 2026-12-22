@@ -138,7 +138,7 @@ Admin shall provide a default password.
 
 Users shall be forced to change the default password after the first login.
 
-Forgotten passwords shall be reset by Admin.
+Admin can reset forgotten passwords. The Mentor sidebar provides a student password reset for students in the Mentor's own Batches in the active semester. The lookup matches the full Roll Number, ignoring case and spaces. The reset requires the student to choose a new password at next sign-in.
 
 Roll Number and Employee ID shall not be editable by users.
 
@@ -273,7 +273,7 @@ The Mentor shall nominate one Batch Leader.
 
 The Batch Leader is only a representative.
 
-The Batch Leader shall not receive additional system permissions.
+The Batch Leader shall not receive additional system permissions, except that only the Batch Leader sends the Batch's problem definition to the Mentor and withdraws it before the Mentor decides (BR-75).
 
 ---
 
@@ -301,13 +301,15 @@ The initial problem definition shall contain at least:
 | Problem description |
 | Objectives |
 
-Students may propose changes to the title, objectives or scope.
+Students shall write the problem definition, and any change to it, as one shared draft of the whole document. The Batch Leader sends the draft to the Mentor and may withdraw it before the decision.
+
+The Mentor shall approve or return the whole document, with one optional overall comment, and may edit the text before approving.
 
 Such changes shall become official only after Mentor approval.
 
 Until approval, the currently approved values shall remain active.
 
-The system shall retain project-definition change history.
+The system shall retain project-definition change history, including draft revisions, sent versions and decisions.
 
 Problem statements should be unique within the same review venue.
 
@@ -1196,6 +1198,8 @@ Admin's Super User actions shall also be auditable where appropriate.
 
 The Head of Projects/Admin may export relevant data to **Excel and PDF**, including review results, project information and rankings.
 
+A Head of Department may export only an Excel of every Batch on the HoD home page, and an Excel or printable page of one Section's students, for assigned branches, without marks or rankings. Each export is audited.
+
 Manual full system-data export/backup shall be supported.
 
 Automatic backup is not required.
@@ -1231,6 +1235,8 @@ Mentors control their assigned project supervision.
 Reviewers control their assigned independent evaluations.
 
 Students are restricted to their authorised Batch/project information.
+
+A Head of Department sees the Sections of assigned branches, their Mentors, Batches and students, and opens any of those Batches' project pages read-only, released marks included. The HoD contacts Mentors outside the system and exports Excel and printable reports of that scope only (Business Rules §44).
 
 Historical and archived access shall follow academic-year and role rules.
 
@@ -1292,3 +1298,15 @@ The system shall enforce the following essential controls:
 This specification is sufficiently complete to begin **system modelling and design**.
 
 The following items are intentionally left as configuration rather than unresolved requirements: exact review-weightage formula, actual rubric criteria, actual milestone schedules, document checklists, review dates, review venues and semester-specific ranking percentages.
+
+---
+
+## 63. Project Reports Catalogue (Amendment, 21 December 2026)
+
+Ten scoped project reports with shared filters, pagination, Excel export and Print / Save as PDF are added (see `project-reports-plan.md`):
+
+- **Common reports (3)** — **Project Profile** (including overall semester Batch Rank for permitted projects only), **Technology Readiness** (TRL 1–9 grouped counts), and **Achievements** (distinct verified project-linked Papers, Patents, Competitions and Other counts). Available to Mentor, Reviewer, Head of Projects, Admin and HoD.
+- **Performance reports (4)** — Branch-wise, Year-wise, Section-wise and Mentor-wise Performance with 12 agreed measures. Available to Head of Projects, Admin and HoD.
+- **Analysis reports (3)** — Domain-wise, Technology-wise and Project Type Analysis with Projects, Share, Completed, Average TRL and Achievements. Available to Head of Projects, Admin and HoD.
+
+Students receive no access. Multi-role users switching between Mentor and Reviewer see only the selected role's permitted project set. General export (`report.export`) remains restricted to Admin and Head of Projects, standalone Rankings permissions remain unchanged, and HoD exports are audited under `hod.export`.

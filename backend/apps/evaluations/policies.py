@@ -103,7 +103,7 @@ permissions.register(
     scope=[_is_current_evaluator],
     state=[_review_running, _session_started, _editable],
 )
-permissions.register("evaluation.view", roles.ALL_ROLES, scope=[_may_view])
+permissions.register("evaluation.view", roles.NON_HOD_ROLES, scope=[_may_view])
 permissions.register(
     "evaluation.reopen", [roles.ADMIN, roles.HEAD], state=[_review_running, _section_not_released, _submitted]
 )

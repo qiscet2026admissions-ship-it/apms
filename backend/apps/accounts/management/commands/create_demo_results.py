@@ -2,63 +2,32 @@ import datetime
 import random
 
 from django.conf import settings
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
 from apps.academics.models import Faculty
+from apps.accounts import demo_clock
+from apps.accounts.demo_media import handed_in, uploaded
+from apps.accounts.demo_projects import DOSSIERS, for_batch
+from apps.accounts.demo_story import DOCUMENTS, marks_for
 from apps.batches import services as batches
 from apps.batches.models import SectionOffering
 from apps.core import roles
 from apps.evaluations import services as evaluations
 from apps.evaluations.models import Evaluation
+from apps.projects import deliverables
 from apps.projects import services as projects
 from apps.results import services as results
 from apps.reviews import scheduling
 from apps.reviews import services as reviews
-from apps.reviews.models import RubricSection, Venue
+from apps.reviews.models import Venue
 from apps.submissions import services as submissions
 from apps.years.models import AcademicYear
 
-# Session date and evaluation deadline per review number.
-SCHEDULE = {
-    1: (datetime.date(2026, 9, 15), datetime.date(2026, 9, 22)),
-    2: (datetime.date(2026, 9, 29), datetime.date(2026, 10, 3)),
-    3: (datetime.date(2026, 10, 3), datetime.date(2026, 10, 4)),
-}
-DOCUMENTS = {
-    1: ["Presentation slides"],
-    2: ["Presentation slides", "Design document"],
-    3: ["Presentation slides", "Demo video"],
-}
-PROBLEMS = {
-    1: {
-        "title": "Smart Irrigation Scheduler",
-        "description": "Soil-moisture driven irrigation scheduling for the college garden.",
-        "objectives": "1. Collect sensor data\n2. Schedule valves\n3. Water-usage dashboard",
-        "scope": "",
-    },
-    2: {
-        "title": "Campus Bus Tracker",
-        "description": "Live location and arrival estimates for the college buses.",
-        "objectives": "1. GPS units on buses\n2. Arrival estimates per stop\n3. Student mobile view",
-        "scope": "Four routes; Android first.",
-    },
-    3: {
-        "title": "Library Seat Finder",
-        "description": "Shows free reading-room seats using desk occupancy sensors.",
-        "objectives": "1. Occupancy sensing\n2. Seat map\n3. Usage reports for the librarian",
-        "scope": "Main reading room, 120 seats.",
-    },
-    4: {
-        "title": "Canteen Pre-order App",
-        "description": "Order and pay for canteen meals ahead of the lunch break.",
-        "objectives": "1. Menu and ordering\n2. Pickup slots\n3. Daily sales summary for the canteen",
-        "scope": "Main canteen; UPI payments.",
-    },
-}
-FINAL_TRL = {1: 7, 2: 6, 3: 5, 4: 6}
+# Session and evaluation deadline per review number, in days from today.
+SCHEDULE = {1: (-60, -53), 2: (-40, -36), 3: (-20, -19)}
+FINAL_TRL = {number: d["trl"] + 2 for number, d in ((d["batch"], d) for d in DOSSIERS.values())}
 PROGRESS = [
     {
         "work_completed": "Requirements and literature survey done.",
@@ -73,28 +42,11 @@ PROGRESS = [
         "next_action": "Record the demo video; finish the report.",
     },
 ]
-# Batch strength: how well each Batch does overall (0–1).
-STRENGTH = {1: 0.88, 2: 0.74, 3: 0.62, 4: 0.80}
 
 
-def _file(name):
-    return SimpleUploadedFile(name, b"%PDF-1.4\n% APMS demo file\n", content_type="application/pdf")
-
-
-def _pick(rng, top, level):
-    return max(0, min(top, round(top * min(1.0, level + rng.uniform(-0.12, 0.12)))))
-
-
-def _marks(evaluation, rng, strength, ability):
-    marks = {}
-    for section in evaluation.rubric.sections.all():
-        for c in section.criteria.all():
-            if section.kind == RubricSection.Kind.GROUP:
-                marks[(c.pk, None)] = _pick(rng, c.max_marks, strength)
-            else:
-                for member in evaluations.members(evaluation.batch):
-                    marks[(c.pk, member.pk)] = _pick(rng, c.max_marks, ability[member.pk])
-    return marks
+def _strength(batch):
+    dossier = for_batch(batch.number)
+    return dossier["strength"] if dossier else 0.7
 
 
 class Command(BaseCommand):
@@ -121,7 +73,7 @@ class Command(BaseCommand):
             self._prepare(head, sem, offering)
             all_batches = list(offering.batches.select_related("project", "mentor_assignment__faculty__user"))
             ability = {
-                m.pk: min(0.98, STRENGTH[b.number] + rng.uniform(-0.15, 0.12))
+                m.pk: min(0.98, _strength(b) + rng.uniform(-0.15, 0.12))
                 for b in all_batches
                 for m in evaluations.members(b)
             }
@@ -146,12 +98,13 @@ class Command(BaseCommand):
                     break
         offering.refresh_from_db()
         for batch in offering.batches.select_related("project", "mentor_assignment__faculty__user"):
-            values = PROBLEMS.get(batch.number)
-            if values and not batch.project.title:
+            dossier = for_batch(batch.number)
+            if dossier and not batch.project.title:
+                values = {k: v for k, v in dossier["definition"].items() if v}
                 projects.define(batch.mentor_assignment.faculty.user, batch.project, values)
 
     def _run_review(self, head, review, offering, all_batches, reviewer, rng, ability):
-        session_date, deadline = SCHEDULE[review.number]
+        session_date, deadline = (demo_clock.day(n) for n in SCHEDULE[review.number])
         far = timezone.localdate() + datetime.timedelta(days=30)  # open while marks go in
         reviews.update_settings(
             head,
@@ -184,8 +137,8 @@ class Command(BaseCommand):
         for batch in all_batches:
             leader = (batch.leader or evaluations.members(batch)[0].enrollment.student).user
             for document in review.documents.all():
-                name = document.name.lower().replace(" ", "-")
-                evaluations.upload(leader, review, batch, document, _file(f"{name}.pdf"))
+                upload = uploaded(batch.project, document.name, review.number)
+                evaluations.upload(leader, review, batch, document, upload)
             people = evaluations.members(batch)
             for kind, user in (
                 (Evaluation.Kind.MENTOR, batch.mentor_assignment.faculty.user),
@@ -198,7 +151,7 @@ class Command(BaseCommand):
                 evaluation = evaluations.get_or_start(user, review, batch, kind)
                 # One student misses Review 2; both evaluators record it.
                 absent = [people[-1].pk] if review.number == 2 and batch.number == 2 else []
-                evaluations.submit(user, evaluation, _marks(evaluation, rng, STRENGTH[batch.number], ability), absent)
+                evaluations.submit(user, evaluation, marks_for(evaluation, rng, _strength(batch), ability), absent)
 
         results.release(head, review, offering)
         # Back-date the deadline to when this review really closed.
@@ -212,13 +165,36 @@ class Command(BaseCommand):
 
     def _finish(self, batch):
         project, mentor = batch.project, batch.mentor_assignment.faculty.user
-        for row in projects.milestone_rows(project):
-            if not row.is_approved:
-                projects.approve_milestone(mentor, row)
-        projects.set_trl(mentor, project, FINAL_TRL[batch.number])
         leader = (batch.leader or evaluations.members(batch)[0].enrollment.student).user
+        self._approve_milestones(mentor, leader, project)
+        projects.set_trl(mentor, project, min(9, FINAL_TRL.get(batch.number, 6)))
         submission = submissions.submission_for(project)
         for item, _ in submissions.checklist(submission):
-            submissions.upload(leader, project, item, _file(f"{item.item_name.lower().replace(' ', '-')}.pdf"))
+            submissions.upload(leader, project, item, uploaded(project, item.item_name))
         submissions.submit(leader, project)
         submissions.approve(mentor, project)
+
+    def _approve_milestones(self, mentor, leader, project):
+        """Accept the project notes where the milestone asks for a file, then approve in order."""
+        while True:
+            pending = next((row for row in projects.milestone_rows(project) if not row.is_approved), None)
+            if pending is None:
+                return
+            requirements = list(pending.definition.requirements.order_by("sequence_no"))
+            if not requirements:
+                projects.approve_milestone(mentor, pending)
+                continue
+            for requirement in requirements:
+                deliverables.save_item(
+                    leader,
+                    pending,
+                    requirement.pk,
+                    **handed_in(project, requirement),
+                    revision=0,
+                )
+            submission = deliverables.submit_version(leader, pending)
+            outcomes = {
+                item.requirement_id: {"outcome": "ACCEPTED", "feedback": "Specific enough to accept."}
+                for item in submission.items.all()
+            }
+            deliverables.decide(mentor, submission, "approve", outcomes=outcomes)

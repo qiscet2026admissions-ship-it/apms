@@ -88,6 +88,10 @@ def may_view_photo(user, record_):
         return False
     if student.user_id == user.pk or user.pk in _mentors_of(student):
         return True
+    from apps.batches import hod_scope
+
+    if hod_scope.permits_student(user, student):  # the students of a project the HoD may open
+        return True
     return ReviewerAssignment.objects.filter(
         reviewer__user=user,
         batch__members__enrollment__student=student,

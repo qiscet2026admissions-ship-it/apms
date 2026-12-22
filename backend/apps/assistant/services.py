@@ -72,6 +72,7 @@ How to answer:
 ROLE_NAMES = {
     roles.ADMIN: "Admin",
     roles.HEAD: "Head of Projects",
+    roles.HOD: "Head of Department",
     roles.MENTOR: "Mentor",
     roles.REVIEWER: "Reviewer",
     roles.STUDENT: "Student",

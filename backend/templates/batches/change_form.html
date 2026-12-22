@@ -1,12 +1,16 @@
 {% extends "base.html" %}
 {% load apms %}
+{% block page_class %} batch-screen{% endblock %}
 {% block title %}{{ title }}{% endblock %}
-{% block pretitle %}<a href="{% url 'batches:board' batch.offering_id %}">{{ batch.offering }}</a> · Batch {{ batch.number }}{% endblock %}
+{% block pretitle %}<a href="{{ board_url }}">{{ batch.offering }}</a>{% endblock %}
 {% block page_title %}{{ title }}{% endblock %}
 {% block content %}
-<form method="post" class="card" style="max-width:36rem">
+<form method="post" class="card batch-action">
   {% csrf_token %}
+  {% include "batches/_action_head.html" %}
+  {% include "batches/_current.html" %}
   <div class="card-body">
+    {% if blocked %}<p class="mb-0">{{ blocked }}</p>{% else %}
     {% if form_hint %}<p class="text-secondary">{{ form_hint }}</p>{% endif %}
     {% include "includes/form_errors.html" %}
     {% for field in form %}
@@ -17,10 +21,48 @@
       {% for error in field.errors %}<div class="text-danger small" role="alert">{{ error }}</div>{% endfor %}
     </div>
     {% endfor %}
+    {% endif %}
   </div>
-  <div class="card-footer d-flex justify-content-between gap-2">
-    <a href="{% url 'batches:board' batch.offering_id %}" class="btn">Cancel</a>
-    <button class="btn btn-primary">{{ submit_label }}</button>
+  <div class="card-footer d-flex justify-content-end gap-2">
+    <a href="{{ board_url }}" class="btn">Cancel</a>
+    {% if not blocked %}<button class="btn btn-primary">{{ submit_label }}</button>{% endif %}
   </div>
 </form>
+{% if find %}
+<section class="card batch-action mt-3" id="find-student" aria-labelledby="find-student-title">
+  <div class="card-header"><h2 class="card-title" id="find-student-title">Find a missing student</h2></div>
+  <div class="card-body">
+    <form method="get" action="#find-student">
+      <input type="hidden" name="view" value="{{ section_view }}">
+      {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+      <label class="form-label" for="find-roll">Roll number</label>
+      <div class="d-flex gap-2"><input class="form-control" id="find-roll" name="roll" value="{{ roll }}" maxlength="100" required><button class="btn">Find</button></div>
+    </form>
+    {% if found %}
+    <div class="find-result" role="status">
+      <p>{{ found.text }}</p>
+      {% if found.action %}<a class="btn btn-primary" href="{{ found.action.href }}">{{ found.action.label }}</a>{% endif %}
+      {% if found.pull or found.report %}
+      <form method="post" action="{% url "batches:find_action" batch.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="roll" value="{{ roll }}">
+        <input type="hidden" name="section_view" value="{{ section_view }}">
+        {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+        {% if found.leaders %}
+        <label class="form-label required" for="find-leader">New Leader of Batch {{ found.leader_of }}</label>
+        <select class="form-select" id="find-leader" name="replacement" required>
+          <option value="">Choose</option>
+          {% for e in found.leaders %}<option value="{{ e.pk }}">{{ e.student.roll_number }} · {{ e.student.user.full_name }}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <label class="form-label required" for="find-reason">Reason</label>
+        <input class="form-control" id="find-reason" name="reason" maxlength="300" required>
+        <button class="btn btn-primary">{% if found.pull %}{{ found.label }}{% else %}Send to Admin{% endif %}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
 {% endblock %}

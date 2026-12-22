@@ -1,0 +1,23 @@
+<li class="batch-hit batch-result-row">
+  <div>
+    {% firstof row.title row.student.user.full_name as hit_title %}
+    <a class="fw-semibold" href="{{ row.actions.0.href }}" aria-label="Open {{ hit_title }}">{{ hit_title }}</a>
+    {% if row.student %}
+      <span class="member-roll ms-1">{{ row.student.roll_number }}</span>
+      {% if row.batch.leader_id == row.student.pk %}<span class="small text-secondary ms-1">Leader</span>{% endif %}
+    {% endif %}
+    <div class="small text-secondary">
+      {{ row.offering }}
+      {% if row.student and row.batch %} · Batch {{ row.batch.number }}{% elif row.student %} · Unassigned{% endif %}
+      {% if row.batch and not row.student %}
+        {% if row.batch.project.title %} · {{ row.batch.project.title }}{% endif %}
+      {% endif %}
+      {% if row.batch %} · {{ row.batch.mentor_assignment.faculty.user.full_name }}{% endif %}
+    </div>
+  </div>
+  {% if row.actions|length > 1 %}
+  <div class="batch-hit-actions">
+    {% include "batches/_row_actions.html" with actions=row.actions|slice:"1:" student=row.student only %}
+  </div>
+  {% endif %}
+</li>

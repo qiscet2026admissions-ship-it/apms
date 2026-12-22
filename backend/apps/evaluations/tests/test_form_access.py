@@ -85,8 +85,8 @@ def test_progress_card_shows_milestones_and_trl_against_the_review(client, publi
     p["r1"].expected_trl = 5
     p["r1"].save(update_fields=["expected_trl"])
     html = _form(client, p["shah"], p)
-    card = html.split('id="eval-progress"', 1)[1].split("</div>\n  </div>", 1)[0]
-    assert "M1" in card and "TRL 1" in card and "expected 5" in card and "text-warning" in card
+    card = html.split('id="eval-progress"', 1)[1].split('id="eval-files"', 1)[0]
+    assert 'class="eval-ms-no">M1' in card and "TRL 1" in card and "expected 5" in card and "text-warning" in card
 
 
 def test_only_reviewers_get_the_challenge_link_and_mentors_get_the_project_link(client, published):  # noqa: F811
@@ -97,9 +97,17 @@ def test_only_reviewers_get_the_challenge_link_and_mentors_get_the_project_link(
     assert "Update on the project page" in mentor
 
 
-def test_documents_stay_openable_on_a_submitted_evaluation():
-    css = open(finders.find("css/app.css"), encoding="utf-8").read()
-    assert "fieldset:disabled .doc-actions .btn { pointer-events: auto; opacity: 1; }" in css
+def test_documents_stay_openable_on_a_submitted_evaluation(client, published):  # noqa: F811
+    from apps.evaluations.tests.test_evaluations import full_marks
+
+    p = published
+    doc = p["r1"].documents.get(name="Slides")
+    services.upload(p["students"][0], p["r1"], p["b1"], doc, upload())
+    ev = services.get_or_start(p["shah"], p["r1"], p["b1"], "REVIEWER")
+    services.submit(p["shah"], ev, full_marks(ev), [])
+    html = _form(client, p["shah"], p)
+    assert html.index('id="eval-evidence"') < html.index("data-doc-view") < html.index("<fieldset disabled>")
+    assert "This evaluation is submitted and locked." in html
 
 
 def test_dialog_buttons_get_touch_height():
@@ -111,21 +119,17 @@ def test_dialog_buttons_get_touch_height():
 # ------------------------------------------------------------------ phone order and Progress summary
 
 
-def test_the_marks_then_files_then_the_side_cards_in_the_markup(client, review_world):
-    """Reading and focus order follow the drawn order (marks and Submit first, then Files and the side cards);
-    no CSS `order` moves cards away from it."""
+def test_evidence_disclosure_precedes_the_marksheet_and_starts_closed(client, review_world):
     html = _page(client, review_world)
+    evidence = html.split('<details class="eval-evidence"', 1)[1].split(">", 1)[0]
+    assert " open" not in evidence
     assert (
-        html.index('class="eval-main"')
+        html.index('id="eval-evidence"')
+        < html.index('id="eval-files"')
         < html.index("eval-marks")
         < html.index("eval-finish")
-        < html.index("eval-files")
-        < html.index("eval-attendance")
+        < html.index("eval-completion")
     )
-    css = open(finders.find("css/app.css"), encoding="utf-8").read()
-    assert ".eval-layout .eval-files { order" not in css and ".eval-layout .eval-marks { order" not in css
-    # From lg the grid puts the side cards beside the marks.
-    assert ".eval-layout > .eval-main { grid-column: 1; grid-row: 1 / -1; }" in css
 
 
 def test_two_columns_and_header_search_need_room_measured_in_text_size(client, review_world):
@@ -136,10 +140,10 @@ def test_two_columns_and_header_search_need_room_measured_in_text_size(client, r
     assert 'class="header-search-form me-3" role="search"' in html and "d-lg-flex me-3" not in html
     css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".eval-form { container: eval-form / inline-size; }" in css
-    assert "@container eval-form (min-width: 44rem)" in css
+    assert "@container eval-form (max-width: 42rem)" in css
+    assert "@container eval-sheet (min-width: 60rem)" in css
     assert "@container header-bar (min-width: 44rem) { .header-search-form { display: flex; } }" in css
-    assert "72%, black); display: flex; flex-wrap: wrap; align-items: center;" in css
-    assert ".eval-project-title { flex: 1 1 12rem; min-width: 0;" in css
+    assert ".eval-project-line { display: flex; flex-wrap: wrap;" in css
 
 
 def test_icon_glyphs_are_hidden_from_the_accessible_name(client, published):  # noqa: F811
@@ -153,12 +157,10 @@ def test_icon_glyphs_are_hidden_from_the_accessible_name(client, published):  # 
     assert all('aria-hidden="true"' in s.split("</i>")[0] for s in page.split('class="nav-link-icon')[1:])
 
 
-def test_autosave_reason_is_announced():
-    from django.template.loader import get_template
-
-    src = open(get_template("evaluations/form.html").origin.name, encoding="utf-8").read()
-    assert "alert.setAttribute('role', 'alert');" in src and "alert.textContent = res.error;" in src
-    assert "'<div class=\"alert alert-danger\">' + res.error" not in src
+def test_autosave_reason_is_announced(client, review_world):
+    assert 'id="autosave-error" role="alert"' in _page(client, review_world)
+    js = open(finders.find("js/evaluation-sheet.js"), encoding="utf-8").read()
+    assert "saveError.textContent = problem" in js
 
 
 def test_progress_folds_into_one_line_at_every_width(client, published):  # noqa: F811
@@ -203,10 +205,9 @@ def test_sidebar_brand_sits_inside_a_landmark(client, published):  # noqa: F811
 
 def test_remaining_touch_targets_are_44px():
     css = open(finders.find("css/app.css"), encoding="utf-8").read()
-    assert (
-        ".eval-attendance .form-check, .doc-actions .btn, .eval-progress .card-footer a, "
-        ".eval-register .card-footer a, .eval-finish .btn" in css
-    )
+    assert ".eval-evidence-actions > *, .eval-completion .btn, .photo-remove" in css
+    assert ".doc-actions .btn, .eval-progress .card-footer a, .eval-register .card-footer a" in css
+    assert ".eval-sheet .eval-ab { min-width: 2.75rem; }" in css
 
 
 # ------------------------------------------------------------------ code review fixes
@@ -226,10 +227,8 @@ def test_next_after_submit_stays_with_the_same_kind_of_work(review_world, head):
 
 
 def test_typed_marks_are_saved_when_the_page_is_left_mid_pause():
-    from django.template.loader import get_template
-
-    source = get_template("evaluations/form.html").template.source
-    assert "addEventListener('pagehide'" in source and "keepalive" in source
+    js = open(finders.find("js/evaluation-sheet.js"), encoding="utf-8").read()
+    assert "addEventListener('pagehide'" in js and "keepalive: true" in js
 
 
 def test_only_saving_forms_switch_off_the_leave_warning():
@@ -295,10 +294,8 @@ def test_photos_are_cached_privately(make_user, file_root):
 
 def test_large_text_and_phone_labels_wrap():
     css = open(finders.find("css/app.css"), encoding="utf-8").read()
-    assert (
-        ".eval-grid tbody td[data-label], .eval-grid td[data-label]::before, "
-        ".eval-group tbody td:first-child { white-space: normal; }" in css
-    )
+    assert ".eval-grid .eval-mark-cell { white-space: normal; overflow-wrap: anywhere; }" in css
+    assert ".eval-group-mark label { font-weight: 600; overflow-wrap: anywhere; }" in css
     assert ".page-header .page-title { font-size: 1.625rem; flex-wrap: wrap;" in css
     assert ".eval-other .card-header { flex-wrap: wrap;" in css
 
@@ -326,11 +323,9 @@ def test_link_buttons_answer_space():
 
 
 def test_autosave_tells_a_signed_out_user_apart_from_a_lost_connection():
-    from django.template.loader import get_template
-
-    source = get_template("evaluations/form.html").template.source
-    assert "Signed out — sign in again in a new tab; these marks are not saved yet" in source
-    assert "Not saved — try again" in source and "r.redirected" in source
+    js = open(finders.find("js/evaluation-sheet.js"), encoding="utf-8").read()
+    assert "Your session ended. Sign in again in a new tab and retry." in js and "response.redirected" in js
+    assert "Check your connection and retry." in js
 
 
 def test_the_form_reads_the_documents_once(client, review_world, monkeypatch):
@@ -370,19 +365,18 @@ def test_round1_touch_and_focus_css():
     css = open(finders.find("css/app.css"), encoding="utf-8").read()
     assert ".navbar-vertical .navbar-toggler:focus-visible { outline: 2px solid #fff;" in css
     assert ".eval-register .card-footer a" in css
-    assert ".eval-attendance .form-check { min-width: 2.75rem; justify-content: center; }" in css
+    assert ".eval-sheet .eval-ab { min-width: 2.75rem; }" in css
     assert ".card-table > tbody:last-child > tr:last-child > th { border-bottom-width: 0; }" in css
 
 
-def test_the_reviewers_scores_sit_with_the_side_cards_after_the_marks(client, published):  # noqa: F811
-    """On one column the Reviewer's scores (which decide AB at review) sit with the side cards, after the marks."""
+def test_the_reviewers_submitted_scores_sit_in_mentors_evidence_panel(client, published):  # noqa: F811
     from apps.evaluations.tests.test_evaluations import full_marks
 
     p = published
     ev = services.get_or_start(p["shah"], p["r1"], p["b1"], "REVIEWER")
     services.submit(p["shah"], ev, full_marks(ev), [])
     html = _form(client, p["kumar"], p, "mentor")
-    assert html.index('class="eval-main"') < html.index("eval-attendance") < html.index("eval-other")
+    assert html.index('id="eval-evidence"') < html.index("eval-other") < html.index('id="eval-form"')
 
 
 # ------------------------------------------------------------------ round 3
@@ -405,18 +399,16 @@ def test_the_progress_register_title_is_a_heading(client, review_world):
     assert '<h2 class="card-title">Progress register</h2>' in summary and "1 entry" in summary
 
 
-def test_ab_and_score_stay_together_beside_the_name(client, review_world):
+def test_ab_and_status_have_their_own_columns(client, review_world):
     html = _page(client, review_world)
-    # AB sits beside each student's marks, with their share and total; the sidebar list is gone.
-    assert "eval-att-name" not in html and 'class="form-check-input absent-mirror' in html
-    assert "data-score=" in html and "data-total=" in html
-    css = open(finders.find("css/app.css"), encoding="utf-8").read()
-    assert ".eval-attendance .eval-att-name { flex: 1 1 8rem; min-width: 0; }" in css
+    row = html.split("<tr data-row=", 1)[1].split("</tr>", 1)[0]
+    assert row.index("eval-student-identity") < row.index('name="absent"') < row.index("score-input")
+    assert row.index("score-input") < row.index("data-student-status")
 
 
 def test_phone_marks_go_to_one_column_with_large_text():
     css = open(finders.find("css/app.css"), encoding="utf-8").read()
-    assert ".eval-grid td[data-label] { flex: 1 1 max(calc(50% - .5rem), 9rem); }" in css
+    assert ".eval-grid td[data-label] { flex: 1 1 max(calc(50% - .5rem), min(100%, 9rem)); }" in css
 
 
 def test_the_reviewers_remarks_keep_their_line_breaks(client, published):  # noqa: F811
@@ -432,7 +424,7 @@ def test_the_reviewers_remarks_keep_their_line_breaks(client, published):  # noq
 
 def test_empty_marks_and_ab_boxes_have_a_visible_boundary():
     css = open(finders.find("css/app.css"), encoding="utf-8").read()
-    assert ".score-input:enabled:not(:focus):not(.is-invalid), .eval-attendance .absent-toggle:enabled" in css
+    assert ".score-input:enabled:not(:focus):not(.is-invalid), .eval-ab input:enabled" in css
     assert ".student-avatar-none { color: var(--tblr-secondary);" in css
 
 
@@ -443,12 +435,27 @@ def test_remarks_box_has_a_visible_boundary():
     assert rule.endswith("{ border-color: oklch(0.62 0 0); }")
 
 
-def test_phone_score_lines_carry_the_server_score(client, review_world):
-    html = _page(client, review_world)
-    member = services.members(review_world["b1"])[0]
-    marker = f'class="small">Reviewer marks <strong data-score="{member.pk}">'
-    share = html.split(marker, 1)[1].split("</strong>", 1)[0]
-    assert share != ""
+def test_student_score_appears_after_all_applicable_marks_are_saved(client, review_world):
+    w = review_world
+    reviewer = w["shah"].user
+    ev = services.get_or_start(reviewer, w["r1"], w["b1"], "REVIEWER")
+    first, second, *_ = services.members(w["b1"])
+    individual, group = ev.rubric.sections.all()
+    own_marks = {(c.pk, first.pk): n for c, n in zip(individual.criteria.all(), [4, 8, 8, 5], strict=True)}
+    group_marks = {(c.pk, None): n for c, n in zip(group.criteria.all(), [4, 8, 8, 5], strict=True)}
+
+    def row(html, member):
+        return html.split(f'data-student-status="{member.pk}"', 1)[1].split("</td>", 1)[0]
+
+    services.save_draft(reviewer, ev, own_marks, [second.pk])
+    html = _page(client, w)
+    assert "Waiting for group marks" in row(html, first) and "Waiting for group marks" in row(html, second)
+    assert '<span data-remaining aria-live="polite">8 marks left</span>' in html
+    services.save_draft(reviewer, ev, own_marks | group_marks, [second.pk])
+    html = _page(client, w)
+    assert f'<span data-score="{first.pk}">5</span>/6' in row(html, first)
+    assert f'<span data-score="{second.pk}">3</span>/6' in row(html, second)
+    assert "4 marks left" in html and 'data-eval-submit hidden' in html
 
 
 # ------------------------------------------------------------------ shared header user menu and Milestones cue
@@ -485,18 +492,13 @@ def test_the_milestones_show_hide_cue_stays_out_of_the_summary_name():
 
 
 def test_ab_toggle_holds_typed_marks_instead_of_erasing_them():
-    from django.template.loader import get_template
-
-    src = open(get_template("evaluations/form.html").origin.name, encoding="utf-8").read()
-    body = src.split("function applyAbsence()", 1)[1].split("function send(", 1)[0]
-    assert "if (ab) el.value = '';" not in body
-    assert "el.dataset.held = el.value" in body and "el.value = el.dataset.held" in body
+    js = open(finders.find("js/evaluation-sheet.js"), encoding="utf-8").read()
+    assert "field.dataset.held = field.value" in js and "field.value = field.dataset.held" in js
 
 
-def test_register_link_stays_on_one_line_for_its_touch_area():
-    css = open(finders.find("css/app.css"), encoding="utf-8").read()
-    rule = next(line for line in css.splitlines() if line.startswith(".eval-register-line a {"))
-    assert "white-space: nowrap" in rule
+def test_the_evidence_panel_has_a_shortcut_to_its_files(client, review_world):
+    html = _page(client, review_world)
+    assert 'href="#eval-files" class="small" data-open-files>Files</a>' in html and 'id="eval-files"' in html
 
 
 def test_register_title_wraps_beside_its_chevron():

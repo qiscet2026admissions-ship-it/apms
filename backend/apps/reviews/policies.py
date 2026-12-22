@@ -1,5 +1,7 @@
+from django.core.exceptions import ObjectDoesNotExist
+
 from apps.core import permissions, roles
-from apps.core.permissions import deny
+from apps.core.permissions import ActionNotAllowed, can, deny, require
 
 MANAGERS = [roles.ADMIN, roles.HEAD]
 
@@ -31,10 +33,40 @@ permissions.register("review.configure", MANAGERS, state=[_semester_editable, _r
 permissions.register("review.view_config", [roles.ADMIN, roles.HEAD, roles.MENTOR, roles.REVIEWER])
 
 
+def coordinator_year_ids(user):
+    """Programme years this user currently coordinates, or an empty set."""
+    from apps.batches.models import YearCoordinator
+
+    try:
+        faculty = user.faculty
+    except (AttributeError, ObjectDoesNotExist):
+        return set()
+    return set(YearCoordinator.objects.filter(faculty=faculty, active=True).values_list("year_id", flat=True))
+
+
+def allow_timetable(actor, review, offering, action):
+    """Head and Admin pass through their existing permission. A coordinator of the Section's year
+    may write only while that Section is unpublished. Anyone else is refused by the Head permission.
+    """
+    if can(actor, action, review):
+        return
+    if offering.year_id not in coordinator_year_ids(actor):
+        require(actor, action, review)
+    for check in (_semester_editable, _review_not_completed):
+        result = check(actor, review)
+        if result is not None:
+            raise ActionNotAllowed(result.reason)
+    if review.is_published_for(offering):
+        raise ActionNotAllowed(
+            f"{review.name} is already scheduled for {offering}. The Head of Projects can still change it."
+        )
+
+
 def section_ids_for(user, review):
     """Ids of the Sections of `review` a user works in, or None when they see every Section (Head, Admin).
 
     A Mentor works in Sections they actively mentor; a Reviewer in Sections where they review a Batch.
+    A coordinator also sees every Section of the programme years they are assigned.
     """
     if user.has_role(roles.HEAD) or user.has_role(roles.ADMIN):
         return None
@@ -44,7 +76,10 @@ def section_ids_for(user, review):
         semester=review.semester_id, mentor_assignments__active=True, mentor_assignments__faculty__user=user
     ).values_list("pk", flat=True)
     reviewed = review.reviewer_assignments.filter(reviewer__user=user).values_list("batch__offering_id", flat=True)
-    return set(mentored) | set(reviewed)
+    coordinated = SectionOffering.objects.filter(
+        semester=review.semester_id, year_id__in=coordinator_year_ids(user)
+    ).values_list("pk", flat=True)
+    return set(mentored) | set(reviewed) | set(coordinated)
 
 
 def _works_in_section(user, target):

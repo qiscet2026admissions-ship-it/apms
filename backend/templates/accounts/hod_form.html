@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block pretitle %}<a href="{% url 'accounts:hod_list' %}">Heads of Department</a>{% endblock %}
+{% block title %}{% if creating %}Appoint Head of Department{% else %}Manage HoD Branches{% endif %}{% endblock %}
+{% block page_title %}{% if creating %}Appoint Head of Department{% else %}{{ appointment.faculty.user.full_name }} ({{ appointment.user.login_id }}){% endif %}{% endblock %}
+{% block page_meta %}{% if not creating %}{{ appointment.faculty.employee_id }} · {{ appointment.faculty.department.code }}{% if not appointment.user.is_active %} · Account disabled{% elif appointment.faculty.status != "ACTIVE" %} · Faculty record {{ appointment.faculty.get_status_display|lower }}{% elif appointment.user.must_change_password %} · Has not changed the initial password{% endif %}{% endif %}{% endblock %}
+{% block page_actions %}{% if not creating and may_reset_password %}<a href="{% url 'accounts:reset_password' appointment.user.pk %}" class="btn">Reset password</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:48rem">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.snapshot }}
+    <div class="card-body">
+      {% include "includes/form_errors.html" %}
+
+      {% if pending_transfers %}
+        <div class="alert alert-warning" role="alert">
+          <h3 class="alert-title">Confirm branch handover</h3>
+          <p class="mb-2">These branches move now, and their current HoD loses access to them.</p>
+          <ul class="mb-0">
+            {% for item in pending_transfers %}
+              <li><strong>{{ item.branch.code }} ({{ item.branch.name }})</strong> — currently {{ item.previous.faculty.user.full_name }} ({{ item.previous.user.login_id }})</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      {% if creating %}
+        {% with field=form.faculty %}{% include "includes/field.html" %}{% endwith %}
+        <div class="row">
+          <div class="col-md-6">{% with field=form.login_id %}{% include "includes/field.html" %}{% endwith %}</div>
+          <div class="col-md-6">{% with field=form.initial_password %}{% include "includes/field.html" %}{% endwith %}</div>
+        </div>
+      {% endif %}
+
+      <div class="mb-2">
+        <div class="form-label{% if creating %} required{% endif %}">Branches</div>
+        {% if not creating %}<div class="form-hint mb-2">With no branch ticked, this account has no access.</div>{% endif %}
+        {% if form.branches.errors %}
+          <div class="invalid-feedback d-block mb-2">{% for error in form.branches.errors %}{{ error }}{% endfor %}</div>
+        {% endif %}
+      </div>
+
+      <div class="list-group">
+        {% for row in branch_rows %}
+          <label class="list-group-item d-flex align-items-start gap-2">
+            <input class="form-check-input m-0 mt-1" type="checkbox" name="branches" value="{{ row.branch.pk }}"{% if row.checked %} checked{% endif %}>
+            <span class="flex-fill">
+              <span class="fw-medium">{{ row.branch.code }}</span> {{ row.branch.name }}{% if row.branch.department.code != row.branch.code %} <span class="small text-secondary">· {{ row.branch.department.code }} department</span>{% endif %}
+              {% if row.owner and not row.is_current_target %}<span class="d-block small text-warning">HoD: {{ row.owner.faculty.user.full_name }} ({{ row.owner.user.login_id }})</span>{% endif %}
+            </span>
+          </label>
+        {% empty %}
+          <div class="list-group-item text-secondary">No branches available.</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card-footer d-flex gap-2">
+      <a href="{% url 'accounts:hod_list' %}" class="btn">Cancel</a>
+      {% if pending_transfers %}
+        <button type="submit" name="confirm_transfer" value="1" class="btn btn-warning ms-auto">Confirm transfer and save</button>
+      {% else %}
+        <button type="submit" class="btn btn-primary ms-auto">{% if creating %}Appoint HoD{% else %}Save{% endif %}</button>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

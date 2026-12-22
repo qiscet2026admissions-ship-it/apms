@@ -30,7 +30,7 @@ left out when no one on the page is. Below sm/md the Department and the tags fol
           <td class="text-nowrap"><a href="{% url 'academics:faculty_edit' f.pk %}">{{ f.employee_id }}</a></td><td>{{ f.user.full_name }}{% if f.status != "ACTIVE" %} <span class="text-nowrap">{% status_badge f.get_status_display %}</span>{% endif %}
             <div class="d-md-none small text-secondary"><span class="d-sm-none">{{ f.department.code }}{% if f.role_tags %} · {% endif %}</span>{{ f.role_tags|join:", " }}</div></td><td class="d-none d-sm-table-cell">{{ f.department.code }}</td>
           {% if show_roles %}<td class="d-none d-md-table-cell">{% for r in f.role_tags %}<span class="badge bg-secondary-lt me-1">{{ r }}</span>{% endfor %}</td>{% endif %}
-          <td class="text-end">{% include "academics/_person_actions.html" with edit_url="academics:faculty_edit" status_url="academics:faculty_status" pk=f.pk user_id=f.user_id name=f.user.full_name %}</td>
+          <td class="text-end">{% include "academics/_person_actions.html" with edit_url="academics:faculty_edit" status_url="academics:faculty_status" correct_url="academics:faculty_correct" pk=f.pk user_id=f.user_id name=f.user.full_name %}</td>
         </tr>
       {% empty %}
         <tr><td colspan="5" class="text-center text-secondary py-4">No faculty found</td></tr>

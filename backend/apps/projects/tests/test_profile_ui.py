@@ -26,7 +26,7 @@ def test_invalid_profile_keeps_values_and_links_errors_to_fields(client, section
     for name, value in data.items():
         if name != "action":
             assert str(response.context["profile_form"][name].value()) == str(value)
-    assert '<details class="disclosure" id="project-profile" open>' in html
+    assert 'id="project-profile" open>' in html
     control = re.search(rf'<input[^>]*name="{field}"[^>]*>', html).group()
     assert 'aria-invalid="true"' in control and f'aria-describedby="id_{field}_error"' in control
     assert f'id="id_{field}_error"' in html
@@ -38,19 +38,19 @@ def test_invalid_profile_keeps_values_and_links_errors_to_fields(client, section
     assert project.technologies == "" and project.industry_partner == ""
 
 
-def test_optional_profile_is_collapsed_until_problem_complete(client, section, batch):
+def test_optional_profile_stays_folded_beside_the_problem(client, section, batch):
     client.force_login(section["students"][0].user)
     project = batch.project
     url = reverse("projects:detail", args=[project.pk]) + "?tab=problem"
     html = client.get(url).content.decode()
-    assert '<details class="disclosure" id="project-profile">' in html
-    assert '<span class="h4 m-0">Project profile</span><span class="small text-secondary">Optional</span>' in html
-    assert "Profile changes take effect when you save." in html
+    assert 'id="project-profile">' in html and 'id="project-profile" open' not in html
+    assert 'Project profile<span class="ms-fold-meta">Optional</span>' in html
+    assert "Profile changes take effect when you save. They need no approval." in html
     assert '<button class="btn">Save Profile</button>' in html
-    assert html.count("data-unsaved-peers") == 2 and "js/unsaved.js" in html
+    assert html.count("data-unsaved-peers") == 1 and "js/unsaved.js" in html  # the draft saves itself
     project.title, project.description, project.objectives = "Title", "Description", "Objectives"
     project.save()
-    assert '<details class="disclosure" id="project-profile" open>' in client.get(url).content.decode()
+    assert 'id="project-profile" open' not in client.get(url).content.decode()
 
 
 def test_read_only_problem_and_profile_hide_empty_values(client, head, batch):

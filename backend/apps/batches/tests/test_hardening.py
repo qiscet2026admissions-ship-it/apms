@@ -62,7 +62,7 @@ def test_list_marks_sections_of_a_semester_not_started(client, semester_two, sem
     services.assign_mentor(head, semester, m["years"][4], m["cse"], m["sections"]["II"], rao)  # a second Section
     client.force_login(s["mentor"])
     html = client.get(reverse("batches:formation")).content.decode()
-    assert "Semester II</h2>" in html and html.count("Not started") == 1
+    assert "Semester II · Not started" in html and html.count("Not started") == 1
 
 
 def test_once_the_semester_starts_students_join_and_formation_opens(semester_two):
@@ -91,7 +91,8 @@ def test_leader_choice_is_hidden_only_once_the_script_runs(client, section):
     with open("static/css/app.css") as f:
         css = f.read()
     assert ".is-enhanced .pick-row:not(.is-picked) .pick-leader { visibility: hidden; }" in css
-    assert ":has(" not in css  # works in browsers without :has() too
+    # The picker remains usable in browsers without :has(). Other components can use it.
+    assert all(":has(" not in rule for rule in css.split("}") if ".pick-leader" in rule)
     with open("static/js/batch-picker.js") as f:
         assert "classList.add('is-enhanced')" in f.read()
 

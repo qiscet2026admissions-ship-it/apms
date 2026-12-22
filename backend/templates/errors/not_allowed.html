@@ -5,7 +5,10 @@
 <div class="card">
   <div class="card-body">
     <p>{{ reason }}</p>
-    <a href="{% url 'dashboard:home' %}" class="btn">Back to Dashboard</a>
+    <div class="btn-list">
+      {% if recovery_url %}<a href="{{ recovery_url }}" class="btn btn-primary">{{ recovery_label|default:"Back" }}</a>{% endif %}
+      <a href="{% url 'dashboard:home' %}" class="btn">Back to Dashboard</a>
+    </div>
   </div>
 </div>
 {% endblock %}

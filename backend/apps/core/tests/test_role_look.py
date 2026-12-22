@@ -11,6 +11,7 @@ from apps.core import roles
     [
         (roles.ADMIN, "admin", "shield-lock"),
         (roles.HEAD, "head", "briefcase"),
+        (roles.HOD, "hod", "building-arch"),
         (roles.MENTOR, "mentor", "school"),
         (roles.REVIEWER, "reviewer", "clipboard-check"),
         (roles.STUDENT, "student", "backpack"),
@@ -25,9 +26,16 @@ def test_every_page_carries_the_roles_look(client, make_user, role, theme, icon)
     assert f"ti-{icon}" in chip[0] and roles.LABELS[role] in "".join(chip)
 
 
+def test_admin_lists_keep_a_light_header():
+    """Admin works down long registers. The header is light ink on a pale band, not white on slate."""
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
+    assert "body.role-admin .card-table thead th" in css
+    assert "background: #f8fafc !important" in css
+
+
 def test_each_role_has_its_own_accent():
     css = open(finders.find("css/app.css")).read()
-    for theme in ("admin", "head", "mentor", "reviewer", "student"):
+    for theme in ("admin", "head", "hod", "mentor", "reviewer", "student"):
         assert f".role-{theme} {{ --role:" in css, theme
     active = (
         ".navbar-vertical .nav-item.active > .nav-link, .navbar-vertical .nav-link.active "
