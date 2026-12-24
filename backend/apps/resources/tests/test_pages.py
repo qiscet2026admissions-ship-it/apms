@@ -201,8 +201,7 @@ def test_catalog_paginates_with_uncapped_pins_first(client, head, save_resource)
 
 def test_resources_menu_entries():
     url = reverse("resources:list")
-    groups = {roles.ADMIN: "Records", roles.HEAD: "Share", roles.MENTOR: "Explore", roles.STUDENT: ""}
-    for role, group in groups.items():
+    for role in (roles.ADMIN, roles.HEAD, roles.MENTOR, roles.STUDENT):
         entry = next(entry for entry in menu_for(role, url) if entry["href"] == url)
-        assert entry["group"] == group and entry["current"] == "page"
+        assert entry["group"] == "Notices" and entry["current"] == "page"
     assert all(entry["href"] != url for entry in menu_for(roles.REVIEWER, url))

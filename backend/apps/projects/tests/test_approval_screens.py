@@ -251,7 +251,7 @@ def test_the_review_is_a_focused_page_led_by_the_milestone(client, batch, sectio
     client.force_login(section["kumar"])
     html = client.get(reverse("projects:review", args=[first.pk])).content.decode()
     # No left menu here; the milestone is the title, the Batch and project the line under it.
-    assert '<div class="page rv-focus">' in html
+    assert '<div class="page has-menu rv-focus">' in html
     # Menu brings the app's menu and top bar back, remembered before the page paints.
     assert 'data-menu-toggle aria-expanded="false" aria-label="Menu" title="Menu">' in html
     assert '<i class="ti ti-menu-2" aria-hidden="true"></i></button>' in html

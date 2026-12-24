@@ -153,8 +153,8 @@ def test_icon_glyphs_are_hidden_from_the_accessible_name(client, published):  # 
     assert 'title="Notifications" aria-label="Notifications' in page
     assert 'title="Announcements" aria-label="Announcements' in page
     assert '<i class="ti ti-bell fs-2" aria-hidden="true"></i>' in page
-    assert 'nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-' in page
-    assert all('aria-hidden="true"' in s.split("</i>")[0] for s in page.split('class="nav-link-icon')[1:])
+    menu = page.split('aria-label="Main"')[1].split("</nav>")[0]
+    assert "<svg" in menu and all('aria-hidden="true"' in svg.split(">")[0] for svg in menu.split("<svg")[1:])
 
 
 def test_autosave_reason_is_announced(client, review_world):
@@ -195,12 +195,11 @@ def test_collapsed_milestones_summary_counts_every_overdue_milestone(client, pub
     assert 'approved · <span class="text-danger">M1 overdue</span>' in summary()
 
 
-def test_sidebar_brand_sits_inside_a_landmark(client, published):  # noqa: F811
+def test_menu_brand_sits_inside_a_landmark(client, published):  # noqa: F811
     p = published
     page = _form(client, p["kumar"], p, kind="mentor")
-    assert '<nav class="navbar navbar-vertical navbar-expand-lg" aria-label="Main"' in page
-    sidebar = page.split('aria-label="Main"')[1].split('id="sidebar-menu"')[0]
-    assert "navbar-brand" in sidebar and "navbar-toggler" in sidebar
+    menu = page.split('<nav class="menu d-print-none" aria-label="Main">')[1].split("</nav>")[0]
+    assert 'class="menu-brand"' in menu and 'class="menu-strip"' in menu
 
 
 def test_remaining_touch_targets_are_44px():
@@ -363,7 +362,7 @@ def test_draft_remarks_stay_an_optional_textarea(client, review_world):
 
 def test_round1_touch_and_focus_css():
     css = open(finders.find("css/app.css"), encoding="utf-8").read()
-    assert ".navbar-vertical .navbar-toggler:focus-visible { outline: 2px solid #fff;" in css
+    assert ".menu-button:focus-visible { outline: 2px solid #fff;" in css
     assert ".eval-register .card-footer a" in css
     assert ".eval-sheet .eval-ab { min-width: 2.75rem; }" in css
     assert ".card-table > tbody:last-child > tr:last-child > th { border-bottom-width: 0; }" in css

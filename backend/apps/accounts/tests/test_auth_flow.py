@@ -68,7 +68,7 @@ def test_faculty_switches_between_mentor_and_reviewer(client, make_user):
     client.post(reverse("accounts:switch_role"), {"role": roles.REVIEWER})
     response = client.get("/")
     assert response.context["current_role"] == roles.REVIEWER
-    assert any(item["label"] == "Assigned Reviews" for item in response.context["menu"])
+    assert "<span>Assigned Reviews</span>" in response.content.decode()  # the Reviewer's menu
     client.post(reverse("accounts:switch_role"), {"role": roles.ADMIN})  # not held: ignored
     assert client.get("/").context["current_role"] == roles.REVIEWER
 

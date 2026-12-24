@@ -18,17 +18,10 @@ def _use(client, user, role):
 
 def test_help_is_on_every_role_menu():
     url = reverse("help:list")
-    groups = {
-        roles.ADMIN: "System",
-        roles.HEAD: "Share",
-        roles.MENTOR: "Explore",
-        roles.REVIEWER: "Explore",
-        roles.STUDENT: "",
-    }
-    for role, group in groups.items():
+    for role in roles.ALL_ROLES:
         entry = next(entry for entry in menu_for(role, url) if entry["href"] == url)
         assert entry["label"] == "Help"
-        assert entry["group"] == group and not entry["quiet"] and entry["current"] == "page"
+        assert entry["group"] == "Help" and entry["current"] == "page"
 
 
 def test_a_reader_sees_published_articles_for_the_role_in_use(client, make_user):

@@ -25,16 +25,9 @@ def test_signed_out_user_is_sent_to_login(client):
 
 def test_questions_menu_is_on_every_role():
     url = reverse("questions:list")
-    groups = {
-        roles.ADMIN: "Records",
-        roles.HEAD: "Share",
-        roles.MENTOR: "Explore",
-        roles.REVIEWER: "Explore",
-        roles.STUDENT: "",
-    }
-    for role, group in groups.items():
+    for role in (roles.ADMIN, roles.HEAD, roles.MENTOR, roles.REVIEWER, roles.STUDENT):
         entry = next(entry for entry in menu_for(role, url) if entry["href"] == url)
-        assert entry["label"] == "Questions" and entry["group"] == group and entry["current"] == "page"
+        assert entry["label"] == "Questions" and entry["group"] == "Notices" and entry["current"] == "page"
 
 
 def test_ask_answer_vote_accept_and_search_round_trip(client, make_user):

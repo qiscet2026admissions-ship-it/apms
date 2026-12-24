@@ -44,49 +44,55 @@ The system should follow these principles:
 
 # 3. Global Interface Layout
 
-Recommended desktop layout:
+From 992 px wide, the menu is a strip at the left of every page. Each button is an area. An area with one page opens that page; an area with more opens a panel with its pages beside the button.
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
-│ College Logo | Academic Project Management System           │
-│ Context: 2026–27 | Semester I | IV Year | CSE | Section II │
-│                               Notifications | Profile       │
-├───────────────┬─────────────────────────────────────────────┤
-│               │                                             │
-│ Side Menu     │              Main Content                   │
-│               │                                             │
-│ Dashboard     │                                             │
-│ Projects      │                                             │
-│ Reviews       │                                             │
-│ Rankings      │                                             │
-│ Reports       │                                             │
-│ Announcements │                                             │
-│               │                                             │
-└───────────────┴─────────────────────────────────────────────┘
+┌──────────┬──────────────────────────────────────────────────┐
+│   Seal   │ 2026–27 | Semester I      Search   Notifications │
+│   APMS   ├──────────────────────────────────────────────────┤
+│          │                                                  │
+│   Home   │                                                  │
+│  Batches │                                                  │
+│  Reviews ├──────────┬──────────┬──────────┐                 │
+│ [People] │ Students │ Faculty  │ Heads of │  Main Content   │
+│   Setup  │          │          │ Dept     │                 │
+│  Reports ├──────────┼──────────┼──────────┤                 │
+│  Notices │ All      │ Student  │ Import   │                 │
+│  System  │ Users    │ Photos   │ Users    │                 │
+│          ├──────────┴──────────┴──────────┘                 │
+│   Help   │                                                  │
+└──────────┴──────────────────────────────────────────────────┘
 ```
+
+- The strip is a deep shade of the role's colour, with gold details on the icons.
+- Where the reader is shows as an enamel pin: the area's icon in white, gold and the role's colour, with its name in bold. While a panel is open, the pin sits on that area, and the current page has its own pin in its panel.
+- One panel is open at a time. The same button, Esc, a click on the page or moving on with Tab closes it.
+- The menu shows no counts.
+- The Mentor's review screen hides the menu to give the document the screen; its Menu button brings it back.
 
 ---
 
 # 4. Mobile Layout
 
-On mobile:
+Below 992 px, the menu is a bar at the bottom of the screen with up to five buttons. With more than five areas, the bar shows the first four and More, which lists the others.
 
 ```text
 ┌───────────────────────────────┐
-│ ☰  Project Management   🔔 👤 │
+│          Seal  APMS           │
 ├───────────────────────────────┤
-│ 2026–27 | Sem I | IV Year     │
-│ CSE | Section II              │
+│ 2026–27 | Sem I       🔔  👤  │
 ├───────────────────────────────┤
 │                               │
 │ Main Content                  │
 │                               │
 ├───────────────────────────────┤
-│ Dashboard | Projects | More   │
+│ Home Batches Reviews People … │
 └───────────────────────────────┘
 ```
 
-The side menu becomes a collapsible drawer.
+An area's pages rise from the bar as a sheet over the dimmed page. A tap on the page closes it.
+
+A page's own bar at the bottom, such as Save or Send, stands on the menu bar.
 
 Tables should either:
 
@@ -294,20 +300,7 @@ Project Hours: the Last 7 Days and the Last 6 Weeks
 
 ### Main Navigation
 
-```text
-Dashboard
-Users
-Students
-Faculty
-Departments
-Branches
-Sections
-Promotion
-Academic Years
-Audit
-Reports
-Settings
-```
+See section 54.
 
 ---
 
@@ -1824,84 +1817,78 @@ This prevents users from missing academic actions that require immediate attenti
 
 # 54. Navigation Model by Role
 
+Each row is a button on the menu, with the pages it opens. An area with one page opens it directly.
+
 ## Admin
 
-```text
-Dashboard
-├── Users
-│   ├── Students
-│   ├── Faculty
-│   └── Roles
-├── Academic Master Data
-│   ├── Departments
-│   ├── Branches
-│   ├── Years
-│   └── Sections
-├── Promotion
-├── Academic Years
-├── Reports
-├── Audit
-└── Settings
-```
+| Area | Pages |
+| --- | --- |
+| Home | Dashboard |
+| Batches | Batches, Projects, Issues, Mentors, Coordinators |
+| Reviews | Reviews & Rubrics, Sessions, Reviewers, Results, Rankings |
+| People | Students, Faculty, Heads of Department, All Users, Student Photos, Import Users |
+| Setup | Academic Years, Semester Setup, Academic Master Data, Promote Students |
+| Reports | Reports, Project Reports, Project Titles, Achievements, Saved Projects |
+| Notices | Announcements, Questions, Resources |
+| System | Audit Log, Backups, Emergency lockdown, Ask Settings, Project rooms |
+| Help | Help, Feedback |
 
 ## Head of Projects
 
-```text
-Dashboard
-├── Academic Year
-├── Semester Setup
-├── Mentors
-├── Batches
-├── Projects
-├── Reviews
-│   ├── Rubrics
-│   ├── Sessions
-│   ├── Reviewers
-│   └── Results
-├── Issues
-├── Rankings
-├── Reports
-├── Announcements
-└── Archive
-```
+| Area | Pages |
+| --- | --- |
+| Home | Dashboard |
+| Batches | Batches, Issues, Mentors, Coordinators, Heads of Department |
+| Reviews | Reviews & Rubrics, Sessions, Reviewers, Results, Rankings |
+| Setup | Academic Year, Semester Setup |
+| Reports | Reports, Project Reports, Project Titles, Achievements, Saved Projects |
+| Notices | Announcements, Questions, Resources, Project rooms |
+| Help | Help, Feedback |
+
+## Head of Department
+
+| Area | Pages |
+| --- | --- |
+| Home | Dashboard |
+| Reports | Project Reports |
+| Events | Register events |
+| Saved | Saved Projects |
+| Notices | Announcements |
+| Search | Search |
+| Help | Help, Feedback |
 
 ## Mentor
 
-```text
-Dashboard
-├── Sections
-├── My Batches
-│   └── Batch Project Dashboard
-├── Reviews
-├── Evaluations
-├── Issues
-└── Rankings
-```
+| Area | Pages |
+| --- | --- |
+| Home | Dashboard |
+| Batches | My Batches, Form Batches, Pending approvals, Deliverables, Issues, Reset student password |
+| Reviews | Evaluations, Reviews; for a Year Coordinator also Sessions and Reviewers |
+| Projects | Project Titles, Project Reports, Rankings, Achievements, Saved Projects |
+| Notices | Announcements, Questions, Resources, Project rooms |
+| Help | Help, Feedback |
 
 ## Reviewer
 
-```text
-Dashboard
-├── Assigned Reviews
-├── Assigned Batches
-├── Evaluations
-├── Issues
-└── Rankings
-```
+| Area | Pages |
+| --- | --- |
+| Home | Dashboard |
+| Reviews | Evaluations, Assigned Reviews, Assigned Batches, Issues |
+| Projects | Project Titles, Project Reports, Rankings, Saved Projects |
+| Notices | Announcements, Questions |
+| Help | Help, Feedback |
 
 ## Student
 
-```text
-Dashboard
-├── My Project
-├── Milestones
-├── Progress
-├── Reviews
-├── Results
-├── Rankings
-├── Discussion
-└── Final Submission
-```
+| Area | Pages |
+| --- | --- |
+| Home | Dashboard |
+| My Project | My Project |
+| Projects | Project Titles, Saved Projects, Rankings, Achievements |
+| Notices | Announcements, Questions, Resources |
+| Help | Help, Feedback |
+
+Feedback and Emergency lockdown appear only where they are switched on.
 
 ---
 
@@ -1953,18 +1940,18 @@ Recommended approach:
 
 ### Desktop
 
-- persistent sidebar
+- menu strip at the left (section 3)
 - full tables
 - multi-column dashboards
 
 ### Tablet
 
-- collapsible sidebar
+- menu strip from 992 px, menu bar at the bottom below that
 - reduced dashboard columns
 
 ### Mobile
 
-- drawer navigation
+- menu bar at the bottom (section 4)
 - stacked cards
 - horizontal table scrolling
 - large touch targets

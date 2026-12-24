@@ -51,7 +51,7 @@ config/settings/   base.py (env-driven), dev.py, test.py, prod.py
 apps/core/         roles, navigation, status badges, layout context, /healthz/
 apps/dashboard/    role dashboards
 apps/<module>/     one Django app per functional area, added step by step
-templates/         base.html + includes (sidebar, header, messages)
+templates/         base.html + includes (sidebar = the menu, header, messages)
 static/            Tabler vendor files + css/app.css
 var/               local runtime data (sqlite, protected files) — not committed
 ```
@@ -74,8 +74,9 @@ var/               local runtime data (sqlite, protected files) — not committe
   downloads only via `/files/<id>/`. A module that owns an area registers who may
   download in `apps.files.services.access_rules[area]`. Numbered histories subclass
   `apps.files.models.FileVersion` and use `services.add_version(...)`.
-- Sidebar entries reference URL names in `apps/core/navigation.py`; an entry
-  becomes clickable once its URL exists.
+- Menu entries reference URL names in `apps/core/navigation.py`, grouped into the
+  areas of the menu strip; an entry becomes clickable once its URL exists. Its icon
+  is a drawing in `apps/core/menu_icons.json`, both plain and as a pin.
 
 ## Startup updates
 

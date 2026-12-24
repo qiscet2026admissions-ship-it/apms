@@ -1,7 +1,7 @@
 from django.conf import settings
 
 from . import roles
-from .navigation import menu_for
+from .navigation import behind_more, menu_areas, menu_for
 
 
 def layout(request):
@@ -9,6 +9,7 @@ def layout(request):
     role = roles.current_role(request)
     user = getattr(request, "user", None)
     held = roles.held_roles(user) if user is not None and user.is_authenticated else []
+    menu = menu_areas(menu_for(role, request.path, user)) if role else []
     return {
         "system_name": settings.APMS_SYSTEM_NAME,
         "college_name": settings.APMS_COLLEGE_NAME,
@@ -25,5 +26,6 @@ def layout(request):
         "updates_auto": bool(
             role and role not in roles.MANUAL_UPDATES and role not in request.session.get("startup_updates_seen", [])
         ),
-        "menu": menu_for(role, request.path, user) if role else [],
+        "menu": menu,
+        "menu_more": behind_more(menu),
     }

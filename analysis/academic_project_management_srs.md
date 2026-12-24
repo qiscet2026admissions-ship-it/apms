@@ -138,7 +138,7 @@ Admin shall provide a default password.
 
 Users shall be forced to change the default password after the first login.
 
-Admin can reset forgotten passwords. The Mentor sidebar provides a student password reset for students in the Mentor's own Batches in the active semester. The lookup matches the full Roll Number, ignoring case and spaces. The reset requires the student to choose a new password at next sign-in.
+Admin can reset forgotten passwords. The Mentor menu provides a student password reset for students in the Mentor's own Batches in the active semester. The lookup matches the full Roll Number, ignoring case and spaces. The reset requires the student to choose a new password at next sign-in.
 
 Roll Number and Employee ID shall not be editable by users.
 

@@ -24,10 +24,11 @@ from apps.results.models import ResultRelease
 from conftest import enrollment_ids, full_marks, service_marks
 
 
-def test_admin_menu_opens_academic_operations_as_one_entry():
-    menu = menu_for(roles.ADMIN, "/batches/")
-    entry = next(item for item in menu if item["label"] == "Academic operations")
-    assert [child["label"] for child in entry["children"]] == [
+def test_admin_finds_the_academic_pages_in_the_menu(client, make_user):
+    menu = {entry["label"]: entry for entry in menu_for(roles.ADMIN, "/batches/")}
+    client.force_login(make_user(roles=[roles.ADMIN], must_change_password=False))
+    html = client.get("/").content.decode()
+    for label in [
         "Semester Setup",
         "Mentors",
         "Coordinators",
@@ -39,18 +40,9 @@ def test_admin_menu_opens_academic_operations_as_one_entry():
         "Results",
         "Issues",
         "Rankings",
-    ]
-    assert [child["group"] for child in entry["children"] if child["label"] == "Batches"] == ["Batches and projects"]
-    assert entry["active"]
-    assert next(child for child in entry["children"] if child["label"] == "Batches")["current"] == "page"
-
-
-def test_admin_sidebar_shows_the_groups(client, make_user):
-    client.force_login(make_user(roles=[roles.ADMIN], must_change_password=False))
-    html = client.get("/").content.decode()
-    assert "Academic operations" in html
-    assert "Semester Setup" in html and "Batches and projects" in html and "Follow up" in html
-    assert 'href="/batches/"' in html and 'href="/rankings/"' in html
+    ]:
+        assert menu[label]["available"] and f'href="{menu[label]["href"]}"' in html, label
+    assert menu["Batches"]["current"] == "page"
 
 
 def test_roll_number_and_sign_in_change_together(make_user, make_student):

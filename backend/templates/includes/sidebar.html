@@ -1,44 +1,51 @@
-{% load static %}<nav class="navbar navbar-vertical navbar-expand-lg" aria-label="Main" data-bs-theme="dark">
-  <div class="container-fluid">
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu"
-            aria-controls="sidebar-menu" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="navbar-brand navbar-brand-autodark">
-      <a href="{% url 'dashboard:home' %}" class="d-flex align-items-center gap-2 text-reset text-decoration-none">
-        <picture class="brand-picture"><source type="image/webp" srcset="{% static 'img/qis-logo-80.webp' %}"><img src="{% static 'img/qis-logo-80.png' %}" alt="{{ college_name }}" width="40" height="40" class="brand-logo"></picture>
-        <span class="lh-1 text-start"><span class="fs-4 fw-bold d-block">APMS</span><span class="small brand-sub fw-normal">{{ college_short }}</span></span>
-      </a>
-    </div>
-    <div class="collapse navbar-collapse" id="sidebar-menu">
-      <ul class="navbar-nav pt-lg-3">
-        {% for item in menu %}
-          {% ifchanged item.group %}{% if item.group %}<li class="nav-group-label" aria-hidden="true">{{ item.group }}</li>{% endif %}{% endifchanged %}
-          {% if item.children %}
-            <li class="nav-item dropdown{% if item.active %} active{% endif %}">
-              <a class="nav-link dropdown-toggle{% if item.active %} show{% endif %}" href="#" data-bs-toggle="dropdown"
-                 data-bs-auto-close="false" role="button" aria-expanded="{% if item.active %}true{% else %}false{% endif %}">
-                <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-{{ item.icon }}" aria-hidden="true"></i></span>
-                <span class="nav-link-title">{{ item.label }}</span>
-              </a>
-              <div class="dropdown-menu{% if item.active %} show{% endif %}">
-                {% for child in item.children %}
-                  {% ifchanged child.group %}{% if child.group %}<div class="nav-group-label">{{ child.group }}</div>{% endif %}{% endifchanged %}
-                  <a class="dropdown-item{% if child.active %} active{% endif %}" href="{{ child.href }}"{% if child.current %} aria-current="{{ child.current }}"{% endif %}>{{ child.label }}{% if not child.available %}<span class="badge badge-sm bg-secondary-lt ms-auto">soon</span>{% endif %}</a>
-                {% endfor %}
-              </div>
-            </li>
-          {% else %}
-            <li class="nav-item{% if item.quiet %} nav-item-quiet{% endif %}{% if item.active %} active{% endif %}">
-              <a class="nav-link" href="{{ item.href }}"{% if item.current %} aria-current="{{ item.current }}"{% endif %}>
-                <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-{{ item.icon }}" aria-hidden="true"></i></span>
-                <span class="nav-link-title">{{ item.label }}</span>
-                {% if not item.available %}<span class="badge badge-sm bg-secondary-lt ms-auto">soon</span>{% endif %}
-              </a>
-            </li>
-          {% endif %}
-        {% endfor %}
-      </ul>
-    </div>
-  </div>
+{% load static apms %}{% comment %}The menu strip. Each area is a <details>, so it opens without menu.js too; the script places the panels and moves
+them. On phones the strip is a bar at the bottom of the screen, and the areas after the fourth are behind More.{% endcomment %}
+<nav class="menu d-print-none" aria-label="Main">
+  <a class="menu-brand" href="{% url 'dashboard:home' %}">
+    <picture class="brand-picture"><source type="image/webp" srcset="{% static 'img/qis-logo-80.webp' %}"><img src="{% static 'img/qis-logo-80.png' %}" alt="{{ college_name }}" width="52" height="52" class="brand-logo"></picture>
+    <span>APMS <small>{{ college_short }}</small></span>
+  </a>
+  {% if menu %}
+  <svg class="menu-enamel" width="0" height="0" aria-hidden="true"><defs>
+    <linearGradient id="menu-gold" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="21" y2="22"><stop stop-color="#fcecaa"/><stop offset=".25" stop-color="#e5b64a"/><stop offset=".5" stop-color="#f9e08e"/><stop offset=".75" stop-color="#dd9d30"/><stop offset="1" stop-color="#c47d27"/></linearGradient>
+    <linearGradient id="menu-white" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="21"><stop stop-color="#fff"/><stop offset="1" stop-color="#cfd5de"/></linearGradient>
+    <linearGradient id="menu-role" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="21"><stop stop-color="#6b90cc"/><stop offset="1" stop-color="#385a92"/></linearGradient>
+    <linearGradient id="menu-yellow" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="21"><stop stop-color="#ffe88c"/><stop offset="1" stop-color="#f7b83d"/></linearGradient>
+  </defs></svg>
+  <ul class="menu-strip">
+    {% for area in menu %}
+    {% if area == menu_more.0 %}
+    <li class="menu-more{% for a in menu_more %}{% if a.active %} is-here is-lit{% endif %}{% endfor %}">
+      <details name="menu" id="menu-more">
+        <summary class="menu-button"{% for a in menu_more %}{% if a.active %} aria-current="true"{% endif %}{% endfor %}>{% menu_icon "menu-2" %}<span>More</span></summary>
+        <div class="menu-panel">
+          <ul class="menu-pages" data-count="{{ menu_more|length }}">
+            {% for a in menu_more %}
+            <li>{% if a.pages|length == 1 %}<a class="menu-cell{% if a.active %} is-lit{% endif %}" href="{{ a.pages.0.href }}"{% if a.pages.0.current %} aria-current="{{ a.pages.0.current }}"{% endif %}>{% menu_icon a.icon solid=True %}<span>{{ a.label }}</span></a>{% else %}<button type="button" class="menu-cell{% if a.active %} is-lit{% endif %}" data-area="menu-{{ a.label|slugify }}"{% if a.active %} aria-current="true"{% endif %}>{% menu_icon a.icon solid=True %}<span>{{ a.label }}</span></button>{% endif %}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </details>
+    </li>
+    {% endif %}
+    <li class="{% if area.active %}is-here is-lit{% endif %}{% if area in menu_more %} is-behind-more{% endif %}">
+      {% if area.pages|length == 1 %}
+      <a class="menu-button" href="{{ area.pages.0.href }}"{% if area.pages.0.current %} aria-current="{{ area.pages.0.current }}"{% endif %}>{% menu_icon area.icon %}<span>{{ area.label }}</span></a>
+      {% else %}
+      <details name="menu" id="menu-{{ area.label|slugify }}">
+        <summary class="menu-button"{% if area.active %} aria-current="true"{% endif %}>{% menu_icon area.icon %}<span>{{ area.label }}</span></summary>
+        <div class="menu-panel">
+          {% if area in menu_more %}<button type="button" class="menu-back" data-area="menu-more"><i class="ti ti-chevron-left" aria-hidden="true"></i>{{ area.label }}<span class="visually-hidden">, back to More</span></button>{% endif %}
+          <ul class="menu-pages" data-count="{{ area.pages|length }}">
+            {% for page in area.pages %}
+            <li><a class="menu-cell{% if page.active %} is-lit{% endif %}" href="{{ page.href }}"{% if page.current %} aria-current="{{ page.current }}"{% endif %}>{% menu_icon page.icon solid=True %}<span>{{ page.label }}{% if not page.available %} <small>soon</small>{% endif %}</span></a></li>
+            {% endfor %}
+          </ul>
+        </div>
+      </details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
 </nav>

@@ -133,7 +133,7 @@ def test_feedback_is_in_every_roles_nav(role):
     menu = menu_for(role, reverse("feedback:create"))
     item = next(entry for entry in menu if entry["href"] == reverse("feedback:list"))
     assert item["label"] == "Feedback"
-    assert item["icon"] == "bug"
+    assert item["icon"] == "message-report"
     assert item["active"]
 
 

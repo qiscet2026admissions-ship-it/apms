@@ -1,10 +1,5 @@
 /* APMS prototype — small additions on top of Tabler. */
 
-/* Keep sidebar logout at the bottom on large screens. */
-@media (min-width: 992px) {
-  .navbar-vertical .navbar-nav { min-height: calc(100vh - 6rem); }
-}
-
 /* TRL 1–9 segmented bar (BR-104). */
 .trl-bar { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; min-width: 3.5rem; } /* never collapses to nothing in a narrow cell */
 .trl-bar span {
@@ -160,7 +155,7 @@
 /* The one action. While Submit for Approval shows it stays in view as the checklist scrolls.
    Sticky bars use z-index 11: above Tabler input icons (10), below popovers (20). */
 .ms-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem 1rem; margin-top: .75rem; }
-.ms-foot.is-ready { position: sticky; bottom: 0; z-index: 11; margin-top: 0; padding: .75rem 0; background: var(--tblr-bg-surface, #fff); }
+.ms-foot.is-ready { position: sticky; bottom: var(--menu-bar); z-index: 11; margin-top: 0; padding: .75rem 0; background: var(--tblr-bg-surface, #fff); }
 .ms-foot .btn-primary, .ms-foot .btn-success { min-width: 12rem; }
 .ms-save { display: inline-flex; align-items: center; gap: .375rem; font-size: .875rem; font-weight: 500; color: var(--tblr-secondary); }
 .ms-save:empty { display: none; }
@@ -183,7 +178,7 @@ a.inbox-row { color: inherit; }
 .wait-chip.is-late { color: #fff; background: var(--apm-danger-solid); box-shadow: none; }
 
 /* Milestone review workspace. The app navigation is restored by the review's menu button. */
-html:not(.rv-menu-open) .page.rv-focus > .navbar-vertical { display: none !important; }
+html:not(.rv-menu-open) .page.rv-focus > .menu { display: none !important; }
 html:not(.rv-menu-open) .page.rv-focus > .page-wrapper { margin-inline-start: 0 !important; }
 html:not(.rv-menu-open) .page.rv-focus > .page-wrapper > header.navbar { display: none; }
 .rv-focus {
@@ -365,7 +360,7 @@ html:not(.rv-menu-open) .page.rv-focus > .page-wrapper > header.navbar { display
   html:not(.rv-menu-open) .page.rv-focus .page-main { min-height: 100vh; min-height: 100dvh; }
   .page.rv-focus .page-body, .page.rv-focus .page-body > .container-xl { display: flex; flex: 1 0 auto; flex-direction: column; }
   .page.rv-focus .page-header > .container-xl, .page.rv-focus .page-body > .container-xl { max-width: 46rem; }
-  .rv-actions { position: sticky; bottom: 0; z-index: 11; padding-bottom: calc(.75rem + env(safe-area-inset-bottom)); }
+  .rv-actions { position: sticky; bottom: var(--menu-bar); z-index: 11; padding-bottom: calc(.75rem + env(safe-area-inset-bottom)); }
   .rv-side-body textarea { scroll-margin-block-end: 6rem; }
 }
 @media (max-width: 359.98px) {
@@ -476,7 +471,7 @@ html:not(.rv-menu-open) .page.rv-focus > .page-wrapper > header.navbar { display
 @media (max-width: 1199.98px) {
   .req-row { grid-template-columns: 2rem auto minmax(0, 1fr) auto; grid-template-areas: "n name name act" ". kind need ." ". info info info"; }
 }
-.req-foot { position: sticky; bottom: 0; z-index: 11; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; box-shadow: 0 -.25rem .75rem -.5rem rgba(var(--tblr-body-color-rgb), .18); }
+.req-foot { position: sticky; bottom: var(--menu-bar); z-index: 11; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; box-shadow: 0 -.25rem .75rem -.5rem rgba(var(--tblr-body-color-rgb), .18); }
 .req-tip { font-size: .8125rem; color: var(--tblr-secondary); }
 .req-instructions { field-sizing: content; min-height: calc(1.5em + .5rem + 2px); max-height: 10rem; resize: vertical; }
 .req-limits[open] { flex-basis: 100%; }
@@ -679,7 +674,7 @@ a.updates-item-link:hover .updates-arrow { transform: translateX(2px); color: va
 }
 @media (prefers-reduced-motion: reduce) { .assistant-typing span { animation: none; opacity: .65; } }
 
-/* College logo in the sidebar: a white disc so the seal reads on the dark sidebar. */
+/* College logo in the menu: a white disc so the seal reads on the dark cloth. */
 .brand-logo { border-radius: 50%; background: #fff; padding: 1px; flex: none; }
 /* 80px logo variant in <picture>; the wrapper stays out of the flex layout. */
 .brand-picture { display: contents; }
@@ -708,7 +703,7 @@ a.updates-item-link:hover .updates-arrow { transform: translateX(2px); color: va
 .pick-row.is-picked:hover { background: var(--tblr-primary-lt); }
 .pick-search, .pick-foot { position: sticky; z-index: 2; background: var(--tblr-bg-surface); }
 .pick-search { top: 0; }
-.pick-foot { bottom: 0; box-shadow: 0 -.25rem .75rem -.5rem rgba(var(--tblr-body-color-rgb), .18); }
+.pick-foot { bottom: var(--menu-bar); box-shadow: 0 -.25rem .75rem -.5rem rgba(var(--tblr-body-color-rgb), .18); }
 .pick-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .125rem .25rem .125rem .5rem; border: 1px solid var(--tblr-border-color); border-radius: var(--tblr-border-radius); background: var(--tblr-bg-surface); font-size: .8125rem; line-height: 1.5; color: inherit; }
 .pick-chip:hover { border-color: var(--tblr-primary); }
 .pick-chip:focus-visible { outline: 0; box-shadow: 0 0 0 .25rem rgba(var(--tblr-primary-rgb), .25); }
@@ -970,7 +965,7 @@ a.updates-item-link:hover .updates-arrow { transform: translateX(2px); color: va
 .eval-group-entry > span { flex: none; padding-top: .3125rem; }
 
 .eval-completion {
-  position: sticky; z-index: 3; bottom: var(--eval-keyboard-inset, 0px);
+  position: sticky; z-index: 3; bottom: max(var(--menu-bar), var(--eval-keyboard-inset, 0px));
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem .875rem;
   padding: .5rem .75rem; border: 1px solid var(--eval-rule); border-radius: var(--tblr-border-radius);
   background: var(--tblr-bg-surface); box-shadow: 0 -.125rem .5rem rgb(0 0 0 / .08);
@@ -1050,8 +1045,7 @@ a.updates-item-link:hover .updates-arrow { transform: translateX(2px); color: va
 .eval-ms-state { display: block; margin-top: .125rem; }
 .eval-ms-name { flex: 1 1 9em; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
 
-/* Role looks: one accent per role (not the status colours), on the sidebar edge, the active menu item,
-   the role chip and the avatar, so it is clear at a glance which role a page is being used in. */
+/* Role looks: one accent per role (not the status colours), on the menu, the role chip and the avatar, so it is clear at a glance which role a page is being used in. */
 .role-admin { --role: #1e293b; }
 .role-head { --role: #7c3aed; }
 .role-hod { --role: #1d4ed8; }
@@ -1059,10 +1053,6 @@ a.updates-item-link:hover .updates-arrow { transform: translateX(2px); color: va
 .role-reviewer { --role: #78716c; }  /* stone: pink read as the danger family */
 .role-student { --role: #4f46e5; }
 [class^="role-"] { --role-ink: color-mix(in oklab, var(--role) 78%, black); --role-soft: color-mix(in oklab, var(--role) 12%, white); }
-.navbar-vertical { background: oklch(from var(--role, #475569) 0.33 clamp(0.08, c, 0.11) h) !important; border-right: 0; }
-.navbar-vertical .nav-item.active > .nav-link, .navbar-vertical .nav-link.active { background: color-mix(in oklab, var(--role, var(--tblr-primary)) 10%, white); color: color-mix(in oklab, var(--role, var(--tblr-primary)) 80%, black); font-weight: 600; border-radius: var(--tblr-border-radius); }
-.navbar-vertical[data-bs-theme="dark"] .nav-item.active > .nav-link, .navbar-vertical[data-bs-theme="dark"] .nav-link.active { background: oklch(from var(--role, #475569) 0.43 clamp(0.09, c, 0.13) h); color: #fff; }
-.navbar-vertical .nav-item.active .nav-link-icon, .navbar-vertical .nav-link.active .nav-link-icon { color: oklch(0.85 0.12 85); }  /* QIS gold */
 .role-chip { display: inline-flex; align-items: center; gap: .375rem; padding: .25rem .625rem; border-radius: 999px; font-size: .8125rem; font-weight: var(--tblr-font-weight-medium); color: var(--role-ink); background: var(--role-soft); border: 1px solid color-mix(in oklab, var(--role) 30%, white); white-space: nowrap; }
 .role-avatar { color: var(--role-ink); background: var(--role-soft); }
 .role-chip { flex-direction: row; line-height: 1.2; }
@@ -1156,10 +1146,9 @@ fieldset:disabled .student-avatar-link { pointer-events: auto; }
 
 /* Touch: 44px hit areas without changing what is drawn */
 @media (pointer: coarse) {
-  .student-avatar-link, .eval-project-open, .navbar-toggler, header .nav-link.px-2, header .user-menu-toggle, .navbar-brand a { position: relative; }
-  .student-avatar-link::after, .navbar-toggler::after, header .nav-link.px-2::after, header .user-menu-toggle::after, .navbar-brand a::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  .student-avatar-link, .eval-project-open, header .nav-link.px-2, header .user-menu-toggle { position: relative; }
+  .student-avatar-link::after, header .nav-link.px-2::after, header .user-menu-toggle::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
   .role-select { min-height: 2.75rem; }
-  .navbar-brand a::after { width: max(100%, 44px); }
   .eval-project-open { min-width: 44px; min-height: 44px; }
   .photo-zoom-bar .btn, .doc-viewer-head .btn { min-height: 2.75rem; min-width: 2.75rem; }
 }
@@ -1174,12 +1163,8 @@ header .nav-link:focus-visible { outline: 2px solid var(--tblr-primary); outline
 .list-group-item-action:focus-visible, .card summary:focus-visible { outline-offset: -2px; }
 /* An anchored row (#sec-651) lands with a little room above it, so its Year · Branch heading shows too. */
 [id^="sec-"] { scroll-margin-top: 3rem; }
-.navbar-vertical .nav-link:focus-visible, .navbar-vertical .navbar-brand a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-.navbar-vertical .navbar-toggler:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* "Reviewer's evaluation": the Submitted badge wraps under the title at large text sizes */
 .eval-other .card-header { flex-wrap: wrap; gap: .25rem .5rem; }
-/* Sidebar: the college name reads on the dark surface */
-.brand-sub { color: rgba(255, 255, 255, .75); }
 
 /* Project page Batch Members: mobile and email line up as columns from sm up; on phones they wrap under the name. */
 .member-contacts { display: flex; flex-wrap: wrap; column-gap: 1rem; }
@@ -1534,8 +1519,8 @@ main :is(p, li, dd) a:not([class]) { text-decoration: underline; text-underline-
 .filter-chip-x:hover { background: oklch(from var(--role, #64748b) 0.9 0.05 h); color: var(--tblr-body-color); }
 .filter-fold-inline > summary { padding: 0; }
 
-/* Colour scheme A (chosen 2026-10-13): each role's sidebar is a deep shade of its role colour (Head purple, Mentor
-   teal, Student indigo, Reviewer stone, Admin slate) with a gold active icon; the page and table headers take a pale
+/* Colour scheme A (chosen 2026-10-13): each role's menu is a deep shade of its role colour (Head purple, Mentor
+   teal, Student indigo, Reviewer stone, Admin slate) with gold details; the page and table headers take a pale
    tint of the same hue; cards stay white. Colour where it orients, light where people read. */
 body { --tblr-body-bg: #fff; --tblr-bg-surface-secondary: oklch(from var(--role, #64748b) 0.945 0.045 h); }
 body, .page, .page-wrapper { background: #fff; }
@@ -1555,7 +1540,7 @@ body {
 .card-table thead th { background: oklch(from var(--role, #64748b) 0.91 0.06 h) !important; color: oklch(from var(--role, #64748b) 0.32 0.1 h); }
 .trl-bar span:not(.on), .viz-meter-track, .sec-meter-bar { background: oklch(from var(--role, #64748b) 0.88 0.05 h); }
 .form-control, .form-select { border-color: oklch(from var(--role, #64748b) 0.78 0.06 h); }
-/* Fewer pale washes: table headers take the dark role colour of the sidebar, secondary surfaces and group rows go
+/* Fewer pale washes: table headers take the dark role colour of the menu, secondary surfaces and group rows go
    white and separate by their border, so the page is white plus a few strong colours instead of many light shades. */
 body { --tblr-bg-surface-secondary: #fff; --tblr-bg-surface-tertiary: #fff; }
 .card-table thead th, .table thead th { background: oklch(from var(--role, #64748b) 0.36 0.09 h) !important; color: #fff !important; border-color: oklch(from var(--role, #64748b) 0.36 0.09 h) !important; }
@@ -1574,19 +1559,166 @@ nav[aria-label="Filter by status"] .btn[aria-current] { background: oklch(from v
 .badge.bg-secondary-lt, .badge.bg-light { background: #fff !important; color: oklch(from var(--role, #64748b) 0.38 0.09 h) !important; box-shadow: inset 0 0 0 1px oklch(from var(--role, #64748b) 0.8 0.06 h); }
 .avatar:not(.role-avatar) { background-color: #fff; color: oklch(from var(--role, #64748b) 0.42 0.1 h); box-shadow: inset 0 0 0 1px oklch(from var(--role, #64748b) 0.8 0.06 h); }
 .viz-meter { background: oklch(from var(--role, #64748b) 0.86 0.06 h); }
-/* Sidebar: labelled groups instead of one long list, every page one click away (no folded sub-menus), clear icons,
-   and a current page that reads at a glance (solid lighter role colour, white text, gold icon). Spacing, not rules,
-   separates the groups. */
-.navbar-vertical .navbar-nav { gap: 2px; padding-inline: .5rem; }
-.navbar-vertical .nav-group-label { margin: 1rem .75rem .25rem; font-size: .6875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgb(255 255 255 / .62); }
-.navbar-vertical .navbar-nav > .nav-item > .nav-link { min-height: 2.25rem; padding: .375rem .75rem; border-radius: 6px; color: rgb(255 255 255 / .86); font-weight: 500; }
-.navbar-vertical .navbar-nav > .nav-item > .nav-link:hover { background: oklch(from var(--role, #475569) 0.39 clamp(0.08, c, 0.11) h); color: #fff; }
-.navbar-vertical .nav-link-icon { width: 1.25rem; margin-right: .625rem; color: rgb(255 255 255 / .72); }
-.navbar-vertical .nav-link-icon .ti { font-size: 1.125rem; }
-.navbar-vertical .navbar-brand { padding-block: 1rem .5rem; }
-@media (max-width: 991.98px) {
-  .navbar-vertical .navbar-nav > .nav-item > .nav-link { min-height: 2.75rem; }
+/* Menu (docs/superpowers/specs/2026-12-24-sidebar-design.md): a strip of areas in book cloth of the role's colour; an
+   area opens a white panel with its pages. Where you are is an enamel pin: the icon again, in white, yellow and
+   role-colour enamel with gold edges. From 992px the strip stands at the left. Below that it is a bar at the bottom of
+   the screen, and --menu-bar is the room it takes: anything else that sticks to the bottom stands on it.
+   is-here marks the area the page belongs to; is-lit is where the pin shows, which menu.js moves to an open area. */
+@property --menu-face { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --menu-detail { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --menu-inset { syntax: "<color>"; inherits: true; initial-value: #fff; }
+.page { --menu-bar: 0px; }
+.menu {
+  --menu-cloth: #182a48; --menu-ink: #192b49; --menu-rule: #dbdee3;  /* where the browser cannot work out the role's own, below */
+  --menu-linen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.07 .95' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.3 0 0 0 -.55'/%3E%3C/filter%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95 .07' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.3 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23a)' opacity='.15'/%3E%3Crect width='256' height='256' filter='url(%23b)' opacity='.32'/%3E%3C/svg%3E");
+  --menu-face: var(--menu-cloth); --menu-detail: #f1c45e; --menu-inset: #f1c45e;
+  position: relative; z-index: 1030; color: #fff; background: var(--menu-linen), var(--menu-cloth);
+  font-family: "Bricolage Grotesque", var(--tblr-font-sans-serif);
 }
+@supports (color: oklch(from red l c h)) {
+  .menu {
+    --menu-cloth: oklch(from var(--role, #475569) .285 clamp(.06, c, .1) h);
+    --menu-ink: oklch(from var(--role, #475569) .29 clamp(.06, c, .11) h);
+    --menu-rule: oklch(from var(--role, #475569) .9 clamp(.008, calc(c * .2), .02) h);
+  }
+  #menu-white :last-child { stop-color: oklch(from var(--role, #475569) .87 clamp(.015, calc(c * .4), .045) h); }
+  #menu-role :first-child { stop-color: oklch(from var(--role, #475569) .65 clamp(.1, calc(c * 1.4), .16) h); }
+  #menu-role :last-child { stop-color: oklch(from var(--role, #475569) .47 clamp(.1, calc(c * 1.5), .17) h); }
+}
+.menu-enamel { position: absolute; }
+.menu-strip, .menu-pages { margin: 0; padding: 0; list-style: none; }
+/* The cloth again, over the panels: they come out from under it, and start a pixel inside its edge so that no hairline
+   of the page shows between the two at any zoom. */
+.menu-strip::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--menu-linen), var(--menu-cloth); }
+.menu-brand { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; line-height: 1; letter-spacing: .06em; }
+.menu a:hover { text-decoration: none; }
+.menu-brand source { display: none; } /* or it counts as an item, with a gap of its own */
+
+/* One drawing, two states. --menu-face is the surface behind it, --menu-detail its gold, --menu-inset the gold that
+   falls inside the shape once it is filled in. */
+.menu-icon { --menu-solid: 0; --menu-body: rgb(255 255 255 / .14); --menu-cut: currentColor; --menu-clip: none; width: 1.6875rem; height: 1.6875rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.menu-cell .menu-icon, .menu-strip > .is-here .menu-button .menu-icon { --menu-solid: 1; --menu-body: currentColor; --menu-cut: var(--menu-face); --menu-clip: currentColor; }
+.menu-icon :is(.body, .soft, .solid, .gold-fill, .patch) { stroke: none; }
+.menu-icon .body { fill: var(--menu-body); }
+.menu-icon .soft { fill: rgb(255 255 255 / .14); }
+.menu-icon .solid { fill: currentColor; }
+.menu-icon .gold-fill { fill: var(--menu-detail); }
+.menu-icon .patch { fill: var(--menu-face); }
+.menu-icon .patch.halo { fill: none; stroke: var(--menu-face); stroke-width: 4; }
+.menu-icon :is(.solid, .gold-fill, .patch, .on) { opacity: var(--menu-solid); }
+.menu-icon .rest { opacity: calc(1 - var(--menu-solid)); }
+.menu-icon .cut { stroke: var(--menu-cut); }
+.menu-icon .clip { fill: var(--menu-clip); stroke: var(--menu-cut); }
+.menu-icon .gold { stroke: var(--menu-detail); }
+.menu-icon .gold.in { stroke: var(--menu-inset); }
+.menu-pin { display: none; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .5)) drop-shadow(0 3px 4px rgb(0 0 0 / .35)); }
+.menu-pin :is(.white, .role, .yellow) { stroke: url(#menu-gold) #d8a83e; stroke-width: 2; paint-order: stroke; }
+.menu-pin .in { stroke-width: .9; paint-order: normal; }
+.menu-pin .white { fill: url(#menu-white) #fff; }
+.menu-pin .role { fill: url(#menu-role) var(--role, #475569); }
+.menu-pin .yellow { fill: url(#menu-yellow) #f2c44d; }
+.menu-pin .rod { stroke: url(#menu-white) #fff; stroke-width: 1.4; }
+.menu-pin .rod.edge { stroke: url(#menu-gold) #d8a83e; stroke-width: 3.3; }
+.menu-pin .wire { stroke: url(#menu-gold) #d8a83e; stroke-width: 2.2; }
+.menu-pin .wire.thick { stroke-width: 3.2; }
+.menu-pin .gap { stroke: var(--menu-cloth); stroke-width: 4.6; }
+.menu-pin .line { stroke: var(--menu-cloth); stroke-width: 1.6; }
+.menu-pin .line.light { stroke: #fff; }
+.menu-pin .hole { fill: var(--menu-cloth); }
+.menu-cell.is-lit > .menu-icon, .menu-strip > .is-lit .menu-button > .menu-icon { display: none; }
+.menu-cell.is-lit > .menu-pin, .menu-strip > .is-lit .menu-button > .menu-pin { display: block; }
+
+.menu-strip details { height: 100%; }
+.menu-strip details:not([open]) > .menu-panel { display: none; } /* so the browser's page search does not open it */
+.menu-button { position: relative; z-index: 2; display: grid; grid-template-columns: 100%; justify-items: center; align-content: center; gap: .3125rem; width: 100%; height: 100%; color: color-mix(in oklab, #fff 80%, var(--menu-cloth)); font-size: .8125rem; font-weight: 600; line-height: 1; letter-spacing: .005em; text-align: center; white-space: nowrap; list-style: none; cursor: pointer; }
+.menu-button::-webkit-details-marker { display: none; }
+.menu-strip > :is(.is-here, .is-lit) .menu-button { color: #fff; --menu-inset: var(--menu-face); }
+.menu-strip > .is-lit .menu-button { font-weight: 700; }
+.menu-button > .menu-pin { width: 2.375rem; height: 2.375rem; }
+
+.menu-panel { position: fixed; overflow: hidden; --menu-face: #fff; --menu-detail: #e6a826; --menu-inset: #f5c761; color: var(--menu-ink); background: #fff; }
+/* Six thin columns make rows of two or three. The gaps show the rule colour, so the rules need no borders. */
+.menu-pages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; background: var(--menu-rule); }
+.menu-pages > li { grid-column: span 2; background: #fff; }
+.menu-pages:is([data-count="2"], [data-count="4"]) > li, .menu-pages[data-count="5"] > li:nth-child(-n + 2) { grid-column: span 3; }
+.menu-cell { position: relative; isolation: isolate; display: grid; grid-template-columns: 100%; justify-items: center; align-content: start; gap: .5rem; width: 100%; height: 6.75rem; padding: 1rem .5rem 0; border: 0; color: inherit; background: var(--menu-face); font: inherit; font-size: .875rem; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; transition: --menu-face .18s, --menu-detail .18s, --menu-inset .18s, color .18s; }
+.menu-cell::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--menu-linen); opacity: 0; transition: opacity .18s; }
+.menu-cell > .menu-icon { width: 2.625rem; height: 2.625rem; stroke-width: 1.2; }
+.menu-cell > .menu-pin { width: 2.9375rem; height: 2.9375rem; }
+.menu-cell:is(.is-lit, :focus-visible) { --menu-face: var(--menu-cloth); --menu-detail: #f1c45e; --menu-inset: #d78700; color: #fff; }
+.menu-cell:is(.is-lit, :focus-visible)::before { opacity: 1; }
+.menu-cell.is-lit { gap: .375rem; padding-top: .8125rem; font-weight: 700; }
+@media (hover: hover) {
+  .menu-button:hover { color: #fff; --menu-inset: var(--menu-face); }
+  .menu-button:hover > .menu-icon { --menu-solid: 1; --menu-body: currentColor; --menu-cut: var(--menu-face); --menu-clip: currentColor; }
+  .menu-cell:hover { --menu-face: var(--menu-cloth); --menu-detail: #f1c45e; --menu-inset: #d78700; color: #fff; }
+  .menu-cell:hover::before { opacity: 1; }
+  .menu-cell:hover, .menu-cell:hover::before { transition-duration: .05s; }
+}
+/* A focused page fills with the cloth like a pointed one. The page you are on is filled already, so it gets a line.
+   High-contrast mode drops fills and shadows but draws transparent outlines. */
+.menu-panel { outline: 1px solid transparent; }
+.menu-cell:focus-visible, .menu-back:focus-visible { outline: 2px solid transparent; outline-offset: -5px; }
+.menu-cell.is-lit:focus-visible, .menu-back:focus-visible { outline-color: currentColor; }
+.menu-button:focus-visible { outline: 2px solid #fff; outline-offset: -1px; }
+.menu-brand:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
+
+@media screen and (min-width: 992px) {
+  .menu { position: fixed; inset: 0 auto 0 0; display: flex; flex-direction: column; width: 5.75rem; }
+  .menu ~ .page-wrapper { margin-inline-start: 5.75rem; }
+  .menu-brand { position: relative; z-index: 2; flex: none; flex-direction: column; gap: .4375rem; height: 6.125rem; font-size: .875rem; }
+  .menu-brand small, .menu-more, .menu-back { display: none; }
+  .menu-strip { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+  .menu-strip > li { flex: 0 1 3.75rem; min-height: 2.875rem; }
+  .menu-strip > .is-lit { flex: 0 0 4.125rem; }
+  .menu-strip > .is-lit .menu-button { font-size: .84375rem; }
+  .menu-strip > li:last-child { margin-top: auto; }
+  .menu-panel { top: .5rem; left: calc(5.75rem - 1px); border-radius: 0 .875rem .875rem 0; box-shadow: 1px 0 var(--menu-rule), 0 1px var(--menu-rule), 0 -1px var(--menu-rule), 5px 4px 7px -3px rgb(8 18 30 / .14), 18px 16px 28px -14px rgb(8 18 30 / .24), 30px 38px 60px -26px rgb(8 18 30 / .42); }
+  .menu-pages { width: 24.75rem; }
+  .menu-pages:is([data-count="2"], [data-count="4"]) { width: 18.5rem; }
+}
+@media screen and (min-width: 992px) and (max-height: 35.625em) {  /* 570px, and more for a reader who set larger text */
+  .menu-brand { height: 4.125rem; }
+  .menu-brand img { width: 2.75rem; height: 2.75rem; }
+  .menu-brand span { display: none; }
+  .menu-strip > li { min-height: 2.75rem; }
+  .menu-button { gap: .1875rem; }
+}
+@media screen and (max-width: 991.98px) {
+  .page.has-menu { --menu-bar: calc(4rem + env(safe-area-inset-bottom)); }
+  html:not(.rv-menu-open) .page.rv-focus { --menu-bar: 0px; }
+  html:has(.menu-strip) { scroll-padding-bottom: 4rem; }  /* a focused field stops above the bar */
+  .page-wrapper { padding-bottom: var(--menu-bar); }
+  .menu-brand { gap: .625rem; min-height: 4rem; font-size: 1.0625rem; }
+  .menu-brand img { width: 2.5rem; height: 2.5rem; }
+  .menu-brand small { display: block; margin-top: .25rem; font-size: .75rem; font-weight: 500; color: rgb(255 255 255 / .8); }
+  .menu-strip { position: fixed; inset: auto 0 0; z-index: 2; display: flex; height: var(--menu-bar); padding-bottom: env(safe-area-inset-bottom); }
+  .menu-strip > li { flex: 1 1 0; min-width: 0; }
+  .menu-strip > .is-behind-more .menu-button { display: none; }
+  .menu-strip > .is-behind-more { flex: none; }
+  .menu-button { align-content: end; gap: .25rem; padding-bottom: .6875rem; font-size: clamp(.6875rem, 3.91vw, .78125rem); }
+  .menu-strip > .is-lit .menu-button { gap: .1875rem; }
+  .menu-button > .menu-pin { width: 2.125rem; height: 2.125rem; }
+  .menu-panel { inset: auto 0 calc(var(--menu-bar) - 1px); max-height: calc(100vh - var(--menu-bar) - 1rem); max-height: calc(100dvh - var(--menu-bar) - 1rem); overflow-y: auto; overscroll-behavior: contain; border-radius: 1rem 1rem 0 0; box-shadow: 0 -10px 30px -12px rgb(8 18 30 / .35); }
+  .menu-cell { height: 6.625rem; padding-inline: .25rem; font-size: clamp(.6875rem, .28rem + 2.36vw, .890625rem); }
+  .menu-back { display: flex; align-items: center; gap: .625rem; width: 100%; height: 3.125rem; padding: 0 .875rem; border: 0; border-bottom: 1px solid var(--menu-rule); color: inherit; background: none; font: inherit; font-size: 1.125rem; font-weight: 600; line-height: 1; }
+  .menu:has(details[open]) { touch-action: none; }  /* the page behind an open sheet stays put */
+  .menu:has(details[open])::before { content: ""; position: fixed; inset: 0; z-index: 1; background: rgb(6 14 24 / .46); animation: menu-dim .2s ease-out; }
+}
+@keyframes menu-dim { from { opacity: 0; } }
+/* Without scripts there is no More: a phone's bar shows every area and scrolls sideways. */
+@media screen and (max-width: 991.98px) and (scripting: none) {
+  .menu-more { display: none; }
+  .menu-strip { overflow-x: auto; background: var(--menu-linen), var(--menu-cloth); }
+  .menu-strip > li, .menu-strip > .is-behind-more { flex: 1 0 4.75rem; }
+  .menu-strip > .is-behind-more .menu-button { display: grid; }
+  .menu-back { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-cell, .menu-cell::before { transition: none; }
+  .menu:has(details[open])::before { animation: none; }
+}
+
 /* Page header: one pattern on every page. A context line (where this page sits) in the role's ink, the title, then
    one meta line for the page's key fact; actions sit level with the title on the right and drop below it on phones.
    More space above the header than below it ties the header to its content. */
@@ -1619,25 +1751,7 @@ thead .sno { text-align: right; }
 .card-table > thead > tr:first-child > * { border-top: 0; }
 .table thead th { border-color: oklch(from var(--role, #64748b) 0.5 0.09 h) !important; }
 
-/* Sidebar items read as menu buttons, not a bulleted list: each icon sits in its own rounded tile, the whole row is
-   a padded target, and the current page fills its row with the lighter role colour and a gold tile. */
-.navbar-vertical .navbar-nav > .nav-item > .nav-link { min-height: 2.5rem; padding: .25rem .5rem; gap: 0; }
-.navbar-vertical .nav-link-icon { display: inline-flex !important; align-items: center; justify-content: center; width: 1.875rem; height: 1.875rem; margin-right: .75rem; border-radius: 8px; background: rgb(255 255 255 / .1); color: #fff; flex: none; }
-.navbar-vertical .navbar-nav > .nav-item > .nav-link:hover .nav-link-icon { background: rgb(255 255 255 / .18); }
-.navbar-vertical .nav-item.active > .nav-link .nav-link-icon { background: oklch(0.85 0.12 85); color: oklch(0.25 0.05 85) !important; }
-.navbar-vertical[data-bs-theme="dark"] .nav-item.active > .nav-link { box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
-@media (min-width: 992px) {
-  .navbar-vertical .navbar-nav > .nav-item > .nav-link { min-height: 2.25rem; padding-block: .1875rem; }
-  .navbar-vertical .nav-link-icon { width: 1.75rem; height: 1.75rem; }
-  .navbar-vertical .nav-group-label { margin: .75rem .75rem .125rem; }
-  .navbar-vertical .navbar-nav { padding-top: .25rem !important; }
-}
 .table .sno + td, .table .sno + th { padding-left: .75rem !important; }
-
-/* Side tasks sit at the bottom of the menu and stay lighter than the academic items. */
-.navbar-vertical .navbar-nav > .nav-item.nav-item-quiet > .nav-link { color: rgb(255 255 255 / .55); font-weight: 400; }
-.navbar-vertical .navbar-nav > .nav-item.nav-item-quiet > .nav-link .nav-link-icon { background: rgb(255 255 255 / .06); color: rgb(255 255 255 / .7); }
-.navbar-vertical .navbar-nav > .nav-item.nav-item-quiet.active > .nav-link { color: #fff; font-weight: 500; }
 
 /* Engineering questions: code keeps its indentation and scrolls inside the card on a phone. */
 .q-body > * { margin: 0 0 .75rem; }
@@ -1700,23 +1814,6 @@ body.role-admin .table tbody tr.bg-surface-secondary:hover > th { background: #e
 body.role-admin .datagrid-title { font-size: .75rem; font-weight: 650; color: #475569; }
 body.role-admin .datagrid-content { font-size: 1rem; color: #0f172a; }
 body.role-admin .stat-tile .h1 { font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: #0f172a; }
-body.role-admin .navbar-vertical .dropdown-menu .nav-group-label {
-  margin: .85rem .75rem .15rem 2.6rem;
-  font-size: .75rem;
-  letter-spacing: .04em;
-  color: rgb(255 255 255 / .78);
-}
-body.role-admin .navbar-vertical .dropdown-item {
-  min-height: 2.25rem;
-  display: flex;
-  align-items: center;
-  padding: .3rem .75rem .3rem 2.6rem;
-  border-radius: 6px;
-  color: rgb(255 255 255 / .92);
-}
-body.role-admin .navbar-vertical .dropdown-item:hover,
-body.role-admin .navbar-vertical .dropdown-item:focus-visible { background: rgb(255 255 255 / .1); color: #fff; }
-body.role-admin .navbar-vertical .dropdown-item.active { background: rgb(255 255 255 / .14); color: #fff; font-weight: 600; }
 
 /* Project-hour attendance: one full-width row per member on a phone, easy to tap. */
 .hour-attendance .form-check { min-height: 2.75rem; display: flex; align-items: center; gap: .5rem; margin-bottom: 0; }
@@ -1865,7 +1962,7 @@ body.role-admin .navbar-vertical .dropdown-item.active { background: rgb(255 255
 .member-move-panel .form-label { margin-bottom: .25rem; font-size: .8125rem; }
 .member-move-panel > .btn-primary { justify-self: end; min-width: 6rem; }
 @media (max-width: 575.98px) {
-  .member-move-panel, .member-acts .member-move-panel { position: fixed; inset: auto .75rem .75rem; width: auto; z-index: 1040; box-shadow: 0 -4px 32px -4px rgb(0 0 0 / .3); }
+  .member-move-panel, .member-acts .member-move-panel { position: fixed; inset: auto .75rem calc(.75rem + var(--menu-bar)); width: auto; z-index: 1040; box-shadow: 0 -4px 32px -4px rgb(0 0 0 / .3); }
   .member-move-panel > .btn-primary { justify-self: stretch; }
 }
 @media (pointer: coarse) {
@@ -2296,7 +2393,7 @@ body.role-admin .batch-screen .table > :not(caption) > * > * { padding: .25rem .
 .pd-profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); column-gap: 1rem; }
 
 /* The bar: what to do next stays in reach, also above a phone's keyboard. */
-.pd-bar { position: sticky; bottom: calc(.75rem + var(--pd-keyboard, 0px)); z-index: 11; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .625rem .75rem .625rem 1rem; border: 1px solid var(--pd-line); border-radius: 12px; background: #fff; box-shadow: 0 6px 24px -8px rgb(0 0 0 / .22); }
+.pd-bar { position: sticky; bottom: calc(.75rem + max(var(--menu-bar), var(--pd-keyboard, 0px))); z-index: 11; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .625rem .75rem .625rem 1rem; border: 1px solid var(--pd-line); border-radius: 12px; background: #fff; box-shadow: 0 6px 24px -8px rgb(0 0 0 / .22); }
 .pd-bar-info { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; flex: 1 1 14rem; min-width: 0; }
 .pd-bar-note { font-size: .875rem; color: var(--tblr-secondary); }
 .pd-bar-note[data-tone="bad"] { color: var(--apm-danger-solid); font-weight: 500; }
@@ -2304,7 +2401,7 @@ body.role-admin .batch-screen .table > :not(caption) > * > * { padding: .25rem .
 .pd-bar-actions.pd-bar-start { margin-left: 0; margin-right: auto; }
 .pd-primary { min-width: 9rem; }
 @media (max-width: 767.98px) {
-  .pd-bar { bottom: var(--pd-keyboard, 0px); margin-inline: calc(-1 * var(--tblr-card-spacer-x, 1rem)); padding: .625rem var(--tblr-card-spacer-x, 1rem); border-inline: 0; border-radius: 0; }
+  .pd-bar { bottom: max(var(--menu-bar), var(--pd-keyboard, 0px)); margin-inline: calc(-1 * var(--tblr-card-spacer-x, 1rem)); padding: .625rem var(--tblr-card-spacer-x, 1rem); border-inline: 0; border-radius: 0; }
   .pd-bar-actions, .pd-bar-actions.pd-bar-start { width: 100%; margin: 0; }
   .pd-bar-actions > .btn { flex: 1 1 auto; }
   .pd-bar.is-typing .pd-bar-actions { display: none; }  /* while the keyboard is up, only the save status */

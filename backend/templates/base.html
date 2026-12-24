@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} · APMS</title>
   <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+  <link rel="preload" href="{% static 'fonts/bricolage-grotesque-latin-wght.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'vendor/tabler/css/tabler.min.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/icons/tabler-icons.min.css' %}">
   <link rel="stylesheet" href="{% asset 'css/app.css' %}">
@@ -12,7 +13,7 @@
 </head>
 <body{% if role_theme %} class="role-{{ role_theme }}"{% endif %}>
 <a class="skip-link" href="#content">Skip to content</a>
-<div class="page{% block page_class %}{% endblock %}">
+<div class="page{% if menu %} has-menu{% endif %}{% block page_class %}{% endblock %}">
   {% include "includes/sidebar.html" %}
   <div class="page-wrapper">
     {% include "includes/header.html" %}
@@ -40,6 +41,7 @@
 </div>
 {% if updates_available %}{% include "includes/updates.html" %}{% endif %}
 {% if assistant_on %}{% include "assistant/_panel.html" %}{% endif %}
+<script src="{% asset 'js/menu.js' %}"></script>
 <script src="{% static 'vendor/tabler/js/tabler.min.js' %}"></script>
 <script src="{% asset 'js/auto-submit.js' %}"></script>
 <script src="{% asset 'js/filter-fold.js' %}"></script>

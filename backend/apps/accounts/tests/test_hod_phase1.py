@@ -110,13 +110,13 @@ def test_hod_menu_and_header_hide_restricted_navigation_and_project_search(clien
     labels = [item["label"] for item in menu_for(roles.HOD, "/")]
     assert labels == [
         "Dashboard",
-        "Register events",
         "Project Reports",
+        "Register events",
         "Saved Projects",
-        "Search",
         "Announcements",
-        "Feedback",
+        "Search",
         "Help",
+        "Feedback",
     ]  # Search: HoD Sections plan; Project Reports: Project Reports plan
 
     hod = make_user("HOD001", roles=[roles.HOD])

@@ -1,5 +1,9 @@
+import json
+from functools import cache
+from pathlib import Path
+
 from django import template
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 
 from apps.core.status import badge_colour
 
@@ -85,6 +89,26 @@ def asset(path):
 
     found = finders.find(path)
     return f"{static(path)}?v={int(os.path.getmtime(found))}" if found else static(path)
+
+
+@cache
+def _menu_drawings():
+    return json.loads((Path(__file__).parents[1] / "menu_icons.json").read_text(encoding="utf-8"))
+
+
+@register.simple_tag
+@cache
+def menu_icon(name, solid=False):
+    """A menu drawing and, for the place the reader is in, the same drawing as an enamel pin: {% menu_icon "home" %}.
+    The panels only ever show it filled in (solid), so they leave out the layers of the outline."""
+
+    def svg(kind, layers):
+        paths = format_html_join("", '<path class="{}" d="{}"/>', layers)
+        return format_html('<svg class="menu-{}" viewBox="0 0 24 24" aria-hidden="true">{}</svg>', kind, paths)
+
+    drawing = _menu_drawings()[name]
+    icon = [layer for layer in drawing["icon"] if not (solid and layer[0] in ("soft", "rest"))]
+    return svg("icon", icon) + svg("pin", drawing["pin"])
 
 
 @register.filter

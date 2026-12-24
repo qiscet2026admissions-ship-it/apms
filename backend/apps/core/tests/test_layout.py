@@ -83,20 +83,20 @@ def test_menu_keeps_the_section_current_on_its_inner_pages():
     assert [(m["label"], m["current"]) for m in menu_for(roles.REVIEWER, "/") if m["active"]] == [("Dashboard", "page")]
 
 
-def test_sidebar_is_a_named_navigation_landmark_with_the_current_page(client, make_user):
+def test_menu_is_a_named_navigation_landmark_with_the_current_page(client, make_user):
     client.force_login(make_user(roles=[roles.REVIEWER], must_change_password=False))
     html = client.get("/evaluations/").content.decode()
     # one landmark, the brand included
-    assert '<nav class="navbar navbar-vertical navbar-expand-lg" aria-label="Main"' in html
+    assert '<nav class="menu d-print-none" aria-label="Main">' in html
     assert "<aside" not in html and html.count("<nav") == 1
     assert html.count('aria-current="page"') == 1
     assert 'href="/evaluations/" aria-current="page"' in html
 
 
-def test_sidebar_logo_uses_the_small_variant(client, make_user):
-    """The 40px sidebar logo loads an 80px WebP (PNG fallback), not the 225px original."""
+def test_menu_logo_uses_the_small_variant(client, make_user):
+    """The 52px logo in the menu loads an 80px WebP (PNG fallback), not the 225px original."""
     client.force_login(make_user(roles=[roles.REVIEWER], must_change_password=False))
     html = client.get("/evaluations/").content.decode()
     assert '<source type="image/webp" srcset="/static/img/qis-logo-80.webp">' in html
-    assert 'src="/static/img/qis-logo-80.png"' in html and 'width="40" height="40" class="brand-logo"' in html
+    assert 'src="/static/img/qis-logo-80.png"' in html and 'width="52" height="52" class="brand-logo"' in html
     assert "img/qis-logo.png" not in html

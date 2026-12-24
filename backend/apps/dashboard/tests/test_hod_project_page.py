@@ -48,7 +48,7 @@ def test_hod_opens_every_tab_of_a_permitted_project_read_only(client, run, cse_h
         html = response.content.decode()
         # No action on the project of any kind: bookmarking and following are the HoD's own.
         assert all(f'action="{logout}"' in form or 'id="saved-form"' in form for form in _post_forms(html)), tab
-        assert [i["label"] for i in response.context["menu"] if i["active"]] == ["Dashboard"], tab
+        assert [i["label"] for i in response.context["menu"] if i["active"]] == ["Home"], tab
     offering = run["b1"].offering
     back = f"{reverse('dashboard:hod_section', args=[offering.pk])}?batch={run['b1'].pk}#batch-{run['b1'].pk}"
     assert f'<a href="{back}">‹ IV Year · CSE · Section II</a>' in html

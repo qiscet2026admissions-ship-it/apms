@@ -94,9 +94,9 @@ def test_a_failed_autosave_says_why_and_saves_nothing(client, batch, section):
     assert deliverables.primary_action(progress)[1] != "submit"
 
 
-def test_the_more_menu_does_not_replace_the_sidebar(client, batch, section):
+def test_the_more_menu_does_not_replace_the_main_menu(client, batch, section):
     html = _tab(client, section["students"][0].user, batch.project)
-    nav = html.split('id="sidebar-menu"', 1)[1].split("</ul>", 1)[0]
+    nav = html.split('aria-label="Main"', 1)[1].split("</nav>", 1)[0]
     assert "My Project" in nav and ">soon<" not in nav
     assert 'data-bs-target="#ms-note"' in html
 

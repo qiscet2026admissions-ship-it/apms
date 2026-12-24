@@ -145,7 +145,8 @@ def test_identical_separate_rubrics_are_shown_once_with_both_formulas(client, re
     w = review_world
     r2 = _publish_separate(w, w["semester"].reviews.get(number=2))
     html = _page(client, w["head"], r2)
-    assert html.count("<details") - html.count('<details class="secgrid-pick"') == 1
+    main = html.split("<main", 1)[1]
+    assert main.count("<details") - main.count('<details class="secgrid-pick"') == 1
     assert "Rubric — Mentor and Reviewer" in html and "the same for both" not in html  # the title says it
     assert "Mentor score = Total" in html and "Reviewer score = Total" in html
 
@@ -154,7 +155,8 @@ def test_different_separate_rubrics_are_shown_one_each(client, review_world):
     w = review_world
     r2 = _publish_separate(w, w["semester"].reviews.get(number=2), change_reviewer_rubric=True)
     html = _page(client, w["head"], r2)
-    assert html.count("<details") - html.count("<details class=\"secgrid-pick\"") == 2
+    main = html.split("<main", 1)[1]
+    assert main.count("<details") - main.count('<details class="secgrid-pick"') == 2
     assert "Mentor rubric" in html and "Reviewer rubric" in html and "the same for both" not in html
 
 

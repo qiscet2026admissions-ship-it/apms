@@ -10,11 +10,11 @@ from apps.stock.models import ProjectRoom, StockItem, StockLine
 
 def test_project_rooms_menu_is_only_for_writers():
     url = reverse("stock:dashboard")
-    groups = {roles.ADMIN: "System", roles.HEAD: "Share", roles.MENTOR: "Explore"}
+    groups = {roles.ADMIN: "System", roles.HEAD: "Notices", roles.MENTOR: "Notices"}
     for role, group in groups.items():
         entry = next(entry for entry in menu_for(role, url) if entry["href"] == url)
         assert entry["label"] == "Project rooms"
-        assert entry["group"] == group and entry["quiet"] and entry["current"] == "page"
+        assert entry["group"] == group and entry["current"] == "page"
     for role in (roles.REVIEWER, roles.STUDENT):
         assert all(entry["href"] != url for entry in menu_for(role, "/"))
 
