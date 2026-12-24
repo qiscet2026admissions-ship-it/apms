@@ -1,0 +1,8 @@
+{% if may_create %}<div class="card-body border-bottom py-3 saved-list"><a class="btn btn-sm" href="{% url 'saved:shortlist_new' %}">New shortlist</a></div>{% endif %}
+{% if mine %}{% include "saved/_shortlist_rows.html" with rows=mine shared=False %}{% endif %}
+{% if page.object_list %}
+<h2 class="card-body h4 m-0 pb-2{% if mine %} border-top{% endif %}">Shared with me</h2>
+{% include "saved/_shortlist_rows.html" with rows=page.object_list shared=True %}
+{% include "includes/pagination.html" %}
+{% endif %}
+{% if not mine and not page.object_list %}<div class="card-body text-secondary">No shortlists yet.</div>{% endif %}

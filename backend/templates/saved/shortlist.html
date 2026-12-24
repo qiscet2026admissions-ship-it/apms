@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ shortlist.name }}{% endblock %}
+{% block pretitle %}<a href="{% url 'saved:shortlists' %}">‹ Shortlists</a>{% endblock %}
+{% block page_title %}{{ shortlist.name }}{% endblock %}
+{% block page_actions %}{% if own %}<div class="btn-list"><a class="btn" href="{% url 'saved:shortlist_edit' shortlist.pk %}">Name and sharing</a>
+  <form method="post" action="{% url 'saved:shortlist_delete' shortlist.pk %}">{% csrf_token %}<button class="btn">Delete</button></form></div>{% endif %}{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body border-bottom py-3 small text-secondary">{{ size }} project{{ size|pluralize }}{% if own %} · {{ shortlist.get_sharing_display }}{% if shortlist.department %} {{ shortlist.department.code }}{% endif %}{% if shortlist.students %} · Students can see it, with every remark{% endif %}{% else %} · by {{ shortlist.owner.full_name }}{% endif %}{% if hidden %}<div>{{ hidden }} project{{ hidden|pluralize }} outside your branches</div>{% endif %}</div>
+  {% include "saved/_search.html" with placeholder="Title, Mentor or remark" %}
+  {% if page.object_list %}
+  <ul class="list-group list-group-flush saved-list">{% for e in page.object_list %}
+    <li class="list-group-item">
+      {% include "saved/_project_line.html" with project=e.project %}
+      {% if e.remark %}<p class="saved-text mt-2 mb-0">{{ e.remark|linebreaksbr }}</p>{% endif %}
+      {% if own %}<div class="d-flex flex-wrap align-items-start gap-2 mt-2">
+        <details class="saved-edit"{% if remark_error %} open{% endif %}><summary class="btn btn-sm">{{ e.remark|yesno:"Edit remark,Add remark" }}</summary>
+          <form method="post" action="{% url 'saved:remark' e.pk %}" class="mt-2">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+            <label class="form-label small" for="remark-{{ e.pk }}">Remark{% if shortlist.sharing != "PRIVATE" %}, seen by everyone who can see this shortlist{% endif %}</label>
+            <textarea id="remark-{{ e.pk }}" name="remark" rows="3" maxlength="{{ remark_max }}" class="form-control{% if remark_error %} is-invalid{% endif %}"{% if remark_error %} aria-describedby="remark-error"{% endif %}>{% if remark_error %}{{ remark_text }}{% else %}{{ e.remark }}{% endif %}</textarea>
+            {% if remark_error %}<div class="invalid-feedback" id="remark-error">{{ remark_error }}</div>{% endif %}
+            <button class="btn btn-sm btn-primary mt-2">Save remark</button>
+          </form></details>
+        <form method="post" action="{% url 'saved:entry_remove' e.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}"><button class="btn btn-sm">Remove</button></form>
+      </div>{% endif %}
+    </li>{% endfor %}
+  </ul>
+  {% include "includes/pagination.html" %}
+  {% elif q %}<div class="card-body text-secondary">No projects match “{{ q }}”.</div>
+  {% elif not hidden %}<div class="card-body text-secondary">No projects yet.{% if own %} Use “Add to shortlist” on any project.{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

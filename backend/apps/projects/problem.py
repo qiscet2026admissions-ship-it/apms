@@ -798,6 +798,8 @@ def decide(
         related=project,
         link=services.url(project, "problem"),
     )
+    if changed_sections(before, final):
+        services.tell_followers(actor, project, "discussion", "problem definition updated", "problem", told=members)
     return submission
 
 
@@ -833,6 +835,7 @@ def define(actor, project, values):
         old={key: before[key] for key in changed},
         new={key: after[key] for key in changed},
     )
+    services.tell_followers(actor, project, "discussion", "problem definition updated", "problem", told=())
     return changed
 
 

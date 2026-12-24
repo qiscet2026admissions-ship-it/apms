@@ -1,0 +1,6 @@
+<div class="saved-row"><button class="btn btn-sm btn-icon saved-toggle" form="saved-form" formaction="{% url 'saved:bookmark' pk %}" name="on" value="{{ state.bookmarked|yesno:'0,1' }}" data-saved-toggle aria-pressed="{{ state.bookmarked|yesno:'true,false' }}" aria-label="Bookmark Batch {{ label }}" title="Bookmark"><i class="ti ti-bookmark" aria-hidden="true"></i></button>
+{% if state.may_follow or state.may_shortlist %}<div class="dropdown"><button class="btn btn-sm btn-icon" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="More for Batch {{ label }}"><i class="ti ti-dots-vertical" aria-hidden="true"></i></button>
+  <div class="dropdown-menu dropdown-menu-end saved-menu">
+    {% if state.may_follow %}<button class="dropdown-item" form="saved-form" formaction="{% url 'saved:follow' pk %}" name="on" value="{{ state.following|yesno:'0,1' }}" data-saved-toggle data-off="Follow" data-on="Unfollow"><span data-label>{{ state.following|yesno:'Unfollow,Follow' }}</span></button>{% endif %}
+    {% if state.may_shortlist %}<a class="dropdown-item" href="{% url 'saved:add_to_shortlist' pk %}?next={{ here|urlencode:'' }}">{{ state.in_shortlists|yesno:"Shortlists,Add to shortlist" }}</a>{% endif %}
+  </div></div>{% endif %}</div>

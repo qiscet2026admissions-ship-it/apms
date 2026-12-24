@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load saved %}
 {% block title %}{{ offering }}{% endblock %}
 {% block pretitle %}<a href="{% url 'dashboard:home' %}{% if qs %}?{{ qs }}{% endif %}">‹ Dashboard</a>{% endblock %}
 {% block page_title %}{{ offering }}{% endblock %}
@@ -28,7 +29,7 @@
               <thead><tr><th scope="col">Roll number</th><th scope="col">Name</th><th scope="col" class="hod-att">Attendance</th></tr></thead>
               <tbody>{% for s in r.students %}<tr><td class="hod-roll">{{ s.student.roll_number }}</td><td>{{ s.student.user.full_name }}{% if s.is_leader %}<span class="hod-leader">Leader</span>{% endif %}</td>{% if s.recorded %}<td class="hod-att{% if s.low %} hod-low{% endif %}">{{ s.present }} of {{ s.recorded }}</td>{% else %}<td class="hod-att hod-none">No records</td>{% endif %}</tr>{% endfor %}</tbody>
             </table>
-            {% if r.batch.project %}<a class="hod-open" href="{% url 'projects:detail' r.batch.project.pk %}">Open project ›</a>{% endif %}
+            {% if r.batch.project %}<div class="d-flex align-items-center justify-content-between gap-2"><a class="hod-open" href="{% url 'projects:detail' r.batch.project.pk %}">Open project ›</a>{% saved_row saved r.batch.project.pk r.batch.number %}</div>{% endif %}
           </div>
         </details>
       </li>
@@ -39,4 +40,5 @@
   <div class="dash-empty"><p>No Batches yet</p></div>
 {% endfor %}
 </div>
+{% include "saved/_form.html" %}
 {% endblock %}

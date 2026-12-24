@@ -112,6 +112,7 @@ def test_hod_menu_and_header_hide_restricted_navigation_and_project_search(clien
         "Dashboard",
         "Register events",
         "Project Reports",
+        "Saved Projects",
         "Search",
         "Announcements",
         "Feedback",

@@ -43,6 +43,15 @@ def members(project):
     return [m.enrollment.student.user for m in project.batch.members.select_related("enrollment__student__user")]
 
 
+def tell_followers(actor, project, category, what, tab, *, told=None, action="project.view"):
+    """Tell people following the project; its students are left out by default, as `notify` has told them."""
+    from apps.saved import following
+
+    told = members(project) if told is None else told
+    title = f"{following.name(project)}: {what}"
+    following.tell(category, [project], title, url(project, tab), actor=actor, told=told, action=action)
+
+
 def mentor_user(project):
     return project.batch.mentor_assignment.faculty.user
 
@@ -488,6 +497,7 @@ def approve_milestone(actor, progress, *, exception_reason="", request_key=""):
         related=project,
         link=url(project, "milestones"),
     )
+    tell_followers(actor, project, "milestones", f"M{row.definition.sequence_no} approved", "milestones")
     return progress
 
 
@@ -518,13 +528,9 @@ def approve_milestones_up_to(actor, project, target):
     if approved:
         _maybe_restart_clock(project, approved, now, actor=actor)
         first, last = approved[0].definition.sequence_no, approved[-1].definition.sequence_no
-        notify(
-            members(project),
-            "milestone.approved",
-            f"M{first} approved" if first == last else f"M{first}–M{last} approved",
-            related=project,
-            link=url(project, "milestones"),
-        )
+        what = f"M{first} approved" if first == last else f"M{first}–M{last} approved"
+        notify(members(project), "milestone.approved", what, related=project, link=url(project, "milestones"))
+        tell_followers(actor, project, "milestones", what, "milestones")
     if blocker and not approved:
         raise ActionNotAllowed(blocker)
     return ApprovalResult(len(approved), blocker, approved[-1].definition.sequence_no if approved else None)
@@ -571,6 +577,8 @@ def _clear_approval(actor, progress, reason, *, notify_batch=True):
             related=project,
             link=url(project, "milestones"),
         )
+        what = f"M{progress.definition.sequence_no} approval withdrawn"
+        tell_followers(actor, project, "milestones", what, "milestones")
 
 
 @transaction.atomic
@@ -679,8 +687,11 @@ def set_trl(actor, project, level):
     require(actor, "trl.update", locked)
     if not 1 <= level <= 9:
         raise ActionNotAllowed("TRL must be between 1 and 9.")
+    before = locked.current_trl
     project.current_trl, project.trl_updated_at = level, timezone.now()
     project.save(update_fields=["current_trl", "trl_updated_at"])
+    if level != before:  # APMS tells nobody else about TRL, so a follower in the Batch hears it too
+        tell_followers(actor, project, "trl", f"TRL {before} → {level}", "overview", told=())
 
 
 # --------------------------------------------------------- problem statement
@@ -797,9 +808,9 @@ def progress_reviews(project):
 def progress_review_suggestions(project):
     now = timezone.localtime()
     today, clock = now.date(), now.time()
-    sessions = ReviewSession.objects.filter(
-        batches=project.batch, review__in=progress_reviews(project)
-    ).exclude(status=ReviewSession.Status.CANCELLED)
+    sessions = ReviewSession.objects.filter(batches=project.batch, review__in=progress_reviews(project)).exclude(
+        status=ReviewSession.Status.CANCELLED
+    )
     upcoming = (
         sessions.filter(status=ReviewSession.Status.SCHEDULED)
         .filter(Q(date__gt=today) | Q(date=today, start_time__gte=clock))
@@ -840,7 +851,7 @@ def _set_progress_links(log, data):
         linked.set(selected | hidden)
 
 
-def _notify_progress(log, *, created):
+def _notify_progress(actor, log, *, created):
     notify(
         members(log.project),
         "progress.added" if created else "progress.updated",
@@ -848,6 +859,8 @@ def _notify_progress(log, *, created):
         related=log,
         link=log.get_absolute_url(),
     )
+    what = "new Project Hour" if created else "Project Hour updated"
+    tell_followers(actor, log.project, "hours", what, "progress", action="progress.view")
 
 
 def _lock_progress_project(project):
@@ -887,7 +900,7 @@ def add_progress(actor, project, data):
         ]
     )
     _set_progress_links(log, data)
-    _notify_progress(log, created=True)
+    _notify_progress(actor, log, created=True)
     return log
 
 
@@ -921,7 +934,7 @@ def edit_progress(actor, log, data):
     _apply_attendance(rows, present)
     _set_progress_links(log, data)
     if not actor.has_role(roles.ADMIN) and data.get("notify_batch", "1") == "1":
-        _notify_progress(log, created=False)
+        _notify_progress(actor, log, created=False)
     return log
 
 
@@ -1066,5 +1079,8 @@ def post_message(actor, project, text):
         f"{actor.full_name} posted in Batch {project.batch.number}'s discussion",
         related=project,
         link=url(project, "discussion"),
+    )
+    tell_followers(
+        actor, project, "discussion", "new discussion message", "discussion", told=others, action="discussion.view"
     )
     return post

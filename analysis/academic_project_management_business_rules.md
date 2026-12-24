@@ -1384,3 +1384,24 @@ The first Admin to set the passphrase is the designated Admin and may hand this 
 
 ### BR-332 — Unreadable Lock State
 If the server cannot read whether it is locked, the system opens, and it locks again when the state can be read. Both are audited, as are setting up, locking, unlocking, refused sign-ins, wrong passphrases and hand-overs.
+
+---
+
+# 47. Saved Project Rules
+
+Agreed on 23 December 2026. See `docs/superpowers/specs/2026-12-23-saved-projects-design.md`.
+
+### BR-338 — Bookmarks
+Any signed-in user may bookmark a project they can see in a list or open. A bookmark and its note, up to 1,000 characters, are private: nobody else sees them, Admin included. Removing a bookmark that has a note asks first.
+
+### BR-339 — Following
+A user may follow a project they can open. Followers are told in the app, as each event happens, about the kinds of update they chose. Milestone approvals, TRL changes, verified achievements and project completion are on by default; each user may change the defaults or one project's choice. A follower is told only what they may open at that moment, never about their own action, and not twice when they are already told for another reason.
+
+### BR-340 — Shortlists
+Admin, Head of Projects, HoDs, Mentors and Reviewers may create named shortlists with a remark on each project. Only the creator changes a shortlist, its sharing or its remarks. It is private until the creator shares it with the institution's staff, one department or selected people. Students see it only when the creator turns that on, and then see every remark.
+
+### BR-341 — Saved Entries Give No Access
+Saving, following or receiving a shortlist opens nothing. A saved project the user can no longer open keeps its title line without a link. An HoD sees only projects of their branches in any shortlist, with a count of the rest.
+
+### BR-342 — Audit of Shortlists
+Creating, sharing and deleting a shortlist are audited with who can see it, never with its name or remarks. Bookmarks, notes and following are not audited.

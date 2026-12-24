@@ -242,8 +242,10 @@ def queue_for(user):
         queue |= Q(verifier__user=user) & active
     if user.has_role(roles.ADMIN):
         queue |= Q(verifier__isnull=True) | ~active
-    return submitted.filter(queue).exclude(closed_semesters("project__batch__offering__semester__")).order_by(
-        "submitted_at", "pk"
+    return (
+        submitted.filter(queue)
+        .exclude(closed_semesters("project__batch__offering__semester__"))
+        .order_by("submitted_at", "pk")
     )
 
 
@@ -274,6 +276,19 @@ def verify(actor, achievement):
     require(actor, "achievement.verify", achievement)
     _decide(actor, achievement, Achievement.Status.VERIFIED, "achievement.verify")
     _notify_students(achievement, "achievement.verified", "Achievement verified", achievement.title)
+    if achievement.project_id:
+        from apps.saved import following
+
+        following.tell(
+            "achievements",
+            [achievement.project],
+            f"{following.name(achievement.project)}: achievement verified",
+            detail_link(achievement),
+            actor=actor,
+            told=[s.user for s in achievement.students.select_related("user")],
+            action="achievement.view",
+            obj=achievement,
+        )
     return achievement
 
 

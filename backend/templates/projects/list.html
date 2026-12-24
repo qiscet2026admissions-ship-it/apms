@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load apms %}
+{% load apms saved %}
 {% block title %}{% if mine_only and current_role == "REVIEWER" %}Assigned Batches{% elif mine_only %}My Batches{% else %}Projects{% endif %}{% endblock %}
 {% block page_title %}{% if mine_only and current_role == "REVIEWER" %}Assigned Batches{% elif mine_only %}My Batches{% else %}Projects{% endif %}{% endblock %}
 {% block page_actions %}
@@ -51,28 +51,31 @@ The Mentor column is left out when the list holds only the viewer's own Batches.
 <div class="card">
   <div class="table-responsive">
     <table class="table table-vcenter card-table project-list">
-      <thead><tr><th>Batch</th><th class="d-none d-md-table-cell">Problem</th>{% if not mine_only %}<th class="d-none d-lg-table-cell">Mentor</th>{% endif %}<th>Milestones</th><th class="d-none d-sm-table-cell">TRL</th>{% if show_status %}<th class="d-none d-md-table-cell">Status</th>{% endif %}</tr></thead>
+      <thead><tr><th>Batch</th><th class="d-none d-md-table-cell">Problem</th>{% if not mine_only %}<th class="d-none d-lg-table-cell">Mentor</th>{% endif %}<th>Milestones</th><th class="d-none d-sm-table-cell">TRL</th>{% if show_status %}<th class="d-none d-md-table-cell">Status</th>{% endif %}<th class="w-1 d-none d-md-table-cell"><span class="visually-hidden">Save</span></th></tr></thead>
       <tbody>
       {% for p in projects %}
-        {% ifchanged p.batch.offering_id %}<tr><th colspan="6" scope="colgroup" class="bg-surface-secondary fw-medium text-body">{{ p.batch.offering }}</th></tr>{% endifchanged %}
+        {% ifchanged p.batch.offering_id %}<tr><th colspan="7" scope="colgroup" class="bg-surface-secondary fw-medium text-body">{{ p.batch.offering }}</th></tr>{% endifchanged %}
         <tr>
           <td class="text-nowrap"><a href="{% url 'projects:detail' p.pk %}" data-project-link>Batch {{ p.batch.number }}</a>{% if not p.mine and current_role == "MENTOR" %} <span class="badge bg-secondary-lt">Read only</span>{% endif %}
             <div class="d-md-none small text-secondary text-wrap">{{ p.title|default:"No problem defined yet" }}</div>
-            {% if p.status != "ACTIVE" %}<div class="d-md-none mt-1">{% status_badge p.get_status_display %}</div>{% endif %}</td>
+            {% if p.status != "ACTIVE" %}<div class="d-md-none mt-1">{% status_badge p.get_status_display %}</div>{% endif %}
+            <div class="d-md-none mt-2">{% saved_row saved p.pk p.batch.number %}</div></td>
           <td class="wrap d-none d-md-table-cell">{{ p.title|default:"No problem defined yet" }}</td>
           {% if not mine_only %}<td class="d-none d-lg-table-cell">{{ p.batch.mentor_assignment.faculty.user.full_name }}</td>{% endif %}
           <td style="min-width:8.5rem"><div class="small mb-1 d-flex flex-wrap align-items-center column-gap-2">{{ p.progress.approved }} of {{ p.progress.total }}{% if p.progress.current.display == "Overdue" %} <span class="text-nowrap">{% status_badge "Overdue" %} <span class="text-secondary">M{{ p.progress.current.definition.sequence_no }}</span></span>{% endif %}</div>
             <div class="progress progress-sm"><div class="progress-bar{% if p.progress.current.display == 'Overdue' %} bg-danger{% elif p.progress.total and p.progress.approved == p.progress.total %} is-complete{% endif %}" style="width:{{ p.progress.percent }}%"></div></div></td>
           <td class="d-none d-sm-table-cell"><div class="small mb-1">TRL {{ p.current_trl }}</div>{% include "includes/trl_bar.html" with level=p.current_trl %}</td>
           {% if show_status %}<td class="d-none d-md-table-cell">{% if p.status != "ACTIVE" %}{% status_badge p.get_status_display %}{% endif %}</td>{% endif %}
+          <td class="d-none d-md-table-cell">{% saved_row saved p.pk p.batch.number %}</td>
         </tr>
       {% empty %}
-        <tr><td colspan="6" class="text-center text-secondary py-4">{% if ctx.filters.q %}No project matches “{{ ctx.filters.q }}”.{% else %}No projects. Projects appear when Batches are created.{% endif %}</td></tr>
+        <tr><td colspan="7" class="text-center text-secondary py-4">{% if ctx.filters.q %}No project matches “{{ ctx.filters.q }}”.{% else %}No projects. Projects appear when Batches are created.{% endif %}</td></tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
   {% if page.has_other_pages %}{% include "includes/pagination.html" %}{% elif projects %}<div class="card-footer small text-secondary">{{ total }} {% if mine_only %}Batch{{ total|pluralize:",es" }}{% else %}project{{ total|pluralize }}{% endif %}</div>{% endif %}
 </div>
+{% include "saved/_form.html" %}
 {% endblock %}
 {% block extra_js %}<script src="{% asset 'js/project-list.js' %}"></script>{% endblock %}

@@ -133,9 +133,51 @@ def reopen_for_late_section(offering):
             record(None, "review.reopen_for_section", review, new={"section": str(offering)})
 
 
+def _tell_followers(actor, review, offerings):
+    """One notice for each follower, however many Sections and Batches were released together."""
+    from apps.projects import services as project_services
+    from apps.saved import following
+
+    batches = (
+        Batch.objects.filter(offering__in=offerings, project__isnull=False)
+        .select_related(
+            "project",
+            "offering__semester__academic_year",
+            "offering__year",
+            "offering__branch",
+            "offering__section",
+            "mentor_assignment__faculty__user",
+        )
+        .prefetch_related("members__enrollment__student__user")
+    )
+    told, mentors = {}, {}
+    for batch in batches:
+        batch.project.batch = batch
+        told[batch.project.pk] = [m.enrollment.student.user for m in batch.members.all()]
+        mentors.setdefault(batch.offering_id, []).append(batch.mentor_assignment.faculty.user)
+    for batch in batches:
+        told[batch.project.pk] += mentors[batch.offering_id]
+
+    def title(followed):
+        what = following.name(followed[0]) if len(followed) == 1 else f"{len(followed)} projects you follow"
+        return f"{review} results released for {what}"
+
+    def link(followed):
+        return project_services.url(followed[0], "reviews") if len(followed) == 1 else reverse("saved:following")
+
+    projects = [batch.project for batch in batches]
+    following.tell("results", projects, title, link, actor=actor, told=told, action="progress.view")
+
+
 @transaction.atomic
 def release(actor, review, offering):
     """Release one Section's results; other Sections are unaffected (BR-213, BR-214, BR-217)."""
+    released = _release(actor, review, offering)
+    _tell_followers(actor, review, [offering])
+    return released
+
+
+def _release(actor, review, offering):
     require(actor, "results.release", lock_review(review))
     if review.semester.is_closed:
         raise ActionNotAllowed("The semester is closed and read-only.")
@@ -186,7 +228,8 @@ def release_ready(actor, review, offerings):
         raise ActionNotAllowed(f"No Section is ready to release for {review}.")
     with transaction.atomic():
         for offering in sections:
-            release(actor, review, offering)
+            _release(actor, review, offering)
+        _tell_followers(actor, review, sections)
     return sections
 
 

@@ -8,6 +8,7 @@ The status badge shows only when the project is not Active.{% endcomment %}
 {% block page_actions %}
   <div class="d-flex flex-wrap align-items-center gap-2">
     <span class="me-auto">{% if project.status != "ACTIVE" %}{% status_badge project.get_status_display %}{% endif %}</span>
+    {% include "saved/_controls.html" with state=saved_state %}
     {% if prev_project %}<a href="{% url 'projects:detail' prev_project %}{% if tab != 'overview' %}?tab={{ tab }}{% endif %}" class="btn btn-sm"><i class="ti ti-chevron-left me-1"></i>Previous Batch</a>{% endif %}
     {% if batch_choices %}
     {% regroup batch_choices by batch.offering as sections %}
@@ -190,6 +191,7 @@ The status badge shows only when the project is not Active.{% endcomment %}
   </div>
 </div>
 {% if milestone_menu %}{% include "projects/_milestone_dialogs.html" %}{% endif %}{# outside the card, so each dialog sits above the page #}
+{% include "saved/_form.html" %}
 {% endblock %}
 {% block extra_js %}<script src="{% static 'js/tab-scroll.js' %}"></script>
 {% if tab == "overview" %}{% include "includes/file_viewer.html" %}<script src="{% asset 'js/long-text.js' %}"></script>{% endif %}

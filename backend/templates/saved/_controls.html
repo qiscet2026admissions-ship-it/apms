@@ -1,0 +1,13 @@
+{% comment %}Bookmark, Follow and Add to shortlist on the project page; one Save menu on phones.{% endcomment %}
+{% url 'saved:bookmark' project.pk as bookmark_url %}{% url 'saved:follow' project.pk as follow_url %}{% url 'saved:add_to_shortlist' project.pk as add_url %}
+<div class="d-none d-md-flex gap-2">
+  <button class="btn btn-sm saved-toggle" form="saved-form" formaction="{{ bookmark_url }}" name="on" value="{{ state.bookmarked|yesno:'0,1' }}" data-saved-toggle data-off="Bookmark" data-on="Bookmarked" aria-pressed="{{ state.bookmarked|yesno:'true,false' }}"><i class="ti ti-bookmark me-1" aria-hidden="true"></i><span data-label>{{ state.bookmarked|yesno:'Bookmarked,Bookmark' }}</span></button>
+  {% if state.may_follow %}<button class="btn btn-sm saved-toggle" form="saved-form" formaction="{{ follow_url }}" name="on" value="{{ state.following|yesno:'0,1' }}" data-saved-toggle data-off="Follow" data-on="Following" aria-pressed="{{ state.following|yesno:'true,false' }}"><i class="ti ti-bell me-1" aria-hidden="true"></i><span data-label>{{ state.following|yesno:'Following,Follow' }}</span></button>{% endif %}
+  {% if state.may_shortlist %}<a class="btn btn-sm" href="{{ add_url }}?next={{ request.get_full_path|urlencode:'' }}">{{ state.in_shortlists|yesno:"Shortlists,Add to shortlist" }}</a>{% endif %}
+</div>
+<div class="dropdown d-md-none"><button class="btn btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Save</button>
+  <div class="dropdown-menu saved-menu">
+    <button class="dropdown-item" form="saved-form" formaction="{{ bookmark_url }}" name="on" value="{{ state.bookmarked|yesno:'0,1' }}" data-saved-toggle data-off="Bookmark" data-on="Remove bookmark"><span data-label>{{ state.bookmarked|yesno:'Remove bookmark,Bookmark' }}</span></button>
+    {% if state.may_follow %}<button class="dropdown-item" form="saved-form" formaction="{{ follow_url }}" name="on" value="{{ state.following|yesno:'0,1' }}" data-saved-toggle data-off="Follow" data-on="Unfollow"><span data-label>{{ state.following|yesno:'Unfollow,Follow' }}</span></button>{% endif %}
+    {% if state.may_shortlist %}<a class="dropdown-item" href="{{ add_url }}?next={{ request.get_full_path|urlencode:'' }}">{{ state.in_shortlists|yesno:"Shortlists,Add to shortlist" }}</a>{% endif %}
+  </div></div>

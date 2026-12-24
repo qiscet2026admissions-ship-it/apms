@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load apms %}
+{% load apms saved %}
 {% block title %}Project Titles{% endblock %}
 {% block pretitle %}{% if semester and not semester.status == "ACTIVE" or semester and not semester.academic_year.status == "ACTIVE" %}{{ semester.academic_year.name }} · {{ semester.label }}{% endif %}{% endblock %}
 {% block page_title %}Project Titles{% endblock %}
@@ -57,16 +57,17 @@
     {% comment %}Rows are grouped under a Year · Branch · Section header row (data-group carries the three values). Batch comes
 first, next to its title, not a page width away. Phones fold Mentor and Venue into a line under the title.{% endcomment %}
     <table class="table table-vcenter card-table">
-      <thead><tr><th class="w-1">Batch</th><th>Title</th><th class="d-none d-md-table-cell">Domain</th><th class="w-1" title="Technology readiness level, 1 to 9">TRL</th><th class="d-none d-md-table-cell">Mentor</th><th class="d-none d-md-table-cell">Venue</th></tr></thead>
-      <tbody>{% for year, branch, section, batch, venue, title, domain, type, technologies, trl, mentor in rows %}
-        {% ifchanged year branch section %}<tr data-group="{{ year }}|{{ branch }}|{{ section }}"><th colspan="6" scope="colgroup" class="bg-surface-secondary fw-medium text-body">{{ year }} · {{ branch }} · Section {{ section }}</th></tr>{% endifchanged %}
+      <thead><tr><th class="w-1">Batch</th><th>Title</th><th class="d-none d-md-table-cell">Domain</th><th class="w-1" title="Technology readiness level, 1 to 9">TRL</th><th class="d-none d-md-table-cell">Mentor</th><th class="d-none d-md-table-cell">Venue</th><th class="w-1 d-none d-md-table-cell"><span class="visually-hidden">Save</span></th></tr></thead>
+      <tbody>{% for year, branch, section, batch, venue, title, domain, type, technologies, trl, mentor, project_pk in rows %}
+        {% ifchanged year branch section %}<tr data-group="{{ year }}|{{ branch }}|{{ section }}"><th colspan="7" scope="colgroup" class="bg-surface-secondary fw-medium text-body">{{ year }} · {{ branch }} · Section {{ section }}</th></tr>{% endifchanged %}
         <tr>
-        <td class="text-nowrap">{{ batch }}</td><td class="text-wrap" style="min-width:12rem">{{ title }}<div class="small text-secondary d-md-none">Mentor {{ mentor }}{% if venue != not_set %} · {{ venue }}{% endif %}{% if domain != not_set %} · {{ domain }}{% endif %}</div></td><td class="d-none d-md-table-cell{% if domain == not_set %} text-secondary{% endif %}">{{ domain }}</td><td class="tabular">{{ trl }}</td><td class="d-none d-md-table-cell">{{ mentor }}</td><td class="d-none d-md-table-cell{% if venue == not_set %} text-secondary{% endif %}">{{ venue }}</td>
+        <td class="text-nowrap">{{ batch }}</td><td class="text-wrap" style="min-width:12rem">{{ title }}<div class="small text-secondary d-md-none">Mentor {{ mentor }}{% if venue != not_set %} · {{ venue }}{% endif %}{% if domain != not_set %} · {{ domain }}{% endif %}</div><div class="d-md-none mt-2">{% saved_row saved project_pk batch %}</div></td><td class="d-none d-md-table-cell{% if domain == not_set %} text-secondary{% endif %}">{{ domain }}</td><td class="tabular">{{ trl }}</td><td class="d-none d-md-table-cell">{{ mentor }}</td><td class="d-none d-md-table-cell{% if venue == not_set %} text-secondary{% endif %}">{{ venue }}</td><td class="d-none d-md-table-cell">{% saved_row saved project_pk batch %}</td>
       </tr>{% endfor %}</tbody>
     </table>
   </div>
   {% include "includes/pagination.html" %}
   {% else %}<div class="card-body text-secondary">No Batches match these filters.</div>{% endif %}
 </div>
+{% include "saved/_form.html" %}
 {% endif %}
 {% endblock %}

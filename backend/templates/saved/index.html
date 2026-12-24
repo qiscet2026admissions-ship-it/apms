@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Saved Projects{% endblock %}
+{% block page_title %}Saved Projects{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <ul class="nav nav-tabs card-header-tabs flex-nowrap tab-scroll" data-tab-scroll aria-label="Saved projects">
+      <li class="nav-item"><a class="nav-link{% if tab == 'bookmarks' %} active{% endif %}" href="{% url 'saved:bookmarks' %}"{% if tab == 'bookmarks' %} aria-current="page"{% endif %}>Bookmarks <span class="text-secondary ms-1">{{ counts.bookmarks }}</span></a></li>
+      <li class="nav-item"><a class="nav-link{% if tab == 'following' %} active{% endif %}" href="{% url 'saved:following' %}"{% if tab == 'following' %} aria-current="page"{% endif %}>Following <span class="text-secondary ms-1">{{ counts.following }}</span></a></li>
+      {% if show_shortlists %}<li class="nav-item"><a class="nav-link{% if tab == 'shortlists' %} active{% endif %}" href="{% url 'saved:shortlists' %}"{% if tab == 'shortlists' %} aria-current="page"{% endif %}>Shortlists <span class="text-secondary ms-1">{{ counts.shortlists }}</span></a></li>{% endif %}
+    </ul>
+  </div>
+  {% if tab == "bookmarks" %}{% include "saved/_bookmarks.html" %}
+  {% elif tab == "following" %}{% include "saved/_following.html" %}
+  {% else %}{% include "saved/_shortlists.html" %}{% endif %}
+</div>
+{% endblock %}

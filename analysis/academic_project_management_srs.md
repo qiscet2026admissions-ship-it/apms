@@ -1316,3 +1316,9 @@ Ten scoped project reports with shared filters, pagination, Excel export and Pri
 - **Analysis reports (3)** — Domain-wise, Technology-wise and Project Type Analysis with Projects, Share, Completed, Average TRL and Achievements. Available to Head of Projects, Admin and HoD.
 
 Students receive no access. Multi-role users switching between Mentor and Reviewer see only the selected role's permitted project set. General export (`report.export`) remains restricted to Admin and Head of Projects, standalone Rankings permissions remain unchanged, and HoD exports are audited under `hod.export`.
+
+---
+
+## 64. Saved Projects (Amendment, 23 December 2026)
+
+Every role gets a **Saved Projects** page with three tabs: **Bookmarks** (private notes), **Following** (in-app notices by kind of update) and **Shortlists** (named lists with remarks, created by staff and shared by choice). Bookmark, Follow and Add to shortlist are offered on the project page and in project lists. Rules: BR-338 to BR-342.

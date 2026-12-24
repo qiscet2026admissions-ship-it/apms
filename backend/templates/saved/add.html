@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Add to shortlist{% endblock %}
+{% block pretitle %}<a href="{{ back }}">‹ Back</a>{% endblock %}
+{% block page_title %}Add to shortlist{% endblock %}
+{% block content %}
+<form method="post" class="card saved-form">{% csrf_token %}<input type="hidden" name="next" value="{{ back }}">{% for pk in was %}<input type="hidden" name="was" value="{{ pk }}">{% endfor %}
+  <div class="card-body border-bottom">{% include "saved/_project_line.html" %}</div>
+  <div class="card-body">
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    {% if mine %}<fieldset class="mb-3"><legend class="form-label">My shortlists</legend>
+      {% for s, on in mine %}<label class="form-check"><input class="form-check-input" type="checkbox" name="shortlist" value="{{ s.pk }}"{% if on %} checked{% endif %}><span class="form-check-label text-break">{{ s.name }}</span></label>{% endfor %}</fieldset>{% endif %}
+    <div class="mb-3"><label class="form-label" for="s-new">New shortlist</label>
+      <input id="s-new" name="new_name" class="form-control" value="{{ new_name }}" maxlength="100" placeholder="Name" aria-describedby="s-new-hint"><div class="form-hint" id="s-new-hint">Only you see it until you share it.</div></div>
+    <button class="btn btn-primary">Save</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% include "saved/_search.html" with placeholder="Title, Mentor or note" %}
+{% if page.object_list %}
+<ul class="list-group list-group-flush saved-list">
+  {% for b in page.object_list %}
+  <li class="list-group-item">
+    {% include "saved/_project_line.html" with project=b.project %}
+    {% if b.note %}<p class="saved-text mt-2 mb-0">{{ b.note|linebreaksbr }}</p>{% endif %}
+    <div class="d-flex flex-wrap align-items-start gap-2 mt-2">
+      <details class="saved-edit"{% if note_error and forloop.first %} open{% endif %}><summary class="btn btn-sm">{{ b.note|yesno:"Edit note,Add note" }}</summary>
+        <form method="post" action="{% url 'saved:note' b.project_id %}" class="mt-2">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+          <label class="form-label small" for="note-{{ b.pk }}">Private note</label>
+          <textarea id="note-{{ b.pk }}" name="note" rows="3" maxlength="{{ note_max }}" class="form-control{% if note_error and forloop.first %} is-invalid{% endif %}"{% if note_error and forloop.first %} aria-describedby="note-error"{% endif %}>{% if note_error and forloop.first %}{{ note_text }}{% else %}{{ b.note }}{% endif %}</textarea>
+          {% if note_error and forloop.first %}<div class="invalid-feedback" id="note-error">{{ note_error }}</div>{% endif %}
+          <button class="btn btn-sm btn-primary mt-2">Save note</button>
+        </form></details>
+      <form method="post" action="{% url 'saved:bookmark' b.project_id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}"><input type="hidden" name="on" value="0"><button class="btn btn-sm">Remove</button></form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% include "includes/pagination.html" %}
+{% elif q %}<div class="card-body text-secondary">No bookmarks match “{{ q }}”.</div>
+{% else %}<div class="card-body text-secondary">No bookmarks yet. Use the bookmark button on any project.</div>{% endif %}

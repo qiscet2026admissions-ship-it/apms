@@ -2042,3 +2042,16 @@ The interface structure is now sufficiently defined to begin wireframing and fro
 The next useful design artefact should be the **Role and Permission Matrix** or the **System Architecture Design**.
 
 For implementation order, the Role and Permission Matrix should be completed first because every interface action depends on access control.
+
+---
+
+# 61. Saved Projects
+
+```text
+Saved Projects
+  Bookmarks    title line, note, Edit note, Remove
+  Following    title line, kinds of update, Change updates, Unfollow
+  Shortlists   mine, then Shared with me
+```
+
+The project page shows Bookmark, Follow and Add to shortlist; on a phone they fold into one Save menu. A list row shows a bookmark button and a menu with the other two; on a phone these sit under the title. All of them work without JavaScript.

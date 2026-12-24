@@ -1,0 +1,29 @@
+<div class="card-body border-bottom py-3 saved-list">
+  <details class="saved-edit"><summary class="btn btn-sm">Change defaults</summary>
+    <form method="post" action="{% url 'saved:follow_defaults' %}" class="mt-2">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+      <p class="small text-secondary mb-2">For every project you follow, except those with custom updates.</p>
+      {% include "saved/_categories.html" with choices=default_choices %}
+      <button class="btn btn-sm btn-primary mt-2">Save defaults</button>
+    </form></details>
+</div>
+{% include "saved/_search.html" with placeholder="Title or Mentor" %}
+{% if page.object_list %}
+<ul class="list-group list-group-flush saved-list">
+  {% for f in page.object_list %}
+  <li class="list-group-item">
+    {% include "saved/_project_line.html" with project=f.project %}
+    <div class="small mt-1">{% if f.project.semester.is_closed %}Semester closed. No more updates.{% elif f.project.pk not in openable %}You can no longer open this project, so no updates are sent.{% elif f.categories is None %}Default updates{% else %}Custom updates{% endif %}</div>
+    <div class="d-flex flex-wrap align-items-start gap-2 mt-2">
+      {% if not f.project.semester.is_closed %}<details class="saved-edit"><summary class="btn btn-sm">Change updates</summary>
+        <form method="post" action="{% url 'saved:follow_settings' f.project_id %}" class="mt-2">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+          {% include "saved/_categories.html" with choices=f.choices %}
+          <div class="btn-list mt-2"><button class="btn btn-sm btn-primary">Save</button>{% if f.categories is not None %}<button class="btn btn-sm" name="use_defaults" value="1">Use defaults</button>{% endif %}</div>
+        </form></details>{% endif %}
+      <form method="post" action="{% url 'saved:follow' f.project_id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}"><input type="hidden" name="on" value="0"><button class="btn btn-sm">Unfollow</button></form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% include "includes/pagination.html" %}
+{% elif q %}<div class="card-body text-secondary">No followed projects match “{{ q }}”.</div>
+{% else %}<div class="card-body text-secondary">You are not following any projects.</div>{% endif %}

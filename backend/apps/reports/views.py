@@ -28,6 +28,7 @@ from apps.projects.models import ProgressLog, Project
 from apps.projects.services import progress_summaries
 from apps.results.models import ResultRelease
 from apps.reviews.models import Review, Venue
+from apps.saved import controls as saved
 from apps.years.access import visible_semesters
 from apps.years.models import SemesterProject
 
@@ -812,10 +813,11 @@ def titles_report(request):
             defaulted = True
         elif year_levels and not request.user.has_role(roles.STUDENT):
             filters["year"] = year_levels[0].pk  # staff open on one Year, not every Batch
-    rows = []
+    rows, projects = [], []
     if semester:
         for b in _title_batches(batches, filters):
             o = b.offering
+            projects.append(b.project)
             rows.append(
                 [
                     str(o.year),
@@ -861,7 +863,7 @@ def titles_report(request):
     all_sections_query = ""
     if defaulted:
         all_sections_query = urlencode({**filters, "semester": semester.pk, **dict.fromkeys(SCOPE, "")})
-    page = Paginator(rows, TITLES_PER_PAGE).get_page(request.GET.get("page"))
+    page = Paginator(list(zip(rows, projects, strict=True)), TITLES_PER_PAGE).get_page(request.GET.get("page"))
     return render(
         request,
         "reports/titles.html",
@@ -879,7 +881,8 @@ def titles_report(request):
             "chosen": filters,
             "defaulted": defaulted,
             "all_sections_query": all_sections_query,
-            "rows": page.object_list,
+            "rows": [[*row, project.pk] for row, project in page.object_list],
+            "saved": saved.states(request.user, [project for _, project in page.object_list]),
             "page": page,
             "not_set": NOT_SET,
             "count": len(rows),

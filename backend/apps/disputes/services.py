@@ -176,16 +176,19 @@ def _resolve(actor, challenge, milestone, trl):
     cutoff = milestone.sequence_no if milestone else 0
     reason = f"Agreed during the Milestone/TRL challenge for {challenge.review}."
     approved = []
+    changed = {"trl"} if project.current_trl != trl else set()
     for row in project.milestones.select_related("definition").order_by("-definition__sequence_no"):
         if row.definition.sequence_no > cutoff and row.is_approved:
             row.project = project
             projects._clear_approval(actor, row, reason, notify_batch=False)
+            changed.add("milestones")
     for row in project.milestones.select_related("definition", "project").order_by("definition__sequence_no"):
         if row.definition.sequence_no <= cutoff and not row.is_approved:
             row.project = project
             projects.settle_milestone(actor, row, now)
             approved.append(row)
     if approved:
+        changed.add("milestones")
         projects._maybe_restart_clock(project, approved, now, actor=actor)
     project.current_trl, project.trl_updated_at = trl, now
     project.save(update_fields=["current_trl", "trl_updated_at"])
@@ -197,6 +200,15 @@ def _resolve(actor, challenge, milestone, trl):
         related=challenge,
         link=projects.url(project),
     )
+    if changed:
+        projects.tell_followers(
+            actor,
+            project,
+            changed,
+            "Milestone and TRL agreed after a challenge",
+            "milestones",
+            told=_people(challenge) + projects.members(project),
+        )
     return challenge
 
 

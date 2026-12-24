@@ -1,0 +1,2 @@
+{% if q or page.has_other_pages %}<form method="get" class="card-body border-bottom py-3"><label class="form-label small" for="saved-q">Search</label>
+  <div class="input-group saved-search"><input id="saved-q" name="q" type="search" class="form-control" value="{{ q }}" placeholder="{{ placeholder }}"><button class="btn">Search</button></div></form>{% endif %}

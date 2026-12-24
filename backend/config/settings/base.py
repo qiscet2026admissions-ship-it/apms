@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.years",
     "apps.batches",
     "apps.projects",
+    "apps.saved",
     "apps.reviews",
     "apps.evaluations",
     "apps.disputes",

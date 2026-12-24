@@ -95,6 +95,15 @@ def submit(actor, project):
         related=project,
         link=projects.url(project, "final"),
     )
+    projects.tell_followers(
+        actor,
+        project,
+        "submissions",
+        "final project submitted",
+        "final",
+        told=[projects.mentor_user(project)],
+        action="progress.view",
+    )
     return submission
 
 
@@ -165,6 +174,7 @@ def approve(actor, project, remarks=""):
         related=project,
         link=reverse("rankings:index"),
     )
+    projects.tell_followers(actor, project, "completion", "project completed", "overview")
     return submission
 
 
@@ -195,6 +205,8 @@ def mark_incomplete(actor, project, reason):
         related=project,
         link=projects.url(project, "final"),
     )
+    told = [*projects.members(project), *heads]
+    projects.tell_followers(actor, project, "completion", "project marked Incomplete", "overview", told=told)
     return submission
 
 
@@ -234,6 +246,8 @@ def reopen(actor, project, reason):
         related=project,
         link=projects.url(project, "final"),
     )
+    told = [*projects.members(project), projects.mentor_user(project)]
+    projects.tell_followers(actor, project, "completion", "project reopened", "overview", told=told)
     return submission
 
 

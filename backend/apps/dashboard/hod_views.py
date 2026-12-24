@@ -14,6 +14,7 @@ from apps.batches.models import SectionOffering
 from apps.core import roles
 from apps.core.permissions import require
 from apps.reports.excel import respond
+from apps.saved import controls as saved
 
 from . import hod, hod_results
 
@@ -267,6 +268,10 @@ def section(request, pk):
         "offering": offering,
         "qs": scope.querystring(),
         "open_batch": wanted if wanted in batch_ids else None,
+        "saved": saved.states(
+            request.user,
+            [r.batch.project for g in data["groups"] for r in g["rows"] if getattr(r.batch, "project", None)],
+        ),
         **data,
     }
     return render(request, "dashboard/hod_section.html", ctx)

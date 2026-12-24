@@ -922,6 +922,14 @@ def submit_version(actor, progress, *, request_key="", expected_revision=None):
         related=progress.project,
         link=reverse("projects:review", args=[submission.pk]),
     )
+    services.tell_followers(
+        actor,
+        progress.project,
+        "submissions",
+        f"M{definition.sequence_no} submitted",
+        "milestones",
+        told=[services.mentor_user(progress.project)],
+    )
     return submission
 
 

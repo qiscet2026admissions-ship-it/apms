@@ -13,6 +13,7 @@ from apps.batches.models import BatchChangeRequest, BatchMember
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.reviews.models import ReviewSession, Venue
+from apps.saved import controls as saved
 from apps.years.models import MilestoneDefinition
 
 from . import (
@@ -304,6 +305,7 @@ def project_list(request):
             # A search looks past the viewer's own Batches; the page says so (UC-22).
             "search_widened": bool(ctx.filters.get("q")) and not finder.sees_everything(request.user),
             "ctx": ctx,
+            "saved": saved.states(request.user, page.object_list),
             "archived": ctx.year is not None and ctx.year.status == "ARCHIVED",
             "query": query.urlencode(),
         },
@@ -640,6 +642,7 @@ def project_detail(request, pk):
         ctx["milestone_menu"] = _milestone_menu(ctx)
     # The summary card does not name the viewer as Mentor of their own Batch.
     ctx["viewer_is_mentor"] = own_mentor
+    ctx["saved_state"] = saved.states(user, [project])[project.pk]
     return render(request, "projects/detail.html", ctx)
 
 

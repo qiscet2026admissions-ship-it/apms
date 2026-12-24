@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ question }}{% endblock %}
+{% block page_title %}{{ question }}{% endblock %}
+{% block content %}
+<form method="post" class="card card-body">{% csrf_token %}
+  {% if detail %}<p>{{ detail }}</p>{% endif %}
+  <input type="hidden" name="next" value="{{ back }}"><input type="hidden" name="on" value="0"><input type="hidden" name="confirmed" value="1">{% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  <div class="btn-list"><button class="btn btn-danger">{{ action }}</button><a class="btn" href="{{ cancel|default:back }}">Cancel</a></div>
+</form>
+{% endblock %}

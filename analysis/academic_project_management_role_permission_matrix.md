@@ -1082,3 +1082,18 @@ The Head of Department (HoD) is a dedicated, read-only login scoped to assigned 
 Record scope for `hod.view` and `hod.export`: the active academic year's active and completed semesters; Batches of the assigned and selected branches, including Prime Batches with at least one member in those branches; student rows from those branches only. The scope is resolved on the server for every page and every report. Identifiers or filters outside it are refused, never widened. Broad permissions once granted to every role (rankings, the project-title report, project search, updates, the assistant) exclude the HoD role. Project viewing and file downloads admit an HoD only for Batches in this scope, never for drafts not yet sent or unreleased marks, and every change sent from a project page by an HoD is refused. The Sections home shows each Section's results over this same scope, with marks from released results only. Revised on 17 December 2026 for the Sections pages and on 19 December 2026 for the results on their home.
 
 Audited actions: `account.hod_assigned`, `account.hod_handover`, `account.hod_branches_updated`, `account.hod_branches_cleared` and `hod.export`.
+
+---
+
+# 50. Saved Projects
+
+| Action | Admin | Head of Projects | HoD | Mentor | Reviewer | Student |
+|---|---|---|---|---|---|---|
+| Bookmark a project they can see, with a private note | OWN | OWN | OWN (assigned branches) | OWN | OWN | OWN |
+| Follow a project they can open | OWN | OWN | OWN (assigned branches) | OWN | OWN | OWN |
+| Create, edit, share and delete a shortlist | OWN | OWN | OWN | OWN | OWN | — |
+| Open a shortlist shared with them | V | V | V (assigned branches) | V | V | V (if the creator allows students) |
+
+OWN has no exception for Admin: another user's bookmarks, notes, following and private shortlists are not shown to Admin, and only the creator changes a shortlist.
+
+Audited actions: `shortlist.create`, `shortlist.share` and `shortlist.delete`, without the shortlist's name or remarks.

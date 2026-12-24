@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{% if row %}Name and sharing{% else %}New shortlist{% endif %}{% endblock %}
+{% block pretitle %}<a href="{% if row %}{% url 'saved:shortlist' row.pk %}{% else %}{% url 'saved:shortlists' %}{% endif %}">‹ {% if row %}{{ row.name }}{% else %}Shortlists{% endif %}</a>{% endblock %}
+{% block page_title %}{% if row %}Name and sharing{% else %}New shortlist{% endif %}{% endblock %}
+{% block content %}
+<form method="post" class="card saved-form" data-share data-people="{% url 'saved:people_search' %}">{% csrf_token %}
+  <div class="card-body">
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    <div class="mb-3"><label class="form-label" for="s-name">Name</label>
+      <input id="s-name" name="name" class="form-control" value="{{ values.name }}" maxlength="100" required></div>
+    <fieldset class="mb-3"><legend class="form-label">Who can see it</legend>
+      {% for value, label in choices %}<label class="form-check"><input class="form-check-input" type="radio" name="sharing" value="{{ value }}"{% if values.sharing == value %} checked{% endif %} required><span class="form-check-label">{{ label }}</span></label>{% endfor %}
+    </fieldset>
+    <div class="mb-3" data-for="DEPARTMENT"><label class="form-label" for="s-department">Department</label>
+      <select id="s-department" name="department" class="form-select"><option value="">Choose</option>
+        {% for d in departments %}<option value="{{ d.pk }}"{% if d == values.department %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+    <div class="mb-3" data-for="INSTITUTION DEPARTMENT PEOPLE">
+      <label class="form-check"><input class="form-check-input" type="checkbox" name="students"{% if values.students %} checked{% endif %} aria-describedby="s-students-hint"><span class="form-check-label">Students can see it</span></label>
+      <div class="form-hint" id="s-students-hint">Students will see every remark in this shortlist, including ones you add later. A shortlisted Batch may read its own.</div></div>
+    <fieldset class="mb-3" data-for="PEOPLE"><legend class="form-label">People</legend>
+      <div data-chosen>{% for u in values.people %}<label class="form-check"><input class="form-check-input" type="checkbox" name="person" value="{{ u.pk }}" checked><span class="form-check-label">{{ u.full_name }} <span class="text-secondary">{{ u.login_id }}</span></span></label>{% endfor %}</div>
+      <div data-typed><label class="form-label small" for="s-logins">Add by login ID, one on each line</label>
+        <textarea id="s-logins" name="logins" rows="3" class="form-control">{{ values.logins }}</textarea></div>
+      <div data-finder hidden><label class="form-label small" for="s-find">Add a person</label>
+        <input id="s-find" type="search" class="form-control" autocomplete="off" placeholder="Name or login ID">
+        <div class="list-group mt-1" data-found></div><div class="small text-secondary mt-1" data-found-status role="status"></div></div>
+    </fieldset>
+    <button class="btn btn-primary">{% if row %}Save{% else %}Create shortlist{% endif %}</button>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}<script src="{% asset 'js/saved-share.js' %}"></script>{% endblock %}

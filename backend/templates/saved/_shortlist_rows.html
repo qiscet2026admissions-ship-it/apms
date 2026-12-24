@@ -1,0 +1,4 @@
+<ul class="list-group list-group-flush saved-list">{% for s in rows %}
+  <li class="list-group-item"><a class="fw-medium text-break" href="{% url 'saved:shortlist' s.pk %}">{{ s.name }}</a>
+    <div class="small text-secondary">{{ s.size }} project{{ s.size|pluralize }} · {% if shared %}by {{ s.owner.full_name }}{% else %}{{ s.get_sharing_display }}{% if s.department %} {{ s.department.code }}{% endif %}{% if s.students %} · Students can see it{% endif %}{% endif %}</div></li>
+{% endfor %}</ul>
