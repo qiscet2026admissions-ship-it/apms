@@ -1,4 +1,12 @@
+# Live data: backups, uploads, lock state, collected static files
+/data/
+# Lists of real people, and the demo logins
+/*.xlsx
+/*.csv
+/demo.txt
+# Keys
 /key.txt
 /sarvam_api.txt
+# Local tools
+/.superpowers/
 /backend/venv/
-/data/static/
