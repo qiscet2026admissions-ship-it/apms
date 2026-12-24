@@ -9,6 +9,7 @@ a different task has its own history.
 import datetime
 
 from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.utils import timezone
 
 from .models import Reminder, ReminderHistory
@@ -24,6 +25,10 @@ def decision_key(submission_id):
 
 def due_key(project_id, definition_id, deadline):
     return f"milestone-due:{project_id}:{definition_id}:{deadline.isoformat() if deadline else ''}"
+
+
+def proposal_key(submission_id):
+    return f"proposal:{submission_id}"
 
 
 def changes_key(submission_id):
@@ -70,26 +75,50 @@ def deliver(
     return True
 
 
-@transaction.atomic
 def deliver_bundle(recipient, tasks, notification_type, title, fallback_link="", *, source="manual", now=None):
     """Send the due tasks only. Each task key maps to its message line and link."""
+    told = deliver_bundles({recipient: tasks}, notification_type, title, fallback_link, source=source, now=now)
+    return told.get(recipient.pk, set())
+
+
+@transaction.atomic
+def deliver_bundles(bundles, notification_type, title, fallback_link="", *, source="manual", now=None):
+    """One notice of the due tasks for each recipient: {recipient: tasks} in, {recipient pk: keys told} out.
+
+    The history takes four queries, however many tasks there are.
+    """
     now = now or timezone.now()
-    due = {}
-    for key in sorted(tasks):
-        row = _history(recipient, key[:200], now)
-        if row.sends and now - row.last_sent_at < WINDOW:
+    pairs = {(user.pk, key[:200]) for user, tasks in bundles.items() for key in tasks}
+    ReminderHistory.objects.bulk_create(
+        [ReminderHistory(recipient_id=user, task_key=key, last_sent_at=now, sends=0) for user, key in sorted(pairs)],
+        ignore_conflicts=True,
+    )
+    rows = ReminderHistory.objects.select_for_update().filter(
+        recipient_id__in={user for user, _ in pairs}, task_key__in={key for _, key in pairs}
+    )
+    due = {
+        (row.recipient_id, row.task_key): row.pk
+        for row in rows.order_by("pk")
+        if (row.recipient_id, row.task_key) in pairs and not (row.sends and now - row.last_sent_at < WINDOW)
+    }
+    ReminderHistory.objects.filter(pk__in=due.values()).update(
+        last_sent_at=now, last_source=source, sends=F("sends") + 1
+    )
+    told = {}
+    for user, tasks in bundles.items():
+        sending = {key: task for key, task in tasks.items() if (user.pk, key[:200]) in due}
+        if not sending:
             continue
-        row.last_sent_at, row.last_source, row.sends = now, source, row.sends + 1
-        row.save(update_fields=["last_sent_at", "last_source", "sends"])
-        due[key] = tasks[key]
-    if not due:
-        return set()
-    lines = (line for key, (line, _link) in tasks.items() if key in due)
-    message = "\n".join(dict.fromkeys(lines))
-    links = {link for _, link in due.values()}
-    link = links.pop() if len(links) == 1 else fallback_link
-    notify([recipient], notification_type, title, message, link=link)
-    return set(due)
+        links = {link for _, link in sending.values()}
+        notify(
+            [user],
+            notification_type,
+            title,
+            "\n".join(dict.fromkeys(line for line, _ in sending.values())),
+            link=links.pop() if len(links) == 1 else fallback_link,
+        )
+        told[user.pk] = set(sending)
+    return told
 
 
 def scheduled(key, recipients, task_key, notification_type, title, message="", related=None, link="", now=None):

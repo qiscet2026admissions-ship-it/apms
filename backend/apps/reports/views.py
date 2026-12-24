@@ -17,7 +17,7 @@ from apps.academics.models import (
     branch_choices,
     section_choices,
 )
-from apps.batches.models import Batch, BatchMember, MentorAssignment, SectionOffering
+from apps.batches.models import Batch, BatchMember, MentorAssignment, SectionOffering, StudentEnrollment
 from apps.core import roles
 from apps.core.permissions import can, require
 from apps.disputes.models import Challenge
@@ -893,4 +893,5 @@ def _own_offering(user, semester):
     """The student's own Section this semester, if they are one."""
     if not user.has_role(roles.STUDENT):
         return None
-    return SectionOffering.objects.filter(semester=semester, enrollments__student__user=user).first()
+    enrolled = StudentEnrollment.objects.current().filter(student__user=user).values("offering")
+    return SectionOffering.objects.filter(semester=semester, pk__in=enrolled).first()

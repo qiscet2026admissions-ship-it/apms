@@ -9,8 +9,16 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.urls import NoReverseMatch, reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from . import roles
+
+
+def safe_next(request):
+    """The `next` address to return to after saving, or "" when there is none or it is on another site."""
+    target = request.POST.get("next") or request.GET.get("next") or ""
+    ok = url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure())
+    return target if ok else ""
 
 
 @dataclass
@@ -126,6 +134,7 @@ NAV = {
             "System",
             _i("Audit Log", "history", "audit:log"),
             _i("Backups", "database-export", "core:backups"),
+            _i("Emergency lockdown", "lock", "core:lockdown"),
             _i("Ask Settings", "message-chatbot", "assistant:manage"),
             _i("Feedback", "bug", "feedback:list"),
             _quiet("Project rooms", "building-warehouse", "stock:dashboard"),
@@ -309,6 +318,8 @@ def menu_for(role, current_path, user=None):
     items = NAV.get(role, [])
     if not settings.APMS_FEEDBACK_ENABLED:
         items = [item for item in items if not item.url_name.startswith("feedback:")]
+    if not settings.APMS_LOCKDOWN_ROOT:
+        items = [item for item in items if item.url_name != "core:lockdown"]
     if role == roles.MENTOR and not _coordinates(user):
         items = [item for item in items if item.url_name not in COORDINATOR_LINKS]
     entries = [_resolve(item) for item in items]

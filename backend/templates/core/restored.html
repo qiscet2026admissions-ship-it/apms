@@ -1,0 +1,7 @@
+{% extends "base_auth.html" %}
+{% block title %}Backup restored{% endblock %}
+{% block content %}
+<h2 class="h3 mb-3">Backup restored</h2>
+<p>The portal is back to <strong>{{ created_at|date:"d M Y H:i" }}</strong>. The data from before the restore is in <span class="text-break">{{ safety }}</span>.</p>
+<a class="btn btn-primary w-100" href="{% url 'accounts:login' %}">Sign in</a>
+{% endblock %}

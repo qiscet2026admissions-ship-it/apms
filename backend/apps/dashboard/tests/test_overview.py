@@ -12,7 +12,8 @@ from apps.dashboard.tests.test_dashboards import page, run  # noqa: F401  (fixtu
 from apps.disputes.models import Challenge
 from apps.projects import deliverables
 from apps.projects.deliverable_models import MilestoneDecision
-from apps.projects.models import MilestoneProgress
+from apps.projects.models import DeadlineExtension, MilestoneProgress
+from apps.projects.services import instant_from_parts
 from apps.projects.tests.test_deliverable_review_fixes import _file, _progress, _requirement, _submit
 
 pytestmark = pytest.mark.usefixtures("file_root")
@@ -140,6 +141,18 @@ def _count(client, path="/", **params):
     return len(q)
 
 
+def test_the_records_of_every_milestone_are_read_unsorted(run, semester):  # noqa: F811
+    """17,000 of them on the live portal, only looked up by Batch: the model's order cost 130 of 150 ms."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    _progress(overview.batch_states(semester)[0].batch)  # makes its records: ids first, then the current one
+    with CaptureQueriesContext(connection) as q:
+        overview.batch_states(semester)
+    read = [x["sql"] for x in q if x["sql"].startswith('SELECT "projects_milestoneprogress"')]
+    assert len(read) == 2 and not [sql for sql in read if "ORDER BY" in sql]
+
+
 @pytest.mark.parametrize("params", [{}, {"view": "mentors"}])
 def test_head_queries_do_not_grow_with_sections_or_batches(client, run, semester, master, head, make_student, params):  # noqa: F811
     from apps.batches import services as batches
@@ -199,3 +212,84 @@ def test_a_prime_section_shared_by_two_branches_counts_once(client, semester, ma
     assert row["faculty"] == mentor and row["batches"] == 2
     # The Prime Section is not listed again under a branch: CSE is not even a choice here.
     assert all(b.pk != master["cse"].pk for b in response.context["filter_branches"])
+
+
+# ------------------------------------------------------- the current milestone
+
+
+def _by_hand(project, definitions, extensions):
+    """The first pending milestone of one project, found by reading them all in order."""
+    for definition in definitions:
+        row = MilestoneProgress.objects.filter(project=project, definition=definition).first()
+        if row is None:
+            extension = extensions.get((definition.pk, project.pk), extensions.get((definition.pk, None)))
+            return definition.pk, None, instant_from_parts(definition, project, extension)
+        if row.status == MilestoneProgress.Status.PENDING:
+            return definition.pk, row.pk, row.effective_deadline
+    return None
+
+
+def _progress_row(project, definition, status="PENDING"):
+    values = {"status": status, "effective_deadline": definition.default_deadline}
+    row, _ = MilestoneProgress.objects.update_or_create(project=project, definition=definition, defaults=values)
+    return row
+
+
+@pytest.fixture
+def six_batches(section, semester, make_student, head):
+    """Six Batches of one Section with milestones 1-3: recorded, missing, approved, extended and switched off."""
+    from apps.batches import services as batches
+
+    offering = section["offering"]
+    for n in range(7, 13):
+        make_student(f"22CS0{n:02d}")
+    batches.sync_enrollments(offering)
+    ids = [offering.enrollments.get(student__roll_number=f"22CS0{n:02d}").pk for n in range(1, 13)]
+    pairs = [ids[n : n + 2] for n in range(0, 12, 2)]
+    made = [batches.create_batch(section["kumar"], offering, n, pair, pair[0]) for n, pair in enumerate(pairs, 1)]
+    projects = [batch.project for batch in made]
+    m1, m2, m3 = semester.milestones.order_by("sequence_no")
+    MilestoneProgress.objects.filter(project__in=projects).delete()
+    for project in projects[:2]:  # every row recorded: one starts at M1, one at M3
+        for definition in (m1, m2, m3):
+            _progress_row(project, definition)
+    MilestoneProgress.objects.filter(project=projects[1], definition__in=[m1, m2]).update(status="APPROVED")
+    _progress_row(projects[2], m2)  # M1 is missing, a later one is recorded
+    _progress_row(projects[3], m1, "APPROVED")  # M2 and M3 are missing
+    _progress_row(projects[4], m2, "APPROVED")  # approved out of order: M1 is still first
+    for definition in (m1, m2, m3):
+        _progress_row(projects[5], definition, "APPROVED")  # nothing left
+    late = timezone.make_aware(datetime.datetime(2027, 1, 5, 23, 59))
+    DeadlineExtension.objects.create(definition=m1, new_deadline=late, set_by=head)
+    DeadlineExtension.objects.create(
+        definition=m1, project=projects[4], new_deadline=late + datetime.timedelta(days=9), set_by=head
+    )
+    return projects
+
+
+@pytest.mark.parametrize("switched_off", [None, 1, 2])
+def test_the_current_milestone_is_the_first_pending_one(six_batches, semester, switched_off):
+    if switched_off:
+        semester.milestones.filter(sequence_no=switched_off).update(active=False)
+    definitions = list(semester.milestones.filter(active=True).order_by("sequence_no"))
+    extensions = {}
+    for extension in DeadlineExtension.objects.filter(definition__semester=semester):
+        extensions.setdefault((extension.definition_id, extension.project_id), extension.new_deadline)
+    current, needs_files = overview._current_milestones(semester, six_batches)
+    found = {pk: (row.definition_id, row.pk, row.effective_deadline) for pk, row in current.items()}
+    expected = {p.pk: _by_hand(p, definitions, extensions) for p in six_batches}
+    assert found == {pk: row for pk, row in expected.items() if row}
+    assert six_batches[5].pk not in current and needs_files.keys() == {d.pk for d in definitions}
+
+
+def test_only_the_current_milestones_are_loaded(six_batches, semester, monkeypatch):
+    """A semester has 18 milestones for each of a thousand Batches: reading them all took a second."""
+    loaded = []
+    build = MilestoneProgress.from_db.__func__
+    monkeypatch.setattr(
+        MilestoneProgress,
+        "from_db",
+        classmethod(lambda cls, *args, **kwargs: loaded.append(1) or build(cls, *args, **kwargs)),
+    )
+    current, _ = overview._current_milestones(semester, six_batches)
+    assert len(loaded) == sum(row.pk is not None for row in current.values()) == 2

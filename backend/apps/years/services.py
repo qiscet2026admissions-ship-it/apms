@@ -222,6 +222,12 @@ def readiness(semester):
     return problems
 
 
+def readiness_tab(problem):
+    """The Semester Setup tab where a problem of `readiness` is put right."""
+    words = {"ranking": "ranking", "submission": "submission", "TRL": "trl"}
+    return next((tab for word, tab in words.items() if word in problem), "milestones")
+
+
 def year_activation_problems(semester):
     """Validate the chosen semester and preserve any earlier project activity."""
     if semester.status != SEM.CONFIGURATION:

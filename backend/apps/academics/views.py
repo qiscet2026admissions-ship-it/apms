@@ -11,8 +11,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.audit.services import record
+from apps.batches.services import left_out
 from apps.core import roles
+from apps.core.navigation import safe_next
 from apps.core.permissions import ActionNotAllowed, can, require
+from apps.dashboard.services import active_semester
 from apps.reviews.forms_schedule import VenueModelForm
 from apps.reviews.models import Venue
 
@@ -158,6 +161,10 @@ def _without_page(params):
     return params.urlencode()
 
 
+def _words(lacks):
+    return [(key, words) for key, (words, _records) in lacks.items()]
+
+
 def _placement_initial(student):
     return {
         "year": student.current_year,
@@ -169,8 +176,15 @@ def _placement_initial(student):
 @login_required
 def student_list(request):
     require(request.user, "student.manage")
-    qs = Student.objects.select_related("user", "branch", "current_year", "current_section")
     f = request.GET.copy()
+    missing = f.get("missing")
+    qs = Student.objects.all()
+    if missing == "batch":
+        semester = active_semester()
+        qs = left_out(semester) if semester else qs.none()
+    elif missing in services.STUDENT_LACKS:
+        qs = qs.filter(services.STUDENT_LACKS[missing][1])
+    qs = qs.select_related("user", "branch", "current_year", "current_section")
     if not any(k in f for k in ("year", "q", "branch", "section")):
         first = YearDefinition.objects.order_by("year_number").first()
         if first:
@@ -185,6 +199,8 @@ def student_list(request):
         qs = qs.filter(current_section_id=f["section"])
     if f.get("status"):
         qs = qs.filter(status=f["status"])
+    if f.get("signin") == "never":
+        qs = qs.filter(user__last_login__isnull=True)
     qs = qs.order_by(
         "current_year__year_number", "branch__code", section_order_case("current_section__code"), "roll_number"
     )
@@ -200,6 +216,7 @@ def student_list(request):
             "years": YearDefinition.objects.all(),
             "sections": Section.objects.in_display_order(),
             "statuses": Student.Status.choices,
+            "lacks": [*_words(services.STUDENT_LACKS), ("batch", "No Batch, Section finalised")],
             "querystring": _without_page(f),
         },
     )
@@ -260,7 +277,7 @@ def student_edit(request, pk):
             form.add_error(None, getattr(exc, "reason", None) or exc)
         else:
             messages.success(request, f"Student {student.roll_number} saved.")
-            return redirect("academics:student_list")
+            return redirect(safe_next(request) or "academics:student_list")
     return render(
         request,
         "academics/person_form.html",
@@ -292,7 +309,7 @@ def student_status(request, pk):
             form.add_error(None, getattr(exc, "reason", None) or exc)
         else:
             messages.success(request, f"{student.roll_number} is now {student.get_status_display()}.")
-            return redirect("academics:student_list")
+            return redirect(safe_next(request) or "academics:student_list")
     return render(request, "academics/status_form.html", {"form": form, "person": student, "kind": "student"})
 
 
@@ -325,6 +342,10 @@ def faculty_list(request):
         qs = qs.filter(department_id=f["department"])
     if f.get("status"):
         qs = qs.filter(status=f["status"])
+    if f.get("signin") == "never":
+        qs = qs.filter(user__last_login__isnull=True)
+    if f.get("missing") in services.FACULTY_LACKS:
+        qs = qs.filter(services.FACULTY_LACKS[f["missing"]][1])
     page = Paginator(qs, 50).get_page(f.get("page"))
     for faculty in page:
         faculty.role_tags = _role_tags(faculty.user)
@@ -337,6 +358,7 @@ def faculty_list(request):
             "filters": f,
             "departments": Department.objects.all(),
             "statuses": Faculty.Status.choices,
+            "lacks": _words(services.FACULTY_LACKS),
             "querystring": _without_page(f),
         },
     )
@@ -389,7 +411,7 @@ def faculty_edit(request, pk):
             form.add_error(None, exc.reason)
         else:
             messages.success(request, f"Faculty {faculty.employee_id} saved.")
-            return redirect("academics:faculty_list")
+            return redirect(safe_next(request) or "academics:faculty_list")
     return render(
         request,
         "academics/person_form.html",
@@ -419,7 +441,7 @@ def faculty_status(request, pk):
             form.add_error(None, exc.reason)
         else:
             messages.success(request, f"{faculty.employee_id} is now {faculty.get_status_display()}.")
-            return redirect("academics:faculty_list")
+            return redirect(safe_next(request) or "academics:faculty_list")
     return render(
         request,
         "academics/status_form.html",

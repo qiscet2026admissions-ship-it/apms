@@ -61,7 +61,8 @@ def deciders(change):
 
 
 def _change_link(change):
-    return reverse("batches:board", args=[change.offering_id]) + f"?view=requests#request-{change.pk}"
+    board = reverse("batches:board", args=[change.offering_id])
+    return f"{board}?view=requests&request={change.pk}#request-{change.pk}"
 
 
 def _describe(change):
@@ -116,7 +117,7 @@ def _check_transfer(offering, source, destination, enrollment_id, replacement_id
         raise ActionNotAllowed("Choose a different destination Batch.")
     if source.project.is_closed or destination.project.is_closed:
         raise ActionNotAllowed("Students cannot move into or out of a Batch with a closed project.")
-    member = source.members.select_related("enrollment").filter(enrollment_id=enrollment_id).first()
+    member = source.members.select_related("enrollment__student__user").filter(enrollment_id=enrollment_id).first()
     if member is None:
         raise ActionNotAllowed("The student no longer belongs to this Batch.")
 
@@ -138,11 +139,17 @@ def _check_transfer(offering, source, destination, enrollment_id, replacement_id
 
 
 def _apply_transfer(actor, offering, source, destination, member, leader):
-    """Move the membership. Marks stay on the evaluation that recorded them.
+    """Move the membership. A review whose session has started stays with the Batch that assessed it (BR-71).
 
     The Section's formation status and confirmations stay as they are.
     """
-    if source.leader_id != leader.pk:
+    from apps.evaluations.seats import apply_seats, review_plan
+
+    student = member.enrollment.student
+    _, pins = review_plan(student, source, destination)
+    apply_seats(student, member, pins)
+    new_leader = source.leader_id != leader.pk
+    if new_leader:
         source.leader = leader
         source.save(update_fields=["leader"])
     member.batch = destination
@@ -150,6 +157,19 @@ def _apply_transfer(actor, offering, source, destination, member, leader):
     member.save(update_fields=["batch", "joined_at"])
     services.expire_invalid_transfers(source)
     record(actor, "batch.student_transfer", member, old={"batch": source.pk}, new={"batch": destination.pk})
+    notify(
+        [student.user],
+        "batch.move",
+        f"You are in Batch {destination.number}, {offering}.",
+        link=reverse("projects:detail", args=[destination.project.pk]),
+    )
+    if new_leader:
+        notify(
+            [leader.user],
+            "batch.leader",
+            f"You are the Leader of Batch {source.number}.",
+            link=reverse("projects:detail", args=[source.project.pk]),
+        )
 
 
 def _request_reason(reason):
@@ -176,7 +196,10 @@ def move_targets(batch):
 
 
 def roster_controls(user, batch, enrollments):
-    """Make leader and Move for one roster. `enrollments` are this Batch's current members."""
+    """Make leader and Move for one roster. `enrollments` are this Batch's current members.
+
+    Each enrolment gets `may_move`, and `waiting` when a request about the student is undecided.
+    """
     enrollments = list(enrollments)
     destinations = []
     replacements = []
@@ -187,6 +210,18 @@ def roster_controls(user, batch, enrollments):
             for e in enrollments
             if e.eligibility == StudentEnrollment.Eligibility.ELIGIBLE and e.student_id != batch.leader_id
         ]
+    if destinations:
+        waiting = {
+            change.enrollment_id: change
+            for change in BatchChangeRequest.objects.filter(enrollment__in=enrollments, status=Status.PENDING)
+        }
+        for e in enrollments:
+            e.waiting = waiting.get(e.pk)
+            e.may_move = (
+                e.waiting is None
+                and e.eligibility == Eligibility.ELIGIBLE
+                and (e.student_id != batch.leader_id or bool(replacements))
+            )
     return {
         "may_set_leader": can(user, "batch.set_leader", batch),
         "destinations": destinations,
@@ -266,7 +301,7 @@ def request_reassignment(actor, batch, assignment, reason):
 
 
 def students_without_batch(offering):
-    """Active students of this Section who are in no Batch this semester, enrolled here yet or not."""
+    """Eligible students of this Section who are in no Batch this semester."""
     placed = BatchMember.objects.filter(batch__offering__semester=offering.semester_id)
     return services.cohort_students(offering).exclude(pk__in=placed.values("enrollment__student_id"))
 
@@ -426,7 +461,7 @@ def _apply_removal(actor, offering, change):
         batch.save(update_fields=["leader"])
     enrollment = member.enrollment
     member.delete()
-    if change.cause in (Cause.DETAINED, Cause.DISCONTINUED):  # not a student still waiting for a Batch
+    if change.cause in BatchChangeRequest.INELIGIBLE_CAUSES:
         enrollment.eligibility = Eligibility.INELIGIBLE
         enrollment.save(update_fields=["eligibility"])
     services.expire_invalid_transfers(batch)

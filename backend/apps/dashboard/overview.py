@@ -68,6 +68,11 @@ class BatchState:
         return assignment.faculty.user if assignment and assignment.active else None
 
     @property
+    def titled(self):
+        project = getattr(self.batch, "project", None)
+        return project is not None and bool(project.title.strip())
+
+    @property
     def wait_days(self):
         return (timezone.now() - self.since).days if self.since else None
 
@@ -93,34 +98,45 @@ def _batches(semester, mentor=None, batch_ids=None):
 
 def _current_milestones(semester, projects):
     """{project pk: the first pending active milestone}, including rows not created yet."""
-    recorded = list(
-        MilestoneProgress.objects.filter(project__in=projects, definition__active=True).select_related("definition")
-    )
-    have = {(m.project_id, m.definition_id) for m in recorded}
-    extensions = {}
-    for ext in DeadlineExtension.objects.filter(definition__semester=semester):
-        extensions.setdefault((ext.definition_id, ext.project_id), ext.new_deadline)
-    rows = [m for m in recorded if m.status == MilestoneProgress.Status.PENDING]
+    pending = MilestoneProgress.Status.PENDING
     definitions = list(
         semester.milestones.filter(active=True).annotate(required=Count("requirements")).order_by("sequence_no")
     )
-    needs_files = {d.pk: d.required > 0 for d in definitions}
     for definition in definitions:
         definition.semester = semester
-        for project in projects:
-            if (project.pk, definition.pk) not in have:
+    # A thousand Batches with 18 milestones each: ids and statuses first, then only the current rows. Unsorted: the
+    # model's order joins eight tables, and here each record is looked up by its Batch.
+    recorded = {
+        (project_id, definition_id): (pk, status)
+        for pk, project_id, definition_id, status in MilestoneProgress.objects.filter(
+            project__in=projects, definition__in=definitions
+        )
+        .order_by()
+        .values_list("pk", "project_id", "definition_id", "status")
+    }
+    extensions = {}
+    for ext in DeadlineExtension.objects.filter(definition__semester=semester):
+        extensions.setdefault((ext.definition_id, ext.project_id), ext.new_deadline)
+    current, saved = {}, {}
+    for project in projects:
+        for definition in definitions:
+            pk, status = recorded.get((project.pk, definition.pk), (None, pending))
+            if status != pending:
+                continue
+            if pk is not None:
+                saved[pk] = definition
+            else:
                 ext = extensions.get((definition.pk, project.pk), extensions.get((definition.pk, None)))
-                rows.append(
-                    MilestoneProgress(
-                        project=project,
-                        definition=definition,
-                        effective_deadline=instant_from_parts(definition, project, ext),
-                    )
+                current[project.pk] = MilestoneProgress(
+                    project=project,
+                    definition=definition,
+                    effective_deadline=instant_from_parts(definition, project, ext),
                 )
-    current = {}
-    for row in sorted(rows, key=lambda m: m.definition.sequence_no):
-        current.setdefault(row.project_id, row)
-    return current, needs_files
+            break
+    for row in MilestoneProgress.objects.filter(pk__in=saved).order_by():
+        row.definition = saved[row.pk]
+        current[row.project_id] = row
+    return current, {d.pk: d.required > 0 for d in definitions}
 
 
 def batch_states(semester, now=None, mentor=None, batch_ids=None):

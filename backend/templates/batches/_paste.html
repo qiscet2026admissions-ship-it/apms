@@ -1,6 +1,4 @@
-<form method="post" action="#paste-review" class="card mt-2 batch-anchor" id="{% if paste_rows %}paste-batches{% else %}paste-review{% endif %}">{% csrf_token %}
-  <input type="hidden" name="back" value="{{ back }}">
-  <input type="hidden" name="section_view" value="batches">
+<form method="post" action="#paste-review" class="card mt-2 batch-anchor" id="{% if paste_rows %}paste-batches{% else %}paste-review{% endif %}">{% include "batches/_form_fields.html" %}
   <div class="card-body">
     <label class="visually-hidden" for="paste">Paste batches</label>
     <textarea class="form-control" name="paste" id="paste" rows="4" placeholder="Roll numbers or Excel rows" required>{{ paste_text }}</textarea>
@@ -19,9 +17,7 @@
 </form>
 
 {% if paste_rows %}
-<form method="post" action="#paste-review" class="card mt-3 batch-anchor" aria-labelledby="paste-preview" id="paste-review">{% csrf_token %}
-  <input type="hidden" name="back" value="{{ back }}">
-  <input type="hidden" name="section_view" value="batches">
+<form method="post" action="#paste-review" class="card mt-3 batch-anchor" aria-labelledby="paste-preview" id="paste-review">{% include "batches/_form_fields.html" %}
   <input type="hidden" name="first_leader" value="{% if paste_first %}1{% endif %}">
   <textarea name="paste" hidden>{{ paste_text }}</textarea>
   <div class="card-header"><h2 class="card-title" id="paste-preview">Review batches</h2></div>

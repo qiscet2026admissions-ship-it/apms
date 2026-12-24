@@ -383,7 +383,7 @@ def _timeliness(progress):
     return "On time" if first.on_time else "Late"
 
 
-def _day(moment):
+def short_day(moment):
     """A short date: "20 Dec", with the year only when it is not this year."""
     if isinstance(moment, datetime.datetime):
         moment = timezone.localtime(moment)
@@ -432,10 +432,10 @@ def annotate_rows(rows):
         row.evidence_state = work_state(row) if row.deliverable_count else ""
         row.step = _step(row)
         row.step_label, row.step_icon = STEPS[row.step]
-        row.due_label = _day(row.effective_deadline)
+        row.due_label = short_day(row.effective_deadline)
         origin = row.project.milestone_clock_origin
         row.due_note = (
-            "extended" if row.is_extended else f"restarted from {_day(origin)}" if row.clock_restarted else ""
+            "extended" if row.is_extended else f"restarted from {short_day(origin)}" if row.clock_restarted else ""
         )
 
 
@@ -465,7 +465,7 @@ def status_line(row, panel=None, *, member=False, current=None):
     if row.is_approved:
         decision = row.milestone_decisions.order_by("-id").first()
         exception = decision is not None and decision.kind == MilestoneDecision.Kind.EXCEPTION
-        word = f"Approved{' with an exception' if exception else ''} on {_day(row.approved_at)}"
+        word = f"Approved{' with an exception' if exception else ''} on {short_day(row.approved_at)}"
         details = ["late" if row.approved_late else "", decision.reason if exception else ""]
         return "ok", word, " · ".join(part for part in details if part)
     if state == "suspended" or row.submissions_suspended:
@@ -487,9 +487,9 @@ def status_line(row, panel=None, *, member=False, current=None):
         return "wait", f"{'Resubmitted' if latest.version_no > 1 else 'Submitted'} {ago}", timeliness
     if decision is not None and decision.kind == REVOKED and state in ("changes", "resubmit"):
         tone = "role" if member and state == "resubmit" else "bad"
-        return tone, f"Approval revoked on {_day(decision.created_at)}", decision.reason
+        return tone, f"Approval revoked on {short_day(decision.created_at)}", decision.reason
     if state in ("changes", "resubmit") and not member:
-        return "bad", f"Returned for corrections{f' on {_day(decision.created_at)}' if decision else ''}", ""
+        return "bad", f"Returned for corrections{f' on {short_day(decision.created_at)}' if decision else ''}", ""
     if state == "changes":
         left = sum(1 for entry in panel["items"] if entry["status"] == "correction")
         return "bad", "Correction required", f"{_count(left, 'item')} to replace, then resubmit"
@@ -1410,16 +1410,22 @@ def may_open_deliverable(user, record):
     project = _project_for_file(record)
     if project is None:
         return False
-    closed = project.semester.is_closed or project.semester.academic_year.status == "ARCHIVED"
-    if _hod_may_read(user, project) and not _is_draft_file(record):  # submitted work only, never a draft
+    if not _is_draft_file(record):
+        return may_read_submitted(user, project)
+    return is_assigned_mentor(user, project) if _is_closed(project) else is_member(user, project)
+
+
+def _is_closed(project):
+    return project.semester.is_closed or project.semester.academic_year.status == "ARCHIVED"
+
+
+def may_read_submitted(user, project):
+    """Who may open the milestone documents this Batch has submitted. Drafts have a narrower rule."""
+    if user.has_role(roles.ADMIN) or user.has_role(roles.HEAD) or _hod_may_read(user, project):
         return True
-    if closed:
-        return is_assigned_mentor(user, project)
-    if _is_draft_file(record):
-        return is_member(user, project)
-    if is_member(user, project) or is_assigned_mentor(user, project):
+    if is_assigned_mentor(user, project):
         return True
-    return _reviewer_may_read(user, project)
+    return not _is_closed(project) and (is_member(user, project) or _reviewer_may_read(user, project))
 
 
 def _hod_may_read(user, project):

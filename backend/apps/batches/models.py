@@ -2,7 +2,7 @@
 
 from django.conf import settings
 from django.db import models
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from apps.academics.models import SEMESTERS_PER_YEAR, Branch, Faculty, Section, Student, YearDefinition
@@ -54,6 +54,19 @@ class SectionOffering(models.Model):
         return (self.year.year_number - 1) * SEMESTERS_PER_YEAR + self.semester.semester_no
 
 
+class EnrollmentQuerySet(models.QuerySet):
+    def current(self):
+        """Without the entry a student leaves behind on moving to another Section in the same semester.
+
+        Detained and discontinued students have no other entry, so theirs stays.
+        """
+        eligible, ineligible = StudentEnrollment.Eligibility.ELIGIBLE, StudentEnrollment.Eligibility.INELIGIBLE
+        elsewhere = StudentEnrollment.objects.filter(
+            student=OuterRef("student"), offering__semester=OuterRef("offering__semester"), eligibility=eligible
+        )
+        return self.exclude(Q(Exists(elsewhere), eligibility=ineligible, membership__isnull=True))
+
+
 class StudentEnrollment(models.Model):
     class Eligibility(models.TextChoices):
         ELIGIBLE = "ELIGIBLE", "Eligible"
@@ -63,6 +76,8 @@ class StudentEnrollment(models.Model):
     offering = models.ForeignKey(SectionOffering, on_delete=models.PROTECT, related_name="enrollments")
     eligibility = models.CharField(max_length=30, choices=Eligibility.choices, default=Eligibility.ELIGIBLE)
     enrolled_at = models.DateTimeField(default=timezone.now)
+
+    objects = EnrollmentQuerySet.as_manager()
 
     class Meta:
         ordering = ["student__roll_number"]
@@ -189,6 +204,8 @@ class BatchChangeRequest(models.Model):
         DISCONTINUED = "DISCONTINUED", "Discontinued"
         WRONG_BATCH = "WRONG_BATCH", "Placed in the wrong Batch"
         OTHER = "OTHER", "Other"
+
+    INELIGIBLE_CAUSES = (Cause.DETAINED, Cause.DISCONTINUED)
 
     offering = models.ForeignKey(SectionOffering, on_delete=models.PROTECT, related_name="change_requests")
     kind = models.CharField(max_length=16, choices=Kind.choices)

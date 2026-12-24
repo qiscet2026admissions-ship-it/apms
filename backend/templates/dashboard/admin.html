@@ -1,44 +1,198 @@
 {% extends "base.html" %}
 {% load apms %}
 {% block title %}Dashboard{% endblock %}
+{% block page_class %} page-adm{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
+{% block page_meta %}<span>{% for n, what in totals %}{% if not forloop.first %} · {% endif %}<span class="text-nowrap">{{ n|floatformat:"0g" }} {{ what }}</span>{% endfor %}{% if backup_age %} · <a class="text-nowrap" href="{% url 'core:backups' %}">Last backup {{ backup_age }}</a>{% endif %}</span>{% endblock %}
 {% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
 {% block content %}
-{% include "dashboard/_stats.html" %}
-<div class="row row-cards">
-  <div class="col-lg-5">
-    {% include "dashboard/_attention.html" with primary=True %}
-    <div class="card mb-3">
-      <div class="card-body">
-        <div class="datagrid">
-          <div class="datagrid-item"><div class="datagrid-title">Academic Year</div>
-            <div class="datagrid-content">{% if year %}<a href="{% url 'years:detail' year.pk %}">{{ year.name }}</a> · {{ year.get_status_display }}{% else %}None{% endif %}</div></div>
-          <div class="datagrid-item"><div class="datagrid-title">Head of Projects</div>
-            <div class="datagrid-content">{{ head.full_name|default:"Not assigned" }}</div></div>
-          <div class="datagrid-item"><div class="datagrid-title">Last Backup</div>
-            <div class="datagrid-content viz"><span class="viz-age viz-age-{{ backup.tone }}"><i class="ti ti-{{ backup.icon }}" aria-hidden="true"></i>{% if backup.state %}<span class="visually-hidden">{{ backup.state }}: </span>{% endif %}<span>{{ backup.age }}</span></span>{% if last_backup %}<div class="small text-secondary">{{ last_backup|date:"d M Y H:i" }}</div>{% endif %}</div></div>
+<div class="adm">
+  <div class="adm-row">
+    {% include "dashboard/_adm_tasks.html" with id="waiting" title="Waiting for Admin or the Head" rows=waiting none="Nothing waits for Admin or the Head." %}
+    {% include "dashboard/_adm_tasks.html" with id="stuck" title="Stuck, and nobody reported it" rows=stuck none="Nothing is stuck." %}
+  </div>
+
+  <div class="adm-row">
+    <section class="adm-box" aria-labelledby="people-title">
+      <header>
+        <h2 id="people-title">People</h2>
+        <div class="adm-links"><a class="adm-link" href="{% url 'academics:student_create' %}">Add student</a><a class="adm-link" href="{% url 'academics:faculty_create' %}">Add faculty</a><a class="adm-link" href="{% url 'academics:import' %}">Import</a></div>
+      </header>
+      <form class="adm-find" role="search" aria-label="Find a person" action="{% url 'accounts:user_list' %}" data-find="{% url 'dashboard:find_person' %}">
+        <input type="hidden" name="role" value="all">
+        <div class="input-icon">
+          <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>
+          <input type="search" name="q" class="form-control" placeholder="Name, roll number or employee ID" aria-label="Name, roll number or employee ID" autocomplete="off">
         </div>
+      </form>
+      <p class="adm-status visually-hidden" id="find-status" role="status"></p>
+      <div id="find-results"></div>
+      {% if bars %}
+      <div class="adm-bars" id="find-idle">
+        <h3>Have signed in</h3>
+        <ul>{% for row in bars %}{% include "dashboard/_adm_bar.html" %}{% endfor %}</ul>
       </div>
-    </div>
+      {% endif %}
+    </section>
+
+    <section class="adm-box" aria-labelledby="changes-title">
+      <header><h2 id="changes-title">Recent changes</h2><a class="adm-link" href="{% url 'audit:log' %}">Audit log</a></header>
+      <ul class="adm-log">
+        {% for change in changes %}
+        <li><b>{{ change.what }}</b> <span>{% if change.whose %}{{ change.whose }} · {% endif %}{{ change.who }}</span> <time datetime="{{ change.at|date:'c' }}">{{ change.when }}</time></li>
+        {% empty %}
+        <li class="adm-none">No changes yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
   </div>
-  <div class="col-lg-7">
-    <div class="card">
-      <div class="card-header"><h2 class="card-title">Recent Activity</h2>
-        <div class="card-actions"><a href="{% url 'audit:log' %}">Open Audit Log</a></div></div>
-      <div class="table-responsive">
-        <table class="table table-vcenter card-table">
-          {% comment %}Phones: the user moves under the time, so When and Action stay in view. Repeated actions by one person share a row.{% endcomment %}
-          <thead><tr><th>When</th><th class="d-none d-sm-table-cell">User</th><th>Action</th></tr></thead>
-          <tbody>
-          {% for e in audit %}
-            <tr><td><span class="text-nowrap">{{ e.at|date:"d M H:i" }}</span><div class="d-sm-none small text-secondary">{{ e.user.full_name|default:"System" }}</div></td><td class="d-none d-sm-table-cell">{{ e.user.full_name|default:"System" }}</td><td title="{{ e.code }}{% if e.count > 1 %} × {{ e.count }}, from {{ e.first|date:'d M H:i' }}{% endif %}">{{ e.text }}</td></tr>
-          {% empty %}
-            <tr><td colspan="3" class="text-center text-secondary py-3">No activity yet.</td></tr>
+
+  <div class="adm-row">
+    <section class="adm-box adm-offices" aria-labelledby="offices-title">
+      <header><h2 id="offices-title">HoDs and coordinators</h2><div class="adm-links"><a class="adm-link" href="{% url 'accounts:hod_list' %}">All HoDs</a><a class="adm-link" href="{% url 'batches:coordinators' %}">All coordinators</a></div></header>
+      <dl class="adm-posts">
+        {% for row in offices %}
+        <dt>{{ row.post }}</dt>
+        <dd>
+          {% for person in row.people %}
+          <div class="adm-holder"><span>{% if person.url %}<a class="adm-fix" href="{{ person.url }}">{{ person.name }}</a>{% else %}{{ person.name }}{% endif %}{% if person.note %} <b>{{ person.note }}</b>{% endif %}</span>{% if person.phone %}<a class="adm-phone" href="tel:{{ person.phone|cut:" " }}">{{ person.phone }}</a>{% else %}<span></span>{% endif %}<small>{{ person.seen }}</small></div>
+          {% empty %}{% if row.url %}<a class="adm-fix" href="{{ row.url }}" aria-label="{{ row.action }} the {{ row.post }}">{{ row.action }}</a>{% endif %}
           {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          {% if row.vacant %}<div class="adm-codes">Appoint for {% for branch in row.vacant %}<a class="adm-fix" href="{{ branch.url }}" aria-label="Appoint an HoD for {{ branch.code }}">{{ branch.code }}</a>{% endfor %}</div>{% endif %}
+        </dd>
+        {% endfor %}
+      </dl>
+    </section>
+
+    {% if missing %}
+    <section class="adm-box adm-missing" aria-labelledby="missing-title">
+      <header><h2 id="missing-title">Missing from records</h2><a class="adm-link" href="{% url 'academics:photos' %}">Upload photos</a></header>
+      <table class="adm-table" data-no-sno>
+        <thead><tr><td></td><th scope="col">Students</th><th scope="col">Faculty</th></tr></thead>
+        <tbody>
+          {% for row in missing %}
+          <tr><th scope="row">{{ row.what }}</th>{% for cell in row.cells %}<td>{% if cell.url %}<a class="adm-fix" href="{{ cell.url }}">{{ cell.n|floatformat:"0g" }}</a>{% elif cell %}0{% endif %}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
   </div>
+
+  {% if sections.years %}
+  <section class="adm-box adm-sections" aria-labelledby="sections-title">
+    <header>
+      <h2 id="sections-title">Sections</h2>
+      <nav class="adm-legend" aria-label="Sections by status">{% for status in sections.legend %}<a class="is-{{ status.tone }}" href="{{ status.url }}"><i></i><span><b>{{ status.n }}</b> {{ status.text }}</span></a>{% endfor %}</nav>
+    </header>
+    <div class="adm-years">
+      {% for year in sections.years %}
+      <table class="adm-year" data-no-sno>
+        <colgroup><col><col><col><col></colgroup>
+        <thead><tr><th colspan="2" scope="col">{{ year.year }}</th><th scope="col"><div class="adm-stand"><span>Titles</span> <span>Milestone</span></div></th><th scope="col">Signed in</th></tr></thead>
+        <tbody>
+          {% for branch in year.branches %}
+          <tr>
+            <th scope="row">{{ branch.code }}</th>
+            <td><div class="adm-cells">{% for cell in branch.cells %}<a class="adm-cell is-{{ cell.tone }}" href="{{ cell.url }}" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-fallback-placements='["top","bottom"]' title="{{ branch.code }} {{ cell.label }}: {% for line in cell.tip %}{% if not forloop.first %}&#10;{% endif %}{{ line }}{% endfor %}" aria-label="{{ cell.name }}: {{ cell.tip|join:", " }}">{{ cell.label }}</a>{% endfor %}</div></td>
+            <td>{% if branch.batches %}<a class="adm-stand" href="{{ branch.url }}" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-fallback-placements='["top","bottom"]' title="{{ branch.titles }} of {{ branch.batches }} Batches titled{% if branch.milestones %}&#10;{{ branch.milestones }}{% endif %}" aria-label="{{ year.year }} {{ branch.code }}: {{ branch.titles }} of {{ branch.batches }} Batches titled{% if branch.milestones %}. {{ branch.milestones }}{% endif %}"><span>{{ branch.titles }}/{{ branch.batches }}</span><span class="adm-mix">{% for part in branch.parts %}<i class="is-{{ part.tone }}" style="flex-grow:{{ part.n }}"></i>{% endfor %}</span></a>{% endif %}</td>
+            <td>{% if branch.signed %}{% if branch.signed.url %}<a href="{{ branch.signed.url }}" aria-label="{{ year.year }} {{ branch.code }}: {{ branch.signed.n }} of {{ branch.signed.total }} students have signed in">{{ branch.signed.share }}%</a>{% else %}{{ branch.signed.share }}%{% endif %}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endfor %}
+    </div>
+    <p class="adm-key" aria-hidden="true">Milestone <span class="is-good"><i></i>on track</span><span class="is-wait"><i></i>waiting for the Mentor</span><span class="is-bad"><i></i>overdue, returned or blocked</span></p>
+  </section>
+  {% endif %}
+
+  {% if mentors %}
+  <section class="adm-box adm-mentors" aria-labelledby="mentors-title">
+    <header><h2 id="mentors-title">Mentors</h2><a class="adm-link" href="{% url 'batches:mentor_assignment' %}">Assign Mentors</a></header>
+    <ul>{% for row in mentors|slice:":8" %}{% include "dashboard/_adm_mentor.html" %}{% endfor %}</ul>
+    {% if mentors|length > 8 %}
+    <details>
+      <summary>{{ mentors|length|add:"-8" }} more Mentor{{ mentors|length|add:"-8"|pluralize }}</summary>
+      <ul>{% for row in mentors|slice:"8:" %}{% include "dashboard/_adm_mentor.html" %}{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if projects or milestones %}
+  <div class="adm-row">
+    {% if projects %}
+    <section class="adm-box" aria-labelledby="projects-title">
+      <header><h2 id="projects-title">Projects and achievements</h2><div class="adm-links"><a class="adm-link" href="{% url 'reports:titles' %}">Project titles</a><a class="adm-link" href="{% url 'achievements:list' %}">All achievements</a></div></header>
+      {% if projects.types %}
+      <div class="adm-bars">
+        <h3>Batches by type of project</h3>
+        <ul>{% for row in projects.types %}{% include "dashboard/_adm_bar.html" %}{% endfor %}</ul>
+        {% if projects.untyped %}<a class="adm-fix adm-rest" href="{{ projects.untyped.url }}">{{ projects.untyped.n|floatformat:"0g" }} without a type</a>{% endif %}
+      </div>
+      {% endif %}
+      {% if projects.achievements %}
+      <div class="adm-bars">
+        <h3>Verified achievements</h3>
+        <ul>{% for row in projects.achievements %}{% include "dashboard/_adm_bar.html" %}{% endfor %}</ul>
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if milestones %}
+    <section class="adm-box adm-milestones" aria-labelledby="milestones-title">
+      <header><h2 id="milestones-title">Milestones</h2><a class="adm-link" href="{% url 'years:semester' semester.pk 'milestones' %}">Set up milestones</a></header>
+      <table class="adm-table adm-steps" data-no-sno>
+        <thead><tr><th scope="col">Approved Batches</th>{% for year in milestones.years %}<th scope="col">{{ year }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in milestones.rows %}
+          <tr><th scope="row">{{ row.name }} <small>due {{ row.due }}</small></th>{% for cell in row.cells %}<td><div class="adm-stand" data-bs-toggle="tooltip" title="{{ cell.words }}"><span>{{ cell.n }}/{{ cell.total }}</span><span class="adm-mix" role="img" aria-label="{{ cell.words }}">{% for part in cell.parts %}<i class="is-{{ part.tone }}" style="flex-grow:{{ part.n }}"></i>{% endfor %}</span></div></td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="adm-key" aria-hidden="true"><span class="is-good"><i></i>approved</span><span class="is-wait"><i></i>waiting for the Mentor</span><span class="is-bad"><i></i>overdue, returned or blocked</span><span class="is-none"><i></i>not there yet</span></p>
+    </section>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if reviews or coming or hours %}
+  <div class="adm-row adm-thirds">
+    {% if reviews %}
+    <section class="adm-box" aria-labelledby="reviews-title">
+      <header><h2 id="reviews-title">Reviews</h2><a class="adm-link" href="{% url 'reviews:list' %}">All reviews</a></header>
+      <table class="adm-table" data-no-sno>
+        <thead><tr><td></td>{% for row in reviews %}<th scope="col">{{ row.name }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          <tr><th scope="row">Sections scheduled</th>{% for row in reviews %}<td><a class="adm-fix" href="{{ row.url }}">{{ row.sections }}/{{ row.of }}</a></td>{% endfor %}</tr>
+          <tr><th scope="row">Sessions in 7 days</th>{% for row in reviews %}<td>{% if row.week %}<a class="adm-fix" href="{{ row.sessions_url }}">{{ row.week }}</a>{% else %}0{% endif %}</td>{% endfor %}</tr>
+          <tr><th scope="row">Marks entered</th>{% for row in reviews %}<td>{% if row.expected %}<a class="adm-fix" href="{{ row.marks_url }}">{{ row.marks|floatformat:"0g" }}/{{ row.expected|floatformat:"0g" }}</a>{% endif %}</td>{% endfor %}</tr>
+          <tr><th scope="row">Results released</th>{% for row in reviews %}<td>{% if row.sections %}<a class="adm-fix" href="{{ row.results_url }}">{{ row.released }}/{{ row.sections }}</a>{% endif %}</td>{% endfor %}</tr>
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    {% if coming %}
+    <section class="adm-box" aria-labelledby="coming-title">
+      <header><h2 id="coming-title">Coming up</h2></header>
+      <ul class="adm-dates">{% for date in coming %}<li><b>{{ date.when|capfirst }}</b> <a href="{{ date.url }}">{{ date.what }}</a>{% if date.detail %} <span>{{ date.detail }}</span>{% endif %}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+
+    {% if hours %}
+    <section class="adm-box" aria-labelledby="hours-title">
+      <header><h2 id="hours-title">Project hours</h2><a class="adm-link" href="{{ hours.url }}">All entries</a></header>
+      <h3>Last 7 days</h3>
+      <p class="adm-figures"><span><b>{{ hours.meetings }}</b> meeting{{ hours.meetings|pluralize }}</span><span><b>{{ hours.batches }}</b> Batch{{ hours.batches|pluralize:"es" }}</span>{% if hours.attendance is not None %}<span><b>{{ hours.attendance }}%</b> attendance</span>{% endif %}</p>
+      <h3>Meetings each week</h3>
+      <ol class="adm-weeks">{% for week in hours.weeks %}<li><b>{{ week.n }}</b><i style="height:{{ week.share }}%" aria-hidden="true"></i><span><span class="visually-hidden">from</span> {{ week.from }}</span></li>{% endfor %}</ol>
+    </section>
+    {% endif %}
+  </div>
+  {% endif %}
 </div>
 {% endblock %}
+{% block extra_js %}<script src="{% asset 'js/find-person.js' %}"></script>{% endblock %}

@@ -504,17 +504,22 @@ def marking_closed(review, batch, now=None):
     return None
 
 
-def review_one_started(offering, now=None):
-    """batches.policies.review_one_started: a published Review 1 session of the Section has begun (BR-70)."""
+def sections_started(offering_ids, now=None):
+    """Which of these Sections have had a published Review 1 session begin (BR-70)."""
     now = timezone.localtime(now or timezone.now())
     sessions = ReviewSession.objects.filter(
         review__number=1,
-        review__publications__offering=offering,
-        offering=offering,
+        review__publications__offering=F("offering"),
+        offering__in=offering_ids,
         status=ReviewSession.Status.SCHEDULED,
         date__lte=now.date(),
-    )
-    return any(s.date < now.date() or s.start_time <= now.time() for s in sessions)
+    ).values_list("offering", "date", "start_time")
+    return {pk for pk, date, start in sessions if date < now.date() or start <= now.time()}
+
+
+def review_one_started(offering, now=None):
+    """batches.policies.review_one_started, for one Section."""
+    return offering.pk in sections_started([offering.pk], now)
 
 
 def lock_started_formations(now=None):

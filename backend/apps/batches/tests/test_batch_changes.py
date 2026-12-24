@@ -10,7 +10,7 @@ from apps.batches.models import BatchChangeRequest
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can
 from apps.evaluations import services as evaluations
-from apps.evaluations.models import Evaluation, EvaluationMark
+from apps.evaluations.models import Evaluation, EvaluationMark, ReviewSeat
 from conftest import enrollment_ids, full_marks, service_marks
 
 
@@ -84,8 +84,8 @@ def test_finalising_keeps_a_pending_transfer_for_the_receiving_mentor(client, ba
     client.post(board, {"action": "confirm"})
     client.force_login(section["menon"])
     page = client.post(board, {"action": "confirm", "section_view": "requests"}, follow=True)
-    assert "Batches finalised." in page.content.decode() and not page.context["past_requests"]
-    assert page.context["pending_requests"][0]["change"].reason == "Balance group sizes"
+    assert "Batches finalised." in page.content.decode() and len(page.context["request_page"].object_list) == 1
+    assert page.context["request_page"].object_list[0]["change"].reason == "Balance group sizes"
 
     approved = client.post(decision, {"decision": "approve"}, follow=True)
     assert "Change approved." in approved.content.decode()
@@ -110,8 +110,8 @@ def test_releasing_a_student_expires_the_transfer_and_allows_another_mentor_to_a
         {"number": 1, "members": [leader, remaining], "leader": leader},
         follow=True,
     )
-    earlier = client.get(reverse("batches:board", args=[offering.pk]), {"view": "requests"})
-    assert [change.outcome for change in earlier.context["past_requests"]] == ["Expired"]
+    earlier = client.get(reverse("batches:board", args=[offering.pk]), {"view": "requests", "show": "past"})
+    assert [row["change"].outcome for row in earlier.context["request_page"].object_list] == ["Expired"]
 
     client.force_login(section["menon"])
     response = client.post(
@@ -398,6 +398,7 @@ def test_submitting_after_a_student_left_does_not_give_them_the_group_score(revi
     moved = source.members.select_related("enrollment__student").get(enrollment__student__roll_number="22CS002")
     evaluation = evaluations.get_or_start(world["kumar"], world["r1"], source, "MENTOR")
     _approve_move(world, source, destination, moved, "Before the submit")
+    ReviewSeat.objects.all().delete()  # as for a Mentor's move made before those kept review seats
     evaluation = Evaluation.objects.select_related("rubric", "review", "batch").get(pk=evaluation.pk)
     evaluations.submit(world["kumar"], evaluation, service_marks(evaluation), [])
     evaluation = Evaluation.objects.select_related("rubric", "review", "batch").get(pk=evaluation.pk)
@@ -468,6 +469,7 @@ def test_saving_a_draft_keeps_marks_of_a_student_who_left(review_world):
     changes.transfer_student(world["kumar"], source, destination, moved.enrollment_id, None, "After the draft")
     pending = BatchChangeRequest.objects.get(enrollment_id=moved.enrollment_id)
     changes.decide_change(world["menon"], pending, approve=True)
+    ReviewSeat.objects.all().delete()  # as for a Mentor's move made before those kept review seats
     source_eval.refresh_from_db()
     evaluations.save_draft(world["kumar"], source_eval, {(criterion.pk, remaining.pk): "3"}, [])
     assert EvaluationMark.objects.filter(evaluation=source_eval, member=moved, score=4).exists()

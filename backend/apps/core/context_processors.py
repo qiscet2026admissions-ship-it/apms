@@ -21,7 +21,7 @@ def layout(request):
         "role_icon": roles.LOOKS.get(role, ("", ""))[1],
         "switchable_roles": [(code, roles.LABELS[code]) for code in held] if len(held) > 1 else [],
         "updates_available": bool(role and user.is_active and not user.must_change_password),
-        # Mentors and the Head start from their dashboard's task list; Updates opens only on request.
+        # Updates opens only on request for roles whose dashboard starts with the same task list.
         "updates_auto": bool(
             role and role not in roles.MANUAL_UPDATES and role not in request.session.get("startup_updates_seen", [])
         ),

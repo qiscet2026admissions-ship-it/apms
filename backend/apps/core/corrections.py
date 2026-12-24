@@ -21,10 +21,13 @@ def token_for(payload):
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def serve(request, *, title, pretitle, back, fields, build, commit, success, page_class="", current=(), batch=None):
+def serve(
+    request, *, title, pretitle, back, fields, build, commit, success, page_class="", current=(), batch=None, done=""
+):
     """GET shows the form. POST previews. Apply writes only when the preview still matches.
 
     `current` is [(label, value)] shown above the fields; `batch` names the Batch being corrected.
+    `back` is where Cancel goes, and a saved correction too unless `done` names another page.
     """
     error = ""
     preview = None
@@ -38,7 +41,7 @@ def serve(request, *, title, pretitle, back, fields, build, commit, success, pag
                 else:
                     commit(built)
                     messages.success(request, success(built))
-                    return redirect(back)
+                    return redirect(done or back)
             else:
                 preview = built
         except ActionNotAllowed as exc:

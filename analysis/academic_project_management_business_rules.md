@@ -262,7 +262,7 @@ Each Mentor shall create and edit only their own Batches.
 Once a student is placed in one Batch, the student shall become unavailable for allocation to another Batch.
 
 ### BR-64 — Unassigned Student Visibility
-The system shall show students who are still unassigned.
+The system shall show students who are still unassigned. A student who moves to another Section in the same semester is shown only in the new Section. Detained and discontinued students stay in their Section, listed as not eligible with the reason.
 
 ### BR-65 — Section Completion Requirement
 Batch formation for a Section shall not be finalised until every eligible student is assigned exactly once.
@@ -287,13 +287,13 @@ Once formation is finalised or locked, the Batch's Mentor may ask to remove a st
 After formation, a Mentor may also ask for a student who is in another Batch of the Section. The student's current Mentor, the Head or Admin decides; between one Mentor's own Batches, or when the Head or Admin does it, the move applies at once. If the student's record keeps them out, the Mentor may report it to Admin.
 
 ### BR-71 — Cross-Mentor Transfer
-During open formation, a Mentor can request a transfer to another Mentor’s Batch in the same Section Offering. The receiving Mentor must approve it; the Head or Admin may approve or decline it in their place. Finalising formation expires pending requests. Mentors in that Section Offering can add eligible students from its unassigned pool.
+During the running semester, a Mentor can request a transfer to another Mentor’s Batch in the same Section Offering. The receiving Mentor must approve it; the Head or Admin may approve or decline it in their place. Finalising formation keeps pending requests. Mentors in that Section Offering can add eligible students from its unassigned pool.
 
 The Mentor who asked may withdraw a transfer or reassignment request until it is decided. That Mentor, the Head and Admin may remind the person who decides it, at most once in 24 hours. The decider is notified when a request arrives, and the Mentor who asked is notified of the decision.
 
 Admin may move a student immediately, including to another Mentor and to another Section of the same programme year and semester, without a second approval. Both projects must be open. Each Batch keeps at least two students. A move of the Leader names the replacement in the same action. Mentor requests and approvals are unchanged.
 
-For an Admin move, each review is assessed by one Batch. If neither Batch's session has started, the destination Batch assesses it. If either session has started, the original Batch keeps that review, its timetable, marks and release, including after a later move, a reopened evaluation or a rescheduled session. Mentor-led transfers do not use this rule.
+After any move, by a Mentor, the Head or Admin, each review is assessed by one Batch. If neither Batch's session has started, the destination Batch assesses it. If either session has started, the original Batch keeps that review, its timetable, marks and release, including after a later move, a reopened evaluation or a rescheduled session. The student and any new Leader are notified when the move applies.
 
 ### BR-72 — Fresh Semester II Batches
 Semester II shall use fresh Batch formation.
@@ -1126,6 +1126,12 @@ The application shall not impose special file-type restrictions by default. The 
 ### BR-288 — File Size Restriction
 File size shall be governed by server/storage capability. Milestone deliverables default to 20 MB per file. The Head may set a lower semester limit or a lower limit on one item, within the server limit.
 
+### BR-333 — Submitted Documents and Previews
+The project Overview lists the documents a Batch has submitted for milestones, reviews and final submission, limited to those the viewer may open. Drafts are never listed, and final files are hidden while a final submission is returned. Each milestone document shows the Mentor's decision on its latest version. A document opens inside the system; Word, PowerPoint and Excel files are shown as a PDF copy made on the college server. A preview needs the same permission as a download, and the original file is never changed.
+
+### BR-334 — Next Step on the Project Overview
+The Overview shows one next step, only to a person who can act on it. A Batch's student sees returned work first with the Mentor's reason, then work ready to submit, then the unfinished problem definition. The Mentor sees whichever problem definition or milestone submission has waited longest; an Admin sees a waiting problem definition. Everyone else sees no next step.
+
 ---
 
 # 37. Notification Rules
@@ -1153,6 +1159,9 @@ Users may clear/delete personal notifications.
 
 ### BR-293 — Unread Count
 The system shall display an unread notification count.
+
+### BR-335 — Reminding Mentors
+Admin and the Head may remind Mentors of the decisions that wait for them. Admin's reminder puts everything that waits for a Mentor into one notice. It leaves out Mentors who have never signed in, because they cannot see it. Nobody is reminded of the same task twice within 24 hours, whoever sends it.
 
 ---
 
@@ -1193,13 +1202,19 @@ Unread announcements shall be indicated.
 The system shall maintain audit records for major academic and administrative actions.
 
 ### BR-302 — Login Audit Not Required
-Routine login/logout events need not be part of the major-action audit.
+Routine login/logout events need not be part of the major-action audit. Refused sign-ins are recorded (BR-336).
 
 ### BR-303 — Admin Audit Access
 Admin shall have access to audit information.
 
 ### BR-304 — Super User Audit
 Important Admin Super User actions should be auditable where appropriate.
+
+### BR-336 — Refused Sign-ins
+When the sign-in of an active account is refused, the audit log keeps who it was and why, at most once a day until that person signs in. What was typed is never kept, and a Login ID that matches no active account is not recorded. Admin sees who was refused in the last 7 days and has not signed in since.
+
+### BR-337 — Page Errors
+A page that fails is recorded with its address, the kind of error and the place in the code, at most once an hour for the same failure. The error's message is left out, because it can contain personal details.
 
 ---
 
@@ -1231,7 +1246,7 @@ Manual full system-data export/backup shall be supported.
 Automatic backup is not required in the initial version.
 
 ### BR-309 — Restore
-Backup restore functionality is not required in the initial version.
+Admin may restore a full backup from the Backups page, after typing its name and their password. It replaces all data and uploaded files. The current data is backed up first, everyone else is kept out while it runs, everyone is signed out afterwards, and the restore is audited. A restore that fails keeps the current data.
 
 ---
 
@@ -1351,3 +1366,21 @@ The approved definition stays official while the Batch revises it. If the Mentor
 
 ### BR-328 — Earlier Field Proposals
 Field-by-field proposals still waiting when whole-document review starts become one sent version per Batch. Competing values for the same field are kept for the Mentor to choose. Decided field proposals stay in the history.
+
+---
+
+# 46. Emergency Lockdown Rules
+
+Agreed on 22 December 2026. See `docs/adr/0002-emergency-lockdown.md`.
+
+### BR-329 — Emergency Lockdown
+One designated Admin may lock the system with their password and a separate emergency passphrase. Until that Admin unlocks it with both, every other account, other Admins included, is signed out and refused with the usual sign-in failure message, ordinary database connections are ended and blocked, and background jobs stop. A restart does not end the lock.
+
+### BR-330 — Work During a Lockdown
+The designated Admin keeps full access except restoring a backup. Deadlines do not move.
+
+### BR-331 — Designated Admin
+The first Admin to set the passphrase is the designated Admin and may hand this over to another Admin while the system is unlocked. Their account signs in only at the secure (https) address on the college network, and cannot be deactivated while designated. A forgotten passphrase cannot be reset, and a password reset does not change it. Five wrong tries stop the passphrase step for 15 minutes.
+
+### BR-332 — Unreadable Lock State
+If the server cannot read whether it is locked, the system opens, and it locks again when the state can be read. Both are audited, as are setting up, locking, unlocking, refused sign-ins, wrong passphrases and hand-overs.

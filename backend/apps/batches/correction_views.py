@@ -4,19 +4,14 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404
 
 from apps.core.corrections import serve
+from apps.core.navigation import safe_next
 from apps.core.permissions import ActionNotAllowed, require
 
 from . import admin_corrections as corrections
 from . import workspace
 from .changes import reassignment_candidates
-from .models import Batch, MentorAssignment
-
-
-def _int(value):
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
+from .models import Batch, MentorAssignment, StudentEnrollment
+from .workspace import to_int as _int
 
 
 def _batch(pk):
@@ -35,15 +30,12 @@ def _batch(pk):
 
 
 def _back(request, batch, student=None):
+    if target := safe_next(request):  # opened from a list that wants its reader back
+        return target
     back = workspace.safe_back(request)
-    view = request.GET.get("view")
-    if view == "students" and student is not None:
-        return workspace.section_url(
-            batch.offering, view=view, back=back, student=student.roll_number, anchor=f"student-{student.pk}"
-        )
-    if view == "batches":
-        return workspace.section_url(batch.offering, view=view, back=back, batch=batch.pk, anchor=f"batch-{batch.pk}")
-    return workspace.section_url(batch.offering, back=back)
+    if request.GET.get("view") == "students" and student is not None:  # opened from a student search
+        return workspace.student_url(batch.offering, student, back)
+    return workspace.section_url(batch.offering, view="batches", back=back, batch=batch.pk)
 
 
 def _selected_member(request, members):
@@ -173,8 +165,15 @@ def move(request, pk):
                 ],
             }
         ]
-        if member is None:
-            return rows
+        # Before a student is chosen, offer what any member could move to; the preview checks the choice.
+        candidates = {row.enrollment.student.branch_id: row.enrollment.student for row in members}
+        if member is not None:
+            candidates = {member.enrollment.student.branch_id: member.enrollment.student}
+        destinations = {
+            other.pk: other
+            for student in candidates.values()
+            for other in corrections.move_destinations(batch, student)
+        }
         rows.append(
             {
                 "name": "destination",
@@ -187,22 +186,24 @@ def move(request, pk):
                         "value": str(other.pk),
                         "label": f"{other} · {other.mentor_assignment.faculty.user.full_name}",
                     }
-                    for other in corrections.move_destinations(batch, member.enrollment.student)
+                    for other in destinations.values()
                 ],
             }
         )
-        if batch.leader_id == member.enrollment.student_id:
+        leader_moves = member is not None and batch.leader_id == member.enrollment.student_id
+        if member is None or leader_moves:
             rows.append(
                 {
                     "name": "replacement",
-                    "label": "New Leader",
+                    "label": "New Leader" if leader_moves else "New Leader, if the Leader moves",
                     "kind": "select",
-                    "required": True,
+                    "required": leader_moves,
                     "value": request.POST.get("replacement", ""),
                     "options": [
                         {"value": str(row.enrollment_id), "label": row.enrollment.student.user.full_name}
                         for row in members
-                        if row.pk != member.pk
+                        if row.enrollment.student_id != batch.leader_id
+                        and row.enrollment.eligibility == StudentEnrollment.Eligibility.ELIGIBLE
                     ],
                 }
             )

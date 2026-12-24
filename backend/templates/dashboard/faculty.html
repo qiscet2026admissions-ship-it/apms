@@ -10,15 +10,15 @@
 {% if evaluations and task_count > 2 %}
 <div class="row row-cards">
   <div class="col-lg-5">
-    {% include "dashboard/_attention.html" with compact=True %}
-    {% include "dashboard/_attention.html" with compact=True attention=formation_tasks attention_title="Form batches" %}
+    {% include "dashboard/_attention.html" %}
+    {% include "dashboard/_attention.html" with attention=formation_tasks attention_title="Form batches" %}
     {% include "dashboard/_sessions.html" %}
   </div>
   <div class="col-lg-7">{% include "dashboard/_evaluations.html" %}</div>
 </div>
 {% else %}
-{% include "dashboard/_attention.html" with compact=True %}
-{% include "dashboard/_attention.html" with compact=True attention=formation_tasks attention_title="Form batches" %}
+{% include "dashboard/_attention.html" %}
+{% include "dashboard/_attention.html" with attention=formation_tasks attention_title="Form batches" %}
 {% include "dashboard/_evaluations.html" %}
 {% endif %}
 {% if is_mentor %}

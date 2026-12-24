@@ -6,6 +6,7 @@ import re
 from django.db.models import Exists, F, OuterRef, Q
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import capfirst
 
 from apps.announcements import services as announcements
 from apps.batches.models import Batch, BatchConfirmation, MentorAssignment
@@ -259,24 +260,21 @@ def _mentor_reviews(user, semester, now):
     return items
 
 
-def _admin_attention(now):
-    from apps.accounts.models import User
-    from apps.core.backup import list_backups
+def _admin_attention(user, semester, now):
+    """The rows of the Admin dashboard, so both show the same work."""
+    from apps.batches import workspace
+    from apps.dashboard import admin_home
 
-    items = []
-    inactive = User.objects.filter(is_active=True, must_change_password=True).count()
-    if inactive:
-        items.append(
-            _item(
-                f"{inactive} accounts still use their default password", reverse("accounts:user_list"), level="warning"
-            )
+    return [
+        _item(
+            capfirst(row["text"]) if row["n"] is None else f"{row['n']:,} {row['text']}",
+            row["link"],
+            detail=row["detail"],
+            level="danger" if row["tone"] == "bad" else "warning",
+            key=f"admin:{row['key']}",
         )
-    if not User.objects.filter(is_active=True, roles__code=roles.HEAD).exists():
-        items.append(_item("No Head of Projects is assigned", reverse("accounts:user_list"), level="danger"))
-    backups = list_backups()
-    if not backups or now.timestamp() - backups[0].stat().st_mtime > 7 * 86400:
-        items.append(_item("Create a current backup", reverse("core:backups"), level="warning"))
-    return items
+        for row in admin_home.attention(user, semester, workspace.offerings_for(user)[0], now)
+    ]
 
 
 def _head_attention(semester, now):
@@ -285,23 +283,14 @@ def _head_attention(semester, now):
     from apps.batches.services import cohorts_without_mentor
     from apps.results.services import readiness as result_readiness
     from apps.reviews.scheduling import ready_sections
-    from apps.years.services import readiness
+    from apps.years.services import readiness, readiness_tab
 
     items = []
     for problem in readiness(semester):
-        tab = (
-            "ranking"
-            if "ranking" in problem
-            else "submission"
-            if "submission" in problem
-            else "trl"
-            if "TRL" in problem
-            else "milestones"
-        )
         items.append(
             _item(
                 problem,
-                reverse("years:semester", args=[semester.pk, tab]),
+                reverse("years:semester", args=[semester.pk, readiness_tab(problem)]),
                 detail=f"{semester.label} setup is not finished",
                 level="danger",
                 key=f"setup:{semester.pk}:{problem}",
@@ -473,7 +462,7 @@ def _head_attention(semester, now):
 def _attention(user, role, semester, now):
     items = []
     if role == roles.ADMIN:
-        items.extend(_admin_attention(now))
+        items.extend(_admin_attention(user, semester, now))
     if semester is not None:
         if role == roles.HEAD:
             items.extend(_head_attention(semester, now))
@@ -539,15 +528,10 @@ def _attention(user, role, semester, now):
                         f"{challenge.project.batch.offering} · Batch {challenge.project.batch.number}",
                     )
                 )
-    if role in (roles.ADMIN, roles.MENTOR):
+    if role == roles.MENTOR:
         from apps.achievements.services import active_verifier_q, queue_for
 
-        queue = queue_for(user)
-        queue = (
-            queue.filter(active_verifier_q(), verifier__user=user)
-            if role == roles.MENTOR
-            else queue.exclude(active_verifier_q())
-        )
+        queue = queue_for(user).filter(active_verifier_q(), verifier__user=user)
         for achievement in queue.select_related("submitted_by"):
             items.append(
                 _item(
@@ -700,7 +684,8 @@ def feed(user, role):
             student = getattr(user, "student", None)
             if student is not None:
                 audience |= Q(targets__kind="BRANCH", targets__branch=student.branch)
-                audience |= Q(targets__kind="SECTION", targets__offering__in=student.enrollments.values("offering"))
+                enrolled = student.enrollments.current().values("offering")
+                audience |= Q(targets__kind="SECTION", targets__offering__in=enrolled)
         visible = visible.filter(audience).distinct()
     visible = announcements.with_read_flag(visible, user)
     unread = visible.filter(is_read=False)

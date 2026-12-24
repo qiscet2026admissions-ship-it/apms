@@ -1,0 +1,12 @@
+{% extends "base_auth.html" %}
+{% block title %}Emergency passphrase{% endblock %}
+{% block content %}
+<form method="post">{% csrf_token %}
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  <div class="mb-3">
+    <label class="form-label" for="passphrase">Emergency passphrase</label>
+    <input class="form-control" id="passphrase" name="passphrase" type="password" autocomplete="off" required autofocus>
+  </div>
+  <div class="form-footer"><button type="submit" class="btn btn-primary w-100">Continue</button></div>
+</form>
+{% endblock %}

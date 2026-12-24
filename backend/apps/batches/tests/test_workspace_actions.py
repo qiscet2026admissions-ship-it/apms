@@ -319,7 +319,7 @@ def test_number_search_keeps_exact_batch_hits_ahead_of_student_matches(client, s
     assert results[0]["title"] == "Batch 1"
     board = client.get(results[0]["actions"][0]["href"])
     assert board.context["section_view"] == "batches"
-    assert board.context["batch_rows"][0][0].open_roster
+    assert board.context["open_pane"] == board.context["batches"][0].pane
 
 
 def test_locked_student_tab_offers_leader_change_without_a_blocked_edit(client, review_world):

@@ -1,0 +1,37 @@
+{# Change requests, one value to a cell: the ones that wait, or the decided, withdrawn and expired ones. #}
+<div class="btn-group mb-2" role="group" aria-label="Requests shown">
+  <a href="?{{ request_query }}" class="btn btn-sm{% if not request_past %} active{% endif %}"{% if not request_past %} aria-current="true"{% endif %}>Current</a>
+  <a href="?{{ request_query }}&show=past" class="btn btn-sm{% if request_past %} active{% endif %}"{% if request_past %} aria-current="true"{% endif %}>Past</a>
+</div>
+{% if request_page.object_list %}
+<div class="card request-card">
+  <div class="request-scroll" data-page-start="{{ request_page.start_index }}">
+    <table class="table request-grid">
+      <thead>
+        <tr>
+          {% for head in request_heads %}{% if head.group %}<th scope="colgroup" colspan="{{ head.labels|length }}" class="is-group">{{ head.group }}</th>
+          {% else %}{% for label in head.labels %}<th scope="col" rowspan="2">{{ label }}</th>{% endfor %}{% endif %}{% endfor %}
+          {% if request_actions %}<th scope="col" rowspan="2" class="request-acts"><span class="visually-hidden">Actions</span></th>{% endif %}
+        </tr>
+        <tr>{% for head in request_heads %}{% if head.group %}{% for label in head.labels %}<th scope="col"{% if forloop.first %} class="is-first"{% endif %}>{{ label|capfirst }}</th>{% endfor %}{% endif %}{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for row in request_page.object_list %}{% with change=row.change %}
+        <tr class="batch-anchor{% if row.is_mine %} is-mine{% endif %}" id="request-{{ change.pk }}">
+          {% for cell in row.cells %}<td data-label="{{ cell.label }}"{% if cell.label == "Status" %} class="is-{{ change.status|lower }}"{% endif %}>{% if cell.url %}<a href="{{ cell.url }}">{{ cell.value }}</a>{% else %}{{ cell.value }}{% endif %}</td>{% endfor %}
+          {% if request_actions %}<td class="request-acts">{% if row.may_decide or row.may_withdraw or row.may_remind %}<div>
+            {% if row.may_decide %}<form method="post" action="{% url "batches:decide_change" change.pk %}{% if decision_query %}?{{ decision_query }}{% endif %}">{% include "batches/_form_fields.html" %}
+              <button class="btn btn-sm btn-primary" name="decision" value="approve">Approve</button>
+              <button class="btn btn-sm" name="decision" value="decline">Decline</button></form>{% endif %}
+            {% if row.may_remind and row.told_at %}<button type="button" class="btn btn-sm" disabled>Notified</button>
+            {% elif row.may_remind %}<form method="post" action="{% url "batches:remind_change" change.pk %}{% if decision_query %}?{{ decision_query }}{% endif %}">{% include "batches/_form_fields.html" %}<button class="btn btn-sm">Remind</button></form>{% endif %}
+            {% if row.may_withdraw %}<form method="post" action="{% url "batches:withdraw_change" change.pk %}{% if decision_query %}?{{ decision_query }}{% endif %}">{% include "batches/_form_fields.html" %}<button class="btn btn-sm">Withdraw</button></form>{% endif %}
+          </div>{% endif %}</td>{% endif %}
+        </tr>
+        {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}<p class="text-secondary">{% if request_past %}No past requests.{% else %}No requests are waiting.{% endif %}</p>{% endif %}
+{% include "includes/pagination.html" with page=request_page %}

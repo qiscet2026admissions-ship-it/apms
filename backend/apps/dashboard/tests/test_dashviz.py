@@ -155,57 +155,14 @@ def test_initials():
 # ------------------------------------------------------------------ Admin
 
 
-def test_backup_age_tones():
+def test_backup_age():
     now = timezone.now()
     ago = lambda **kw: viz.backup_age(now - datetime.timedelta(**kw), now)  # noqa: E731
-    assert ago(hours=5)["tone"] == "recent" and ago(hours=5)["age"] == "5 hours ago"
-    assert ago(days=3)["tone"] == "neutral" and ago(days=3)["age"] == "3 days ago"
-    assert ago(days=9)["tone"] == "stale" and ago(days=9)["state"] == "Out of date"
-    assert viz.backup_age(None)["tone"] == "stale"
+    assert ago(minutes=20) == "less than an hour ago" and ago(hours=1) == "1 hour ago"
+    assert ago(hours=24) == "24 hours ago" and ago(hours=25) == "1 day ago" and ago(days=3) == "3 days ago"
 
 
-def test_consecutive_actions_by_one_person_share_a_row():
-    at = timezone.now()
-    e = lambda user, code: SimpleNamespace(user_id=user, user=user, action_code=code, created_at=at)  # noqa: E731
-    entries = [
-        e(1, "batch.finalise"),
-        e(1, "batch.finalise"),
-        e(1, "batch.finalise"),
-        e(2, "batch.finalise"),
-        e(1, "review.add"),
-        e(1, "review.add"),
-        e(3, "login"),
-    ]
-    rows = viz.group_activity(entries, limit=8)
-    assert [(r["user"], r["text"]) for r in rows] == [
-        (1, "Finalised Batches in 3 Sections"),
-        (2, "Finalised Batches in 1 Section"),
-        (1, "Review: add · 2 times"),
-        (3, "Login"),
-    ]
-    assert len(viz.group_activity(entries, limit=2)) == 2
-
-
-def test_admin_page_shows_the_sign_in_meter_and_backup_age(client, make_user):
-    admin = make_user("EMP0001", roles=[roles.ADMIN])
-    response = page(client, admin, roles.ADMIN)
-    html = response.content.decode()
-    tile = next(s for s in response.context["stats"] if s["label"] == "Users Who Have Signed In")
-    assert tile["meter"]["aria"].startswith("Active users who have signed in: ")
-    assert f'aria-label="{tile["meter"]["aria"]}"' in html
-    assert "viz-age viz-age-" in html
-
-
-def test_attention_count_takes_the_tone_of_its_most_serious_item():
-    from apps.dashboard.templatetags.dashviz import attention_tone
-
-    assert attention_tone([{"level": "info"}, {"level": "danger"}]) == "red"
-    assert attention_tone([{"level": "info"}, {"level": "warning"}]) == "yellow"
-    assert attention_tone([{"level": "info"}]) == "blue" and attention_tone([]) == "secondary"
-    html = render_to_string("dashboard/_attention.html", {"attention": [{"text": "x", "link": "/", "level": "info"}]})
-    assert '<span class="badge bg-blue-lt ms-2">1</span>' in html
-    # "results ready to release" is ready to act: teal, not the green of done
-    assert attention_tone([{"level": "success"}]) == "teal"
+def test_a_task_that_is_ready_to_act_on_is_teal_not_the_green_of_done():
     ready = render_to_string("dashboard/_attention_item.html", {"a": {"text": "x", "link": "/", "level": "success"}})
     assert "text-teal" in ready and "text-success" not in ready and "Ready: " in ready
 
@@ -251,9 +208,3 @@ def test_head_page_survives_a_bad_or_unknown_section_and_a_section_without_a_ses
     assert response.context["register_session"] is None
     html = response.content.decode()
     assert f"Schedule {response.context['register_review'].name}" in html
-
-
-def test_all_clear_line_says_else_when_evaluations_are_on_the_page():
-    assert "Nothing needs attention." in render_to_string("dashboard/_attention.html", {"attention": []})
-    html = render_to_string("dashboard/_attention.html", {"attention": [], "to_evaluate": 2})
-    assert "Nothing else needs attention." in html

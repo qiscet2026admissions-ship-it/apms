@@ -3,6 +3,8 @@
 import datetime
 import json
 import os
+import re
+import shutil
 import sqlite3
 import subprocess
 import tarfile
@@ -17,26 +19,32 @@ def backup_root():
     return Path(os.environ.get("APMS_BACKUP_ROOT", Path(settings.BASE_DIR) / "var" / "backups"))
 
 
+def postgres_tool(name):
+    """Path of pg_dump or psql: from PATH, else the newest install in Program Files (Windows leaves it off PATH)."""
+    found = shutil.which(name)
+    if found:
+        return found
+    installs = Path(os.environ.get("ProgramFiles", r"C:\Program Files")).glob(f"PostgreSQL/*/bin/{name}.exe")
+    newest = max(installs, key=lambda p: [int(n) for n in re.findall(r"\d+", p.parts[-3])], default=None)
+    if newest is None:
+        raise RuntimeError(f"{name} was not found. Install the PostgreSQL client tools on the server.")
+    return str(newest)
+
+
+def postgres_login():
+    """Connection arguments and environment for the PostgreSQL command-line tools."""
+    db = settings.DATABASES["default"]
+    args = ["-h", str(db.get("HOST") or "localhost"), "-p", str(db.get("PORT") or 5432), "-U", str(db["USER"])]
+    return args, {**os.environ, "PGPASSWORD": str(db.get("PASSWORD") or "")}
+
+
 def _dump_database(target_dir):
     db = settings.DATABASES["default"]
     engine = db["ENGINE"]
     if engine.endswith("postgresql"):
         out = target_dir / "database.sql"
-        env = {**os.environ, "PGPASSWORD": str(db.get("PASSWORD") or "")}
-        cmd = [
-            "pg_dump",
-            "--no-owner",
-            "--format=plain",
-            "-h",
-            str(db.get("HOST") or "localhost"),
-            "-p",
-            str(db.get("PORT") or 5432),
-            "-U",
-            str(db["USER"]),
-            "-f",
-            str(out),
-            str(db["NAME"]),
-        ]
+        args, env = postgres_login()
+        cmd = [postgres_tool("pg_dump"), "--no-owner", "--format=plain", *args, "-f", str(out), str(db["NAME"])]
         subprocess.run(cmd, check=True, env=env)
         return out.name
     if engine.endswith("sqlite3"):
@@ -52,7 +60,7 @@ def _dump_database(target_dir):
     raise RuntimeError(f"Backup does not support {engine}.")
 
 
-def _counts():
+def current_counts():
     names = [
         "accounts.User",
         "academics.Student",
@@ -83,7 +91,7 @@ def create_backup(created_by="command line"):
             "database": dump,
             "database_engine": settings.DATABASES["default"]["ENGINE"],
             "files_included": files_root.exists(),
-            "counts": _counts(),
+            "counts": current_counts(),
         }
         (tmp / "manifest.json").write_text(json.dumps(manifest, indent=2))
         with tarfile.open(archive, "w:gz") as tar:

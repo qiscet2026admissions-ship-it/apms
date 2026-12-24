@@ -4,19 +4,5 @@
 {% block pretitle %}<a href="{{ back_url }}">Batches</a>{% endblock %}
 {% block page_title %}Change requests{% endblock %}
 {% block content %}
-<section class="mb-3" aria-labelledby="pending-title">
-  <h2 class="visually-hidden" id="pending-title">Pending</h2>
-  {% if pending_requests %}{% include "batches/_change_cards.html" with return_to="changes" show_section=True %}
-  {% else %}<p class="text-secondary">No change requests are waiting.</p>{% endif %}
-</section>
-{% if past_requests %}
-<details class="card change-history">
-  <summary class="card-header">
-    <i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>
-    <h2 class="card-title">Earlier change requests</h2>
-    <span class="text-secondary ms-1">{{ past_requests|length }}</span>
-  </summary>
-  {% include "batches/_change_requests.html" with requests=past_requests show_section=True %}
-</details>
-{% endif %}
+{% include "batches/_request_grid.html" with return_to="changes" %}
 {% endblock %}

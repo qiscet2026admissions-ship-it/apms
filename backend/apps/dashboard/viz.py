@@ -9,7 +9,6 @@ import datetime
 import math
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
-from itertools import groupby
 
 from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.urls import reverse
@@ -325,128 +324,28 @@ def initials(name):
 # ------------------------------------------------------------------ Admin
 
 
+def day(moment, now=None, year=True):
+    """When something happened, in words: "today", "21 Dec" or, in another year, "21 Dec 2025".
+
+    year=False leaves the year out where it can only be the nearest one: a date ahead, a week of the last six.
+    """
+    local, today = timezone.localtime(moment), timezone.localtime(now)
+    if local.date() == today.date():
+        return "today"
+    return f"{local.day} {local:%b}" + (f" {local.year}" if year and local.year != today.year else "")
+
+
+def signed_in(user, now=None):
+    return f"Signed in {day(user.last_login, now)}" if user.last_login else "Never signed in"
+
+
 def backup_age(last_backup, now=None):
-    """How old the last backup is, with a tone: recent (≤ 1 day), stale (> 7 days) or neutral in between."""
-    if last_backup is None:
-        return {"tone": "stale", "icon": "alert-triangle", "age": "No backup yet", "state": "Needs a backup"}
+    """How long ago the last backup was made: "9 hours ago", "3 days ago"."""
     age = (now or timezone.now()) - last_backup
-    days = age.days
-    if age <= datetime.timedelta(days=1):
-        hours = int(age.total_seconds() // 3600)
-        text = "Less than an hour ago" if hours < 1 else f"{_plural(hours, 'hour')} ago"
-        return {"tone": "recent", "icon": "circle-check", "age": text, "state": "Recent"}
-    text = f"{_plural(days, 'day')} ago"
-    if age > datetime.timedelta(days=7):
-        return {"tone": "stale", "icon": "alert-triangle", "age": text, "state": "Out of date"}
-    return {"tone": "neutral", "icon": "clock", "age": text, "state": ""}
-
-
-# One phrase per frequent audit action when several in a row are grouped; others read "… · 3 times".
-GROUPED = {
-    "batch.finalise": ("Finalised Batches in", "Section", "Sections"),
-    "mentor.assign": ("Assigned", "Mentor", "Mentors"),
-    "mentor.remove": ("Removed", "Mentor", "Mentors"),
-    "evaluation.submit": ("Submitted", "evaluation", "evaluations"),
-    "review.reviewer_assign": ("Assigned", "Reviewer", "Reviewers"),
-    "review.session_create": ("Added", "review session", "review sessions"),
-    "final.approve": ("Approved", "final submission", "final submissions"),
-    "ranking.freeze": ("Froze", "ranking", "rankings"),
-    "result.release": ("Released results for", "Section", "Sections"),
-    "achievement.verify": ("Verified", "achievement", "achievements"),
-}
-
-
-def group_activity(entries, limit=8):
-    """Consecutive entries with the same person and action become one row with a count."""
-    from apps.core.templatetags.apms import action_label
-
-    groups = []
-    for e in entries:
-        last = groups[-1] if groups else None
-        if last and last["user_id"] == e.user_id and last["code"] == e.action_code:
-            last["count"] += 1
-            last["first"] = e.created_at
-            continue
-        if len(groups) == limit:
-            break
-        groups.append(
-            {
-                "user_id": e.user_id,
-                "user": e.user,
-                "code": e.action_code,
-                "count": 1,
-                "at": e.created_at,
-                "first": e.created_at,
-            }
-        )
-    for g in groups:
-        n = g["count"]
-        if g["code"] in GROUPED:  # the same wording for one entry and for several
-            verb, one, many = GROUPED[g["code"]]
-            g["text"] = f"{verb} {n:,} {many if n != 1 else one}"
-        elif n == 1:
-            g["text"] = action_label(g["code"])
-        else:
-            g["text"] = f"{action_label(g['code'])} · {n:,} times"
-    return groups
-
-
-# ------------------------------------------------------------------ Head: every Section at a glance
-
-GRID_STATES = {  # worst first; the tile colour, and the words a screen reader hears
-    "blocked": "blocked",
-    "overdue": "Batches overdue",
-    "on": "on track",
-    "done": "completed",
-    "empty": "no Batches",
-}
-
-
-def section_grid(offerings, batches, late, completed, blocked, selected=None):
-    """Year -> Branch -> Section tiles for the Head: each tile's state is its worst one, so 200 Sections read at a
-    glance and the exceptions stand out. `batches`, `late`, `completed` are {offering_id: count}."""
-    years = []
-    for year, in_year in groupby(offerings, key=lambda o: o.year):
-        branches = []
-        for branch, in_branch in groupby(in_year, key=lambda o: o.branch):
-            cells = []
-            for o in in_branch:
-                n, overdue, done = batches.get(o.pk, 0), late.get(o.pk, 0), completed.get(o.pk, 0)
-                if o.pk in blocked:
-                    state = "blocked"
-                elif overdue:
-                    state = "overdue"
-                elif n and done >= n:
-                    state = "done"
-                elif n:
-                    state = "on"
-                else:
-                    state = "empty"
-                said = {
-                    "blocked": "blocked: Batches not finalised",
-                    "overdue": f"{overdue} of {n} Batches overdue",
-                    "done": "every Batch completed",
-                    "on": f"{n} Batches on track",
-                    "empty": "no Batches",
-                }[state]
-                cells.append(
-                    {
-                        "offering": o,
-                        "code": o.section.code,
-                        "state": state,
-                        "label": f"{o}: {said}",
-                        "selected": selected is not None and o.pk == selected.pk,
-                    }
-                )
-            branches.append({"code": branch.code if branch is not None else "Prime", "cells": cells})
-        years.append({"year": year, "branches": branches})
-    present = {c["state"] for y in years for b in y["branches"] for c in b["cells"]}
-    legend = [{"state": k, "text": v[0].upper() + v[1:]} for k, v in GRID_STATES.items() if k in present]
-    counts = {k: sum(1 for y in years for b in y["branches"] for c in b["cells"] if c["state"] == k) for k in present}
-    return {"years": years, "legend": legend, "counts": counts}
-
-
-# ------------------------------------------------------------------ Pies
+    if age > datetime.timedelta(days=1):
+        return f"{_plural(age.days, 'day')} ago"
+    hours = int(age.total_seconds() // 3600)
+    return f"{_plural(hours, 'hour')} ago" if hours else "less than an hour ago"
 
 
 @dataclass

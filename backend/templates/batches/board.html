@@ -7,20 +7,18 @@
 {% block page_meta %}{% if stage_label %}<span class="ms-pill is-solid {% if stage_label == "Finalised" %}tone-ok{% elif stage_label == "No mentor" %}tone-bad{% elif stage_label == "Awaiting confirmation" %}tone-wait{% else %}tone-quiet{% endif %}">{{ stage_label }}</span>{% endif %}{% endblock %}
 {% block page_actions %}
 {% if section_view == "requests" %}{# each request carries its own actions #}
-{% elif assign_url and section_view != "batches" %}
-  <a class="btn btn-primary" href="{{ assign_url }}">Assign students</a>
 {% elif offering.formation_status == "OPEN" and may_confirm and not my_confirmation.confirmed %}
-  <form method="post" class="formation-action">{% csrf_token %}<input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="section_view" value="{{ section_view }}"><input type="hidden" name="action" value="confirm">
+  <form method="post" class="formation-action">{% include "batches/_form_fields.html" %}<input type="hidden" name="action" value="confirm">
     <button class="btn btn-success"{% if summary.problems %} disabled aria-describedby="confirm-why"{% endif %}>
       Confirm Batches</button>
     {% if summary.problems %}<p class="formation-note" id="confirm-why">{% if summary.unassigned %}Every student needs a Batch first.{% else %}Fix the problems below first.{% endif %}</p>{% endif %}
   </form>
 {% elif pending %}
-  <form method="post" class="formation-action" data-confirm="Remind {{ pending|length }} mentor{{ pending|length|pluralize }}?" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="section_view" value="{{ section_view }}"><input type="hidden" name="action" value="remind">
+  <form method="post" class="formation-action" data-confirm="Remind {{ pending|length }} mentor{{ pending|length|pluralize }}?" onsubmit="return confirm(this.dataset.confirm)">{% include "batches/_form_fields.html" %}<input type="hidden" name="action" value="remind">
     <button class="btn">Remind {{ pending|length }} Mentor{{ pending|length|pluralize }}</button>
   </form>
 {% elif offering.formation_status == "FINALISED" and may_reopen %}
-  <form method="post" class="formation-action" onsubmit="return confirm('Request reopening? All mentors must agree.')">{% csrf_token %}<input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="section_view" value="{{ section_view }}"><input type="hidden" name="action" value="reopen">
+  <form method="post" class="formation-action" onsubmit="return confirm('Request reopening? All mentors must agree.')">{% include "batches/_form_fields.html" %}<input type="hidden" name="action" value="reopen">
     <button class="btn">Reopen Batches</button>
   </form>
 {% endif %}
@@ -28,13 +26,16 @@
 {% block content %}
 <div class="batch-page">
 <ul class="nav nav-tabs batch-view-tabs flex-nowrap tab-scroll" data-tab-scroll aria-label="Section views">
-  <li class="nav-item"><a class="nav-link{% if section_view == "mentors" %} active{% endif %}" href="?view=mentors{% if back %}&back={{ back|urlencode }}{% endif %}"{% if section_view == "mentors" %} aria-current="page"{% endif %}>Mentors</a></li>
-  <li class="nav-item"><a class="nav-link{% if section_view == "batches" %} active{% endif %}" href="?view=batches{% if back %}&back={{ back|urlencode }}{% endif %}"{% if section_view == "batches" %} aria-current="page"{% endif %}>Batches</a></li>
-  <li class="nav-item"><a class="nav-link{% if section_view == "students" %} active{% endif %}" href="?view=students{% if back %}&back={{ back|urlencode }}{% endif %}"{% if section_view == "students" %} aria-current="page"{% endif %}>Students</a></li>
-  <li class="nav-item"><a class="nav-link{% if section_view == "requests" %} active{% endif %}" href="?view=requests{% if back %}&back={{ back|urlencode }}{% endif %}"{% if section_view == "requests" %} aria-current="page"{% endif %}>Requests{% if request_count %} <span class="tab-count{% if decide_count %} is-mine{% endif %}">{{ request_count }}</span>{% if decide_count %}<span class="visually-hidden">, {{ decide_count }} for you to decide</span>{% endif %}{% endif %}</a></li>
+  <li class="nav-item"><a class="nav-link{% if section_view == "batches" %} active{% endif %}" href="?view=batches{{ back_query }}"{% if section_view == "batches" %} aria-current="page"{% endif %}>Batches</a></li>
+  <li class="nav-item"><a class="nav-link{% if section_view == "requests" %} active{% endif %}" href="?view=requests{{ back_query }}"{% if section_view == "requests" %} aria-current="page"{% endif %}>Requests{% if request_count %} <span class="tab-count{% if decide_count %} is-mine{% endif %}">{{ request_count }}</span>{% if decide_count %}<span class="visually-hidden">, {{ decide_count }} for you to decide</span>{% endif %}{% endif %}</a></li>
 </ul>
-{% if section_view == "requests" %}{# formation progress belongs to the other tabs #}
-{% elif summary.unassigned or semester_closed or offering.formation_status == "LOCKED" or may_create and has_confirmations or mentor_setup_url or offering.formation_status == "OPEN" and board_problems %}
+{% if section_view == "requests" %}
+<section aria-labelledby="request-view-title">
+  <h2 class="visually-hidden" id="request-view-title">Requests</h2>
+  {% include "batches/_request_grid.html" %}
+</section>
+{% else %}
+{% if summary.unassigned or semester_closed or offering.formation_status == "LOCKED" or may_create and has_confirmations or mentor_setup_url or offering.formation_status == "OPEN" and board_problems %}
 <section class="batch-formation batch-anchor mb-3" id="section-formation" aria-label="Formation progress">
   {% if summary.unassigned %}
   <div class="formation-count"><strong>{{ summary.assigned }}</strong> / {{ summary.eligible }} assigned</div>
@@ -55,85 +56,10 @@
 </section>
 {% endif %}
 
-<section class="mb-3" aria-labelledby="mentor-view-title"{% if section_view != "mentors" %} hidden{% endif %}>
-  <h2 class="visually-hidden" id="mentor-view-title">Mentors</h2>
-  {% if mentor_rows %}
-  <div class="batch-cards">
-    {% for row in mentor_rows %}
-    <article class="batch-card batch-anchor" id="mentor-{{ row.assignment.pk }}" aria-labelledby="mentor-{{ row.assignment.pk }}-name">
-      <header class="batch-card-head">
-        <div class="batch-card-top"><strong class="batch-card-no">{{ row.batches|length }} Batch{{ row.batches|length|pluralize:"es" }}</strong><span>{{ row.students }} student{{ row.students|pluralize }}</span></div>
-        <h3 class="batch-card-title" id="mentor-{{ row.assignment.pk }}-name">{{ row.assignment.faculty.user.full_name }}</h3>
-      </header>
-      {% if row.reopen %}<div class="batch-card-status is-awaiting"><strong>Reopen requested</strong></div>
-      {% elif offering.formation_status == "OPEN" and row.confirmed %}<div class="batch-card-status is-on_track"><strong>Confirmed</strong></div>
-      {% elif offering.formation_status == "OPEN" and not summary.problems %}<div class="batch-card-status is-awaiting"><strong>Pending</strong></div>{% endif %}
-      <ul class="member-list">
-        {% for b in row.batches %}
-        <li class="member-row"><a class="mentor-card-batch" href="?view=batches&batch={{ b.pk }}{% if back %}&back={{ back|urlencode }}{% endif %}#batch-{{ b.pk }}"><strong>Batch {{ b.number }}</strong><span>{{ b.project.title|default:"No title yet" }}</span></a></li>
-        {% empty %}<li class="member-row text-secondary">None assigned</li>{% endfor %}
-      </ul>
-      {% if row.may_remind %}
-      <form method="post" class="batch-card-foot">{% csrf_token %}
-        <input type="hidden" name="action" value="remind_user">
-        <input type="hidden" name="user" value="{{ row.assignment.faculty.user_id }}">
-        <input type="hidden" name="section_view" value="mentors">
-        <input type="hidden" name="back" value="{{ back }}">
-        <button class="btn btn-sm" aria-label="Remind {{ row.assignment.faculty.user.full_name }}">Remind</button>
-      </form>
-      {% endif %}
-    </article>
-    {% endfor %}
-  </div>
-  {% else %}<p class="text-secondary">No mentor is assigned to this Section.</p>{% endif %}
-</section>
-
-<section class="mb-3" aria-labelledby="student-view-title"{% if section_view != "students" %} hidden{% endif %}>
-  <h2 class="visually-hidden" id="student-view-title">Students</h2>
-  <form method="get" class="student-search">
-    <input type="hidden" name="view" value="students">
-    {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
-    <label class="visually-hidden" for="student-q">Search students</label>
-    <input class="form-control form-control-sm" id="student-q" type="search" name="student" value="{{ student_query }}" placeholder="Name or roll number">
-    <button class="btn btn-sm">Search</button>
-  </form>
-  {% if student_rows %}
-  {% regroup student_rows by group as student_groups %}
-  <table class="student-table" data-no-sno>
-    <thead><tr><th scope="col">Roll number</th><th scope="col">Name</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
-    {% for group in student_groups %}{% with first=group.list.0 %}
-    <tbody>
-      <tr class="student-group"><th scope="rowgroup" colspan="3"><div>
-        {% if first.batch %}<a class="batch-card-no" href="?view=batches&batch={{ first.batch.pk }}{% if back %}&back={{ back|urlencode }}{% endif %}#batch-{{ first.batch.pk }}">Batch {{ first.batch.number }}</a><strong>{{ first.batch.project.title|default:"No title yet" }}</strong><span>{{ first.mentor }}</span>
-        {% elif first.unassigned %}<span class="student-unassigned">Unassigned</span>
-        {% else %}<strong>Not eligible</strong>{% endif %}
-      </div></th></tr>
-      {% for row in group.list %}
-      <tr class="batch-anchor" id="student-{{ row.student.pk }}">
-        <td class="student-roll">{{ row.student.roll_number }}</td>
-        <td class="student-name">{{ row.student.user.full_name }}{% if row.batch and row.batch.leader_id == row.student.pk %} <span class="batch-card-leader">Leader</span>{% endif %}</td>
-        <td class="student-acts">
-          {% if row.actions %}<div class="batch-hit-actions">{% include "batches/_row_actions.html" with actions=row.actions student=True only %}{% if row.batch %}{% include "batches/_member_remove.html" with batch=row.batch enrollment=row.enrollment only %}{% endif %}</div>
-          {% elif row.batch %}<div class="batch-hit-actions">
-            {% if row.batch.may_edit %}<a class="btn btn-sm member-act" href="{{ row.batch.edit_url }}">Edit</a>{% endif %}
-            {% include "batches/_member_actions.html" with batch=row.batch enrollment=row.enrollment return_to="board" may_set_leader=row.batch.may_set_leader destinations=row.batch.move_destinations needs_reason=row.batch.move_needs_reason replacements=row.batch.leader_replacements id_prefix="students-" %}
-            {% include "batches/_member_remove.html" with batch=row.batch enrollment=row.enrollment only %}
-          </div>{% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-    {% endwith %}{% endfor %}
-  </table>
-  {% else %}<p class="text-secondary">No students.</p>{% endif %}
-</section>
-
 {% if allocate_preview %}
 <section class="card mb-3" aria-labelledby="allocate-title">
   <div class="card-header"><h2 class="card-title" id="allocate-title">Confirm assignment</h2></div>
-  <form method="post" class="card-body">{% csrf_token %}
-    <input type="hidden" name="back" value="{{ back }}">
-    <input type="hidden" name="section_view" value="batches">
+  <form method="post" class="card-body">{% include "batches/_form_fields.html" %}
     <input type="hidden" name="action" value="allocate">
     <input type="hidden" name="batch" value="{{ allocate_preview.batch.pk }}">
     {% for enrollment in allocate_preview.students %}<input type="hidden" name="members" value="{{ enrollment.pk }}">{% endfor %}
@@ -145,102 +71,131 @@
 </section>
 {% endif %}
 
-<div class="row row-cards"{% if section_view != "batches" %} hidden{% endif %}>
-  {% if may_create and available %}
-  <div class="{% if batch_rows %}col-lg-5{% else %}col-12{% endif %} batch-anchor" id="assign-students">
-    <details class="disclosure mb-2"{% if paste_rows or paste_empty %} open{% endif %}>
-      <summary class="btn btn-sm"><i class="ti ti-clipboard me-1" aria-hidden="true"></i>Paste batches</summary>
-      {% include "batches/_paste.html" %}
-    </details>
-    <form method="post" class="card" data-picker data-min="{{ min_size }}">{% csrf_token %}
-      <input type="hidden" name="back" value="{{ back }}">
-      <input type="hidden" name="section_view" value="batches">
-      <input type="hidden" name="action" value="create">
-      <div class="card-header"><h2 class="card-title">New Batch</h2></div>
-      <div class="card-body py-2 border-bottom pick-search"><input type="search" class="form-control form-control-sm" placeholder="Search students" aria-label="Search students" data-filter-students></div>
-      <div class="list-group list-group-flush batch-picker-list">
-        {% for e in available %}
-          {% if e.pk == picked_leader %}{% include "batches/_pick_row.html" with checked=True leader=True filterable=True %}
-          {% elif e.pk in picked %}{% include "batches/_pick_row.html" with checked=True filterable=True %}
-          {% else %}{% include "batches/_pick_row.html" with filterable=True %}{% endif %}
-        {% endfor %}
-        <div class="list-group-item small text-secondary d-none" data-filter-empty>No matches.</div>
-      </div>
-      <div class="card-footer pick-foot">
-        <div class="d-flex flex-wrap gap-1 mb-2" data-pick-chips hidden></div>
-        <div class="small mb-2" data-pick-status aria-live="polite">Select at least {{ min_size }} students.</div>
-        <button class="btn btn-primary w-100" data-create><i class="ti ti-plus me-1"></i><span>Create Batch <span data-number-label>{{ next_number }}</span></span></button>
-        <details class="disclosure mt-2 small"{% if number_changed %} open{% endif %}>
-          <summary class="text-secondary"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Batch number</summary>
-          <label class="visually-hidden" for="number">Batch number</label>
-          <input type="number" min="1" name="number" id="number" value="{{ next_number }}" class="form-control form-control-sm mt-1 paste-number" data-number>
-        </details>
-      </div>
+<div class="batch-split{% if pane_chosen %} is-open{% endif %}"{% if available or not_eligible or groups %} data-batch-split{% endif %}>
+  <h2 class="visually-hidden">Batches</h2>
+  <nav class="batch-nav" aria-label="Batches in this Section">
+    <p class="batch-nav-totals">
+      <span>Batches <strong>{{ batches|length }}</strong></span>
+      <span>Strength <strong>{{ section_strength }}</strong></span>
+    </p>
+    {% if available or not_eligible or groups %}
+    <form method="get" class="batch-find" role="search">
+      <input type="hidden" name="view" value="batches">
+      {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+      <input class="form-control" type="search" name="student" value="{{ student_query }}" placeholder="Name or roll number" aria-label="Find a student" autocomplete="off" data-find-student>
     </form>
-  </div>
-  {% elif available %}
-  <div class="{% if batch_rows %}col-lg-5{% else %}col-12{% endif %}">
-    <div class="card batch-anchor" id="assign-students">
-      <div class="card-header"><h2 class="card-title">Unassigned</h2></div>
-      {% if may_allocate and batch_rows %}
-      <form method="post">{% csrf_token %}
-        <input type="hidden" name="back" value="{{ back }}">
-        <input type="hidden" name="section_view" value="batches">
-        <input type="hidden" name="action" value="allocate_preview">
-        <ul class="list-group list-group-flush board-col">
+    <p class="batch-nav-none" data-no-match{% if not no_match %} hidden{% endif %}>No matches</p>
+    {% if available %}
+    <ul data-nav-set{% if not show_unassigned %} hidden{% endif %}>
+      {% if show_unassigned %}<li>{% else %}<li hidden>{% endif %}<a class="batch-nav-link" href="?view=batches&batch=new{{ back_query }}" data-pane="assign-students"{% if open_pane == "assign-students" %} aria-current="true"{% endif %}><span class="batch-nav-no">{{ available|length }}</span><span class="batch-nav-title">Unassigned</span></a></li>
+    </ul>
+    {% endif %}
+    {% for group in groups %}
+    <section data-nav-set aria-labelledby="mentor-{{ group.assignment.pk }}"{% if student_query and not group.shown %} hidden{% endif %}>
+      <div class="batch-nav-group">
+        <h3 class="batch-anchor" id="mentor-{{ group.assignment.pk }}">{{ group.assignment.faculty.user.full_name }}</h3>
+        {% if group.state %}<span{% if group.state == "Confirmed" %} class="is-done"{% endif %}>{{ group.state }}</span>{% endif %}
+        {% if group.may_remind %}
+        <form method="post">{% include "batches/_form_fields.html" %}
+          <input type="hidden" name="action" value="remind_user">
+          <button class="btn btn-sm" name="user" value="{{ group.assignment.faculty.user_id }}" aria-label="Remind {{ group.assignment.faculty.user.full_name }}">Remind</button>
+        </form>
+        {% endif %}
+      </div>
+      <ul>
+        {% for b in group.batches %}
+        <li{% if student_query and b not in group.shown %} hidden{% endif %}><a class="batch-nav-link{% if b.progress_state %} is-{{ b.progress_state.state }}{% endif %}" href="?view=batches&batch={{ b.pk }}{{ back_query }}" data-pane="{{ b.pane }}"{% if open_pane == b.pane %} aria-current="true"{% endif %}>
+          <span class="batch-nav-serial"><span class="visually-hidden">Serial number </span>{{ b.serial_number }}.</span>
+          <span class="batch-nav-no">Batch {{ b.number }}</span>
+          {% if b.progress_state %}<span class="batch-nav-state">{{ b.progress_state.label }}</span>{% endif %}
+        </a></li>
+        {% empty %}<li class="batch-nav-none">None assigned</li>{% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+    {% if not_eligible %}
+    <ul data-nav-set{% if not show_not_eligible %} hidden{% endif %}>
+      {% if show_not_eligible %}<li>{% else %}<li hidden>{% endif %}<a class="batch-nav-link" href="?view=batches&batch=not-eligible{{ back_query }}" data-pane="not-eligible"{% if open_pane == "not-eligible" %} aria-current="true"{% endif %}><span class="batch-nav-no">{{ not_eligible|length }}</span><span class="batch-nav-title">Not eligible</span></a></li>
+    </ul>
+    {% endif %}
+    {% else %}<p class="batch-nav-none">No batches.</p>{% endif %}
+  </nav>
+  <div class="batch-panes">
+    <a class="batch-back" href="?view=batches{{ back_query }}" data-pane-list>All Batches</a>
+    {% if may_create and available %}
+    <div class="batch-assign" id="assign-students" data-pane-id="assign-students" tabindex="-1"{% if open_pane != "assign-students" %} hidden{% endif %}>
+      <details class="disclosure mb-2"{% if paste_rows or paste_empty %} open{% endif %}>
+        <summary class="btn btn-sm"><i class="ti ti-clipboard me-1" aria-hidden="true"></i>Paste batches</summary>
+        {% include "batches/_paste.html" %}
+      </details>
+      <form method="post" class="card" data-picker data-min="{{ min_size }}">{% include "batches/_form_fields.html" %}
+        <input type="hidden" name="action" value="create">
+        <div class="card-header"><h2 class="card-title">New Batch</h2></div>
+        <div class="card-body py-2 border-bottom pick-search"><input type="search" class="form-control form-control-sm" placeholder="Search students" aria-label="Search students" data-filter-students></div>
+        <div class="list-group list-group-flush batch-picker-list">
           {% for e in available %}
-          <li class="list-group-item member-row"><label class="member-who"><input class="form-check-input" type="checkbox" name="members" value="{{ e.pk }}"{% if e.pk in picked %} checked{% endif %}> <span class="member-roll">{{ e.student.roll_number }}</span> <span class="member-name">{{ e.student.user.full_name }}</span></label></li>
+            {% if e.pk == picked_leader %}{% include "batches/_pick_row.html" with checked=True leader=True filterable=True %}
+            {% elif e.pk in picked %}{% include "batches/_pick_row.html" with checked=True filterable=True %}
+            {% else %}{% include "batches/_pick_row.html" with filterable=True %}{% endif %}
           {% endfor %}
-        </ul>
-        <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
-          <label class="small mb-0">Batch
-            <select class="form-select form-select-sm d-inline-block w-auto" name="batch" required>
-              <option value="">Choose a Batch</option>
-              {% for b, mine in batch_rows %}<option value="{{ b.pk }}">Batch {{ b.number }} · {{ b.members.all|length }} students · {{ b.mentor_assignment.faculty.user.full_name }}</option>{% endfor %}
-            </select>
-          </label>
-          <button class="btn">Review assignment</button>
+          <div class="list-group-item small text-secondary d-none" data-filter-empty>No matches.</div>
+        </div>
+        <div class="card-footer pick-foot">
+          <div class="d-flex flex-wrap gap-1 mb-2" data-pick-chips hidden></div>
+          <div class="small mb-2" data-pick-status aria-live="polite">Select at least {{ min_size }} students.</div>
+          <button class="btn btn-primary w-100" data-create><i class="ti ti-plus me-1"></i><span>Create Batch <span data-number-label>{{ next_number }}</span></span></button>
+          <details class="disclosure mt-2 small"{% if number_changed %} open{% endif %}>
+            <summary class="text-secondary"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Batch number</summary>
+            <label class="visually-hidden" for="number">Batch number</label>
+            <input type="number" min="1" name="number" id="number" value="{{ next_number }}" class="form-control form-control-sm mt-1 paste-number" data-number>
+          </details>
         </div>
       </form>
-      {% else %}
-      <ul class="list-group list-group-flush board-col">
-        {% for e in available %}<li class="list-group-item member-row"><span class="member-who"><span class="member-roll">{{ e.student.roll_number }}</span> <span class="member-name">{{ e.student.user.full_name }}</span></span></li>{% endfor %}
-      </ul>
-      {% endif %}
     </div>
-  </div>
-  {% endif %}
-
-  {% if batch_rows %}
-  <div class="{% if available %}col-lg-7{% else %}col-12{% endif %}">
-    <h2 class="visually-hidden">Batches</h2>
-    <div class="batch-cards{% if my_batches %} has-acts{% endif %}">
-      {% for b, mine in batch_rows %}{% include "batches/_batch_row.html" %}{% endfor %}
+    {% elif available %}
+    <div class="batch-assign" id="assign-students" data-pane-id="assign-students" tabindex="-1"{% if open_pane != "assign-students" %} hidden{% endif %}>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Unassigned</h2></div>
+        {% if may_allocate and batches %}
+        <form method="post">{% include "batches/_form_fields.html" %}
+          <input type="hidden" name="action" value="allocate_preview">
+          <ul class="list-group list-group-flush board-col">
+            {% for e in available %}
+            {% include "batches/_outside_row.html" with pick=True %}
+            {% endfor %}
+          </ul>
+          <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+            <label class="small mb-0">Batch
+              <select class="form-select form-select-sm d-inline-block w-auto" name="batch" required>
+                <option value="">Choose a Batch</option>
+                {% for b in batches %}<option value="{{ b.pk }}">Batch {{ b.number }} · {{ b.members.all|length }} students · {{ b.mentor_assignment.faculty.user.full_name }}</option>{% endfor %}
+              </select>
+            </label>
+            <button class="btn">Review assignment</button>
+          </div>
+        </form>
+        {% else %}
+        <ul class="list-group list-group-flush board-col">
+          {% for e in available %}{% include "batches/_outside_row.html" %}{% endfor %}
+        </ul>
+        {% endif %}
+      </div>
     </div>
+    {% endif %}
+    {% if not_eligible %}
+    <div class="card" data-pane-id="not-eligible" tabindex="-1"{% if open_pane != "not-eligible" %} hidden{% endif %}>
+      <div class="card-header"><h2 class="card-title">Not eligible</h2></div>
+      <ul class="list-group list-group-flush board-col">{% for e in not_eligible %}{% include "batches/_outside_row.html" with why=True %}{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% for b in batches %}{% include "batches/_batch_row.html" %}{% endfor %}
   </div>
-  {% endif %}
 </div>
-
-{% if section_view == "requests" %}
-<section aria-labelledby="request-view-title">
-  <h2 class="visually-hidden" id="request-view-title">Requests</h2>
-  {% if pending_requests %}{% include "batches/_change_cards.html" %}
-  {% else %}<p class="text-secondary">No requests are waiting.</p>{% endif %}
-  {% if past_requests %}
-  <details class="card mt-3 change-history"{% if not pending_requests %} open{% endif %}>
-    <summary class="card-header">
-      <i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>
-      <h3 class="card-title">Earlier requests</h3>
-      <span class="text-secondary ms-1">{{ past_requests|length }}</span>
-    </summary>
-    {% include "batches/_change_requests.html" with requests=past_requests %}
-  </details>
-  {% endif %}
-</section>
 {% endif %}
 </div>
 {% if add_rows %}{% include "batches/_member_dialogs.html" %}{% endif %}
 {% endblock %}
 {% block extra_js %}<script src="{% static 'js/batch-picker.js' %}"></script>
+<script src="{% asset 'js/batch-panes.js' %}"></script>
 <script src="{% asset 'js/member-move.js' %}"></script>
 <script src="{% asset 'js/members.js' %}"></script>{% endblock %}

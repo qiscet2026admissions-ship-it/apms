@@ -26,11 +26,15 @@ def transfer(section, batch):
 def _row(client, user, change):
     client.force_login(user)
     response = client.get(reverse("batches:board", args=[change.offering_id]), {"view": "requests"})
-    return response, response.context["pending_requests"][0]
+    return response, response.context["request_page"].object_list[0]
 
 
 def _a_day_later():
     ReminderHistory.objects.update(last_sent_at=timezone.now() - datetime.timedelta(hours=25))
+
+
+def _values(row):
+    return {cell["label"]: cell["value"] for cell in row["cells"] if cell["value"]}
 
 
 def _allowed(row):
@@ -40,7 +44,10 @@ def _allowed(row):
 def test_each_person_sees_their_own_actions(client, section, transfer, head, make_user):
     page, row = _row(client, section["menon"], transfer)
     assert _allowed(row) == ["decide"] and page.context["decide_count"] == 1
-    assert [side["size"] for side in row["sides"]] == ["3 → 2 students", "3 → 4 students"]
+    values = _values(row)
+    assert (values["From size after"], values["To size after"]) == ("2 students", "4 students")
+    assert (values["From Batch"], values["To Batch"], values["Roll no."]) == (1, 2, "22CS002")
+    assert values["Waiting for"] == "You" and "Status" not in values and "Decision by" not in values
     assert _allowed(_row(client, section["kumar"], transfer)[1]) == ["withdraw", "remind"]
     for overseer in (head, make_user(roles=[roles.ADMIN])):
         row = _row(client, overseer, transfer)[1]
@@ -111,7 +118,9 @@ def test_head_and_admin_decide_a_transfer_for_the_mentor(client, section, transf
     approved = decision == "approve"
     assert transfer.status == ("APPROVED" if approved else "DECLINED") and transfer.decided_by == user
     assert transfer.destination.members.filter(enrollment_id=transfer.enrollment_id).exists() == approved
-    assert f"by {user.full_name}" in page.content.decode()
+    assert not page.context["request_page"].object_list
+    page = client.get(reverse("batches:board", args=[transfer.offering_id]), {"view": "requests", "show": "past"})
+    assert _values(page.context["request_page"].object_list[0])["Decision by"] == user.full_name
     for mentor in (section["kumar"], section["menon"]):
         note = Notification.objects.filter(user=mentor, notification_type="batch.change").first()
         assert note.title == f"Student transfer {transfer.status.lower()}" and user.full_name in note.message
@@ -131,8 +140,40 @@ def test_a_reassignment_goes_to_the_head(client, section, batch, head):
     assert Notification.objects.filter(user=head, notification_type="batch.change").count() == 1
     row = _row(client, head, change)[1]
     assert _allowed(row) == ["decide"]
-    assert [side["size"] for side in row["sides"]] == ["1 → 0 Batches", "0 → 1 Batches"]
+    values = _values(row)
+    assert (values["From size after"], values["To size after"]) == ("0 Batches", "1 Batch") and "Student" not in values
     _a_day_later()
     client.force_login(head)
     client.post(reverse("batches:remind_change", args=[change.pk]))
     assert Notification.objects.filter(user=head, notification_type="batch.change").count() == 1
+
+
+def test_current_and_past_requests_are_separate_and_paged(client, section, transfer, monkeypatch):
+    monkeypatch.setattr("apps.batches.workspace.REQUESTS_PER_PAGE", 2)
+    old = [
+        BatchChangeRequest.objects.create(
+            offering=transfer.offering, kind="TRANSFER", status="DECLINED", batch=transfer.batch, batch_number=1,
+            destination=transfer.destination, destination_number=2, outgoing=transfer.outgoing,
+            incoming=transfer.incoming, enrollment=transfer.enrollment, reason=f"Earlier {n}",
+        )
+        for n in range(3)
+    ]
+    client.force_login(section["menon"])
+    url = reverse("batches:board", args=[transfer.offering_id])
+
+    def shown(**query):
+        page = client.get(url, {"view": "requests", **query})
+        return page, [row["change"].pk for row in page.context["request_page"].object_list]
+
+    current, keys = shown()
+    assert keys == [transfer.pk] and not current.context["request_past"]
+    assert "show=past" in current.content.decode()
+    first, keys = shown(show="past")
+    assert keys == [old[2].pk, old[1].pk] and "view=requests&amp;show=past&page=2" in first.content.decode()
+    assert "Fits the other project" not in first.content.decode()
+    assert shown(show="past", page=2)[1] == [old[0].pk]
+    # A notification opens the list and page its request is on.
+    assert shown(request=old[0].pk)[1] == [old[0].pk]
+    assert shown(request=transfer.pk)[1] == shown(request="x", page="x")[1] == [transfer.pk]
+    every = client.get(reverse("batches:changes"), {"show": "past"}).context
+    assert every["request_page"].paginator.count == 3 and _values(every["request_page"].object_list[0])["Section"]

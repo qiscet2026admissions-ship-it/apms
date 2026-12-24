@@ -1,0 +1,9 @@
+{% load apms %}
+<li class="ov-doc">
+  {% if row.file %}<a class="ov-doc-name" title="{{ row.file.original_file_name }}" href="{% if row.file|viewable %}{% url 'files:view' row.file.pk %}{% else %}{% url 'files:download' row.file.pk %}{% endif %}" data-file-view="{% url 'files:preview' row.file.pk %}" data-file-title="{{ row.file.original_file_name }}"{% if row.version %} data-file-version="V{{ row.version }}"{% endif %} data-file-download="{% url 'files:download' row.file.pk %}">{{ row.name }}</a>
+  {% else %}<a class="ov-doc-name" title="{{ row.url }}" href="{{ row.url }}" target="_blank" rel="noopener noreferrer">{{ row.name }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+  {% if row.status %}<span class="ov-state tone-{{ row.status.1 }}">{{ row.status.0 }}</span>{% endif %}
+  <span class="ov-doc-meta"><span>{{ row.kind }}</span><span>{% if row.version %}V{{ row.version }}{% endif %}</span><span>{{ row.day }}</span></span>
+  {% if row.file %}<a class="btn btn-icon btn-ghost-secondary" href="{% url 'files:download' row.file.pk %}" title="Download"><i class="ti ti-download" aria-hidden="true"></i><span class="visually-hidden">Download {{ row.name }}{% if row.version %} V{{ row.version }}{% endif %}</span></a>
+  {% else %}<span class="ov-doc-out"><i class="ti ti-external-link" aria-hidden="true"></i></span>{% endif %}
+</li>

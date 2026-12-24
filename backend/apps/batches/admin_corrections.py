@@ -326,7 +326,10 @@ def preview_move(source, destination, enrollment_id, replacement_id, raw_reason,
     lines, pins = review_plan(student, source, destination)
     effects = list(lines)
     for change in pending:
-        effects.append(f"The pending transfer to Batch {change.destination_number} expires.")
+        if change.kind == BatchChangeRequest.Kind.REMOVE:
+            effects.append(f"The pending removal from Batch {change.batch_number} expires.")
+        else:
+            effects.append(f"The pending transfer to Batch {change.destination_number} expires.")
     rows = [
         {"label": "Student", "current": student.user.full_name, "proposed": student.user.full_name},
         {"label": "Batch", "current": str(source), "proposed": str(destination)},

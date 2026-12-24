@@ -458,8 +458,11 @@ Completed projects are not normally reopened.
 | Mark Read | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Clear Own Notification | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Create System Notification Manually | ✓ | Limited | — | — | — |
+| Remind Mentors of the Decisions That Wait for Them | ✓ | ✓ | — | — | — |
 
 Most notifications should be generated automatically from workflow events.
+
+Admin and the Head open the same Batches lists behind their dashboard counts. The Head's overview itself stays with the Head.
 
 ---
 
@@ -500,7 +503,7 @@ HoDs hold scoped access to all 10 Project Reports (`report.project_common` and `
 
 | Action | Admin | Head | Mentor | Reviewer | Student |
 |---|---|---|---|---|---|
-| View Audit Log | ✓ | — | — | — | — |
+| View Audit Log, with Refused Sign-ins and Page Errors | ✓ | — | — | — | — |
 | Search Audit Log | ✓ | — | — | — | — |
 | Export Audit | ✓ | — | — | — | — |
 | Modify Audit Records | — | — | — | — | — |
@@ -516,7 +519,10 @@ Audit records should be append-only from normal application operations.
 | Full Database Backup | ✓ | Optional if authorised | — | — | — |
 | Full File Backup | ✓ | Optional if authorised | — | — | — |
 | Academic Data Export | ✓ | ✓ | — | — | — |
-| Restore Backup | Not part of current application scope | — | — | — | — |
+| Restore Backup | ✓, not during a lockdown | — | — | — | — |
+| Emergency Lockdown | Designated Admin only | — | — | — | — |
+
+During a lockdown only the designated Admin has any access (BR-329).
 
 ---
 

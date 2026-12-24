@@ -1,0 +1,13 @@
+{# A student of the Section without a Batch; `pick` adds the tick box of the assignment form, `why` says why they are not eligible. #}
+<li class="list-group-item member-row{% if e.student.pk in found %} is-found{% endif %}" id="student-{{ e.student.pk }}" data-find="{{ e.student.roll_number }} {{ e.student.user.full_name }}">
+  {% if pick %}<label class="member-who"><input class="form-check-input" type="checkbox" name="members" value="{{ e.pk }}"{% if e.pk in picked %} checked{% endif %}>{% else %}<span class="member-who">{% endif %}
+  <span class="member-roll">{{ e.student.roll_number }}</span> <span class="member-name">{{ e.student.user.full_name }}</span>
+  {% if pick %}</label>{% else %}</span>{% endif %}
+  {% if why %}
+    <span class="small text-secondary">
+      {% if e.student.status != "ACTIVE" %}{{ e.student.get_status_display }}
+      {% elif e.removal_reason %}{{ e.removal_reason }}
+      {% else %}Now in {{ e.student.placement }}{% endif %}
+    </span>
+  {% endif %}
+</li>

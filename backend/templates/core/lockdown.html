@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Emergency lockdown{% endblock %}
+{% block page_title %}Emergency lockdown{% endblock %}
+{% block content %}
+<div style="max-width:40rem">
+{% if unreadable %}
+  <div class="alert alert-danger" role="alert">The lock file on the server cannot be read, so APMS is open. If it was locked, it locks again once the file can be read. Ask the server administrator to repair it.</div>
+{% elif not secure %}
+  <div class="card"><div class="card-body">
+    <p>This page works only at the secure address.{% if may_set_up %} After you set the passphrase, your account signs in only there.{% endif %}</p>
+    <a class="btn btn-primary" href="{{ secure_url }}">Open the secure address</a>
+  </div></div>
+{% elif may_set_up %}
+  <form class="card" method="post">{% csrf_token %}<input type="hidden" name="action" value="set_up">
+    <div class="card-body">
+      <p>Setting the passphrase makes you the only person who can lock and unlock APMS. From then on, your account signs in only at this secure address.</p>
+      <p><strong>A forgotten passphrase cannot be reset.</strong></p>
+      {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+      <div class="mb-3">
+        <label class="form-label" for="setup-password">Admin password</label>
+        <input class="form-control" id="setup-password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="setup-passphrase">Emergency passphrase</label>
+        <input class="form-control" id="setup-passphrase" name="passphrase" type="password" autocomplete="off" minlength="{{ min_length }}" aria-describedby="setup-hint" required>
+        <small class="form-hint" id="setup-hint">At least {{ min_length }} characters, different from your password.</small>
+      </div>
+      <div>
+        <label class="form-label" for="setup-again">Passphrase again</label>
+        <input class="form-control" id="setup-again" name="again" type="password" autocomplete="off" required>
+      </div>
+    </div>
+    <div class="card-footer text-end"><button type="submit" class="btn btn-primary">Set passphrase</button></div>
+  </form>
+{% elif not designated %}
+  <div class="card"><div class="card-body">{{ admin.full_name }} is the designated Admin. Only they can lock and unlock APMS.</div></div>
+{% else %}
+  {% if locked and database_blocked is False %}
+  <form class="alert alert-danger" role="alert" method="post">{% csrf_token %}<input type="hidden" name="action" value="retry">
+    <p>The portal is locked, but the database is not.{% if database_problem %} {{ database_problem }}{% endif %}</p>
+    <button type="submit" class="btn btn-danger">Try again</button>
+  </form>
+  {% endif %}
+  <form class="card" method="post" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}
+    <input type="hidden" name="action" value="{% if locked %}unlock{% else %}lock{% endif %}">
+    <div class="card-body">
+      {% if locked %}
+      <p>Locked since <strong>{{ locked_at|date:"d M Y H:i" }}</strong>. Unlocking lets everyone sign in again.</p>
+      {% else %}
+      <p>Locking signs everyone out and blocks every other account until you unlock. Deadlines do not move.</p>
+      {% endif %}
+      {% if error and failed != "change" and failed != "hand_over" and failed != "retry" %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+      {% include "core/_lockdown_secrets.html" with id="lock" %}
+    </div>
+    <div class="card-footer text-end"><button type="submit" class="btn {% if locked %}btn-primary{% else %}btn-danger{% endif %}">{% if locked %}Unlock APMS{% else %}Lock APMS{% endif %}</button></div>
+  </form>
+  <details class="card mt-3"{% if failed == "change" %} open{% endif %}>
+    <summary class="card-header" style="display:list-item;list-style-position:inside">Change passphrase</summary>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="change">
+      <div class="card-body">
+        {% if error and failed == "change" %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+        {% include "core/_lockdown_secrets.html" with id="change" %}
+        <div class="mb-3">
+          <label class="form-label" for="change-new">New passphrase</label>
+          <input class="form-control" id="change-new" name="new" type="password" autocomplete="off" minlength="{{ min_length }}" aria-describedby="change-hint" required>
+          <small class="form-hint" id="change-hint">At least {{ min_length }} characters, different from your password.</small>
+        </div>
+        <div>
+          <label class="form-label" for="change-again">New passphrase again</label>
+          <input class="form-control" id="change-again" name="again" type="password" autocomplete="off" required>
+        </div>
+      </div>
+      <div class="card-footer text-end"><button type="submit" class="btn btn-primary">Change passphrase</button></div>
+    </form>
+  </details>
+  {% if other_admins and not locked %}
+  <details class="card mt-3"{% if failed == "hand_over" %} open{% endif %}>
+    <summary class="card-header" style="display:list-item;list-style-position:inside">Hand over to another Admin</summary>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="hand_over">
+      <div class="card-body">
+        {% if error and failed == "hand_over" %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+        <p>You can no longer lock or unlock APMS after this. The new Admin sets their own passphrase, and APMS cannot be locked until they do.</p>
+        <div class="mb-3">
+          <label class="form-label" for="hand-admin">New designated Admin</label>
+          <select class="form-select" id="hand-admin" name="admin" required><option value="">Choose</option>{% for a in other_admins %}<option value="{{ a.pk }}">{{ a.full_name }} ({{ a.login_id }})</option>{% endfor %}</select>
+        </div>
+        {% include "core/_lockdown_secrets.html" with id="hand" %}
+      </div>
+      <div class="card-footer text-end"><button type="submit" class="btn btn-primary">Hand over</button></div>
+    </form>
+  </details>
+  {% endif %}
+{% endif %}
+</div>
+{% endblock %}

@@ -39,7 +39,13 @@ def filtered(request, default_status=(Achievement.Status.VERIFIED,), force_statu
         if get.get(key, "").isdigit():
             placed[f"students__enrollments__offering__{field}"] = int(get[key])
     if placed:
-        qs = qs.filter(**placed, students__enrollments__offering__semester__academic_year=F("academic_year"))
+        from apps.batches.models import StudentEnrollment
+
+        qs = qs.filter(
+            **placed,
+            students__enrollments__offering__semester__academic_year=F("academic_year"),
+            students__enrollments__in=StudentEnrollment.objects.current(),
+        )
     if get.get("kind") in K.values:
         qs = qs.filter(kind=get["kind"])
     if get.get("level") in L.values:
@@ -122,9 +128,11 @@ def _placements(achievements):
     students = {s.pk for a in achievements for s in _students(a)}
     years = {a.academic_year_id for a in achievements}
     found = defaultdict(list)
-    for e in StudentEnrollment.objects.filter(
-        student_id__in=students, offering__semester__academic_year_id__in=years
-    ).select_related("offering__semester"):
+    for e in (
+        StudentEnrollment.objects.current()
+        .filter(student_id__in=students, offering__semester__academic_year_id__in=years)
+        .select_related("offering__semester")
+    ):
         found[(e.student_id, e.offering.semester.academic_year_id)].append(e.offering)
     return found
 

@@ -9,6 +9,8 @@ from .base import *  # noqa: E402,F403
 DEBUG = False
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # fast tests only
 PROTECTED_FILE_ROOT = BASE_DIR / "var" / "test-files"  # noqa: F405
+APMS_PREVIEW_EXCHANGE = ""
+APMS_PREVIEW_CACHE = BASE_DIR / "var" / "test-previews"  # noqa: F405
 
 # Test-only models (e.g. a concrete FileVersion) live in tests/support.
 INSTALLED_APPS = [*INSTALLED_APPS, "tests.support"]  # noqa: F405

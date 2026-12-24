@@ -1,13 +1,44 @@
 {% extends "base.html" %}
-{% load apms %}
+{% load apms permissions %}
 {% block title %}{{ title }}{% endblock %}
 {% block page_title %}{{ title }}{% endblock %}
-{% block page_meta %}{% if semester %}<span data-count="{{ count }}">{{ count }} {% if state == "late_marks" %}evaluation{{ count|pluralize }}{% elif state == "unformed" %}Section{{ count|pluralize }}{% else %}Batch{{ count|pluralize:"es" }}{% endif %} · {{ semester.label }}{% if mentor_filter %} · Mentor {{ mentor_filter.user.full_name }}{% endif %}</span>{% endif %}{% endblock %}
+{% block page_meta %}{% if semester %}<span data-count="{{ count }}">{{ count|floatformat:"0g" }} {% if state == "late_marks" %}evaluation{{ count|pluralize }}{% elif state == "unformed" %}Section{{ count|pluralize }}{% else %}Batch{{ count|pluralize:"es" }}{% endif %} · {{ semester.label }}{% if mentor_filter %} · Mentor {{ mentor_filter.user.full_name }}{% endif %}{% if state == "leader" %} · Only the Leader can send one{% endif %}</span>{% endif %}{% endblock %}
 {% block page_actions %}<a class="btn" href="{% url 'dashboard:home' %}">Dashboard</a>{% endblock %}
 {% block content %}
 {% if not semester %}{% include "dashboard/_no_semester.html" %}{% else %}
 <div class="card batch-page">
-  {% if rows %}{# each Batch: number and title, where it sits and who mentors it, then its state and how long it has waited #}
+  <div class="card-body border-bottom py-3">
+    <form method="get" class="d-flex flex-wrap gap-2">
+      <input type="hidden" name="state" value="{{ state }}">{% if mentor %}<input type="hidden" name="mentor" value="{{ mentor }}">{% endif %}
+      <select name="year" class="form-select w-auto flex-grow-1 flex-md-grow-0" aria-label="Year" data-auto-submit><option value="">All Years</option>{% for y in years %}<option value="{{ y.pk }}"{% if y.pk == year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+      <select name="branch" class="form-select w-auto flex-grow-1 flex-md-grow-0" aria-label="Branch" data-auto-submit><option value="">All Branches</option>{% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == branch %} selected{% endif %}>{{ b.code }}</option>{% endfor %}{% if has_prime %}<option value="0"{% if branch == 0 %} selected{% endif %}>Prime</option>{% endif %}</select>
+      <button class="btn" data-auto-submit-button>Show</button>
+    </form>
+  </div>
+  {% if rows and state == "leader" %}{# the Leader who cannot send the title, and the ways out: phone, a new password, another Leader #}
+  <ul class="list-group list-group-flush">
+    {% for row in rows %}{% with batch=row.batch leader=row.batch.leader other=row.other %}
+    {% ifchanged batch.other_in %}<li class="list-group-header">{% if batch.other_in %}Another member has signed in{% else %}Nobody in the Batch has signed in{% endif %}</li>{% endifchanged %}
+    <li class="list-group-item hb-row">
+      <a class="batch-label" href="{% url 'projects:detail' batch.project.pk %}">Batch {{ batch.number }}</a>
+      <div class="hb-main">
+        <div class="hb-title">{{ batch.offering }}</div>
+        <div class="hb-sub">
+          <span>{% if leader %}Leader {{ leader.roll_number }} {{ leader.user.full_name }} {{ row.why }}{% else %}No Leader{% endif %}</span>
+          {% if leader.user.phone %}<a href="tel:{{ leader.user.phone|cut:" " }}">{{ leader.user.phone }}</a>{% endif %}
+          {% if batch.mentor_assignment.active %}<span><i class="ti ti-user" aria-hidden="true"></i><span class="visually-hidden">Mentor </span>{{ batch.mentor_assignment.faculty.user.full_name }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="hb-state">
+        {% with back=request.get_full_path|urlencode %}
+        {% can_do "user.reset_password" leader.user as may_reset %}{% if leader and may_reset %}<a class="btn btn-sm" href="{% url 'accounts:reset_password' leader.user_id %}?next={{ back }}">Reset password</a>{% endif %}
+        {% can_do "batch.correct" batch as may_correct %}{% if may_correct %}<a class="btn btn-sm" href="{% url 'batches:admin_leader' batch.pk %}?{% if other %}student={{ other.pk }}&amp;{% endif %}next={{ back }}">{% if other %}Make {{ other.user.full_name }} Leader{% else %}Change Leader{% endif %}</a>{% endif %}
+        {% endwith %}
+      </div>
+    </li>
+    {% endwith %}{% endfor %}
+  </ul>
+  {% elif rows %}{# each Batch: number and title, where it sits and who mentors it, then its state and how long it has waited #}
   <ul class="list-group list-group-flush">
     {% for s in rows %}
     <li class="list-group-item hb-row">
@@ -54,6 +85,7 @@
   {% else %}
   <div class="card-body hb-empty"><p class="mb-0">None.</p></div>
   {% endif %}
+  {% include "includes/pagination.html" %}
 </div>
 {% endif %}
 {% endblock %}

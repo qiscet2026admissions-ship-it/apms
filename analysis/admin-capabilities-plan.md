@@ -36,7 +36,7 @@ Keep the Admin dashboard. Add **Academic operations** as one sidebar entry. Grou
 
 Link each review to its evaluation progress. After an Admin submits marks, return to that review's progress with a success message. Currently [submission succeeds](../backend/apps/evaluations/views.py#L310) and redirects to the [personal worklist](../backend/apps/evaluations/views.py#L108), which returns 404 for Admin alone. Preserve the existing evaluator flow for Mentors and Reviewers.
 
-Keep the Head's [overview and targeted reminders](../backend/apps/dashboard/views.py#L64) under their current permissions. Do not add a role switch or duplicate the Head dashboard.
+Keep the Head's [overview](../backend/apps/dashboard/views.py) with the Head. Do not add a role switch or duplicate the Head dashboard. Changed on 23 December: Admin can open the Batches lists behind the Head's counts and remind Mentors, both from the [Admin dashboard](../docs/superpowers/specs/2026-12-23-admin-dashboard-full-design.md).
 
 ## 2. Give Admin one correction process
 

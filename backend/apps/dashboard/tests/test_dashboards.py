@@ -168,12 +168,9 @@ def test_first_year_student_sees_an_optional_project(client, semester, make_stud
 
 def test_admin_dashboard(client, make_user, monkeypatch, tmp_path):
     monkeypatch.setenv("APMS_BACKUP_ROOT", str(tmp_path))
-    make_user("22CS500", roles=[roles.STUDENT], must_change_password=True)
     admin = make_user("EMP0001", roles=[roles.ADMIN])
-    texts = [a["text"] for a in page(client, admin, roles.ADMIN).context["attention"]]
-    assert "1 user still on the default password." in texts
-    assert "No Head of Projects is assigned." in texts
-    assert "No backup has been made yet." in texts
+    texts = [row["text"] for row in page(client, admin, roles.ADMIN).context["waiting"]]
+    assert texts == ["no Head of Projects is assigned", "no semester is active", "no backup has been made yet"]
 
 
 def test_assigned_batches_lists_the_batches_a_reviewer_reviews(client, run, head):

@@ -1,0 +1,98 @@
+{% load apms %}
+{% comment %}Overview tab: the viewer's next step, Mentor advice and next review, the approved brief, every submitted
+document and the profile. A part with nothing in it is left out. The Batch's people and progress are in the cards
+above.{% endcomment %}
+<div class="ov">
+  {% if next_step %}
+  <section class="ov-step tone-{{ next_step.tone }}" aria-label="Next step">
+    <div class="ov-step-text"><strong>{{ next_step.title }}</strong>{% if next_step.detail %}<span>{{ next_step.detail }}</span>{% endif %}</div>
+    <a class="btn" href="{{ next_step.url }}">{{ next_step.button }}</a>
+  </section>
+  {% elif not brief %}
+  <p class="ov-none">No approved problem definition yet.</p>
+  {% endif %}
+
+  <div class="ov-grid{% if brief or documents %} has-main{% endif %}">
+    {% if latest_log or next_session %}
+    <div class="ov-now">
+      {% if show_latest_log and latest_log %}
+      <section class="ov-box" aria-labelledby="latest-hour-title">
+        <header><h2 id="latest-hour-title">{% if latest_advice %}Mentor advice{% else %}Latest Project Hour{% endif %}</h2><a href="?tab=progress">All Project Hours</a></header>
+        <div class="ov-body">{% include "projects/_latest_hour_advice.html" %}</div>
+      </section>
+      {% endif %}
+      {% if next_session %}
+      <section class="ov-box" aria-labelledby="ov-review">
+        <header><h2 id="ov-review">Next review</h2></header>
+        <div class="ov-body"><strong>{{ next_session.review.name }}</strong>
+          <div>{{ next_session.date|date:"D d M Y" }} · {{ next_session.start_time|time:"H:i" }} · {{ next_session.venue.name }}</div></div>
+      </section>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if brief or documents %}
+    <div class="ov-main">
+      {% if brief %}
+      <section class="ov-box ov-brief" aria-labelledby="ov-brief">
+        <header><h2 id="ov-brief">Project brief</h2></header>
+        <div class="ov-body">
+          {% for part in brief %}{% if part.key == "description" or part.key == "objectives" %}
+          <div class="ov-part"><h3>{{ part.label }}</h3><div class="ov-text" data-long-text>{{ part.html }}</div></div>
+          {% endif %}{% endfor %}
+          <div class="ov-folds">
+            {% for part in brief %}{% if part.key == "scope" or part.key == "abstract" %}
+            <details class="disclosure">
+              <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i><h3>{{ part.label }}</h3></summary>
+              <div class="ov-text">{{ part.html }}</div>
+            </details>
+            {% endif %}{% endfor %}
+          </div>
+        </div>
+      </section>
+      {% endif %}
+      {% if documents %}
+      <section class="ov-box" aria-labelledby="ov-documents">
+        <header><h2 id="ov-documents">Submitted documents</h2></header>
+        {% for group in documents %}
+        <div class="ov-group">
+          <h3 class="ov-tag" title="{{ group.title }}"><span aria-hidden="true">{{ group.tag }}</span><span class="visually-hidden">{{ group.title }}</span></h3>
+          <div class="ov-group-docs">
+            {% if group.rows %}<ul class="ov-docs">{% for row in group.rows %}{% include "projects/_overview_document.html" %}{% endfor %}</ul>{% endif %}
+            {% if group.earlier %}
+            <details class="disclosure ov-earlier">
+              <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Earlier versions ({{ group.earlier|length }})</summary>
+              <ul class="ov-docs">{% for row in group.earlier %}{% include "projects/_overview_document.html" %}{% endfor %}</ul>
+            </details>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if has_profile %}
+    <section class="ov-box ov-profile" aria-labelledby="ov-profile">
+      <header><h2 id="ov-profile">Profile</h2></header>
+      <div class="ov-body">
+        {% if project.project_type or project.domain or project.industry_partner %}
+        <dl class="ov-facts">
+          {% if project.domain %}<div><dt>Domain</dt><dd>{{ project.domain }}</dd></div>{% endif %}
+          {% if project.project_type %}<div><dt>Project type</dt><dd>{{ project.get_project_type_display }}</dd></div>{% endif %}
+          {% if project.industry_partner %}<div><dt>Partner</dt><dd>{{ project.industry_partner }}</dd></div>{% endif %}
+        </dl>
+        {% endif %}
+        {% if technologies %}<div class="ov-part"><h3>Technologies</h3><ul class="ov-chips">{% for name in technologies %}<li>{{ name }}</li>{% endfor %}</ul></div>{% endif %}
+        {% if project.repository_url or project.demo_url %}
+        <div class="ov-links">
+          {% if project.repository_url %}<a href="{{ project.repository_url }}" title="{{ project.repository_url }}" target="_blank" rel="noopener noreferrer">Repository<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+          {% if project.demo_url %}<a href="{{ project.demo_url }}" title="{{ project.demo_url }}" target="_blank" rel="noopener noreferrer">Demo<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>

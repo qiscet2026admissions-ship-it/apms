@@ -19,6 +19,8 @@
     {% for b in branches %}<option value="{{ b.pk }}"{% if filters.branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.code }}</option>{% endfor %}</select>
   <select name="section" class="form-select w-auto" aria-label="Section" data-auto-submit><option value="">All Sections</option>
     {% for sec in sections %}<option value="{{ sec.pk }}"{% if filters.section == sec.pk|stringformat:"s" %} selected{% endif %}>Section {{ sec.label }}</option>{% endfor %}</select>
+  <select name="mentor" class="form-select w-auto" aria-label="Mentor" data-auto-submit><option value="">All Mentors</option>
+    {% for m in mentors %}<option value="{{ m.pk }}"{% if filters.mentor == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.user.full_name }}</option>{% endfor %}</select>
   <label class="form-check m-0"><input class="form-check-input" type="checkbox" name="without" value="1"{% if filters.without %} checked{% endif %} onchange="this.form.submit()"><span class="form-check-label">Without a Mentor only</span></label>
   <button class="btn" data-auto-submit-button>Show</button>
   <span class="small text-secondary ms-auto">{{ shown|thousands }} of {{ total|thousands }} Sections{% if same.students %} · {{ same.students|thousands }} students each{% endif %}{% if same.batches %} · {{ same.batches }} Batch{{ same.batches|pluralize:"es" }} each{% endif %}</span>

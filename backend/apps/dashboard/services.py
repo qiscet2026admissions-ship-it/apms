@@ -8,18 +8,15 @@ import datetime
 from itertools import groupby
 
 from django.core.paginator import Paginator
-from django.db.models import Count, F, Max, Q
+from django.db.models import Count, F, Max
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.academics.models import Faculty, Student, offering_sort_key, roman
+from apps.academics.models import offering_sort_key, roman
 from apps.academics.services import optional_project_year
-from apps.accounts.models import User
-from apps.audit.models import AuditLog
 from apps.batches.models import Batch, BatchConfirmation, BatchMember, MentorAssignment, SectionOffering
 from apps.batches.services import cohorts
 from apps.core import roles
-from apps.core.backup import list_backups
 from apps.disputes.models import Challenge
 from apps.evaluations.models import Evaluation
 from apps.evaluations.services import missing_documents, my_worklist, submissions_for
@@ -31,7 +28,7 @@ from apps.results import services as results
 from apps.reviews.models import Review, ReviewerAssignment, ReviewSession, SessionBatch
 from apps.reviews.scheduling import reviewer_for
 from apps.submissions.models import FinalSubmission
-from apps.years.models import AcademicYear, SemesterProject
+from apps.years.models import SemesterProject
 
 from . import viz
 
@@ -100,89 +97,6 @@ def _upcoming_sessions(qs):
         .order_by("date", "start_time")
         .distinct()
     )
-
-
-# ------------------------------------------------------------------ Admin
-
-
-def admin(user):
-    head = User.objects.filter(userrole__role__code=roles.HEAD, is_active=True).first()
-    backups = list_backups()
-    last_backup = datetime.datetime.fromtimestamp(backups[0].stat().st_mtime, tz=datetime.UTC) if backups else None
-    attention = []
-    waiting = User.objects.filter(is_active=True, must_change_password=True).count()
-    if waiting:
-        attention.append(
-            _item(
-                f"{_plural(waiting, 'user')} still on the default password.",
-                reverse("accounts:user_list") + "?password=default",
-                "info",
-            )
-        )
-    from apps.achievements.services import queue_for  # achievements imports this module
-
-    pending = queue_for(user).count()  # achievements with no active Mentor come to the Admin
-    if pending:
-        verb = "is" if pending == 1 else "are"
-        attention.append(
-            _item(
-                f"{_plural(pending, 'achievement')} {verb} waiting for verification.",
-                reverse("achievements:list"),
-            )
-        )
-    from apps.feedback.models import Report
-    from apps.feedback.services import enabled as feedback_on
-
-    if feedback_on():
-        reports = Report.objects.filter(status__in=[Report.Status.OPEN, Report.Status.NEEDS_INFO])
-        count = reports.count()
-        if count:
-            verb = "needs" if count == 1 else "need"
-            level = "warning" if reports.filter(status=Report.Status.OPEN).exists() else "info"
-            attention.append(
-                _item(f"{_plural(count, 'feedback report')} {verb} a look.", reverse("feedback:list"), level)
-            )
-    if head is None:
-        attention.append(_item("No Head of Projects is assigned.", reverse("accounts:user_list"), "danger"))
-    if last_backup is None or timezone.now() - last_backup > datetime.timedelta(days=7):
-        attention.append(
-            _item(
-                "No backup in the last 7 days." if last_backup else "No backup has been made yet.",
-                reverse("core:backups"),
-            )
-        )
-    active = User.objects.filter(is_active=True).aggregate(
-        total=Count("pk"), signed_in=Count("pk", filter=Q(last_login__isnull=False))
-    )
-    signed_in = _stat("Users Who Have Signed In", active["signed_in"])
-    signed_in["meter"] = viz.meter(active["signed_in"], active["total"], "Active users who have signed in")
-    return {
-        "stats": [
-            _stat(
-                "Active Students",
-                Student.objects.filter(status="ACTIVE").count(),
-                link=reverse("academics:student_list") + "?status=ACTIVE",
-            ),
-            _stat(
-                "Active Faculty",
-                Faculty.objects.filter(status="ACTIVE").count(),
-                link=reverse("academics:faculty_list") + "?status=ACTIVE",
-            ),
-            signed_in,
-        ],
-        "year": AcademicYear.objects.exclude(status="ARCHIVED").order_by("-start_year").first(),
-        "head": head,
-        "last_backup": last_backup,
-        "backup": viz.backup_age(last_backup),
-        "attention": attention,
-        # The assistant logs every question; that is usage, not administrative activity. Consecutive
-        # entries by the same person for the same action share a row ("Finalised Batches in 3 Sections").
-        "audit": viz.group_activity(
-            AuditLog.objects.exclude(action_code__startswith="assistant.")
-            .select_related("user")
-            .order_by("-created_at", "-id")[:120]
-        ),
-    }
 
 
 # ------------------------------------------------------------------- Head
@@ -1055,7 +969,6 @@ def student(user):
 
 
 BUILDERS = {
-    roles.ADMIN: admin,
     roles.HEAD: head,
     roles.MENTOR: mentor_home,
     roles.REVIEWER: lambda user: faculty(user, roles.REVIEWER),

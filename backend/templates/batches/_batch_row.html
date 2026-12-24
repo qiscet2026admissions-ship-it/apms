@@ -1,24 +1,43 @@
-<article class="batch-card batch-anchor{% if b.open_roster %} is-selected{% endif %}" id="batch-{{ b.pk }}" aria-labelledby="batch-{{ b.pk }}-title">
+<article class="batch-card" id="{{ b.pane }}" data-pane-id="{{ b.pane }}" tabindex="-1"{% if open_pane != b.pane %} hidden{% endif %} aria-labelledby="batch-{{ b.pk }}-title">
   <header class="batch-card-head">
-    <div class="batch-card-top"><strong class="batch-card-no">Batch {{ b.number }}</strong><span>{{ b.mentor_assignment.faculty.user.full_name }}</span></div>
-    <h3 class="batch-card-title" id="batch-{{ b.pk }}-title">{% if b.project_url %}<a href="{{ b.project_url }}">{{ b.project.title|default:"No title yet" }}</a>{% else %}{{ b.project.title|default:"No title yet" }}{% endif %}</h3>
+    <div class="batch-card-top">
+      <strong class="batch-card-no">Batch {{ b.number }}</strong>
+      {% with count=b.members.all|length %}<span>{{ count }} student{{ count|pluralize }}</span>{% endwith %}
+      <span>{{ b.mentor_assignment.faculty.user.full_name }}</span>
+    </div>
+    {% with title=b.project.title|default:"No title yet" %}
+      <h3 class="batch-card-title" id="batch-{{ b.pk }}-title">
+        {% if b.project_url %}
+          <a href="{{ b.project_url }}">
+            <span>{{ title }}</span>
+            <span class="batch-card-project-link">Open project</span>
+          </a>
+        {% else %}{{ title }}{% endif %}
+      </h3>
+    {% endwith %}
   </header>
   {% if b.progress_state %}
   <div class="batch-card-status is-{{ b.progress_state.state }}">
-    {% include "dashboard/_batch_state.html" with state=b.progress_state only %}
-    <span>{{ b.progress_state.reason }}{% if b.progress_state.deadline and b.progress_state.state != "awaiting" %} · due {{ b.progress_state.deadline|date:"j M, H:i" }}{% endif %}</span>
+    <div class="batch-state-text">
+      {% include "dashboard/_batch_state.html" with state=b.progress_state only %}
+      <span>{{ b.progress_state.reason }}{% if b.progress_state.deadline and b.progress_state.state != "awaiting" %} · due {{ b.progress_state.deadline|date:"j M, H:i" }}{% endif %}</span>
+    </div>
+    {% if b.state_action %}<a class="btn btn-sm batch-state-act" href="{{ b.state_action.1 }}">{{ b.state_action.0 }}<span class="visually-hidden"> Batch {{ b.number }}</span></a>{% endif %}
   </div>
   {% endif %}
   <ul class="member-list">
     {% for m in b.members.all %}
-    <li class="member-row{% if m.enrollment.student_id == b.leader_id %} is-leader{% endif %}">
+    <li class="member-row{% if m.enrollment.student_id == b.leader_id %} is-leader{% endif %}{% if m.enrollment.student_id in found %} is-found{% endif %}" id="student-{{ m.enrollment.student_id }}" data-find="{{ m.enrollment.student.roll_number }} {{ m.enrollment.student.user.full_name }}">
       <span class="member-who">
         <span class="member-roll">{{ m.enrollment.student.roll_number }}</span>
         <span class="member-name">{{ m.enrollment.student.user.full_name }}</span>
         {% if m.enrollment.student_id == b.leader_id %}<span class="batch-card-leader">Leader</span>{% endif %}
         {% if m.enrollment.eligibility != "ELIGIBLE" %}<span class="batch-register-status is-setup">Not eligible</span>{% endif %}
       </span>
-      {% if mine %}<span class="member-acts">{% include "batches/_member_actions.html" with batch=b enrollment=m.enrollment return_to="board" may_set_leader=b.may_set_leader destinations=b.move_destinations needs_reason=b.move_needs_reason replacements=b.leader_replacements board_batch=b.pk %}{% include "batches/_member_remove.html" with batch=b enrollment=m.enrollment only %}</span>{% elif b.may_change_members %}<span class="member-acts">{% include "batches/_member_remove.html" with batch=b enrollment=m.enrollment only %}</span>{% endif %}
+      {% if b.is_mine or b.move_url or b.may_change_members %}<span class="member-acts">
+        {% if b.is_mine %}{% include "batches/_member_actions.html" with batch=b enrollment=m.enrollment return_to="board" may_set_leader=b.may_set_leader destinations=b.move_destinations needs_reason=b.move_needs_reason replacements=b.leader_replacements %}{% elif b.move_url %}<a class="btn btn-sm member-act" href="{{ b.move_url }}&student={{ m.enrollment.student_id }}">Move<span class="visually-hidden"> {{ m.enrollment.student.user.full_name }}</span></a>{% endif %}
+        {% if b.may_change_members %}{% include "batches/_member_remove.html" with batch=b enrollment=m.enrollment only %}{% endif %}
+      </span>{% endif %}
     </li>
     {% endfor %}
   </ul>

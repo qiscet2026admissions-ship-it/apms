@@ -30,7 +30,7 @@ def visible_to(user):
     student = getattr(user, "student", None)
     if student is not None:
         q |= Q(targets__kind=T.BRANCH, targets__branch=student.branch)
-        q |= Q(targets__kind=T.SECTION, targets__offering__in=student.enrollments.values("offering"))
+        q |= Q(targets__kind=T.SECTION, targets__offering__in=student.enrollments.current().values("offering"))
     return qs.filter(q).distinct()
 
 
@@ -61,7 +61,7 @@ def _audience(targets):
         elif t.kind == T.BRANCH:
             users |= User.objects.filter(student__branch=t.branch, is_active=True)
         elif t.kind == T.SECTION:
-            users |= User.objects.filter(student__enrollments__offering=t.offering, is_active=True)
+            users |= User.objects.filter(student__in=t.offering.enrollments.current().values("student"), is_active=True)
             users |= User.objects.filter(
                 faculty__mentor_assignments__offering=t.offering, faculty__mentor_assignments__active=True
             )

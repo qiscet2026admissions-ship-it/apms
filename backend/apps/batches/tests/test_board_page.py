@@ -57,9 +57,9 @@ def test_batches_are_one_list_with_mine_first(client, board):
     _batch(board, "menon", 1, ["22CS001", "22CS002"])
     _batch(board, "kumar", 2, ["22CS003", "22CS004"])
     html = _html(client, board["kumar"], board["url"] + "?view=batches")
-    html = html[html.index('class="row row-cards"') :]
-    assert "Other Mentors" not in html and "My Batches</h2>" not in html
-    assert html.index("Batch 2</strong>") < html.index("Batch 1</strong>")  # own Batch first
+    nav = html[html.index('class="batch-nav"') : html.index('class="batch-panes"')]
+    assert nav.index("Batch 2</span>") < nav.index("User EMP1090") < nav.index("Batch 1</span>")  # own Batch first
+    html = html[html.index('class="batch-panes"') :]
     batch1 = html[html.index("Batch 1</strong>") :][:400]
     assert "User EMP1090" in batch1  # another Mentor's Batch names its Mentor
     assert 'class="card card-sm batch-card' not in html  # no cards inside the card
@@ -90,7 +90,7 @@ def test_finalised_board_offers_reopen_and_no_picker(client, board):
     html = _html(client, board["kumar"], board["url"])
     assert "Reopen Batches" in html and 'class="card" data-picker' not in html
     assert "Finalised" in html and "All mentors must agree." in html
-    assert re.search(r'class="col-12"', html)  # Batches take the full width when nobody is left to place
+    assert 'data-pane="assign-students"' not in html  # nobody is left to place
 
 
 def test_empty_board_shows_only_the_picker(client, board):
@@ -137,12 +137,54 @@ def _card(html, batch):
     return card[: card.index("</article>")]
 
 
+def _open_panes(html):
+    """The panels the server leaves visible."""
+    return [p for p, rest in re.findall(r'data-pane-id="([^"]+)"([^>]*)>', html) if "hidden" not in rest]
+
+
+def test_one_panel_is_open_and_the_address_chooses_it(client, board):
+    first = _batch(board, "kumar", 1, ["22CS001", "22CS002"])
+    second = _batch(board, "menon", 2, ["22CS003", "22CS004"])
+    url = board["url"] + "?view=batches"
+    assert _open_panes(_html(client, board["kumar"], url)) == ["assign-students"]  # students still wait for a Batch
+    html = _html(client, board["kumar"], f"{url}&batch={second.pk}")
+    assert _open_panes(html) == [f"batch-{second.pk}"]
+    assert html[html.index('class="batch-nav"') :].count('aria-current="true"') == 1 and "batch-split is-open" in html
+    assert _open_panes(_html(client, board["kumar"], f"{url}&batch=new")) == ["assign-students"]
+    assert "batch-split is-open" not in _html(client, board["kumar"], url)  # a phone starts at the list
+    _batch(board, "kumar", 3, ["22CS005", "22CS006"])
+    assert _open_panes(_html(client, board["kumar"], url)) == [f"batch-{first.pk}"]
+    assert _open_panes(_html(client, board["kumar"], f"{url}&batch=999999")) == [f"batch-{first.pk}"]
+
+
+def test_a_failed_create_opens_the_new_batch_panel(client, board):
+    _batch(board, "kumar", 1, ["22CS001", "22CS002"])
+    client.force_login(board["kumar"])
+    ids = enrollment_ids(board["o"], "22CS003")
+    data = {"action": "create", "section_view": "batches", "number": 2, "members": ids, "leader": ids[0]}
+    html = client.post(board["url"], data).content.decode()
+    assert _open_panes(html) == ["assign-students"] and "batch-split is-open" in html
+
+
+def test_an_action_returns_to_its_batch(client, board):
+    _batch(board, "kumar", 1, ["22CS001", "22CS002"])
+    batch = _batch(board, "kumar", 2, ["22CS003", "22CS004"])
+    client.force_login(board["kumar"])
+    ids = enrollment_ids(board["o"], "22CS003", "22CS004")
+    edit = reverse("batches:edit", args=[batch.pk]) + "?view=batches"
+    assert f"batch={batch.pk}" in client.get(edit).context["board_url"]
+    saved = client.post(edit, {"number": 2, "members": ids, "leader": ids[1]})
+    assert f"batch={batch.pk}" in saved.url
+    assert "batch=" not in client.post(edit, {"action": "delete"}).url.replace("view=batches", "")
+
+
 def test_each_batch_shows_its_team_without_opening(client, board):
     batch = _batch(board, "kumar", 1, ["22CS001", "22CS002", "22CS003"])
     html = _html(client, board["kumar"], board["url"] + "?view=batches")
     card = _card(html, batch)
     assert "<summary>" not in card.split('class="member-list"')[0]
-    assert "Batch 1</strong><span>User EMP1088</span>" in card
+    header = card.split("</header>", 1)[0]
+    assert "Batch 1</strong>" in header and "<span>3 students</span>" in header and "User EMP1088" in header
     assert all(roll in card for roll in ("22CS001", "22CS002", "22CS003"))
     assert card.count(">Leader</span>") == 1
     assert "Batches</h2>" in html and 'Batches <span class="badge' not in html  # no count badge
@@ -150,9 +192,12 @@ def test_each_batch_shows_its_team_without_opening(client, board):
 
 def test_a_card_opens_the_project_and_shows_its_milestone_state(client, board, head):
     batch = _batch(board, "kumar", 1, ["22CS001", "22CS002"])
+    project_url = reverse("projects:detail", args=[batch.project.pk])
     for user in (head, board["kumar"]):
         card = _card(_html(client, user, board["url"] + "?view=batches"), batch)
-        assert reverse("projects:detail", args=[batch.project.pk]) in card
+        header = card.split("</header>", 1)[0]
+        assert header.count(f'href="{project_url}"') == 1 and ">Open project</span>" in header
+        assert client.get(project_url).status_code == 200
         assert overview.batch_states(board["o"].semester, batch_ids=[batch.pk])[0].label in card
 
 
@@ -161,21 +206,6 @@ def test_progress_bar_goes_once_everyone_is_placed(client, board):
     _batch(board, "menon", 2, ["22CS004", "22CS005", "22CS006"])
     html = _html(client, board["kumar"], board["url"])
     assert 'aria-label="Students assigned"' not in html and "Confirm Batches" in html
-
-
-def test_students_are_listed_batch_by_batch(client, board):
-    _batch(board, "kumar", 2, ["22CS001", "22CS003"])
-    _batch(board, "menon", 1, ["22CS002", "22CS004"])
-    client.force_login(board["kumar"])
-    response = client.get(board["url"] + "?view=students")
-    rows = [
-        (r["batch"].number if r["batch"] else None, r["student"].roll_number)
-        for r in response.context["student_rows"]
-    ]
-    assert rows[:6] == [
-        (None, "22CS005"), (None, "22CS006"), (1, "22CS002"), (1, "22CS004"), (2, "22CS001"), (2, "22CS003"),
-    ]  # fmt: skip
-    assert response.content.decode().count('class="student-group"') >= 3
 
 
 def test_ineligible_members_are_flagged_in_the_roster(client, board):

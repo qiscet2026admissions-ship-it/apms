@@ -1,11 +1,14 @@
 """Admin correction pages for a student or faculty member."""
 
+from urllib.parse import urlencode
+
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 
 from apps.accounts.models import HodAppointment
 from apps.core.corrections import serve
+from apps.core.navigation import safe_next
 from apps.core.permissions import require
 
 from . import account_corrections as corrections
@@ -19,6 +22,12 @@ def _int(value):
         return None
 
 
+def _link(request, name, pk):
+    """One of the person's correction pages, carrying the page this visit came from."""
+    target = safe_next(request)
+    return reverse(name, args=[pk]) + (f"?{urlencode({'next': target})}" if target else "")
+
+
 @login_required
 def student_index(request, pk):
     student = get_object_or_404(Student.objects.select_related("user", "branch"), pk=pk)
@@ -27,12 +36,12 @@ def student_index(request, pk):
         {
             "label": "Roll Number",
             "detail": f"{student.roll_number}. Sign-in uses this ID.",
-            "href": reverse("academics:student_roll", args=[student.pk]),
+            "href": _link(request, "academics:student_roll", student.pk),
         },
         {
             "label": "Admission branch",
             "detail": student.branch.code,
-            "href": reverse("academics:student_branch", args=[student.pk]),
+            "href": _link(request, "academics:student_branch", student.pk),
         },
     ]
     if student.status in corrections.REVERSIBLE_STUDENT:
@@ -40,7 +49,7 @@ def student_index(request, pk):
             {
                 "label": "Final status",
                 "detail": f"{student.get_status_display()}. Sign-in is disabled.",
-                "href": reverse("academics:student_reverse", args=[student.pk]),
+                "href": _link(request, "academics:student_reverse", student.pk),
             }
         )
     return render(
@@ -49,8 +58,8 @@ def student_index(request, pk):
         {
             "title": "Correct student",
             "who": student.user.full_name,
-            "back": reverse("academics:student_list"),
-            "back_label": "Students",
+            "back": safe_next(request) or reverse("academics:student_list"),
+            "back_label": "Back" if safe_next(request) else "Students",
             "actions": actions,
         },
     )
@@ -81,7 +90,8 @@ def student_roll(request, pk):
         request,
         title="Correct Roll Number",
         pretitle=student.user.full_name,
-        back=reverse("academics:student_correct", args=[student.pk]),
+        back=_link(request, "academics:student_correct", student.pk),
+        done=safe_next(request),
         fields=fields,
         build=build,
         commit=commit,
@@ -189,7 +199,8 @@ def student_branch(request, pk):
         request,
         title="Correct admission branch",
         pretitle=student.user.full_name,
-        back=reverse("academics:student_correct", args=[student.pk]),
+        back=_link(request, "academics:student_correct", student.pk),
+        done=safe_next(request),
         fields=fields,
         build=build,
         commit=commit,
@@ -214,7 +225,8 @@ def student_reverse(request, pk):
         request,
         title="Reverse final status",
         pretitle=student.user.full_name,
-        back=reverse("academics:student_correct", args=[student.pk]),
+        back=_link(request, "academics:student_correct", student.pk),
+        done=safe_next(request),
         fields=lambda: [],
         build=build,
         commit=commit,
@@ -230,7 +242,7 @@ def faculty_index(request, pk):
         {
             "label": "Employee ID",
             "detail": f"{faculty.employee_id}. Sign-in uses this ID.",
-            "href": reverse("academics:faculty_id", args=[faculty.pk]),
+            "href": _link(request, "academics:faculty_id", faculty.pk),
         }
     ]
     if faculty.status in corrections.REVERSIBLE_FACULTY:
@@ -238,7 +250,7 @@ def faculty_index(request, pk):
             {
                 "label": "Final status",
                 "detail": f"{faculty.get_status_display()}. Sign-in is disabled.",
-                "href": reverse("academics:faculty_reverse", args=[faculty.pk]),
+                "href": _link(request, "academics:faculty_reverse", faculty.pk),
             }
         )
     appointment = HodAppointment.objects.filter(faculty=faculty).select_related("user").first()
@@ -253,7 +265,7 @@ def faculty_index(request, pk):
             {
                 "label": "Head of Department login",
                 "detail": f"{appointment.user.login_id} is disabled. Branches: {codes}.",
-                "href": reverse("academics:faculty_hod", args=[faculty.pk]),
+                "href": _link(request, "academics:faculty_hod", faculty.pk),
             }
         )
     return render(
@@ -262,8 +274,8 @@ def faculty_index(request, pk):
         {
             "title": "Correct faculty",
             "who": faculty.user.full_name,
-            "back": reverse("academics:faculty_list"),
-            "back_label": "Faculty",
+            "back": safe_next(request) or reverse("academics:faculty_list"),
+            "back_label": "Back" if safe_next(request) else "Faculty",
             "actions": actions,
         },
     )
@@ -294,7 +306,8 @@ def faculty_id(request, pk):
         request,
         title="Correct Employee ID",
         pretitle=faculty.user.full_name,
-        back=reverse("academics:faculty_correct", args=[faculty.pk]),
+        back=_link(request, "academics:faculty_correct", faculty.pk),
+        done=safe_next(request),
         fields=fields,
         build=build,
         commit=commit,
@@ -317,7 +330,8 @@ def faculty_reverse(request, pk):
         request,
         title="Reverse final status",
         pretitle=faculty.user.full_name,
-        back=reverse("academics:faculty_correct", args=[faculty.pk]),
+        back=_link(request, "academics:faculty_correct", faculty.pk),
+        done=safe_next(request),
         fields=lambda: [],
         build=build,
         commit=commit,
@@ -366,7 +380,8 @@ def faculty_hod(request, pk):
         request,
         title="Restore Head of Department login",
         pretitle=faculty.user.full_name,
-        back=reverse("academics:faculty_correct", args=[faculty.pk]),
+        back=_link(request, "academics:faculty_correct", faculty.pk),
+        done=safe_next(request),
         fields=fields,
         build=build,
         commit=commit,

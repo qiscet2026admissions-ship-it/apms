@@ -3,11 +3,12 @@
 from dataclasses import dataclass
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F, Q
+from django.db.models import Count, Exists, F, OuterRef, Q, Subquery
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.academics.models import SEMESTERS_PER_YEAR, Faculty, Student, YearDefinition, prime_numeral
+from apps.audit.models import AuditLog
 from apps.audit.services import record
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, require
@@ -44,14 +45,40 @@ formation_finalised = []
 # ------------------------------------------------------------ cohorts
 
 
-def cohort_students(offering):
-    """Students currently placed in this cohort and Active (BR-35).
+def ineligible_removals():
+    """Approved removals that still make a student ineligible in their Section."""
+    change = BatchChangeRequest
+    approved = change.objects.filter(status=change.Status.APPROVED)
+    latest = approved.filter(enrollment_id=OuterRef("enrollment_id")).order_by("-decided_at", "-pk")
+    reactivated = AuditLog.objects.filter(
+        entity_type=Student._meta.label_lower,
+        entity_id=OuterRef("enrollment__student_id"),
+        action_code__in=("student.status_change", "student.reverse_status"),
+        new_value__status=Student.Status.ACTIVE,
+        created_at__gt=OuterRef("decided_at"),
+    )
+    term = (F("offering__year__year_number") - 1) * SEMESTERS_PER_YEAR + F("offering__semester__semester_no")
+    return approved.filter(
+        pk=Subquery(latest.values("pk")[:1]),
+        kind=change.Kind.REMOVE,
+        cause__in=change.INELIGIBLE_CAUSES,
+        enrollment__membership__isnull=True,
+        enrollment__offering_id=F("offering_id"),
+        enrollment__student__current_year_id=F("offering__year_id"),
+        enrollment__student__current_section_id=F("offering__section_id"),
+        enrollment__student__current_semester_no=term,
+    ).filter(
+        Q(offering__branch__isnull=True) | Q(enrollment__student__branch_id=F("offering__branch_id"))
+    ).exclude(Exists(reactivated)).order_by("-decided_at", "-pk")
+
+
+def section_students(offering):
+    """Students whose current placement matches this Section Offering.
 
     A Prime offering covers every branch: the students keep their own branch.
     """
     term = (F("current_year__year_number") - 1) * SEMESTERS_PER_YEAR + offering.semester.semester_no
     students = Student.objects.filter(
-        status=Student.Status.ACTIVE,
         current_year_id=offering.year_id,
         current_section_id=offering.section_id,
         current_semester_no=term,
@@ -59,6 +86,14 @@ def cohort_students(offering):
     if offering.branch_id is not None:
         students = students.filter(branch_id=offering.branch_id)
     return students
+
+
+def cohort_students(offering):
+    """Active students eligible for Batches in this cohort (BR-35, BR-64)."""
+    removed = ineligible_removals().filter(offering_id=offering.pk).order_by()
+    return section_students(offering).filter(status=Student.Status.ACTIVE).exclude(
+        pk__in=removed.values("enrollment__student_id")
+    )
 
 
 def cohorts(semester):
@@ -95,6 +130,31 @@ def cohorts_without_mentor(semester):
         )
     )
     return [c for c in cohorts(semester) if (c[0].pk, c[1], c[2]) not in with_mentor]
+
+
+def left_out(semester):
+    """Active students in no Batch although their Section's Batches are finalised, each with its `offering_id`.
+
+    Nobody is asked about them any more. A student removed with an approved reason is not left out.
+    """
+    finalised = SectionOffering.objects.filter(
+        Q(branch__isnull=True) | Q(branch=OuterRef("branch")),
+        semester=semester,
+        year=OuterRef("current_year"),
+        section=OuterRef("current_section"),
+    ).exclude(formation_status=Formation.OPEN)
+    placed = BatchMember.objects.filter(batch__offering__semester=semester)
+    removed = ineligible_removals().filter(offering__semester=semester).order_by()
+    return (
+        Student.objects.filter(
+            status=Student.Status.ACTIVE,
+            current_semester_no=(F("current_year__year_number") - 1) * SEMESTERS_PER_YEAR + semester.semester_no,
+        )
+        .annotate(offering_id=Subquery(finalised.values("pk")[:1]))
+        .filter(offering_id__isnull=False)
+        .exclude(pk__in=placed.values("enrollment__student"))
+        .exclude(pk__in=removed.values("enrollment__student"))
+    )
 
 
 @transaction.atomic
@@ -326,11 +386,14 @@ def _check_members(offering, enrollment_ids, leader_id, batch=None, *, moving_me
     enrollment_ids = set(enrollment_ids)
     if len(enrollment_ids) < MIN_SIZE:
         raise ActionNotAllowed(f"A Batch needs at least {MIN_SIZE} students (selected {len(enrollment_ids)}).")
-    enrollments = list(offering.enrollments.select_related("student").filter(pk__in=enrollment_ids))
+    removed = ineligible_removals().filter(offering_id=offering.pk, enrollment_id=OuterRef("pk"))
+    enrollments = list(
+        offering.enrollments.select_related("student").filter(pk__in=enrollment_ids).annotate(removed=Exists(removed))
+    )
     if len(enrollments) != len(enrollment_ids):
         raise ActionNotAllowed("Some selected students are not in this Section.")
     for e in enrollments:
-        if e.eligibility != E.ELIGIBLE:
+        if e.eligibility != E.ELIGIBLE or e.removed:
             raise ActionNotAllowed(f"{e.student.roll_number} is not eligible for a Batch.")
         taken = BatchMember.objects.filter(enrollment=e).exclude(batch=batch)
         if moving_member is not None:
@@ -538,7 +601,11 @@ def summary(offering):
         # The overview and reminder job can run before the board has synchronised enrolments.
         eligible = set(cohort_students(offering).values_list("pk", flat=True))
     else:
-        eligible = set(offering.enrollments.filter(eligibility=E.ELIGIBLE).values_list("student_id", flat=True))
+        removed = ineligible_removals().filter(offering_id=offering.pk, enrollment_id=OuterRef("pk"))
+        eligible = set(
+            offering.enrollments.filter(eligibility=E.ELIGIBLE).exclude(Exists(removed))
+            .values_list("student_id", flat=True)
+        )
     assigned = set()
     problems = []
     for member in members:

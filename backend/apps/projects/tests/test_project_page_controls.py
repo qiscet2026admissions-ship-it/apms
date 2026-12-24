@@ -127,11 +127,11 @@ def test_problem_tab_offers_the_whole_draft_while_a_required_part_is_missing(cli
     assert "User 22CS001, your Batch Leader, sends it to the Mentor." in html
 
 
-def test_overview_is_a_summary_not_a_copy_of_the_problem(client, batch, section):
+def test_overview_leaves_the_current_milestone_to_the_card_above(client, batch, section):
     html = _tab(client, section["kumar"], batch.project, "overview")
-    assert "No description yet." in html and "Not defined yet" not in html
+    assert "No approved problem definition yet." in html and "Not defined yet" not in html
     # The current milestone is in the summary card beside the tabs; the Overview does not repeat it.
-    assert "Next review" in html and "Current milestone" not in html
+    assert "Current milestone" not in html
 
 
 def test_project_list_groups_by_section_and_drops_the_mentor_column_for_own_batches(

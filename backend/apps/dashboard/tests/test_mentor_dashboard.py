@@ -52,7 +52,7 @@ def test_batches_are_listed_per_section(client, run):  # noqa: F811
 
 def test_long_task_lists_fold_after_six():
     attention = [{"text": f"Task {n}", "link": "/", "level": "warning"} for n in range(1, 8)]
-    html = render_to_string("dashboard/_attention.html", {"attention": attention, "compact": True})
+    html = render_to_string("dashboard/_attention.html", {"attention": attention})
     visible, folded = html.split('<details class="attention-more">')
     assert '<h2 class="card-title">Tasks</h2>' in visible and "badge" not in visible
     assert "Task 6" in visible and "1 more" in folded and "Task 7" in folded

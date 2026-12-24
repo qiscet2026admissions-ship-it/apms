@@ -103,5 +103,5 @@ def test_admin_dashboard_flags_achievements_waiting_for_verification(client, adm
     services.submit(s.user, dict(DATA), [s])
     client.force_login(admin)
     html = client.get(reverse("dashboard:home")).content.decode()
-    assert "1 achievement is waiting for verification." in html
+    assert "<b>Achievement to verify</b>" in html
     assert f'href="{reverse("achievements:list")}"' in html

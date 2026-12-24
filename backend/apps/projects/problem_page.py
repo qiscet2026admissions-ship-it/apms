@@ -51,6 +51,15 @@ def _read_rows(doc, header_title=""):
     return rows
 
 
+def brief(project):
+    """The approved definition for the Overview tab: filled sections only, the abstract last."""
+    return [
+        {"key": key, "label": LABELS[key], "html": problem.section_html(key, getattr(project, key))}
+        for key in ("description", "objectives", "scope", "abstract")
+        if getattr(project, key)
+    ]
+
+
 def _edit_sections(draft, values, viewer, current):
     """Each section as a writer sees it: the text, who last saved it, the hint and any competing text. Before
     anyone writes, the draft is the approved text (which is how the first save creates it)."""
@@ -293,18 +302,8 @@ def _status(stage, waiting, latest, project, viewer, member, complete, draft, re
     return {"label": "Not defined yet", "tone": "tone-quiet", "meta": ""}
 
 
-def context(request, project, *, bound=None):
-    """Everything the Problem tab needs, as `pd`. `bound` re-shows posted text after a refusal or before approval."""
-    user, params, bound = request.user, request.GET, bound or {}
-    member = is_member(user, project)
-    staff = not member and (is_assigned_mentor(user, project) or user.has_role(roles.ADMIN))
-    may = {
-        "edit": member and can(user, "project.propose", project),
-        "submit": member and can(user, "project.submit_proposal", project),
-        "withdraw": member and can(user, "project.withdraw_proposal", project),
-        "review": can(user, "project.review_proposal", project),
-        "define": can(user, "project.define", project),
-    }
+def standing(project):
+    """Where the definition stands: its stage, the approved text and the records behind it."""
     current = problem.official(project)
     has_official = problem.has_text(current)
     complete = has_official and not problem.missing(current)  # a title alone is not a brief to revise
@@ -318,6 +317,32 @@ def context(request, project, *, bound=None):
         stage = "returned" if returned else "revising" if complete else "draft"
     else:
         stage = "approved" if has_official else "draft"
+    return {
+        "stage": stage,
+        "current": current,
+        "has_official": has_official,
+        "complete": complete,
+        "draft": draft,
+        "waiting": waiting,
+        "latest": latest,
+    }
+
+
+def context(request, project, *, bound=None):
+    """Everything the Problem tab needs, as `pd`. `bound` re-shows posted text after a refusal or before approval."""
+    user, params, bound = request.user, request.GET, bound or {}
+    member = is_member(user, project)
+    staff = not member and (is_assigned_mentor(user, project) or user.has_role(roles.ADMIN))
+    may = {
+        "edit": member and can(user, "project.propose", project),
+        "submit": member and can(user, "project.submit_proposal", project),
+        "withdraw": member and can(user, "project.withdraw_proposal", project),
+        "review": can(user, "project.review_proposal", project),
+        "define": can(user, "project.define", project),
+    }
+    now = standing(project)
+    stage, current, has_official, complete = now["stage"], now["current"], now["has_official"], now["complete"]
+    draft, waiting, latest = now["draft"], now["waiting"], now["latest"]
 
     leader = project.batch.leader
     header_title = project.title or ""

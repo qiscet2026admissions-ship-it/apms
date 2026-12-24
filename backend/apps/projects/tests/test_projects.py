@@ -399,13 +399,14 @@ def test_overview_shows_profile_facts_only_when_set(client, section, project):
     url = reverse("projects:detail", args=[project.pk])
     html = client.get(url).content.decode()
     assert "Plain description" in html and ">Abstract</h3>" not in html
-    assert ">Domain</dt>" not in html and ">Project type</dt>" not in html and ">Technologies</dt>" not in html
+    assert "Profile</h2>" not in html
     project.project_type = "RESEARCH"
     project.abstract = "Short abstract"
     project.save()
     html = client.get(url).content.decode()
-    assert ">Project type</dt>" in html and ">Domain</dt>" not in html
-    assert "Short abstract" in html and "Plain description" not in html
+    assert ">Project type</dt><dd>Research</dd>" in html
+    assert ">Domain</dt>" not in html and ">Technologies</h3>" not in html
+    assert "Short abstract" in html and "Plain description" in html
 
 
 def test_profile_keeps_inactive_current_domain_and_saves_from_problem_tab(client, section, project):

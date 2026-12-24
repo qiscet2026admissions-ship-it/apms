@@ -30,7 +30,7 @@ LOOKS = {
 }
 
 # Updates never opens by itself for these roles: their dashboard leads with the same task list.
-MANUAL_UPDATES = frozenset({HEAD, HOD, MENTOR})
+MANUAL_UPDATES = frozenset({ADMIN, HEAD, HOD, MENTOR})
 
 # The Head's login never mentors, reviews or acts as HoD; a Head who also does that work uses a separate faculty login.
 NOT_WITH_HEAD = frozenset({HOD, MENTOR, REVIEWER})

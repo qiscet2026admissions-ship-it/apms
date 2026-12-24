@@ -8,11 +8,11 @@ from dataclasses import dataclass, field
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 
 from apps.accounts.models import User
 from apps.audit.services import record
-from apps.core import roles
+from apps.core import lockdown, roles
 from apps.core.permissions import ActionNotAllowed, require
 
 from .models import SEMESTERS_PER_YEAR, Branch, Department, Faculty, Section, Student, YearDefinition
@@ -39,6 +39,16 @@ FACULTY_TRANSITIONS = {
 # function here returning a list of open duties; a faculty member can only
 # leave Active when every list is empty (BR-43, BR-44).
 faculty_duty_checks = []
+
+# What a record can lack: the words in the list's filter and the records it keeps. The dashboard counts the same.
+FACULTY_LACKS = {
+    "phone": ("No phone number", Q(user__phone="")),
+    "email": ("No email address", Q(user__email="")),
+}
+STUDENT_LACKS = FACULTY_LACKS | {
+    "photo": ("No photo", Q(photo__isnull=True)),
+    "section": ("No Year or Section", Q(current_year__isnull=True) | Q(current_section__isnull=True)),
+}
 
 
 def final_semester():
@@ -207,6 +217,8 @@ def change_faculty_status(actor, faculty, new_status):
 
 def _sync_sign_in(user, allowed):
     if user.is_active != allowed:
+        if not allowed and lockdown.is_designated(user):
+            raise ActionNotAllowed("This person is the designated Admin for emergency lockdown. Hand that over first.")
         user.is_active = allowed
         user.save(update_fields=["is_active", "updated_at"])
 

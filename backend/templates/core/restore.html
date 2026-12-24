@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Restore backup{% endblock %}
+{% block page_title %}Restore backup{% endblock %}
+{% block content %}
+<div class="card" style="max-width:40rem">
+  <form method="post" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}
+    <div class="card-body">
+      <p>This replaces all data and uploaded files with the backup of <strong>{{ created_at|date:"d M Y H:i" }}</strong>. Everything entered after that is removed, passwords go back to what they were, and everyone is signed out.</p>
+      <p>The current data is backed up first.</p>
+      <table class="table table-sm mb-4" data-no-sno>
+        <thead><tr><th></th><th class="text-end">Backup</th><th class="text-end">Now</th></tr></thead>
+        <tbody>{% for label, then, now in counts %}<tr><th scope="row" class="fw-normal">{{ label }}</th><td class="text-end">{{ then }}</td><td class="text-end">{{ now }}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+      <div class="mb-3">
+        <label class="form-label" for="confirm-name">Type <code class="user-select-all">{{ short_name }}</code></label>
+        <input class="form-control" id="confirm-name" name="name" value="{{ typed }}" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <div>
+        <label class="form-label" for="confirm-password">Your password</label>
+        <input class="form-control" id="confirm-password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+    </div>
+    <div class="card-footer d-flex justify-content-end gap-2">
+      <a class="btn" href="{% url 'core:backups' %}">Cancel</a>
+      <button type="submit" class="btn btn-danger">Restore this backup</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -8,7 +8,9 @@
     {% endif %}
     <div class="small text-secondary">
       {{ row.offering }}
-      {% if row.student and row.batch %} · Batch {{ row.batch.number }}{% elif row.student %} · Unassigned{% endif %}
+      {% if row.student and row.batch %} · Batch {{ row.batch.number }}
+      {% elif row.removal_reason %} · {{ row.removal_reason }}
+      {% elif row.student %} · Unassigned{% endif %}
       {% if row.batch and not row.student %}
         {% if row.batch.project.title %} · {{ row.batch.project.title }}{% endif %}
       {% endif %}

@@ -1,4 +1,4 @@
-<div class="list-group-item p-0 d-flex flex-wrap align-items-center pick-row{% if checked %} is-picked{% endif %}"{% if filterable %} data-student="{{ e.student.roll_number }} {{ e.student.user.full_name|lower }}"{% endif %} data-name="{{ e.student.user.full_name }}">
+<div class="list-group-item p-0 d-flex flex-wrap align-items-center pick-row{% if checked %} is-picked{% endif %}{% if e.student.pk in found %} is-found{% endif %}" id="student-{{ e.student.pk }}"{% if filterable %} data-student="{{ e.student.roll_number }} {{ e.student.user.full_name|lower }}"{% endif %} data-name="{{ e.student.user.full_name }}">
   <label class="pick-name flex-fill d-flex align-items-center gap-2 text-break">
     <input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="members" value="{{ e.pk }}" id="m{{ e.pk }}"{% if checked %} checked{% endif %}>
     <span class="member-roll">{{ e.student.roll_number }}</span>

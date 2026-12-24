@@ -350,7 +350,7 @@ def _locked_members(evaluation):
 
 
 def assessment_members(evaluation):
-    """Students this evaluation marks now: current members, adjusted for an Admin review seat."""
+    """Students this evaluation marks now: current members, adjusted for review seats."""
     from .seats import seat_split
 
     current = list(members(evaluation.batch))
@@ -380,7 +380,7 @@ def score_roster(evaluation, mark_rows=None, absent=None):
     already left back onto a later submission's group score. With no snapshot, a
     leaver counts only when they left after the submission, and a student who
     has come back counts when this evaluation already has their mark or absence.
-    An Admin move can keep a student on this Batch for a review whose session
+    A move can keep a student on this Batch for a review whose session
     has started, or keep them off it when another Batch owns that review.
     """
     from .seats import seat_split

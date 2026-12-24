@@ -108,19 +108,10 @@
 .viz-members > summary::-webkit-details-marker { display: none; }
 .viz-members[open] > summary .disclosure-icon { transform: rotate(90deg); }
 
-/* Admin: the age of the last backup. */
-.viz-age { display: inline-flex; align-items: center; gap: .375rem; }
-.viz-age .ti { font-size: 1.125rem; }
-.viz-age-recent .ti { color: var(--viz-green); }
-.viz-age-stale .ti { color: oklch(from var(--tblr-warning) 0.6 c h); }
-.viz-age-neutral .ti { color: var(--tblr-secondary); }
-
-/* Stat tile meter. */
-.stat-meter { margin-top: .5rem; }
-.stat-meter-text { font-size: .8125rem; color: var(--tblr-secondary); margin-top: .25rem; }
-
 @media (forced-colors: active) {
-  .viz-bar > span, .viz-step > span, .viz-meter > span, .viz-track-mark, .viz-key { forced-color-adjust: none; }
+  .viz-bar > span, .viz-step > span, .viz-meter > span, .viz-track-mark, .viz-key,
+  .adm-n, .adm-cell, .adm-legend i, .adm-bar, .adm-bar i, .adm-mix i, .adm-key i, .adm-weeks i { forced-color-adjust: none; }
+  .adm-n { background: var(--state); }  /* a row loses the strip behind its number here */
 }
 
 /* Mentor: Sections are disclosure rows inside one card. */
@@ -188,25 +179,233 @@
   .viz-review > .small { grid-column: 2 / -1; }
 }
 
-/* Head: every Section as a tile. Colour is the worst state; the tile also names its Section and its link says the state. */
-.sgrid-year { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem 1rem; padding: .75rem 0; }
-.sgrid-year + .sgrid-year { border-top: var(--tblr-border-width) solid var(--tblr-border-color); }
-.sgrid-year-label { flex: 0 0 4.5rem; margin: 1.375rem 0 0; font-size: .8125rem; font-weight: var(--tblr-font-weight-medium); }
-.sgrid-branches { display: flex; flex-wrap: wrap; gap: .75rem 1rem; flex: 1 1 0; min-width: 0; margin: 0; padding: 0; list-style: none; }
-.sgrid-branch { display: flex; flex-direction: column; gap: .25rem; }
-.sgrid-code { font-size: .75rem; color: var(--tblr-secondary); }
-.sgrid-cells { display: flex; gap: 3px; }
-.sgrid-cell { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 4px; font-size: .625rem; font-weight: var(--tblr-font-weight-bold); color: #fff; text-decoration: none; }
-.sgrid-cell:hover { text-decoration: none; filter: brightness(.9); }
-.sgrid-cell.is-selected { outline: 2px solid var(--tblr-body-color); outline-offset: 2px; }
-.sgrid-overdue { background: var(--viz-red); }
-.sgrid-blocked { background: var(--tblr-body-color); }  /* blocked reads apart from overdue by darkness as well as hue */
-.sgrid-on { background: var(--viz-blue); }
-.sgrid-done { background: var(--viz-green); }
-.sgrid-empty { background: var(--viz-track); color: var(--tblr-body-color); }
-#sections-grid .card-header { flex-wrap: wrap; row-gap: .5rem; }
+/* Admin dashboard (templates/dashboard/admin.html): what is stuck leads, then the blocks by how often they are used.
+   Navy headers, solid status colours with the number on them, compact rows, as on the Section page. */
+.page-adm {
+  --adm-ink: oklch(from var(--role, #64748b) 0.3 0.09 h);
+  --adm-hover: oklch(from var(--role, #64748b) 0.965 0.02 h);
+  --adm-line: var(--tblr-border-color);
+  --adm-gold: #f6c667;
+}
+body.role-admin .page-adm .page-header { margin-block: .625rem 0; }
+.page-adm .page-body { margin-top: .5rem; margin-bottom: .75rem; }
+.page-adm .page-body .alert { margin-bottom: .75rem; }
+.adm { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; font-size: .8125rem; line-height: 1.35; }
+/* Blocks that share a line: a missing one leaves its space to its neighbour, and a narrow screen stacks them. */
+.adm-row { display: flex; flex-wrap: wrap; gap: .75rem; }
+.adm-row > .adm-box { flex: 1 1 30rem; }
+.adm-box { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--adm-ink); border-radius: 8px; background: #fff; }
+.adm-box > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .125rem 1.25rem; min-height: 2.25rem; padding: .375rem .75rem; color: #fff; background: var(--adm-ink); }
+.adm-box > header h2 { margin: 0; font-family: "Bricolage Grotesque", var(--tblr-font-sans-serif); font-size: 1rem; font-weight: 600; line-height: 1.3; color: inherit; }
+.adm-box ul { margin: 0; padding: 0; list-style: none; }
+.adm-none { padding: .75rem; color: var(--tblr-secondary); }
+.adm-links { display: flex; flex-wrap: wrap; gap: .125rem .875rem; }
+.adm-link { color: var(--adm-gold); font-weight: 600; text-decoration: underline; text-underline-offset: .15em; }
+.adm-link:hover { color: #fff; }
+.adm-box :is(a, button):focus-visible { outline: 2px solid var(--adm-ink); outline-offset: 2px; }
+.adm-box > header :is(a, button):focus-visible { outline-color: var(--adm-gold); }
+
+/* Red holds up a Section, amber waits without blocking one, green is done. Red tiles also have a cut corner, because
+   red and green look alike to some colour-blind readers. */
+.adm .is-bad { --state: var(--apm-danger-solid); --state-ink: #fff; }
+.adm .is-wait { --state: #f5a524; --state-ink: #2b1d00; }
+.adm .is-good { --state: var(--apm-success-solid); --state-ink: #fff; }
+
+/* What is stuck: the count on its status colour, what it counts, the way to clear it. The whole row is the link; where
+   the Mentors can be reminded, that button takes the place of the link's own. */
+.adm-task { --count: 3.5rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; background: linear-gradient(90deg, var(--state) var(--count), transparent var(--count)); }
+.adm-task > :only-child { grid-column: 1 / -1; }
+.adm-task + .adm-task { border-top: 1px solid var(--adm-line); }
+.adm-task-link { display: grid; grid-template-columns: var(--count) minmax(0, 1fr) auto; align-items: center; column-gap: .75rem; width: 100%; min-height: 2.875rem; padding: 0 .625rem 0 0; border: 0; font: inherit; text-align: left; color: inherit; background: none; }
+:is(a, button).adm-task-link:hover { color: inherit; text-decoration: none; background: linear-gradient(90deg, transparent var(--count), var(--adm-hover) var(--count)); }
+.adm-box .adm-task-link:focus-visible { outline-offset: -2px; }
+.adm-n { align-self: stretch; display: grid; place-items: center; font-family: "Bricolage Grotesque", var(--tblr-font-sans-serif); font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--state-ink); }
+.adm-task + .adm-task .adm-n { box-shadow: inset 0 1px 0 rgb(255 255 255 / .55); }
+.adm-what { padding-block: .3125rem; }
+.adm-what b { font-size: .875rem; font-weight: 600; color: var(--adm-ink); }
+.adm-what small { display: block; font-size: .75rem; color: var(--tblr-secondary); }
+.adm-task .btn { min-width: 5.25rem; font-weight: 600; color: var(--adm-ink); }
+.adm-task-link:hover .btn { border-color: var(--adm-ink); }
+.has-remind .adm-what b { text-decoration: underline; text-decoration-color: rgb(from var(--adm-ink) r g b / .4); text-underline-offset: .2em; }
+.has-remind .adm-task-link:hover b { text-decoration-color: currentColor; }
+.adm-remind { display: grid; align-content: center; padding-right: .625rem; }
+
+/* People: find someone and open the fix for their record; before a search, how many students have signed in. */
+.adm-find { padding: .625rem .75rem; }
+.adm-find .form-control { min-height: 2.25rem; border-color: var(--adm-ink); font-size: .875rem; }
+.adm-find .form-control::placeholder { font-size: .8125rem; }
+.adm-status { margin: 0; padding: 0 .75rem .75rem; }
+/* A bar per row, the whole row a link: who has signed in, types of project, kinds of achievement. */
+.adm-bars { --text: 3.75rem; --count: 6.25rem; }
+.adm-box > header + .adm-bars, .adm-bars + .adm-bars { --text: 9rem; --count: 3rem; padding-top: .5rem; }
+.adm-box h3 { margin: 0; padding: 0 .75rem .125rem; font-size: .75rem; font-weight: 600; color: var(--tblr-secondary); }
+.adm-box > header + h3 { padding-top: .5rem; }
+.adm-bars ul { display: grid; gap: .1875rem; padding-block: .125rem .375rem; }
+.adm-rest { display: inline-block; padding: 0 .75rem .5rem; }
+.adm-bar-link { display: grid; grid-template-columns: var(--text) minmax(0, 1fr) var(--count); align-items: center; gap: .625rem; min-height: 1.75rem; padding: 0 .75rem; color: var(--adm-ink); text-decoration: none; font-variant-numeric: tabular-nums; }
+.adm-bar-link:hover { background: var(--adm-hover); }
+.adm-box .adm-bar-link:focus-visible { outline-offset: -2px; }
+.adm-bar-link b { font-weight: 600; }
+.adm-bar-link > span:last-child { text-align: right; white-space: nowrap; }
+.adm-bar { height: .5rem; border-radius: 4px; overflow: hidden; background: oklch(from var(--role, #64748b) 0.9 0.04 h); }
+.adm-bar.is-plain { background: none; }
+.adm-bar i { display: block; height: 100%; min-width: 3px; border-radius: 4px; background: var(--tblr-primary); }
+.adm-found > li { padding: .4375rem .75rem; border-top: 1px solid var(--adm-line); }
+.adm-found-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; }
+.adm-found-name b { font-size: .875rem; color: var(--adm-ink); }
+.adm-found small { font-size: .75rem; color: var(--tblr-secondary); }
+.adm-found-name small { margin-left: auto; }
+.adm-found .adm-links { gap: .125rem .75rem; margin-top: .125rem; font-size: .75rem; }
+.adm-fix { font-weight: 600; color: var(--tblr-link-color); text-decoration: underline; text-underline-offset: .15em; }
+.adm-found-all { display: block; padding: .5rem .75rem; border-top: 1px solid var(--adm-line); }
+
+.adm-log > li:not(.adm-none) { display: grid; grid-template-columns: 11rem minmax(0, 1fr) auto; align-items: center; column-gap: .75rem; min-height: 1.875rem; padding: .125rem .75rem; }
+.adm-log > li + li { border-top: 1px solid var(--adm-line); }
+.adm-log b { font-weight: 600; color: var(--adm-ink); }
+.adm-log time { color: var(--tblr-secondary); font-variant-numeric: tabular-nums; }
+
+/* Who holds each post: the post, then a line per person with phone and last sign-in, or the link that fills it. */
+.adm-posts { flex: 1; display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-content: start; margin: 0; }
+.adm-posts > * { margin: 0; padding: .4375rem .75rem; }
+.adm-posts > dt { padding-right: 0; font-weight: 600; color: var(--adm-ink); }
+.adm-posts > dd ~ :is(dt, dd) { border-top: 1px solid var(--adm-line); }
+.adm-holder { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 8rem; column-gap: .75rem; align-items: baseline; }
+.adm-holder + .adm-holder, .adm-holder + .adm-codes { margin-top: .375rem; }
+.adm-holder small { font-size: .75rem; text-align: right; color: var(--tblr-secondary); }
+.adm-phone { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.adm-codes { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; }
+.adm-codes .adm-fix, .adm-table td .adm-fix { display: inline-block; min-width: 1.5rem; padding-block: .1875rem; }
+
+.adm-row > .adm-offices { flex-grow: 3; }
+.adm-row > .adm-missing { flex-basis: 20rem; }
+.adm-thirds > .adm-box { flex-basis: 17rem; }
+.adm-table { width: 100%; font-variant-numeric: tabular-nums; }
+.adm-table :is(td, th) { padding: .25rem .75rem; text-align: right; }
+.adm-table :is(td, th) + :is(td, th) { padding-left: 0; }
+.adm-table thead :is(td, th) { padding-block: .3125rem; font-size: .75rem; font-weight: 600; color: var(--tblr-secondary); }
+.adm-table th[scope="row"] { text-align: left; font-weight: 600; color: var(--adm-ink); }
+.adm-table tbody tr { height: 2rem; border-top: 1px solid var(--adm-line); }
+
+/* Sections: a tile each, by Year and branch, in its status colour; the legend carries the counts. */
+.adm-legend { display: flex; flex-wrap: wrap; gap: .125rem 1.125rem; margin-right: auto; }
+.adm-legend a { display: inline-flex; align-items: center; gap: .375rem; color: #fff; text-decoration: none; }
+.adm-legend a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.adm-legend i { width: .875rem; height: .875rem; border-radius: 3px; background: var(--state); }
+.adm-legend .is-bad i { background: linear-gradient(225deg, var(--adm-ink) 0 .25rem, var(--state) .28rem); }
+.adm-legend b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.adm-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .5rem 1rem; padding: .5rem .75rem; }
+.adm-year { align-self: start; width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.adm-year :is(td, th) { padding: .125rem 0 .125rem .375rem; vertical-align: middle; }
+.adm-year :is(td, th):first-child { padding-left: 0; }
+.adm-year :is(td, th):last-child { text-align: right; }
+.adm-year col:first-child { width: 2.5rem; }
+.adm-year col:nth-child(3) { width: 7rem; }
+.adm-year col:last-child { width: 3.5rem; }
+.adm-year thead th { padding-bottom: .25rem; font-size: .6875rem; font-weight: 600; color: var(--tblr-secondary); }
+.adm-year thead th:first-child { font-size: .875rem; font-weight: 700; color: var(--adm-ink); }
+.adm-year tbody tr { border-top: 1px solid var(--adm-line); }
+.adm-year tbody th { font-size: .75rem; font-weight: 600; color: var(--adm-ink); }
+.adm-year td:last-child a { display: inline-flex; justify-content: flex-end; min-width: 1.5rem; color: inherit; text-decoration: underline; text-decoration-color: rgb(from currentColor r g b / .35); text-underline-offset: .2em; }
+/* Titles and the milestone bar are one link to the Batches they describe; their headings follow the same two columns. */
+.adm-stand { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: .375rem; align-items: center; color: inherit; }
+a.adm-stand { min-height: 1.5rem; }
+a.adm-stand > span:first-child { text-decoration: underline; text-decoration-color: rgb(from currentColor r g b / .35); text-underline-offset: .2em; }
+.adm-mix { display: flex; gap: 2px; height: .5rem; }
+.adm-mix i { flex: 1 1 0; min-width: 3px; background: var(--state); }
+/* Red is striped: beside green it is told apart without its colour, as the cut corner does on the tiles. */
+.adm-mix i.is-bad, .adm-key .is-bad i { background: repeating-linear-gradient(135deg, var(--state) 0 3px, #fff 3px 4.25px); }
+.adm .is-none { --state: oklch(from var(--role, #64748b) 0.86 0.03 h); }
+.adm-mix i:first-child { border-start-start-radius: 4px; border-end-start-radius: 4px; }
+.adm-mix i:last-child { border-start-end-radius: 4px; border-end-end-radius: 4px; }
+.adm-key { display: flex; flex-wrap: wrap; gap: .125rem 1rem; margin: 0; padding: .375rem .75rem; border-top: 1px solid var(--adm-line); font-size: .75rem; color: var(--tblr-secondary); }
+.adm-key span { display: inline-flex; align-items: center; gap: .375rem; }
+.adm-key i { width: .875rem; height: .5rem; border-radius: 4px; background: var(--state); }
+.adm-cells { display: flex; flex-wrap: wrap; gap: 2px; }
+.adm-cell { display: grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 1px; border-radius: 4px; font-size: .6875rem; font-weight: 700; letter-spacing: -.02em; color: var(--state-ink); background: var(--state); text-decoration: none; }
+.adm-cell.is-bad { background: linear-gradient(225deg, #fff 0 .3125rem, var(--state) .34rem); }
+.adm-cell:hover { color: var(--state-ink); text-decoration: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--adm-ink); }
+/* Mentors: who to act on first. Never signed in while holding Batches stands out in the status red. */
+.adm-mentor { display: grid; grid-template: "name seen holds waits acts" auto / minmax(0, 1.2fr) 7.5rem 10rem minmax(0, 1.4fr) 12.5rem; align-items: center; column-gap: 1rem; min-height: 2.375rem; padding: .1875rem .75rem; }
+.adm-mentor { scroll-margin-top: 5rem; }  /* after Remind the page returns to this row */
+.adm-mentor-name { grid-area: name; }
+.adm-mentor-seen { grid-area: seen; }
+.adm-mentor-holds { grid-area: holds; }
+.adm-mentor-waits { grid-area: waits; }
+.adm-mentor-acts { grid-area: acts; }
+.adm-mentor + .adm-mentor, .adm-mentors details, .adm-mentors details[open] > ul { border-top: 1px solid var(--adm-line); }
+.adm-mentor-name { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .75rem; }
+.adm-mentor-name b { font-weight: 600; color: var(--adm-ink); }
+.adm-mentor.is-bad .adm-mentor-seen { font-weight: 600; color: var(--apm-danger-solid); }
+.adm-mentor-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .125rem .875rem; }
+.adm-mentor-acts small { font-size: .75rem; color: var(--tblr-secondary); }
+.adm-mentors summary { padding: .5rem .75rem; font-weight: 600; color: var(--tblr-link-color); cursor: pointer; }
+
+.adm-steps { table-layout: fixed; }
+.adm-steps thead th { text-align: left; }
+.adm-steps thead th:first-child { width: 40%; }
+.adm-steps th[scope="row"] small { display: block; font-size: .75rem; font-weight: 400; color: var(--tblr-secondary); }
+.adm-steps td { text-align: left; }
+.adm-milestones .adm-key { border-top: 1px solid var(--adm-line); margin-top: auto; }
+
+.adm-dates > li { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) auto; align-items: center; column-gap: .75rem; padding: .375rem .75rem; }
+.adm-dates > li + li { border-top: 1px solid var(--adm-line); }
+.adm-dates b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--adm-ink); }
+.adm-dates span { color: var(--tblr-secondary); }
+
+.adm-figures { display: flex; flex-wrap: wrap; align-items: baseline; gap: .125rem 1rem; margin: 0; padding: 0 .75rem .625rem; color: var(--tblr-secondary); }
+.adm-figures b { font-family: "Bricolage Grotesque", var(--tblr-font-sans-serif); font-size: 1.125rem; font-weight: 700; color: var(--adm-ink); }
+.adm-weeks { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; min-height: 6.5rem; margin: 0; padding: .25rem .75rem .5rem; list-style: none; text-align: center; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.adm-weeks li { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; }
+.adm-weeks b { align-self: end; font-weight: 600; color: var(--adm-ink); }
+.adm-weeks i { align-self: end; width: 1.5rem; min-height: 1px; border-radius: 4px 4px 0 0; background: var(--tblr-primary); }
+.adm-weeks span { width: 100%; padding-top: .1875rem; border-top: 1px solid var(--adm-line); color: var(--tblr-secondary); }
+
+.page-adm ~ .tooltip { --tblr-tooltip-max-width: 20rem; }
+.page-adm ~ .tooltip .tooltip-inner { white-space: pre-line; }
+
+@media (min-width: 1600px) {
+  .adm-cell { min-width: 1.75rem; height: 1.75rem; font-size: .75rem; }
+}
+@media (max-width: 1199.98px) {
+  .adm-mentor { grid-template: "name holds acts" auto "seen waits acts" auto / minmax(0, 1fr) minmax(0, 1.2fr) auto; row-gap: .125rem; padding-block: .375rem; }
+}
 @media (max-width: 575.98px) {
-  .sgrid-year-label { flex-basis: 100%; margin-top: 0; }
+  .adm, .adm-row { gap: .625rem; }
+  .adm-task { grid-template-columns: minmax(0, 1fr); }
+  .adm-remind { justify-content: start; padding: 0 .625rem .5rem calc(var(--count) + .75rem); }
+  .adm-remind .btn { min-height: 2.5rem; }
+  .adm-log > li:not(.adm-none) { grid-template-columns: minmax(0, 1fr) auto; padding-block: .3125rem; }
+  .adm-log time { grid-area: 1 / 2; }
+  .adm-cell { min-width: 2.25rem; height: 2.25rem; font-size: .8125rem; }
+  .adm-cells { gap: 4px; }
+  .adm-posts { grid-template-columns: minmax(0, 1fr); }
+  .adm-posts > dt { padding-bottom: 0; }
+  .adm-posts > dd { padding-top: 0; }
+  .adm-posts > dd ~ dd { border-top: 0; }
+  .adm-holder { grid-template-columns: minmax(0, 1fr) auto; }
+  .adm-holder .adm-phone { grid-area: 1 / 2 / 3; }
+  .adm-holder small { grid-column: 1; text-align: left; }
+  .adm-mentor { grid-template: "name name" auto "seen holds" auto "waits waits" auto "acts acts" auto / auto minmax(0, 1fr); row-gap: 0; }
+  .adm-mentor-acts { justify-content: flex-start; }
+  .adm-steps .adm-stand { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
+  .adm-task-link { min-height: 3.25rem; }
+  .adm-bar-link { min-height: 2.5rem; }
+  /* Room for a fingertip: each link takes its own height, so none reaches into the next. */
+  .adm-box > header { padding-block: .125rem; }
+  .adm-box > header h2 { padding-block: .375rem; }
+  .adm-sections > header { padding-block: .375rem; }
+  .adm-box .adm-link { padding-block: .8125rem; }
+  .adm-legend a { min-height: 2.25rem; }
+  .adm-found .adm-links { gap: 0 1.125rem; margin-top: 0; font-size: .8125rem; }
+  .adm-found .adm-fix { display: inline-block; min-width: 1.5rem; padding-block: .625rem; }
+  .adm-found small .adm-fix { padding-block: .375rem; }
+  .adm-found-all { padding-block: .8125rem; }
+  .adm-phone, .adm-dates a, :is(.adm-posts, .adm-mentor, .adm-table, .adm-year) a:not(.adm-cell, .adm-stand), .adm-rest { display: inline-flex; align-items: center; min-height: 2.25rem; }
+  .adm :is(.adm-holder > span, .adm-mentor-holds, .adm-mentor-waits) a { min-height: 1.75rem; }
+  :is(.adm-codes, .adm-table td) .adm-fix { justify-content: center; min-width: 2.25rem; padding-block: 0; }
+  .adm-table td .adm-fix { justify-content: flex-end; }
+  a.adm-stand, .adm-mentor .btn { min-height: 2.25rem; }
+  .adm-mentors summary { padding-block: .625rem; }
 }
 
 /* Head dashboard: the Section header and the next review sit on one deep indigo band (the Head's purple, darkened);

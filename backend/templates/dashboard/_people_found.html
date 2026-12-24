@@ -1,0 +1,11 @@
+{% load apms %}{# What "Find a person" on the Admin dashboard shows; find-person.js puts it in place and reads data-status out. #}
+<ul class="adm-found" data-status="{% if total %}{{ total }} {{ total|pluralize:"person,people" }} found{% else %}No one found.{% endif %}">
+  {% for p in rows %}
+  <li>
+    <div class="adm-found-name"><b>{{ p.name }}</b><span>{{ p.login_id }}</span>{% if p.status %}{% status_badge p.status %}{% endif %}<small>{{ p.signed_in }}</small></div>
+    <small>{{ p.place }}{% if p.batch %} · <a class="adm-fix" href="{{ p.batch.url }}">Batch {{ p.batch.number }}</a>{% if p.batch.left_in %} of {{ p.batch.left_in }}{% endif %}{% elif p.no_batch %} · No Batch{% endif %}</small>
+    <div class="adm-links" role="group" aria-label="{{ p.name }}">{% for a in p.actions %}<a class="adm-fix" href="{{ a.url }}">{{ a.label }}</a>{% endfor %}</div>
+  </li>
+  {% endfor %}
+</ul>
+{% if total > rows|length %}<a class="adm-fix adm-found-all" href="{% url 'accounts:user_list' %}?role=all&amp;q={{ query|urlencode:'' }}">See all {{ total }} in All Users</a>{% endif %}

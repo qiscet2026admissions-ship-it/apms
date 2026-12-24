@@ -1,3 +1,3 @@
-{# Remove, or the request already waiting. members.js turns the plain link into a one-click choice of reason. #}
-{% if enrollment.waiting %}<span class="member-waiting">{% if enrollment.waiting.kind == 'REMOVE' %}Removal{% else %}Move{% endif %} waiting</span>
+{# Remove, or the request already waiting; on the Mentor's own rows _member_actions.html names it. members.js turns the plain link into a one-click choice of reason. #}
+{% if enrollment.waiting %}{% if not batch.is_mine %}<span class="member-waiting">{% if enrollment.waiting.kind == 'REMOVE' %}Removal{% else %}Move{% endif %} waiting</span>{% endif %}
 {% elif enrollment.remove_url %}<a class="btn btn-sm member-act" href="{{ enrollment.remove_url }}"{% if enrollment.quick_remove %} data-remove="{{ enrollment.pk }}" data-name="{{ enrollment.student.user.full_name }}" data-batch="{{ batch.number }}"{% endif %}>Remove<span class="visually-hidden"> {{ enrollment.student.user.full_name }}</span></a>{% endif %}

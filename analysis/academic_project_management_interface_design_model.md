@@ -220,34 +220,76 @@ Text labels must always accompany colour so status is not communicated by colour
 
 # 9. Admin Dashboard
 
-The Admin dashboard should focus on administration rather than academic monitoring.
+One long page that scrolls. It leads with work that is stuck, then shows the rest by how often it is used. Each item takes little space.
 
-### Summary Cards
+A number opens a list that holds the same number. The same count is not shown twice. A block without data is left out. On a phone the blocks keep their order, one under the other.
+
+### Heading
 
 ```text
-Total Students
-Total Faculty
 Active Students
 Active Faculty
-Departments
-Branches
-Current Academic Year
-System Users
+Sections
+Batches
+Project Titles
+People Signed In within 7 Days
+Last Backup
 ```
 
-### Quick Actions
+### Waiting for Admin or the Head
+
+One row per problem, only while it exists, with the button that clears it. Red stops someone's work. Amber waits without stopping it.
 
 ```text
-Create User
-Bulk Import Students
-Bulk Import Faculty
-Manage Departments
-Manage Branches
-Manage Sections
-Promote Students
-Reset Password
-Assign Head of Projects
-View Audit Log
+No Head of Projects, No Active Semester, Missing Semester Set-up
+Sections with Incomplete Set-up
+Students without a Batch
+Sections to Prepare for a Review, and What They Lack
+Batches without All Their Marks after the Deadline
+Results Ready to Release
+Unresolved Milestone or TRL Issues without a Date or Past It
+Student Records a Mentor Asked Admin to Check
+Batch Change Requests
+Requests to Reopen Batches
+Achievements to Verify
+Branches without an HoD
+Years without a Coordinator
+New Feedback Reports
+No Backup for 7 Days
+```
+
+### Stuck, and Nobody Reported It
+
+APMS finds these itself.
+
+```text
+People Who Could Not Sign In
+Faculty Who Have Never Signed In
+Batches That Cannot Send a Project Title
+Batches Waiting for Their Mentor's Decision
+Project Titles Waiting for a Mentor
+Batches That Sent Nothing by the Deadline
+Sections Whose Mentors Have Not Finalised Their Batches
+Students in No Batch of a Finalised Section
+Page Errors in the Last 3 Days
+Automatic Jobs Stopped
+Little Disk Space Left
+```
+
+### The Other Blocks, in This Order
+
+```text
+People: Find a Person, Add Student, Add Faculty, Import, Who Has Signed In
+Recent Changes: the Last 8 Changes to People's Records
+HoDs and Coordinators: Name, Phone, Last Sign-in, and a Link to Fill an Empty Post
+Missing from Records: Phone, Email, Photo, Year or Section
+Sections: One Tile per Section; Titles, Milestone and Sign-ins per Branch
+Mentors: What Waits for Each and since When, Remind, Replace
+Projects and Achievements, by Type
+Milestones: Approved, Waiting and Late, by Year
+Reviews: Sections Scheduled, Sessions, Marks, Results
+Coming Up: the Next Six Dates
+Project Hours: the Last 7 Days and the Last 6 Weeks
 ```
 
 ### Main Navigation

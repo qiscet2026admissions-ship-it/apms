@@ -1,8 +1,7 @@
-"""Which Batch assesses a student for one review after an Admin move.
+"""Which Batch assesses a student for one review after a move.
 
 A row exists only when that Batch is no longer the student's current Batch.
-Mentor transfers do not create rows. A later move keeps a row whose session
-had already started.
+A later move keeps a row whose session had already started.
 """
 
 from django.db.models import Q
@@ -141,7 +140,7 @@ def personal_released(member, current_batch):
 
 
 def student_next_session(project, user):
-    """The next session this student attends. An Admin move can leave a review on the previous Batch."""
+    """The next session this student attends. A move can leave a review on the previous Batch."""
     member = BatchMember.objects.filter(batch=project.batch, enrollment__student__user=user).first()
     if member is None:
         return None

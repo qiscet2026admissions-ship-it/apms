@@ -6,10 +6,10 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
 
 from apps.academics.models import Branch, Faculty, Section, Student, YearDefinition
 from apps.core import roles
+from apps.core.navigation import safe_next
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.dashboard.services import active_semester
 from apps.projects.models import Project
@@ -189,12 +189,6 @@ def edit(request, pk):
     return _form_page(request, achievement, achievement.project)
 
 
-def _safe_next(request):
-    target = request.POST.get("next") or request.GET.get("next") or ""
-    ok = url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure())
-    return target if ok else ""
-
-
 def _detail_context(request, achievement, result_form=None):
     user = request.user
     role = roles.current_role(request)
@@ -218,7 +212,7 @@ def _detail_context(request, achievement, result_form=None):
         back_url, back_label = "", ""
     return {
         "a": achievement,
-        "next": _safe_next(request),
+        "next": safe_next(request),
         "can_verify": can(user, "achievement.verify", achievement),
         "can_reopen": can(user, "achievement.reopen", achievement),
         "can_edit": can_edit,
@@ -301,7 +295,7 @@ def detail(request, pk):
                 return redirect("achievements:list")
         except ActionNotAllowed as exc:
             messages.error(request, exc.reason)
-        return redirect(_safe_next(request) or reverse("achievements:detail", args=[pk]))
+        return redirect(safe_next(request) or reverse("achievements:detail", args=[pk]))
     return render(request, "achievements/detail.html", _detail_context(request, achievement))
 
 

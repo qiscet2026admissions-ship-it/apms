@@ -3,6 +3,7 @@
 import pytest
 from django.urls import reverse
 
+from apps.academics import services as academics
 from apps.academics.models import Student
 from apps.batches import changes, services
 from apps.batches.models import BatchChangeRequest, BatchConfirmation, StudentEnrollment
@@ -47,6 +48,11 @@ def test_removal_waits_for_approval_and_keeps_the_college_record(client, finalis
     student = Student.objects.get(roll_number="22CS002")
     assert student.status == "ACTIVE"
     assert student.enrollments.get(offering=w["o"]).eligibility == "INELIGIBLE"
+    board = client.get(reverse("batches:board", args=[w["o"].pk]), {"student": student.roll_number})
+    assert board.context["open_pane"] == "not-eligible"
+    html = board.content.decode().split('data-pane-id="not-eligible"', 1)[1].split("</ul>", 1)[0]
+    assert student.roll_number in html and "Detained" in html
+    assert student.pk not in {row["student"].pk for row in board.context["add_rows"]}
 
 
 def test_a_missing_student_is_added_after_approval(client, finalised, make_user):
@@ -96,9 +102,11 @@ def test_find_says_where_a_missing_student_is(client, finalised, make_student, m
 
 def test_declining_changes_nothing(finalised):
     w = finalised
-    change = changes.request_removal(w["kumar"], w["b1"], _id(w, "22CS002"), "OTHER", "Moved college")
+    enrollment = w["o"].enrollments.get(student__roll_number="22CS002")
+    change = changes.request_removal(w["kumar"], w["b1"], enrollment.pk, "DETAINED")
     changes.decide_change(w["head"], change, approve=False)
-    assert len(_rolls(w["b1"])) == 3
+    enrollment.refresh_from_db()
+    assert "22CS002" in _rolls(w["b1"]) and enrollment.eligibility == "ELIGIBLE"
 
 
 def test_removal_rules(finalised):
@@ -142,7 +150,7 @@ def test_a_mentor_asks_for_a_student_and_their_mentor_decides(client, finalised)
     w = finalised
     page = _act(client, w, w["kumar"], "22CS005")
     assert "Transfer requested." in page.content.decode()
-    assert page.context["pending_requests"][0]["waiting_for"] == w["menon"].full_name
+    assert page.context["request_page"].object_list[0]["waiting_for"] == w["menon"].full_name
     change = BatchChangeRequest.objects.get(kind="TRANSFER")
     assert not can(w["kumar"], "batch.decide_change", change) and can(w["kumar"], "batch.withdraw_change", change)
     assert Notification.objects.filter(user=w["menon"], title="Student transfer needs your decision").exists()
@@ -187,7 +195,7 @@ def test_the_head_moves_a_found_student_at_once(client, finalised):
     w = finalised
     page = _act(client, w, w["head"], "22CS005")
     assert "Student moved to Batch 1." in page.content.decode() and "22CS005" in _rolls(w["b1"])
-    assert f"Done by {w['head'].full_name}" in page.content.decode()
+    assert BatchChangeRequest.objects.get().decided_by == w["head"]
 
 
 def test_a_record_problem_goes_to_admin_once_a_day(client, finalised, make_student, make_user):
@@ -214,7 +222,8 @@ def test_head_and_admin_change_members_at_once(client, finalised, make_user, rol
     client.post(add, {"student": w["late"].pk, "reason": "Missed at formation"})
     page = client.post(remove, {"student": _id(w, "22CS002"), "cause": "WRONG_BATCH"}, follow=True)
     assert _rolls(w["b1"]) == ["22CS001", "22CS003", "22CS077"]
-    assert f"Done by {user.full_name}" in page.content.decode() and not page.context["pending_requests"]
+    assert "Student removed." in page.content.decode()
+    assert {change.decided_by for change in BatchChangeRequest.objects.all()} == {user}
     assert Notification.objects.filter(user=w["kumar"], title="Student removal approved").exists()
     # A student put in the wrong Batch still needs one.
     assert StudentEnrollment.objects.get(pk=_id(w, "22CS002")).eligibility == "ELIGIBLE"
@@ -231,3 +240,52 @@ def test_while_formation_is_open_the_mentor_edits_and_the_head_can_act(client, s
     changes.request_addition(head, batch, student.pk, "Left out")
     assert batch.members.count() == 4
     assert not offering.confirmations.filter(confirmed=True).exists()
+
+
+def test_discontinued_removal_stays_out_of_unassigned_during_formation(client, section, batch, make_user):
+    offering = section["offering"]
+    enrollment = offering.enrollments.get(student__roll_number="22CS002")
+    student = enrollment.student
+    admin = make_user(roles=[roles.ADMIN])
+    client.force_login(admin)
+    index = reverse("batches:formation")
+    unassigned_before = client.get(index).context["year_totals"]["unassigned"]
+    remove = reverse("batches:remove_student", args=[batch.pk])
+    client.post(remove, {"student": enrollment.pk, "cause": "DISCONTINUED"})
+    assert "22CS002" not in _rolls(batch)
+    student.refresh_from_db()
+    assert student.status == "ACTIVE" and student.user.is_active
+
+    # Older board visits could reset the enrolment to Eligible after the removal.
+    offering.enrollments.filter(pk=enrollment.pk).update(eligibility="ELIGIBLE")
+    page = client.get(index, {"open": offering.year_id, "focus": "unassigned", "q": student.roll_number})
+    assert page.context["year_totals"]["unassigned"] == unassigned_before
+    assert student.pk not in {row["student"].pk for row in page.context["selection_rows"]}
+    hit = next(row for row in page.context["search_results"] if row.get("student") == student)
+    assert hit["removal_reason"] == "Discontinued"
+    assert [action["label"] for action in hit["actions"]] == ["Open"]
+
+    board = client.get(hit["actions"][0]["href"])
+    assert board.context["open_pane"] == "not-eligible"
+    html = board.content.decode().split('data-pane-id="not-eligible"', 1)[1].split("</ul>", 1)[0]
+    assert student.roll_number in html and "Discontinued" in html
+    enrollment.refresh_from_db()
+    assert enrollment.eligibility == "INELIGIBLE"
+    with pytest.raises(ActionNotAllowed, match="not eligible"):
+        services.allocate_unassigned(admin, batch, [enrollment.pk])
+    with pytest.raises(ActionNotAllowed):
+        changes.request_addition(admin, batch, student.pk, "Add again")
+
+
+def test_reactivated_student_can_rejoin_after_a_detained_removal(section, batch, make_user):
+    offering = section["offering"]
+    enrollment = offering.enrollments.get(student__roll_number="22CS002")
+    student = enrollment.student
+    admin = make_user(roles=[roles.ADMIN])
+    changes.request_removal(admin, batch, enrollment.pk, "DETAINED")
+    academics.change_student_status(admin, student, "DETAINED")
+    academics.change_student_status(admin, student, "ACTIVE")
+
+    assert changes.students_without_batch(offering).filter(pk=student.pk).exists()
+    changes.request_addition(admin, batch, student.pk, "Reactivated")
+    assert "22CS002" in _rolls(batch)

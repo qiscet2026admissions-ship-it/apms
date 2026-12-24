@@ -1096,6 +1096,10 @@ The student shall see information relating to their Batch:
 
 Admin shall have complete Super User access.
 
+The Admin shall see, in this order:
+
+**work that waits for Admin or the Head, problems nobody has reported, people and their sign-ins, recent changes to records, HoDs and coordinators, missing details, Sections, Mentors and what waits for them, projects and achievements, milestones, reviews, coming dates and project hours.**
+
 ---
 
 # 51. Navigation and Filters
@@ -1204,7 +1208,9 @@ Manual full system-data export/backup shall be supported.
 
 Automatic backup is not required.
 
-System restore from the exported backup is not required in the initial version.
+Admin may restore the system from a full backup (BR-309).
+
+The designated Admin may lock the whole system and its database in an emergency, and is the only person who can unlock it (BR-329 to BR-332).
 
 ---
 

@@ -1,17 +1,22 @@
+import time
+
 from django.contrib import messages
-from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from apps.core import roles
+from apps.audit.services import record
+from apps.core import lockdown, roles
+from apps.core.navigation import safe_next
 from apps.core.permissions import ActionNotAllowed, can, require
 
-from . import services
+from . import refusals, services
 from .forms import (
     ChangePasswordForm,
     HodAppointForm,
@@ -25,6 +30,9 @@ from .forms import (
 from .models import HodAppointment, HodBranchAssignment, Role, User
 from .policies import mentor_password_reset_members
 
+PENDING = "lockdown_pending"  # who gave the right password, for which lock, and until when
+PENDING_TIME = 5 * 60
+
 
 class LoginView(auth_views.LoginView):
     template_name = "accounts/login.html"
@@ -34,6 +42,16 @@ class LoginView(auth_views.LoginView):
     def form_valid(self, form):
         from apps.core.updates import SEEN_KEY
 
+        state, user = lockdown.current(), form.get_user()
+        designated = state is not None and user.pk == state.admin_id
+        if state is not None and (designated and not self.request.is_secure() or state.locked and not designated):
+            if state.locked:
+                record(user, "lockdown.sign_in_refused", lockdown.ENTITY)
+            form.add_error(None, form.error_messages["invalid_login"])
+            return self.form_invalid(form)
+        if state is not None and state.locked:
+            self.request.session[PENDING] = [user.pk, state.lock_id, time.time() + PENDING_TIME]
+            return redirect("accounts:passphrase")
         response = super().form_valid(form)
         self.request.session.pop(SEEN_KEY, None)
         return response
@@ -44,6 +62,28 @@ class LoginView(auth_views.LoginView):
             form.fields["username"].widget.attrs.pop("autofocus", None)
             form.fields["password"].widget.attrs["autofocus"] = True
         return super().form_invalid(form)
+
+
+def passphrase(request):
+    """The second step for the designated Admin while APMS is locked, after the right password over https."""
+    state = lockdown.current()
+    user_id, lock_id, until = request.session.get(PENDING, (None, "", 0))
+    user = User.objects.filter(pk=user_id, is_active=True).first()
+    if user is None or not request.is_secure() or state is None or state.lock_id != lock_id or time.time() > until:
+        return redirect("accounts:login")
+    error = ""
+    if request.method == "POST":
+        try:
+            lockdown.check_passphrase(user, request.POST.get("passphrase", ""))
+        except lockdown.LockdownError as exc:
+            error = str(exc)
+        else:
+            del request.session[PENDING]
+            login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+            request.session[lockdown.SESSION_KEY] = lock_id
+            record(user, "lockdown.sign_in", lockdown.ENTITY)
+            return redirect("core:lockdown")
+    return render(request, "accounts/passphrase.html", {"error": error})
 
 
 @login_required
@@ -101,16 +141,17 @@ STATUS_FILTERS = {"active": {"is_active": True}, "inactive": {"is_active": False
 
 @login_required
 def user_list(request):
-    """Every account, filtered by name or Login ID, role, status and default password."""
+    """Every account, filtered by name or Login ID, role, status, default password and refused sign-in."""
     require(request.user, "user.list")
     f = request.GET
     query = f.get("q", "").strip()
-    users = User.objects.prefetch_related("roles")
+    users = refusals.locked_out() if f.get("password") == "refused" else User.objects.all()
+    users = users.prefetch_related("roles")
     if query:
         users = users.filter(Q(login_id__icontains=query) | Q(full_name__icontains=query))
     role = f.get("role", "")
-    # Staff by default (students have /students/); a search or the default-password filter looks at everyone.
-    staff_only = not role and not query and f.get("password") != "default"
+    # Staff by default (students have /students/); a search or a password filter looks at everyone.
+    staff_only = not role and not query and f.get("password") not in ("default", "refused")
     if staff_only:
         users = users.exclude(userrole__role__code=roles.STUDENT)
     elif role and role != "all":
@@ -142,12 +183,13 @@ def user_list(request):
 def reset_password(request, pk):
     target = get_object_or_404(User, pk=pk)
     require(request.user, "user.reset_password", target)
+    back = safe_next(request) or reverse("accounts:user_list")
     form = ResetPasswordForm(target, request.POST or None)
     if request.method == "POST" and form.is_valid():
         services.reset_password(request.user, target, form.cleaned_data["new_password"])
         messages.success(request, f"Password reset for {target.full_name}. They must change it at next sign-in.")
-        return redirect("accounts:user_list")
-    return render(request, "accounts/reset_password.html", {"form": form, "target": target})
+        return redirect(back)
+    return render(request, "accounts/reset_password.html", {"form": form, "target": target, "back": back})
 
 
 @login_required

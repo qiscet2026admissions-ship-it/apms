@@ -2,13 +2,16 @@
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from itertools import zip_longest
+from itertools import groupby, zip_longest
 from re import fullmatch
 from urllib.parse import parse_qsl, urlencode
 
-from django.db.models import Case, Count, Exists, F, OuterRef, Prefetch, Q, Subquery, When
+from django.core.paginator import Paginator
+from django.db.models import Case, Count, Exists, F, OuterRef, Prefetch, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
 
 from apps.academics.models import SEMESTERS_PER_YEAR, Branch, Section, Student, offering_sort_key, prime_numeral
 from apps.core.permissions import can, require
@@ -23,7 +26,7 @@ STATUS_FOCUSES = ("finalised", "awaiting", "unassigned", "setup")
 FOCUSES = (*STATUS_FOCUSES, "pending", "sections", "batches", "students", "mentors")
 BACK_KEYS = ("view", "open", "focus", *FILTER_KEYS, "q", "page", "return_anchor")
 SEARCH_LIMIT = 40
-SECTION_VIEWS = ("mentors", "batches", "students", "requests")
+SECTION_VIEWS = ("batches", "requests")
 VIEWS = ("formation", "management")
 
 
@@ -63,6 +66,12 @@ def _members():
     )
 
 
+def _total(rows, field):
+    """How many of `rows` belong to each Section, as a subquery: joining them would repeat every other count per row."""
+    found = rows.filter(**{field: OuterRef("pk")}).order_by().values(field).annotate(total=Count("pk")).values("total")
+    return Coalesce(Subquery(found), 0)
+
+
 def offerings_for(user):
     """Active offerings visible to this role, including unstaffed cohorts for overseers."""
     require(user, "batch.workspace")
@@ -76,10 +85,7 @@ def offerings_for(user):
     not_started = list(semesters.filter(status=SemesterProject.Status.CONFIGURATION, offerings__in=scope).distinct())
     if semester is None:
         return [], not_started
-    placed = (
-        _members().filter(batch__offering_id=OuterRef("pk")).order_by()
-        .values("batch__offering_id").annotate(total=Count("pk")).values("total")
-    )
+    removed = services.ineligible_removals().filter(enrollment__student__status=Student.Status.ACTIVE)
     invalid = (
         Batch.objects.filter(offering_id=OuterRef("pk")).annotate(size=Count("members"))
         .filter(Q(size__lt=services.MIN_SIZE) | Q(leader__isnull=True))
@@ -88,9 +94,10 @@ def offerings_for(user):
         scope.filter(semester=semester)
         .select_related("semester__academic_year", "year", "branch", "section")
         .annotate(
-            batch_count=Count("batches", distinct=True),
-            member_count=Count("batches__members"),
-            placed=Coalesce(Subquery(placed), 0),
+            batch_count=_total(Batch.objects.all(), "offering_id"),
+            member_count=_total(BatchMember.objects.all(), "batch__offering_id"),
+            placed=_total(_members(), "batch__offering_id"),
+            removed=_total(removed, "offering_id"),
             invalid_batches=Exists(invalid),
         )
         .prefetch_related(
@@ -117,7 +124,7 @@ def offerings_for(user):
             )
             offering.active_mentors = []
             offering.done_confirmations = []
-            offering.batch_count = offering.member_count = offering.placed = 0
+            offering.batch_count = offering.member_count = offering.placed = offering.removed = 0
             offering.invalid_batches = False
             offerings.append(offering)
 
@@ -127,7 +134,9 @@ def offerings_for(user):
         confirmed = {c.mentor_assignment_id for c in o.done_confirmations}
         o.pending_mentors = [a for a in o.active_mentors if a.pk not in confirmed]
         o.confirmed = o.mentor_count - len(o.pending_mentors)
-        o.unassigned = max(0, o.students - o.placed) if o.formation_status == SectionOffering.Status.OPEN else 0
+        o.unassigned = (
+            max(0, o.students - o.placed - o.removed) if o.formation_status == SectionOffering.Status.OPEN else 0
+        )
         o.tile = classify(o, o.invalid_batches or o.placed != o.member_count)
         o.mine_pending = o.tile.key == "awaiting" and any(a.faculty.user_id == user.pk for a in o.pending_mentors)
         o.anchor = section_anchor(o)
@@ -186,60 +195,171 @@ def change_counts(user, offerings):
     return visible, decisions
 
 
-def _request_sides(change, members, batches):
-    """From and To: a name, its Mentor, and the size before and after."""
-    kinds = BatchChangeRequest.Kind
-    outgoing, incoming = change.outgoing.faculty.user.full_name, change.incoming.faculty.user.full_name
+# (group, label) for each column of the requests grid; one with no value on the page is left out.
+REQUEST_COLUMNS = (
+    ("", "Year"), ("", "Branch"), ("", "Section"), ("", "Type"), ("", "Roll no."), ("", "Student"),
+    ("From", "Batch"), ("From", "Mentor"), ("From", "size after"),
+    ("To", "Batch"), ("To", "Mentor"), ("To", "size after"),
+    ("", "New Leader"), ("", "Student record"), ("", "Reason"),
+    ("Asked", "by"), ("Asked", "on"), ("", "Waiting for"),
+    ("", "Status"), ("Decision", "by"), ("Decision", "on"),
+)
+REQUEST_RELATED = (
+    "offering__year", "offering__branch", "offering__section", "offering__semester__academic_year",
+    "batch", "destination", "enrollment__student__user", "replacement__student__user",
+    "requested_by", "decided_by", "outgoing__faculty__user", "incoming__faculty__user",
+)
+REQUEST_TYPES = {"TRANSFER": "Transfer", "REASSIGNMENT": "Reassign", "ADD": "Add", "REMOVE": "Remove"}
+REQUESTS_PER_PAGE = 20
 
-    def side(label, name, mentor, now, step, unit="students"):
-        return {"label": label, "name": name, "mentor": mentor, "size": f"{now} → {now + step} {unit}"}
 
-    if change.kind == kinds.REASSIGNMENT:
-        return [
-            side("From", outgoing, "", batches[change.outgoing_id], -1, "Batches"),
-            side("To", incoming, "", batches[change.incoming_id], 1, "Batches"),
-        ]
-    own = f"Batch {change.batch_number}", outgoing, members.get(change.batch_id, 0)
+def _day(moment):
+    return date_format(timezone.localtime(moment), "j M") if moment else ""
+
+
+def _request_values(change, row, members, batches, show_section):
+    """One request as {(group, label): value}."""
+    kinds, waiting = BatchChangeRequest.Kind, change.status == BatchChangeRequest.Status.PENDING
+    values = {
+        ("", "Type"): REQUEST_TYPES[change.kind],
+        ("", "Reason"): change.why,
+        ("", "Status"): "" if waiting else change.outcome,
+        ("Decision", "on"): _day(change.decided_at),
+    }
+    if show_section:
+        offering = change.offering
+        values["", "Year"] = str(offering.year).removesuffix(" Year")
+        values["", "Branch"] = offering.branch.code if offering.branch_id else "Prime"
+        values["", "Section"] = offering.section.label
+    if change.enrollment_id:
+        values["", "Roll no."] = change.enrollment.student.roll_number
+        values["", "Student"] = change.enrollment.student.user.full_name
+    if change.replacement_id:
+        values["", "New Leader"] = change.replacement.student.user.full_name
+    if waiting and change.cause in BatchChangeRequest.INELIGIBLE_CAUSES:
+        values["", "Student record"] = change.enrollment.student.get_status_display()
+    if not change.is_direct:
+        values["Asked", "by"], values["Asked", "on"] = change.asked_by.full_name, _day(change.requested_at)
+    if waiting:
+        values["", "Waiting for"] = "You" if row["is_mine"] else row["waiting_for"]
+    elif change.decided_by_id and change.status != BatchChangeRequest.Status.EXPIRED:
+        values["Decision", "by"] = change.decided_by.full_name
+
+    def side(group, number, assignment, batch_id, step):
+        values[group, "Batch"], values[group, "Mentor"] = number or "", assignment.faculty.user.full_name
+        if waiting and change.kind == kinds.REASSIGNMENT:
+            count = batches[assignment.pk] + step
+            values[group, "size after"] = f"{count} Batch{'' if count == 1 else 'es'}"
+        elif waiting:
+            count = members.get(batch_id, 0) + step
+            values[group, "size after"] = f"{count} student{'' if count == 1 else 's'}"
+
     if change.kind == kinds.ADD:
-        return [side("Add to", *own, 1)]
-    if change.kind == kinds.REMOVE:
-        return [side("Remove from", *own, -1)]
-    target = f"Batch {change.destination_number}", incoming, members.get(change.destination_id, 0)
-    return [side("From", *own, -1), side("To", *target, 1)]
+        side("To", change.batch_number, change.outgoing, change.batch_id, 1)
+    else:
+        side("From", change.batch_number, change.outgoing, change.batch_id, -1)
+        if change.kind != kinds.REMOVE:
+            side("To", change.destination_number, change.incoming, change.destination_id, 1)
+    return values
 
 
 def request_rows(user, requests):
-    """Pending requests with what approving would change and what this viewer can do; their own decisions first."""
-    members = dict(
-        Batch.objects.filter(pk__in={pk for c in requests for pk in (c.batch_id, c.destination_id)})
-        .annotate(n=Count("members")).values_list("pk", "n")
-    )
-    batches = dict(
-        MentorAssignment.objects.filter(pk__in={pk for c in requests for pk in (c.outgoing_id, c.incoming_id)})
-        .annotate(n=Count("batches")).values_list("pk", "n")
-    )
+    """Requests with what this viewer can do about each one that is still waiting."""
+    waiting = [c for c in requests if c.status == BatchChangeRequest.Status.PENDING]
     told = {
         key: at
         for (_, key), at in sorted(
             reminders.recent(
-                {u.pk for c in requests for u in changes.deciders(c)}, [changes.reminder_key(c) for c in requests]
+                {u.pk for c in waiting for u in changes.deciders(c)}, [changes.reminder_key(c) for c in waiting]
             ).items(), key=lambda item: item[1]
         )
     }
     rows = []
     for c in requests:
+        pending = c.status == BatchChangeRequest.Status.PENDING
         transfer = c.kind == BatchChangeRequest.Kind.TRANSFER
         rows.append({
             "change": c,
-            "sides": _request_sides(c, members, batches),
-            "waiting_for": c.transfer_decider.full_name if transfer else "the Head of Projects",
+            "waiting_for": (c.transfer_decider.full_name if transfer else "Head of Projects") if pending else "",
             "told_at": told.get(changes.reminder_key(c)),
-            "is_mine": policies.waits_for(user, c),
-            "may_decide": can(user, "batch.decide_change", c),
-            "may_withdraw": can(user, "batch.withdraw_change", c),
-            "may_remind": can(user, "batch.remind_change", c),
+            "is_mine": pending and policies.waits_for(user, c),
+            "may_decide": pending and can(user, "batch.decide_change", c),
+            "may_withdraw": pending and can(user, "batch.withdraw_change", c),
+            "may_remind": pending and can(user, "batch.remind_change", c),
         })
-    return sorted(rows, key=lambda row: (not row["is_mine"], not row["may_decide"]))
+    return rows
+
+
+def request_grid(request, requests, waiting, query, show_section=False):
+    """One page of the current requests, the viewer's own decisions first, or of the past ones (?show=past).
+
+    `query` is the page's own query string, kept by the Current, Past and page links.
+    """
+    user = request.user
+    number, wanted = request.GET.get("page"), to_int(request.GET.get("request"))
+    past = request.GET.get("show") == "past"
+    if wanted and not number:  # a notification names its request, wherever that is now
+        past = requests.filter(pk=wanted).exclude(status=BatchChangeRequest.Status.PENDING).exists()
+    if past:
+        ordered = requests.exclude(status=BatchChangeRequest.Status.PENDING).order_by("-requested_at", "-pk")
+    else:
+        ordered = requests.filter(status=BatchChangeRequest.Status.PENDING).order_by(
+            Case(
+                When(pk__in=[c.pk for c in waiting if policies.waits_for(user, c)], then=Value(0)),
+                When(pk__in=[c.pk for c in waiting if can(user, "batch.decide_change", c)], then=Value(1)),
+                default=Value(2),
+            ),
+            "-requested_at", "-pk",
+        )
+    if wanted and not number:
+        keys = list(ordered.values_list("pk", flat=True))
+        number = keys.index(wanted) // REQUESTS_PER_PAGE + 1 if wanted in keys else 1
+    page = Paginator(ordered, REQUESTS_PER_PAGE).get_page(number)
+    rows = request_rows(user, list(page.object_list))
+    pending = [] if past else [row["change"] for row in rows]
+    members = dict(
+        Batch.objects.filter(pk__in={pk for c in pending for pk in (c.batch_id, c.destination_id)})
+        .annotate(n=Count("members")).values_list("pk", "n")
+    )
+    batches = dict(
+        MentorAssignment.objects.filter(pk__in={pk for c in pending for pk in (c.outgoing_id, c.incoming_id)})
+        .annotate(n=Count("batches")).values_list("pk", "n")
+    )
+    for row in rows:
+        row["values"] = _request_values(row["change"], row, members, batches, show_section)
+    page.object_list = rows
+    return {
+        "request_page": page,
+        "request_past": past,
+        "request_query": query,
+        "querystring": f"{query}&show=past" if past else query,
+        **_request_table(rows),
+    }
+
+
+def _request_table(rows):
+    """The columns these rows use, under their group headings; each row gets its cells in that order."""
+    columns = [column for column in REQUEST_COLUMNS if any(row["values"].get(column) for row in rows)]
+    for row in rows:
+        change = row["change"]
+        ends = change.batch_id, change.destination_id
+        source, target = reversed(ends) if change.kind == BatchChangeRequest.Kind.ADD else ends
+        opens = {("From", "Batch"): source, ("To", "Batch"): target}
+        board = reverse("batches:board", args=[change.offering_id])
+        row["cells"] = [
+            {
+                "label": " ".join(filter(None, column)), "value": row["values"].get(column, ""),
+                "url": f"{board}?view=batches&batch={opens[column]}" if opens.get(column) else "",
+            }
+            for column in columns
+        ]
+    return {
+        "request_heads": [
+            {"group": group, "labels": [label for _, label in cols]}
+            for group, cols in groupby(columns, key=lambda column: column[0])
+        ],
+        "request_actions": any(row["may_decide"] or row["may_withdraw"] or row["may_remind"] for row in rows),
+    }
 
 
 def year_rows(offerings, pending_counts):
@@ -281,6 +401,13 @@ def section_anchor(offering):
 def with_query(url, params, anchor=""):
     query = urlencode({k: v for k, v in params.items() if v != "" and v is not None})
     return url + (f"?{query}" if query else "") + (f"#{anchor}" if anchor else "")
+
+
+def to_int(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def safe_back(request):
@@ -325,12 +452,17 @@ def roster_students(offerings, *, unassigned=False):
         if branch_id is not None:
             placement &= Q(branch_id=branch_id)
         scope |= placement
+    removed = services.ineligible_removals().filter(
+        offering_id__in=_ids(offerings), enrollment__student_id=OuterRef("pk")
+    )
     students = Student.objects.filter(scope, status=Student.Status.ACTIVE).select_related(
         "user", "current_section", "branch"
-    )
+    ).annotate(removal_cause=Subquery(removed.values("cause")[:1]))
     if unassigned:
         memberships = _members().filter(batch__offering_id__in=_ids(offerings)).order_by()
-        students = students.exclude(pk__in=memberships.values("enrollment__student_id"))
+        students = students.filter(removal_cause__isnull=True).exclude(
+            pk__in=memberships.values("enrollment__student_id")
+        )
     return students
 
 
@@ -347,7 +479,12 @@ def student_rows(offerings, students):
         )
     }
     return [
-        {"student": student, "offering": by_cohort[_student_key(student)], "batch": by_student.get(student.pk)}
+        {
+            "student": student,
+            "offering": by_cohort[_student_key(student)],
+            "batch": by_student.get(student.pk),
+            "removal_reason": BatchChangeRequest.Cause(student.removal_cause).label if student.removal_cause else "",
+        }
         for student in students
     ]
 
@@ -394,10 +531,19 @@ def assignment_url(user, offering, student_id, back):
     return ""
 
 
+def student_url(offering, student, back):
+    """The Section page with this student's Batch open and their row marked."""
+    return section_url(
+        offering, view="batches", back=back, student=student.roll_number, anchor=f"student-{student.pk}"
+    )
+
+
 def student_actions(user, row, back):
     student, offering, batch = row["student"], row["offering"], row["batch"]
-    url = section_url(offering, view="students", back=back, student=student.roll_number, anchor=f"student-{student.pk}")
+    url = student_url(offering, student, back)
     actions = [{"label": "Open", "href": url}]
+    if row["removal_reason"]:
+        return actions
     if batch is None:
         assign = assignment_url(user, offering, student.pk, back)
         if assign:
@@ -432,6 +578,11 @@ def locate_student(user, batch, roll, back):
         enrollment__student=student, batch__offering__semester=batch.offering.semester_id
     ).select_related("batch__offering__section", "batch__mentor_assignment__faculty__user").first()
     if member is None:
+        cause = services.ineligible_removals().filter(
+            offering=batch.offering, enrollment__student=student
+        ).values_list("cause", flat=True).first()
+        if cause:
+            return {"text": f"{name} was removed as {BatchChangeRequest.Cause(cause).label} in this Section."}
         if changes.students_without_batch(batch.offering).filter(pk=student.pk).exists():
             return {"text": f"{name} has no Batch and can be added above.", "student": student.pk}
         text = f"{name} is not in this Section. Their record says {student.placement}."
@@ -492,7 +643,7 @@ def search_results(user, offerings, query, back):
         student_hits.append({
             **row,
             "title": student.user.full_name, "roll": student.roll_number,
-            "unassigned": batch is None,
+            "unassigned": batch is None and not row["removal_reason"],
             "actions": student_actions(user, row, back),
         })
 

@@ -1,10 +1,11 @@
 from collections import Counter, defaultdict
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Count, F, Prefetch, Q, Window
+from django.db.models import Count, F, Prefetch, Window
 from django.db.models.functions import RowNumber
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -22,6 +23,7 @@ from apps.academics.models import (
     section_sort_key,
 )
 from apps.core import roles
+from apps.core.navigation import safe_next
 from apps.core.permissions import ActionNotAllowed, can, require
 from apps.notifications.models import Notification
 from apps.years.models import SemesterProject
@@ -38,13 +40,7 @@ from .models import (
     YearCoordinator,
 )
 from .policies import mentor_assignment_for, semester_closed
-
-
-def _int(value):
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
+from .workspace import to_int as _int
 
 
 def _return_to(request, batch):
@@ -56,7 +52,7 @@ def _return_to(request, batch):
         ))
     if target == "project":
         return redirect("projects:detail", batch.project.pk)
-    return redirect(_board_target(request, batch.offering))
+    return redirect(_board_target(request, batch.offering, batch))
 
 
 def _form_errors(form):
@@ -103,7 +99,7 @@ def mentor_assignment(request):
         (s for s in semesters if s.status == "ACTIVE"), semesters[0]
     )
     require(request.user, "mentor.assign", semester)
-    filters = {k: request.GET.get(k, "") for k in ("year", "branch", "section", "without")}
+    filters = {k: request.GET.get(k, "") for k in ("year", "branch", "section", "without", "mentor")}
 
     if request.method == "POST":
         anchor = ""
@@ -165,6 +161,9 @@ def mentor_assignment(request):
     )
     for f in faculty:
         f.load = load.get(f.pk, 0)
+    busy = sorted((f for f in faculty if f.load), key=lambda f: f.user.full_name)
+    if filters["mentor"] not in {str(f.pk) for f in busy}:
+        filters["mentor"] = ""
     all_cohorts = services.cohorts(semester)
 
     def mentors_of(year, branch_id, section_id):
@@ -198,9 +197,10 @@ def mentor_assignment(request):
         offering = offerings.get((year.pk, branch_id, section_id))
         mentors = mentors_of(year, branch_id, section_id)
         anchor = _row_anchor(year.pk, branch_id, section_id)
-        if filters["without"] and mentors and anchor != request.GET.get("keep"):
-            continue
         assigned = {a.faculty_id for a in mentors}
+        hidden = filters["without"] and mentors or filters["mentor"] and int(filters["mentor"]) not in assigned
+        if hidden and anchor != request.GET.get("keep"):
+            continue
         rows.append(
             {
                 "year": year,
@@ -260,6 +260,7 @@ def mentor_assignment(request):
             "branches": branch_choices(branches.values()),
             # Only the Section codes that have students this semester.
             "sections": section_choices(sections[c[2]] for c in all_cohorts),
+            "mentors": busy,
             "total": len(all_cohorts),
         },
     )
@@ -292,7 +293,7 @@ def replace_mentor(request, pk):
     for f in choices:
         f.load = load.get(f.pk, 0)
     # Back to the same filters and row on the Mentors page.
-    keys = ("semester", "year", "branch", "section", "without", "keep")
+    keys = ("semester", "year", "branch", "section", "without", "mentor", "keep")
     kept = {k: request.GET[k] for k in keys if request.GET.get(k)}
     kept.setdefault("semester", offering.semester_id)
     back = f"{reverse('batches:mentor_assignment')}?{urlencode(kept)}" + (f"#{kept['keep']}" if "keep" in kept else "")
@@ -497,7 +498,7 @@ def formation_index(request):
                 return HttpResponseBadRequest("Unknown action.")
         except ActionNotAllowed as exc:
             messages.error(request, exc.reason)
-        return redirect(request.get_full_path())
+        return redirect(safe_next(request) or request.get_full_path())
 
     forming = any(o.tile.key != "finalised" for o in offerings)
     landing_view = request.GET.get("view")
@@ -591,18 +592,17 @@ def _save_reminder_settings(request):
 
 
 def _section_view(request):
-    view = request.POST.get("section_view") or request.GET.get("view") or "mentors"
-    return view if view in workspace.SECTION_VIEWS else "mentors"
+    """Batches, unless Requests is asked for. Links to the former Mentors and Students tabs open Batches."""
+    view = request.POST.get("section_view") or request.GET.get("view")
+    return view if view in workspace.SECTION_VIEWS else "batches"
 
 
-def _board_target(request, offering):
-    posted = request.POST.get("section_view")
-    view = posted if posted in workspace.SECTION_VIEWS else request.GET.get("view", "")
-    student = request.POST.get("student_query", "") if view == "students" else ""
-    batch = _int(request.POST.get("board_batch")) if view == "batches" else None
+def _board_target(request, offering, batch=None):
+    """The Section page the viewer acted from; on the Batches tab, with that Batch open."""
+    view = _section_view(request)
     return workspace.section_url(
-        offering, view=view, back=workspace.safe_back(request), student=student, batch=batch,
-        anchor=f"batch-{batch}" if batch else "",
+        offering, view=view, back=workspace.safe_back(request),
+        batch=batch.pk if batch and view == "batches" else None,
     )
 
 
@@ -650,12 +650,15 @@ def _check_paste(request, offering, *, edited):
         "paste_rows": rows,
         "paste_ok": bool(rows) and all(not row["errors"] for row in rows),
         "paste_empty": not rows,
-        "section_view": "batches",
     }
 
 
+def _member_ids(request):
+    return [int(value) for value in request.POST.getlist("members") if value.isdecimal()]
+
+
 def _allocate_preview(request, offering):
-    ids = [int(value) for value in request.POST.getlist("members") if str(value).isdecimal()]
+    ids = _member_ids(request)
     batch = offering.batches.select_related("mentor_assignment__faculty__user").filter(
         pk=_int(request.POST.get("batch"))
     ).first()
@@ -663,7 +666,6 @@ def _allocate_preview(request, offering):
         raise ActionNotAllowed("Choose a Batch in this Section.")
     students = services.allocation_students(request.user, batch, ids)
     return {
-        "section_view": "batches",
         "allocate_preview": {"batch": batch, "students": students, "new_size": batch.members.count() + len(students)},
     }
 
@@ -707,50 +709,55 @@ def _add_rows(user, offering, batches, waiting):
     return rows
 
 
-def _student_rows(request, offering, batches, may_assign, back):
-    members = {member.enrollment_id: member for batch in batches for member in batch.members.all()}
-    by_enrollment = {member.enrollment_id: batch for batch in batches for member in batch.members.all()}
-    needle = request.GET.get("student", "").strip().casefold()
-    rows = []
-    for enrollment in offering.enrollments.select_related("student__user"):
-        student = enrollment.student
-        if needle and needle not in student.roll_number.casefold() and needle not in student.user.full_name.casefold():
-            continue
-        batch = by_enrollment.get(enrollment.pk)
-        unassigned = batch is None and enrollment.eligibility == "ELIGIBLE"
-        actions = []
-        if batch and batch.may_admin_correct:
-            actions = workspace.correction_actions(batch, "students", back, student=student)
-        elif unassigned and may_assign:
-            url = workspace.section_url(
-                offering, view="batches", back=back, anchor="assign-students", select_student=student.pk
-            )
-            actions.append({"label": "Assign", "href": url})
-        if enrollment.pk in members:
-            enrollment = members[enrollment.pk].enrollment  # the one that carries the Remove link
-        rows.append({
-            "student": student, "enrollment": enrollment, "batch": batch, "unassigned": unassigned, "actions": actions,
-            "group": (1, batch.number) if batch else (0, 0) if unassigned else (2, 0),
-            "mentor": batch.mentor_assignment.faculty.user.full_name if batch else "",
-        })
-    rows.sort(key=lambda row: (row["group"], row["student"].roll_number))  # unassigned first, then Batch by Batch
-    return rows
-
-
-def _section_mentors(batches, mentors, confirmations):
+def _mentor_groups(batches, mentors, confirmations, offering, summary, my_assignment, pending):
+    """The list's groups: each Mentor with their Batches, the viewer's own first."""
     by_mentor = defaultdict(list)
     for batch in batches:
         by_mentor[batch.mentor_assignment_id].append(batch)
-    rows = []
-    for mentor in mentors:
+    active = {mentor.pk for mentor in mentors}
+    # A Batch whose Mentor was replaced or left still needs a place.
+    former = {b.mentor_assignment_id: b.mentor_assignment for b in batches if b.mentor_assignment_id not in active}
+    waiting = {mentor.pk for mentor in pending}
+    forming = offering.formation_status == SectionOffering.Status.OPEN
+    groups = []
+    for mentor in [*mentors, *former.values()]:
         confirmation = confirmations.get(mentor.pk)
-        rows.append({
-            "assignment": mentor, "batches": by_mentor[mentor.pk],
-            "students": sum(len(batch.members.all()) for batch in by_mentor[mentor.pk]),
-            "confirmed": bool(confirmation and confirmation.confirmed),
-            "reopen": bool(confirmation and confirmation.reopen_requested),
+        state = ""
+        if confirmation and confirmation.reopen_requested:
+            state = "Reopen requested"
+        elif forming and confirmation and confirmation.confirmed:
+            state = "Confirmed"
+        elif forming and not summary.problems and mentor.pk in active:
+            state = "Pending"
+        groups.append({
+            "assignment": mentor, "batches": by_mentor[mentor.pk], "state": state,
+            "may_remind": mentor.pk in waiting,
         })
-    return rows
+    mine = my_assignment.pk if my_assignment else None
+    return sorted(groups, key=lambda group: group["assignment"].pk != mine)
+
+
+def _matches(student, needle):
+    return needle in student.roll_number.casefold() or needle in student.user.full_name.casefold()
+
+
+def _state_action(role, batch, state, offering, back):
+    """The next step on a Batch's status, for the viewer who can take it: (label, url), or None."""
+    from apps.dashboard import overview
+    from apps.dashboard.remind import REMINDABLE
+
+    submission = state.extra.get("submission")
+    if batch.is_mine and state.state == overview.AWAITING and submission:
+        return "Review", reverse("projects:review", args=[submission])
+    if not settings.APMS_TARGETED_REMINDERS or offering.semester.status != "ACTIVE":
+        return None
+    if role == roles.MENTOR and batch.is_mine and state.state in REMINDABLE:
+        params = {"batch": batch.project.pk}
+    elif role == roles.HEAD and state.state == overview.AWAITING and state.mentor is not None:
+        params = {"mentor": batch.mentor_assignment.faculty_id}
+    else:
+        return None
+    return "Remind", workspace.with_query(reverse("dashboard:remind"), {**params, "from": batch.pk, "back": back})
 
 
 @login_required
@@ -767,20 +774,21 @@ def section_setup(request, year, branch, section):
         raise Http404
     view = _section_view(request)
     back = workspace.safe_back(request)
-    if offering.pk is not None:
-        return redirect(workspace.section_url(offering, view=view, back=back, student=request.GET.get("student", "")))
-    students = workspace.roster_students([offering])
     query = request.GET.get("student", "").strip()
-    if query:
-        students = students.filter(Q(roll_number__icontains=query) | Q(user__full_name__icontains=query))
+    if offering.pk is not None:
+        return redirect(workspace.section_url(offering, view=view, back=back, student=query))
+    students = list(workspace.roster_students([offering]))
+    needle = query.casefold()
+    found = {student.pk for student in students if needle and _matches(student, needle)}
     return render(request, "batches/board.html", {
         "compact_layout": True, "offering": offering, "section_view": view,
-        "back": back, "back_url": workspace.overview_url(back, offering.anchor),
+        "back": back, "back_query": f"&{urlencode({'back': back})}" if back else "",
+        "back_url": workspace.overview_url(back, offering.anchor),
         "summary": services.FormationSummary(offering.students, 0, []),
         "stage_label": "No mentor", "mentor_setup_url": workspace.mentor_setup_url(offering),
         "available": [{"student": student} for student in students],
-        "student_rows": [{"student": student, "unassigned": True, "group": (0, 0)} for student in students],
-        "student_query": query,
+        "student_query": query, "found": found, "no_match": bool(query and not found),
+        "open_pane": "assign-students", "pane_chosen": bool(found), "show_unassigned": bool(found or not query),
     })
 
 
@@ -799,11 +807,14 @@ def board(request, pk):
         paste_preview = None
         try:
             if action == "create":
-                picked = {int(x) for x in request.POST.getlist("members") if x.isdigit()}
+                picked = set(_member_ids(request))
                 picked_leader = _int(request.POST.get("leader"))
                 picked_number = _int(request.POST.get("number"))
                 batch = services.create_batch(request.user, offering, picked_number or 0, sorted(picked), picked_leader)
                 messages.success(request, f"Batch {batch.number} created.")
+                return redirect(workspace.section_url(  # ready for the next one while students are left
+                    offering, view="batches", back=workspace.safe_back(request), batch="new"
+                ))
             elif action == "confirm":
                 done = services.confirm_formation(request.user, offering)
                 messages.success(request, "Batches finalised." if done else "Confirmed.")
@@ -837,7 +848,7 @@ def board(request, pk):
                 )
             elif action == "allocate":
                 batch = get_object_or_404(offering.batches, pk=_int(request.POST.get("batch")))
-                ids = [int(x) for x in request.POST.getlist("members") if x.isdigit()]
+                ids = _member_ids(request)
                 services.allocate_unassigned(request.user, batch, ids)
                 noun = "student" if len(ids) == 1 else "students"
                 messages.success(
@@ -866,65 +877,15 @@ def _progress_states(offering, batches):
 
 
 def _render_board(request, offering, my_assignment, picked=(), picked_leader=None, picked_number=None, extra=None):
-    """The Section board; after a failed Create the ticked students, Leader and number are kept."""
-    batches = list(
-        offering.batches.select_related("mentor_assignment__faculty__user", "leader__user", "project").prefetch_related(
-            "members__enrollment__student__user"
-        )
-    )
+    """The Section page; after a failed Create the ticked students, Leader and number are kept."""
     back = workspace.safe_back(request)
     view = _section_view(request)
-    selected_batch = _int(request.GET.get("batch"))
-    selected_student = _int(request.GET.get("select_student"))
-    taken = {m.enrollment_id for b in batches for m in b.members.all()}
-    available = [
-        e
-        for e in offering.enrollments.select_related("student__user")
-        if e.pk not in taken and e.eligibility == "ELIGIBLE"
-    ]
-    if request.method == "GET" and selected_student is not None:
-        picked = {e.pk for e in available if e.student_id == selected_student}
-    mine = [b for b in batches if my_assignment and b.mentor_assignment_id == my_assignment.pk]
-    states = _progress_states(offering, batches) if view == "batches" else {}
-    for b in batches:
-        project = getattr(b, "project", None)
-        if project and can(request.user, "project.view", project):
-            b.project_url = reverse("projects:detail", args=[project.pk])
-            b.progress_state = states.get(b.pk)
-        _apply_roster_controls(request.user, b, [m.enrollment for m in b.members.all()])
-        b.may_admin_correct = can(request.user, "batch.correct", b)
-        b.may_edit = can(request.user, "batch.edit_own", b) and b in mine
-        b.corrections = workspace.correction_actions(b, "batches", back) if b.may_admin_correct else []
-        b.may_change_members = can(request.user, "batch.change_member", b) or can(
-            request.user, "batch.request_member_change", b
-        )
-        links = {"view": view, "back": back}
-        b.add_url = workspace.with_query(reverse("batches:add_student", args=[b.pk]), links)
-        b.add_action = workspace.with_query(reverse("batches:quick_add", args=[b.pk]), {"back": back})
-        b.remove_url = workspace.with_query(reverse("batches:remove_student", args=[b.pk]), links)
-        b.open_roster = b.pk == selected_batch
-        b.edit_url = workspace.with_query(reverse("batches:edit", args=[b.pk]), {"view": view, "back": back})
-        b.reassign_url = workspace.with_query(reverse("batches:reassign", args=[b.pk]), {"view": view, "back": back})
-    requests = list(changes.visible_requests(request.user).filter(offering=offering).select_related(
-        "offering__semester__academic_year",
-        "batch__project",
-        "replacement__student__user",
-        "decided_by",
-        "requested_by",
-        "destination",
-        "enrollment__student__user",
-        "outgoing__faculty__user",
-        "incoming__faculty__user",
-    ))
-    waiting = [change for change in requests if change.status == BatchChangeRequest.Status.PENDING]
-    _mark_removable(batches, {change.enrollment_id: change for change in waiting})
     summary = services.summary(offering)
     mentors = list(offering.mentor_assignments.filter(active=True).select_related("faculty__user"))
     confirmations = {c.mentor_assignment_id: c for c in offering.confirmations.all()}
-    for b in mine:
-        b.may_request_reassignment = (
-            can(request.user, "batch.request_reassignment", b) and changes.reassignment_candidates(b).exists()
-        )
+    requests = changes.visible_requests(request.user).filter(offering=offering)
+    requests = requests.select_related(*workspace.REQUEST_RELATED)
+    waiting = list(requests.filter(status=BatchChangeRequest.Status.PENDING))
     mine_pending = bool(my_assignment) and not getattr(confirmations.get(my_assignment.pk), "confirmed", False)
     may_confirm = can(request.user, "batch.confirm", offering) and my_assignment is not None
     stage_label = ""
@@ -935,73 +896,165 @@ def _render_board(request, offering, my_assignment, picked=(), picked_leader=Non
             stage_label = "No mentor"
         elif not summary.problems and not (mine_pending and may_confirm):
             stage_label = "Awaiting confirmation"
-    used = {b.number for b in batches}
-    next_number = next(n for n in range(1, len(used) + 2) if n not in used)
+    context = {
+        "compact_layout": True,
+        "offering": offering,
+        "stage_label": stage_label,
+        "section_view": view,
+        "back": back,
+        "back_query": f"&{urlencode({'back': back})}" if back else "",
+        "back_url": workspace.overview_url(back, workspace.section_anchor(offering)),
+        "request_count": len(waiting),
+        "decide_count": sum(can(request.user, "batch.decide_change", change) for change in waiting),
+    }
+    if view == "requests":
+        context.update(workspace.request_grid(request, requests, waiting, f"view=requests{context['back_query']}"))
+        return render(request, "batches/board.html", context)
+
     may_create = can(request.user, "batch.create", offering) and my_assignment is not None
-    may_allocate = can(request.user, "batch.allocate", offering)
     pending = []
     if (
         offering.formation_status == "OPEN" and offering.semester.status == "ACTIVE"
         and (summary.unassigned or not summary.problems) and can(request.user, "batch.remind", offering)
     ):
         pending = mentors if summary.unassigned else services.pending_mentors(offering)
-    mentor_rows = _section_mentors(batches, mentors, confirmations)
-    pending_ids = {m.pk for m in pending}
-    for row in mentor_rows:
-        row["may_remind"] = row["assignment"].pk in pending_ids
-    may_assign = may_create or (may_allocate and bool(batches))
-    return render(
-        request,
-        "batches/board.html",
-        {
-            "compact_layout": True,
-            "offering": offering,
-            "stage_label": stage_label,
-            "available": available,
-            "my_batches": mine,
-            # One Mentor for every Batch: the header names them, so the rows need not repeat the name.
-            "other_batches": [b for b in batches if not my_assignment or b.mentor_assignment_id != my_assignment.pk],
-            "has_confirmations": any(c.confirmed for c in confirmations.values()),
-            "summary": summary,
-            "semester_closed": semester_closed(offering),
-            # One list, the viewer's own Batches first; the "N not in a Batch" problem is the progress bar.
-            "batch_rows": [(b, True) for b in mine] + [(b, False) for b in batches if b not in mine],
-            "has_transfer_destination": sum(b.mentor_assignment.active for b in batches) > 1,
-            "request_count": len(waiting),
-            "decide_count": sum(can(request.user, "batch.decide_change", change) for change in waiting),
-            "pending_requests": workspace.request_rows(request.user, waiting) if view == "requests" else [],
-            "past_requests": [c for c in requests if c.status != BatchChangeRequest.Status.PENDING],
-            "board_problems": summary.problems[1:] if summary.unassigned else summary.problems,
-            "may_create": may_create,
-            "may_confirm": may_confirm,
-            "may_reopen": offering.formation_status == "FINALISED" and can(request.user, "batch.reopen", offering),
-            "pending": pending,
-            "my_confirmation": confirmations.get(my_assignment.pk) if my_assignment else None,
-            "next_number": picked_number or next_number,
-            "number_changed": bool(picked_number and picked_number != next_number),
-            "picked": set(picked),
-            "picked_leader": picked_leader,
-            "min_size": services.MIN_SIZE,
-            "section_view": view,
-            "back": back,
-            "back_url": workspace.overview_url(back, workspace.section_anchor(offering)),
-            "may_allocate": may_allocate,
-            "assign_url": workspace.section_url(
-                offering, view="batches", back=back, anchor="assign-students"
-            ) if may_assign and available else "",
-            "mentor_setup_url": workspace.mentor_setup_url(offering) if not mentors and can(
-                request.user, "mentor.assign", offering.semester
-            ) else "",
-            "student_rows": _student_rows(request, offering, batches, may_assign, back),
-            "student_query": request.GET.get("student", ""),
-            "add_rows": _add_rows(request.user, offering, batches, waiting),
-            "changes_need_approval": not (
-                request.user.has_role(roles.HEAD) or request.user.has_role(roles.ADMIN)
-            ),
-            "mentor_rows": mentor_rows,
-            **(extra or {}),
-        },
+    batches = _batch_panels(request, offering, my_assignment, waiting, back)
+    groups = _mentor_groups(batches, mentors, confirmations, offering, summary, my_assignment, pending)
+    section_roster = (
+        offering.enrollments.current() if offering.semester.is_closed else services.section_students(offering)
     )
+    context.update(
+        summary=summary,
+        section_strength=section_roster.count(),
+        semester_closed=semester_closed(offering),
+        has_confirmations=any(c.confirmed for c in confirmations.values()),
+        # The "N not in a Batch" problem is the progress bar.
+        board_problems=summary.problems[1:] if summary.unassigned else summary.problems,
+        may_create=may_create,
+        may_confirm=may_confirm,
+        may_reopen=offering.formation_status == "FINALISED" and can(request.user, "batch.reopen", offering),
+        may_allocate=can(request.user, "batch.allocate", offering),
+        pending=pending,
+        my_confirmation=confirmations.get(my_assignment.pk) if my_assignment else None,
+        mentor_setup_url=workspace.mentor_setup_url(offering)
+        if not mentors and can(request.user, "mentor.assign", offering.semester) else "",
+        groups=groups,
+        add_rows=_add_rows(request.user, offering, batches, waiting),
+        changes_need_approval=not (request.user.has_role(roles.HEAD) or request.user.has_role(roles.ADMIN)),
+        min_size=services.MIN_SIZE,
+        picked_leader=picked_leader,
+    )
+    used = {b.number for b in batches}
+    next_number = next(n for n in range(1, len(used) + 2) if n not in used)
+    context.update(
+        next_number=picked_number or next_number,
+        number_changed=bool(picked_number and picked_number != next_number),
+    )
+    context.update(_open_pane(request, offering, groups, picked, may_create or (context["may_allocate"] and batches)))
+    context.update(extra or {})
+    return render(request, "batches/board.html", context)
+
+
+def _batch_panels(request, offering, my_assignment, waiting, back):
+    """The Section's Batches with what this viewer sees and can do on each."""
+    batches = list(
+        offering.batches.select_related("mentor_assignment__faculty__user", "leader__user", "project").prefetch_related(
+            "members__enrollment__student__user"
+        )
+    )
+    states = _progress_states(offering, batches)
+    role = roles.current_role(request)
+    links = {"view": "batches", "back": back}
+    for b in batches:
+        b.pane = f"batch-{b.pk}"
+        b.is_mine = bool(my_assignment) and b.mentor_assignment_id == my_assignment.pk
+        project = getattr(b, "project", None)
+        if project and can(request.user, "project.view", project):
+            b.project_url = reverse("projects:detail", args=[project.pk])
+            b.progress_state = states.get(b.pk)
+            if b.progress_state:
+                b.state_action = _state_action(role, b, b.progress_state, offering, back)
+        _apply_roster_controls(request.user, b, [m.enrollment for m in b.members.all()])
+        b.may_edit = can(request.user, "batch.edit_own", b) and b.is_mine
+        b.may_change_members = can(request.user, "batch.change_member", b) or can(
+            request.user, "batch.request_member_change", b
+        )
+        b.may_request_reassignment = (
+            b.is_mine
+            and can(request.user, "batch.request_reassignment", b)
+            and changes.reassignment_candidates(b).exists()
+        )
+        b.corrections = []
+        if can(request.user, "batch.correct", b):
+            b.corrections = workspace.correction_actions(b, "batches", back)
+            b.move_url = workspace.with_query(reverse("batches:admin_move", args=[b.pk]), links)
+        b.add_url = workspace.with_query(reverse("batches:add_student", args=[b.pk]), links)
+        b.add_action = workspace.with_query(reverse("batches:quick_add", args=[b.pk]), {"back": back})
+        b.remove_url = workspace.with_query(reverse("batches:remove_student", args=[b.pk]), links)
+        b.edit_url = workspace.with_query(reverse("batches:edit", args=[b.pk]), links)
+        b.reassign_url = workspace.with_query(reverse("batches:reassign", args=[b.pk]), links)
+    _mark_removable(batches, {change.enrollment_id: change for change in waiting})
+    return batches
+
+
+def _open_pane(request, offering, groups, picked, may_assign):
+    """Which panel is open, and what a search leaves in the list.
+
+    The address or a returned form chooses first, then the search, then students still to place, then a Batch.
+    """
+    batches = [b for group in groups for b in group["batches"]]
+    for serial_number, batch in enumerate(batches, start=1):
+        batch.serial_number = serial_number
+    taken = {m.enrollment_id for b in batches for m in b.members.all()}
+    related = ("student__user", "student__branch", "student__current_year", "student__current_section")
+    removed = dict(services.ineligible_removals().filter(offering=offering).values_list("enrollment_id", "cause"))
+    available, not_eligible = [], []
+    for enrollment in offering.enrollments.current().select_related(*related).exclude(pk__in=taken):
+        cause = removed.get(enrollment.pk)
+        if enrollment.eligibility == "ELIGIBLE" and cause is None:
+            available.append(enrollment)
+        else:
+            enrollment.removal_reason = BatchChangeRequest.Cause(cause).label if cause else ""
+            not_eligible.append(enrollment)
+    query = request.GET.get("student", "").strip()
+    needle = query.casefold()
+    found = set()
+    panes = []  # (panel, its students) in the list's order
+    if available:
+        panes.append(("assign-students", available))
+    panes += [(b.pane, [m.enrollment for m in b.members.all()]) for b in batches]
+    if not_eligible:
+        panes.append(("not-eligible", not_eligible))
+    if needle:
+        found = {e.student_id for _, enrollments in panes for e in enrollments if _matches(e.student, needle)}
+    shown = [pane for pane, enrollments in panes if not needle or any(e.student_id in found for e in enrollments)]
+    for group in groups:
+        group["shown"] = [b for b in group["batches"] if b.pane in shown]
+
+    selected_student = _int(request.GET.get("select_student"))
+    if request.method == "GET" and selected_student is not None:
+        picked = {e.pk for e in available if e.student_id == selected_student}
+    asked = {"new": "assign-students", "not-eligible": "not-eligible"}.get(
+        request.GET.get("batch"), f"batch-{_int(request.GET.get('batch'))}"
+    )
+    if request.method == "POST" or selected_student is not None:
+        asked = "assign-students"
+    names = [pane for pane, _ in panes]
+    chosen = asked if asked in names else shown[0] if needle and shown else None
+    default = next((pane for pane in names if may_assign or pane != "assign-students"), names[0] if names else "")
+    return {
+        "available": available,
+        "not_eligible": not_eligible,
+        "picked": set(picked),
+        "batches": batches,
+        "student_query": query,
+        "found": found,
+        "no_match": bool(needle and not shown),
+        "show_unassigned": "assign-students" in shown,
+        "show_not_eligible": "not-eligible" in shown,
+        "open_pane": chosen or default,
+        "pane_chosen": chosen is not None,  # a phone shows the list until a panel is chosen
+    }
 
 
 @login_required
@@ -1010,18 +1063,22 @@ def batch_edit(request, pk):
     require(request.user, "batch.edit_own", batch)
     offering = batch.offering
     back = workspace.safe_back(request)
-    board_url = workspace.section_url(offering, view=_section_view(request), back=back)
+    view = _section_view(request)
+    board_url = workspace.section_url(
+        offering, view=view, back=back, batch=batch.pk if view == "batches" else None
+    )
     if request.method == "POST":
         try:
             if request.POST.get("action") == "delete":
                 services.delete_batch(request.user, batch)
                 messages.success(request, f"Batch {batch.number} deleted.")
+                return redirect(_board_target(request, offering))
             else:
                 services.update_batch(
                     request.user,
                     batch,
                     _int(request.POST.get("number")) or 0,
-                    [int(x) for x in request.POST.getlist("members")],
+                    _member_ids(request),
                     _int(request.POST.get("leader")),
                 )
                 messages.success(request, f"Batch {batch.number} saved.")
@@ -1029,13 +1086,14 @@ def batch_edit(request, pk):
             messages.error(request, exc.reason)
             url = workspace.with_query(reverse("batches:edit", args=[batch.pk]), {"back": back})
             return redirect(url)
-        return redirect(_board_target(request, offering))
+        return redirect(_board_target(request, offering, batch))
     members = [m.enrollment for m in batch.members.select_related("enrollment__student__user")]
     controls = _apply_roster_controls(request.user, batch, members)
     taken = set(offering.batches.exclude(pk=batch.pk).values_list("members__enrollment", flat=True))
+    removed = services.ineligible_removals().filter(offering=offering).order_by().values("enrollment_id")
     available = [
         e
-        for e in offering.enrollments.select_related("student__user")
+        for e in offering.enrollments.select_related("student__user").exclude(pk__in=removed)
         if e.pk not in taken and e.eligibility == "ELIGIBLE" and e not in members
     ]
     return render(
@@ -1120,7 +1178,7 @@ def batch_transfer(request, pk):
                 "Transfers between your Batches are immediate. "
                 "Transfers to another Mentor need their approval."
             ),
-            "board_url": _board_target(request, batch.offering),
+            "board_url": _board_target(request, batch.offering, batch),
         },
     )
 
@@ -1137,14 +1195,14 @@ def batch_reassign(request, pk):
             form.add_error(None, exc.reason)
         else:
             messages.success(request, "Reassignment requested.")
-            return redirect(_board_target(request, batch.offering))
+            return redirect(_board_target(request, batch.offering, batch))
     return render(
         request,
         "batches/change_form.html",
         {
             "batch": batch, "form": form, "title": "Reassign Batch", "submit_label": "Request reassignment",
             "current": workspace.current_settings(batch, "mentor"),
-            "board_url": _board_target(request, batch.offering),
+            "board_url": _board_target(request, batch.offering, batch),
         },
     )
 
@@ -1161,7 +1219,7 @@ def _member_change(request, batch, form, send, title, verb, noun, blocked="", **
         else:
             messages.success(request, done)
             if request.POST.get("return") == "board":
-                return redirect(_board_target(request, batch.offering))
+                return redirect(_board_target(request, batch.offering, batch))
             return redirect(workspace.section_url(batch.offering, view="requests", back=workspace.safe_back(request)))
     return render(
         request,
@@ -1170,7 +1228,7 @@ def _member_change(request, batch, form, send, title, verb, noun, blocked="", **
             "batch": batch, "form": form, "title": title, "submit_label": submit_label, "blocked": blocked,
             "form_hint": "" if direct else "The Head of Projects or Admin approves this before the Batch changes.",
             "current": workspace.current_settings(batch, "leader", "students"),
-            "board_url": _board_target(request, batch.offering),
+            "board_url": _board_target(request, batch.offering, batch),
             **extra,
         },
     )
@@ -1258,7 +1316,7 @@ def batch_quick_add(request, pk):
             messages.success(request, f"Asked to add {name} to Batch {batch.number}. Waiting for {who}.")
         else:
             messages.success(request, f"Student added to Batch {batch.number}.")
-    return redirect(_board_target(request, batch.offering))
+    return redirect(_board_target(request, batch.offering, batch))
 
 
 @login_required
@@ -1351,20 +1409,7 @@ def change_index(request):
     require(request.user, "batch.workspace")
     requests = changes.visible_requests(request.user).filter(
         offering__semester__academic_year__status="ACTIVE"
-    ).select_related(
-        "offering__year",
-        "offering__branch",
-        "offering__section",
-        "offering__semester__academic_year",
-        "batch__project",
-        "destination",
-        "enrollment__student__user",
-        "replacement__student__user",
-        "decided_by",
-        "requested_by",
-        "outgoing__faculty__user",
-        "incoming__faculty__user",
-    )
+    ).select_related(*workspace.REQUEST_RELATED)
     query = {key: request.GET.get(key, "") for key in workspace.FILTER_KEYS}
     if query["year"] not in ("", "all"):
         requests = requests.filter(offering__year_id=_int(query["year"]))
@@ -1378,15 +1423,15 @@ def change_index(request):
         requests = requests.filter(offering__formation_status="OPEN", offering__semester__status="ACTIVE")
     back = workspace.safe_back(request)
     query["back"] = back
-    waiting = [change for change in requests if change.status == BatchChangeRequest.Status.PENDING]
+    waiting = list(requests.filter(status=BatchChangeRequest.Status.PENDING))
+    filters = urlencode({k: v for k, v in query.items() if v})
     return render(
         request,
         "batches/changes.html",
         {
             "compact_layout": True,
-            "pending_requests": workspace.request_rows(request.user, waiting),
-            "past_requests": [c for c in requests if c.status != BatchChangeRequest.Status.PENDING],
-            "decision_query": urlencode({k: v for k, v in query.items() if v}),
+            **workspace.request_grid(request, requests, waiting, filters, show_section=True),
+            "decision_query": filters,
             "back_url": workspace.overview_url(back),
         },
     )

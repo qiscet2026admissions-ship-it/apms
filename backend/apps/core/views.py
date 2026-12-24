@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import AnonymousUser
 from django.db import connection
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -60,7 +61,8 @@ def backups(request):
 
     from apps.audit.services import record
 
-    from . import backup
+    from . import backup, lockdown
+    from .navigation import safe_next
     from .permissions import require
 
     require(request.user, "backup.manage")
@@ -81,7 +83,7 @@ def backups(request):
         else:
             record(request.user, "backup.create", ("backup", None), new={"file": archive.name})
             messages.success(request, f"Backup {archive.name} created.")
-        return redirect("core:backups")
+        return redirect(safe_next(request) or "core:backups")
     import datetime
 
     items = []
@@ -89,4 +91,66 @@ def backups(request):
         stat = p.stat()
         when = datetime.datetime.fromtimestamp(stat.st_mtime, tz=datetime.UTC)
         items.append({"name": p.name, "size": stat.st_size, "when": when})
-    return render(request, "core/backups.html", {"items": items})
+    return render(request, "core/backups.html", {"items": items, "locked": lockdown.is_locked()})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def restore_backup(request, name):
+    """Admin replaces all live data with a backup, after typing its name and their password (BR-309)."""
+    import datetime
+
+    from django.contrib import messages
+    from django.http import Http404
+    from django.shortcuts import redirect
+
+    from . import backup, lockdown, restore
+    from .permissions import require
+
+    require(request.user, "backup.restore")
+    if lockdown.is_locked():
+        messages.error(request, restore.LOCKED)
+        return redirect("core:backups")
+    if not restore.valid_name(name):
+        raise Http404
+    try:
+        manifest = restore.read_manifest(backup.backup_root() / name)
+    except restore.RestoreError as exc:
+        messages.error(request, str(exc))
+        return redirect("core:backups")
+    created_at = datetime.datetime.fromisoformat(manifest["created_at"])
+    short_name = name.removesuffix(".tar.gz")
+    typed = request.POST.get("name", "").strip()
+    error = ""
+    if request.method == "POST":
+        if typed.removesuffix(".tar.gz") != short_name:
+            error = "The backup name does not match."
+        elif not request.user.check_password(request.POST.get("password", "")):
+            error = "The password is not correct."
+        else:
+            try:
+                safety = restore.restore_backup(name, request.user.login_id)
+            except restore.RestoreError as exc:
+                error = f"Restore failed. {exc}"
+            else:
+                request.session.flush()  # its row went with the old data; saving it again would fail
+                request.user = AnonymousUser()
+                return render(request, "core/restored.html", {"created_at": created_at, "safety": safety.name})
+    now = backup.current_counts()
+    labels = {
+        "accounts.User": "Users",
+        "academics.Student": "Students",
+        "academics.Faculty": "Faculty",
+        "batches.Batch": "Batches",
+        "projects.Project": "Projects",
+        "evaluations.Evaluation": "Evaluations",
+        "files.FileRecord": "Uploaded files",
+    }
+    context = {
+        "created_at": created_at,
+        "short_name": short_name,
+        "typed": typed,
+        "error": error,
+        "counts": [(label, manifest["counts"].get(key, "–"), now[key]) for key, label in labels.items()],
+    }
+    return render(request, "core/restore.html", context)

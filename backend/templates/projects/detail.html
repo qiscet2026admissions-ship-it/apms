@@ -147,35 +147,7 @@ The status badge shows only when the project is not Active.{% endcomment %}
   <div class="card-body">
 
   {% if tab == "overview" %}
-    {% if show_latest_log and latest_log %}
-      <section class="mb-4 pb-3 border-bottom" aria-labelledby="latest-hour-title">
-        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
-          <h2 class="h4 mb-0" id="latest-hour-title">{% if latest_advice %}Mentor advice{% else %}Latest Project Hour{% endif %}</h2>
-          <a class="small" href="?tab=progress">All Project Hours</a>
-        </div>
-        {% include "projects/_latest_hour_advice.html" %}
-      </section>
-    {% endif %}
-    <div class="row g-4">
-      <div class="col-lg-7">
-        <h2 class="h4">{% if project.abstract %}Abstract{% else %}Description{% endif %}</h2>
-        {% if project.abstract %}<p class="text-secondary mb-2">{{ project.abstract|linebreaksbr }}</p>
-        {% elif project.description %}<p class="text-secondary mb-2">{{ project.description|truncatewords:80|linebreaksbr }}</p>
-        {% else %}<p class="text-secondary mb-2">No description yet.</p>{% endif %}
-        <a href="?tab=problem" class="small">Problem definition</a>
-      </div>
-      <div class="col-lg-5">
-        <dl class="overview-facts mb-0">
-          {% if project.domain %}<dt class="text-secondary small fw-normal">Domain</dt><dd class="mb-3">{{ project.domain }}</dd>{% endif %}
-          {% if project.project_type %}<dt class="text-secondary small fw-normal">Project type</dt><dd class="mb-3">{{ project.get_project_type_display }}</dd>{% endif %}
-          {% if project.technologies %}<dt class="text-secondary small fw-normal">Technologies</dt><dd class="mb-3 text-break">{{ project.technologies }}</dd>{% endif %}
-          <dt class="text-secondary small fw-normal">Next review</dt>
-          <dd class="mb-3">{% if next_session %}{{ next_session.review.name }}
-            <div class="small text-secondary">{{ next_session.date|date:"D d M Y" }} · {{ next_session.start_time|time:"H:i" }} · {{ next_session.venue.name }}</div>
-            {% else %}<span class="text-secondary">Not scheduled</span>{% endif %}</dd>
-        </dl>
-      </div>
-    </div>
+    {% include "projects/_overview.html" %}
 
   {% elif tab == "problem" %}
     {% include "projects/_problem.html" %}
@@ -220,6 +192,7 @@ The status badge shows only when the project is not Active.{% endcomment %}
 {% if milestone_menu %}{% include "projects/_milestone_dialogs.html" %}{% endif %}{# outside the card, so each dialog sits above the page #}
 {% endblock %}
 {% block extra_js %}<script src="{% static 'js/tab-scroll.js' %}"></script>
+{% if tab == "overview" %}{% include "includes/file_viewer.html" %}<script src="{% asset 'js/long-text.js' %}"></script>{% endif %}
 {% if work.editable %}<script src="{% asset 'js/deliverables.js' %}"></script>{% endif %}
 {% if batch_choices %}<script src="{% static 'js/batch-jump.js' %}"></script>{% endif %}
 {% if move_destinations %}<script src="{% asset 'js/member-move.js' %}"></script>{% endif %}

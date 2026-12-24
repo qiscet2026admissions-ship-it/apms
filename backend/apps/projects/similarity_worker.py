@@ -15,6 +15,8 @@ import time
 from django.conf import settings
 from django.db import close_old_connections
 
+from apps.core import lockdown, restore
+
 from . import similarity
 from . import similarity_client as client
 
@@ -101,7 +103,7 @@ class Worker:
 
     def step(self):
         """run_once, pausing on the account's limit or when no model answers; False when it did nothing."""
-        if self.paused():
+        if self.paused() or restore.in_progress() or lockdown.is_locked():
             return False
         try:
             did = self.run_once()

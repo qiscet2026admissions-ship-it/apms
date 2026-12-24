@@ -291,8 +291,8 @@ def mentor_outside_list(user):
     return rows.filter(batch | personal).distinct().order_by("-achieved_on", "-pk")
 
 
-def hod_approval_queue(user):
-    branches = active_hod_branches(user)
+def waiting_for_hod(branches):
+    """Events that still need a yes from the Head of Department of one of these branches."""
     waiting = Achievement.objects.filter(
         outside=True,
         status=Achievement.Status.AWAITING_HOD,
@@ -300,6 +300,10 @@ def hod_approval_queue(user):
         outside_decisions__branch__in=branches,
     )
     return _open_queue(waiting).distinct().order_by("submitted_at", "pk")
+
+
+def hod_approval_queue(user):
+    return waiting_for_hod(active_hod_branches(user))
 
 
 def hod_branch_list(user):

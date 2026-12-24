@@ -34,7 +34,7 @@ def _root():
     return Path(settings.PROTECTED_FILE_ROOT).resolve()
 
 
-def _absolute(record):
+def absolute(record):
     path = (_root() / record.storage_path).resolve()
     if _root() not in path.parents:  # never follow a path outside the root
         raise Http404("File not found.")
@@ -101,7 +101,7 @@ def view_response(record):
     """Show viewable files in the browser with the existing sandbox rules."""
     if not viewable(record.mime_type):
         return response(record)
-    path = _absolute(record)
+    path = absolute(record)
     if not path.is_file():
         raise Http404("File not found.")
     resp = FileResponse(
@@ -122,7 +122,7 @@ def view_response(record):
 
 def response(record):
     """Stream a stored file as a download with its original name."""
-    path = _absolute(record)
+    path = absolute(record)
     if not path.is_file():
         raise Http404("File not found.")
     resp = FileResponse(open(path, "rb"), as_attachment=True, filename=record.original_file_name)

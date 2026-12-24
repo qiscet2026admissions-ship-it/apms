@@ -1,0 +1,23 @@
+{% load static apms %}
+{% comment %}The in-app document viewer. Links with data-file-view open in it; without JavaScript they open the file.{% endcomment %}
+<dialog class="doc-viewer file-viewer" id="file-viewer" aria-labelledby="file-viewer-title" data-pdfjs="{% static 'vendor/pdfjs/' %}" data-pdfjs-main="{% static 'vendor/pdfjs/pdf.min.js' %}" data-pdfjs-worker="{% static 'vendor/pdfjs/pdf.worker.min.js' %}">
+  <div class="doc-viewer-head file-viewer-head">
+    <div class="file-viewer-title" id="file-viewer-title"><strong></strong><span></span></div>
+    <a class="btn btn-sm" id="file-viewer-download">Download</a>
+    <button type="button" class="btn btn-sm btn-primary" id="file-viewer-close">Close</button>
+  </div>
+  <div class="file-viewer-body" id="file-viewer-body" tabindex="0" aria-label="Document"></div>
+  <div class="file-viewer-bar" id="file-viewer-bar" hidden>
+    <div class="file-viewer-pages" id="file-viewer-pages">
+      <button type="button" class="btn btn-icon btn-sm" data-page="-1" aria-label="Previous page"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+      <span id="file-viewer-page" aria-live="polite"></span>
+      <button type="button" class="btn btn-icon btn-sm" data-page="1" aria-label="Next page"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+    </div>
+    <div class="file-viewer-zoom">
+      <button type="button" class="btn btn-icon btn-sm" data-zoom="-1" aria-label="Zoom out"><i class="ti ti-minus" aria-hidden="true"></i></button>
+      <span id="file-viewer-scale" aria-live="polite"></span>
+      <button type="button" class="btn btn-icon btn-sm" data-zoom="1" aria-label="Zoom in"><i class="ti ti-plus" aria-hidden="true"></i></button>
+    </div>
+  </div>
+</dialog>
+<script src="{% asset 'js/file-viewer.js' %}"></script>

@@ -1,8 +1,7 @@
 {# One Add and one Remove dialog for the whole Section; members.js points them at the Batch or student clicked. #}
 <dialog class="member-dialog" id="add-dialog" aria-labelledby="add-dialog-title">
   <form method="post">
-    {% csrf_token %}
-    <input type="hidden" name="section_view" value="{{ section_view }}">
+    {% include "batches/_form_fields.html" %}
     <header><h2 id="add-dialog-title">Add to Batch <span data-batch-no></span></h2><button type="button" class="btn-close btn-close-white" data-close aria-label="Close"></button></header>
     <div class="member-dialog-top">
       <label class="form-label" for="add-search">Name or roll number</label>
@@ -32,9 +31,7 @@
 </dialog>
 <dialog class="member-dialog" id="remove-dialog" aria-labelledby="remove-dialog-title">
   <form method="post">
-    {% csrf_token %}
-    <input type="hidden" name="section_view" value="{{ section_view }}">
-    <input type="hidden" name="return" value="board">
+    {% include "batches/_form_fields.html" with return_to="board" %}
     <input type="hidden" name="student">
     <header><h2 id="remove-dialog-title">Remove <span data-name></span> from Batch <span data-batch-no></span></h2><button type="button" class="btn-close btn-close-white" data-close aria-label="Close"></button></header>
     <div class="member-dialog-top">

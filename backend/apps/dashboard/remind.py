@@ -70,6 +70,42 @@ def head_plan(semester, faculty_ids):
     return out
 
 
+def waiting_on_mentors(states, titles, faculty=None):
+    """{Mentor: {task key: (line, link)}}: every decision that waits for them, or for the one Mentor `faculty`.
+
+    Batches of one Section waiting on the same milestone share a line. The keys are those of `head_plan`, so
+    Admin's reminder and the Head's follow one 24-hour rule. Whoever has never signed in is left out: a notice
+    shows inside APMS only, so they would count as reminded without seeing it.
+    """
+    groups = {}
+    for s in states:
+        if s.state != overview.AWAITING:
+            continue
+        project, submission = s.batch.project, s.extra.get("submission")
+        definition = s.milestone.definition
+        if submission:
+            key, link = reminders.decision_key(submission), reverse("projects:review", args=[submission])
+        else:
+            key, link = reminders.due_key(project.pk, definition.pk, s.deadline), _project_link(project)
+        work = f"{'Review' if submission else 'Check'} M{definition.sequence_no} {definition.name}"
+        groups.setdefault((s.batch.mentor_assignment, s.batch.offering, work), []).append((s.batch, key, link))
+    for title in titles:
+        batch = title.project.batch
+        task = (batch, reminders.proposal_key(title.pk), _project_link(title.project, "problem"))
+        groups.setdefault((batch.mentor_assignment, batch.offering, "Review the project title"), []).append(task)
+
+    bundles = {}
+    for (assignment, offering, work), tasks in groups.items():
+        mentor = assignment.faculty
+        here = assignment.active and mentor.status == mentor.Status.ACTIVE and mentor.user.is_active
+        if not here or mentor.user.last_login is None or faculty not in (None, mentor.pk):
+            continue
+        which = f"Batch {tasks[0][0].number}" if len(tasks) == 1 else f"{len(tasks)} Batches"
+        lines = {key: (f"{work}: {which} of {offering}", link) for _, key, link in tasks}
+        bundles.setdefault(mentor.user, {}).update(lines)
+    return bundles
+
+
 REMINDABLE = (overview.OVERDUE, overview.DUE_SOON, overview.CHANGES)
 
 

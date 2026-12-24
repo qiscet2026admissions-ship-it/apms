@@ -15,7 +15,7 @@ import re
 
 from django.db import transaction
 from django.utils import timezone
-from django.utils.html import escape, linebreaks
+from django.utils.html import escape, linebreaks, strip_tags
 from django.utils.safestring import mark_safe
 
 from apps.audit.services import record
@@ -31,6 +31,7 @@ from .models import (
     ProblemSubmission,
     ProblemVersion,
 )
+from .problem_text import text_html
 
 ORDER = ("title", "description", "objectives", "abstract", "scope")
 REQUIRED = ("title", "description", "objectives")
@@ -149,8 +150,9 @@ MARKER = re.compile(r"^\s*(?:\d{1,3}[.)]|[-*•])\s+")
 
 
 def objective_items(text):
-    """(items, listed). Numbered or bulleted lines are items and unmarked lines continue the item above them.
-    Text that does not open with a marker stays one free-form item, exactly as written."""
+    """(items, listed), the rule problem.js follows to give each objective its own field. Numbered or bulleted lines
+    are items and unmarked lines continue the item above them. Text that does not open with a marker stays one
+    free-form item, exactly as written."""
     text = text or ""
     lines = text.split("\n")
     first = next((line for line in lines if line.strip()), "")
@@ -177,13 +179,10 @@ def objectives_text(items):
 
 
 def section_html(key, text):
-    """One section of the finished brief: objectives as a numbered list when written as one."""
-    if key == "objectives":
-        items, listed = objective_items(text)
-        if listed:
-            rows = "".join(f"<li>{linebreaks(item, autoescape=True)}</li>" for item in items)
-            return mark_safe(f'<ol class="pd-list">{rows}</ol>')
-    return mark_safe(linebreaks(text or "", autoescape=True))
+    """One section of the finished brief. Objectives are numbered even when written with bullets, as in the editor."""
+    if key == "title":
+        return mark_safe(linebreaks(text or "", autoescape=True))
+    return text_html(text, numbered=key == "objectives")
 
 
 TOKEN = re.compile(r"\s+|[^\s]+")
@@ -249,9 +248,19 @@ def diff_sides(old, new):
     return mark_safe(_paragraphs("".join(left))), mark_safe(_paragraphs("".join(right)))
 
 
+# A list line of a comparison. Its number may show twice, struck through and new: "3.4. Test".
+LIST_LINE = re.compile(r"(?:\d{1,3}[.)]\s*)+(?=\D)|[-–—*•]\s")
+
+
 def _paragraphs(html):
-    blocks = [block for block in re.split(r"\n{2,}", html.strip("\n")) if block]
-    return "".join(f"<p>{block.replace(chr(10), '<br>')}</p>" for block in blocks)
+    """Marked text as it was written, a paragraph for each line. List lines are only set in from the margin: their
+    numbers stay text, because a number can itself be marked as changed."""
+    out = []
+    for line in html.split("\n"):
+        seen = strip_tags(re.sub(r'<span class="visually-hidden">.*?</span>', "", line)).strip()
+        if seen:
+            out.append(f'<p class="pd-item">{line}</p>' if LIST_LINE.match(seen) else f"<p>{line}</p>")
+    return "".join(out)
 
 
 # ----------------------------------------------------------------------------------------------- draft records

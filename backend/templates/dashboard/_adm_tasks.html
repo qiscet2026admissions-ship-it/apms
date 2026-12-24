@@ -1,0 +1,20 @@
+{% load apms %}{# One of Admin's two task lists: `rows` (dashboard/tasks.py) under `title`, or the words in `none`. #}
+<section class="adm-box" aria-labelledby="{{ id }}-title">
+  <header><h2 id="{{ id }}-title">{{ title }}</h2></header>
+  <ul>
+    {% for row in rows %}{% with remind=row.remind %}
+    <li class="adm-task is-{{ row.tone }}{% if remind.due %} has-remind{% endif %}">
+      {% if row.post %}<form method="post" action="{{ row.link }}" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}<input type="hidden" name="next" value="/"><button type="submit" class="adm-task-link">{% elif row.link %}<a class="adm-task-link" href="{{ row.link }}">{% else %}<div class="adm-task-link">{% endif %}
+        {% if row.n is None %}<span class="adm-n" aria-hidden="true">!</span>{% else %}<span class="adm-n">{{ row.n|floatformat:"0g" }}</span>{% endif %}
+        <span class="adm-what"><b>{{ row.text|capfirst }}</b>{% if row.detail or remind.told %} <small>{{ row.detail }}{% if remind.told %}{% if row.detail %} · {% endif %}{{ remind.told }} Mentor{{ remind.told|pluralize }} reminded {{ remind.when }}{% endif %}</small>{% endif %}</span>
+        {% if row.action and not remind.due %}<span class="btn btn-sm">{{ row.action }}</span>{% endif %}
+      {% if row.post %}</button></form>{% elif row.link %}</a>{% else %}</div>{% endif %}
+      {% if remind.due %}
+      <form class="adm-remind" method="post" action="{{ remind.url }}" data-confirm="Remind {{ remind.due }} Mentor{{ remind.due|pluralize }} in APMS?" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}{% if remind.action %}<input type="hidden" name="action" value="{{ remind.action }}">{% endif %}<input type="hidden" name="next" value="/"><button class="btn btn-sm">Remind {{ remind.due }} Mentor{{ remind.due|pluralize }}</button></form>
+      {% endif %}
+    </li>
+    {% endwith %}{% empty %}
+    <li class="adm-none">{{ none }}</li>
+    {% endfor %}
+  </ul>
+</section>

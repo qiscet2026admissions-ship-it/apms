@@ -6,7 +6,12 @@ class CoreConfig(AppConfig):
     verbose_name = "Core"
 
     def ready(self):
-        from . import permissions, roles
+        from django.core.signals import got_request_exception
 
+        from . import failures, permissions, roles
+
+        got_request_exception.connect(failures.note, dispatch_uid="core.failures")
         permissions.register("backup.manage", [roles.ADMIN])  # Permission Matrix §31
+        permissions.register("backup.restore", [roles.ADMIN])
+        permissions.register("lockdown.manage", [roles.ADMIN])
         permissions.register("updates.view", roles.ALL_ROLES)

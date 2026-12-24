@@ -31,7 +31,7 @@ def env_list(name, default=""):
 
 SECRET_KEY = env("DJANGO_SECRET_KEY", "insecure-dev-key-change-me")
 DEBUG = env_bool("DJANGO_DEBUG", False)
-ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,apms.local")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -72,10 +72,13 @@ AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.middleware.RestoreInProgressMiddleware",
+    "apps.core.middleware.SecureCookiesMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.core.middleware.LockdownMiddleware",
     "apps.accounts.middleware.ForcePasswordChangeMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -106,11 +109,18 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
+
+def _database_url():
+    """DATABASE_URL, or the APMS service's own login from a file that ordinary Windows accounts cannot read."""
+    path = env("APMS_DATABASE_URL_FILE", "")
+    return Path(path).read_text(encoding="utf-8").strip() if path else env("DATABASE_URL", required=True)
+
+
 # Database — PostgreSQL in all real environments (Architecture §33).
 # DATABASE_URL example: postgres://apms:secret@localhost:5432/apms
 DATABASES = {
     "default": dj_database_url.parse(
-        env("DATABASE_URL", required=True),
+        _database_url(),
         conn_max_age=60,
         conn_health_checks=True,
     )
@@ -150,6 +160,13 @@ STATIC_ROOT = Path(env("APMS_STATIC_ROOT", BASE_DIR / "var" / "staticfiles"))
 # Protected uploads live outside the web root and are served only through
 # authorised views (Architecture §36–37). Never expose this path directly.
 PROTECTED_FILE_ROOT = Path(env("APMS_FILE_ROOT", BASE_DIR / "var" / "files"))
+# In-app previews of Office files. The converter service picks files up from the exchange folder and leaves PDFs there;
+# empty means there is no converter and Office files offer a download. Stored previews stay out of backups.
+APMS_PREVIEW_EXCHANGE = env("APMS_PREVIEW_EXCHANGE", "")
+APMS_PREVIEW_CACHE = Path(env("APMS_PREVIEW_CACHE", BASE_DIR / "var" / "previews"))
+# Emergency lockdown (BR-329): a folder only the APMS service and Windows administrators can open. Empty turns the
+# feature off.
+APMS_LOCKDOWN_ROOT = env("APMS_LOCKDOWN_ROOT", "")
 # Business rules, decisions and use cases searched by the assistant (decision D-08).
 APMS_RULES_DIR = Path(env("APMS_RULES_DIR", BASE_DIR.parent / "analysis"))
 

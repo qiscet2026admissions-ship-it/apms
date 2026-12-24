@@ -559,3 +559,19 @@ def test_changes_are_marked_word_by_word_without_breaking_paragraphs():
     assert '<del class="pd-del"><span class="visually-hidden">Removed: </span>on.</del>' in html
     assert '<ins class="pd-ins"><span class="visually-hidden">Added: </span>off.</ins>' in html
     assert "<p>All night.</p>" in html
+
+
+def test_compared_text_keeps_a_paragraph_for_each_line_and_exact_marks():
+    old = "It covers:\n1. Sense light\n2. Test at night"
+    new = "It covers:\n1. Sense light\n2. Count cars\n3. Test at night\n\nThe end."
+    html = str(problem.diff_html(old, new))
+    assert re.findall("<p[^>]*>", html) == ["<p>", *['<p class="pd-item">'] * 3, "<p>"]
+    left, right = (str(side) for side in problem.diff_sides(old, new))
+    assert left.count("<p") == 3 and right.count("<p") == 5 and "<br>" not in html + left + right
+
+    def words(marked, without):
+        shown = re.sub(rf'<{without} .*?</{without}>|<span class="visually-hidden">.*?</span>', "", marked)
+        return re.sub("<[^>]+>", "", shown.replace("</p>", " ")).split()
+
+    assert words(html, "del") == words(right, "del") == new.split()
+    assert words(html, "ins") == words(left, "ins") == old.split()

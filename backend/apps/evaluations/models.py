@@ -110,7 +110,7 @@ class EvaluationMark(models.Model):
 
 
 class ReviewSeat(models.Model):
-    """The Batch that assesses this student for one review after an Admin move.
+    """The Batch that assesses this student for one review after a move.
 
     Absent when the student's current Batch assesses that review.
     """

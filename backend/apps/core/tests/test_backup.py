@@ -49,6 +49,24 @@ def test_postgresql_dump_uses_pg_dump(tmp_path):
     assert "CREATE TABLE public.accounts_user" in (tmp_path / name).read_text()
 
 
+def test_pg_dump_is_found_in_the_windows_install_folder(tmp_path, monkeypatch):
+    """The PostgreSQL installer for Windows leaves its bin folder off PATH."""
+    for version in ("9.6", "16", "17"):
+        folder = tmp_path / "PostgreSQL" / version / "bin"
+        folder.mkdir(parents=True)
+        (folder / "pg_dump.exe").touch()
+    monkeypatch.setattr(backup.shutil, "which", lambda name: None)
+    monkeypatch.setenv("ProgramFiles", str(tmp_path))
+    assert backup.postgres_tool("pg_dump") == str(tmp_path / "PostgreSQL" / "17" / "bin" / "pg_dump.exe")
+
+
+def test_missing_pg_dump_is_named_in_the_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(backup.shutil, "which", lambda name: None)
+    monkeypatch.setenv("ProgramFiles", str(tmp_path))
+    with pytest.raises(RuntimeError, match="pg_dump"):
+        backup.postgres_tool("pg_dump")
+
+
 def test_backup_holds_database_files_and_manifest(backup_dir, file_root, make_user):
     user = make_user()
     files.store(SimpleUploadedFile("a.pdf", b"x"), user, "review-files")
@@ -59,7 +77,7 @@ def test_backup_holds_database_files_and_manifest(backup_dir, file_root, make_us
     assert any(n.startswith("files/review-files/") for n in names)
 
 
-def test_only_admin_uses_backups_page(client, backup_dir, make_user):
+def test_only_admin_uses_backups_page(client, backup_dir, file_root, make_user):
     client.force_login(make_user(roles=[roles.HEAD]))
     assert client.get(reverse("core:backups")).status_code == 403
     client.force_login(make_user(roles=[roles.ADMIN]))

@@ -4,18 +4,14 @@
 {% if mode == "forms" %}
   {% if may_set_leader and enrollment.student_id != batch.leader_id %}
   <form id="set-leader-{{ batch.pk }}-{{ enrollment.pk }}" class="d-none" method="post" action="{% url 'batches:set_leader' batch.pk %}">
-    {% csrf_token %}
+    {% include "batches/_form_fields.html" %}
     <input type="hidden" name="leader" value="{{ enrollment.pk }}">
-    <input type="hidden" name="return" value="{{ return_to }}">
-    {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
   </form>
   {% endif %}
-  {% if destinations and enrollment.student_id != batch.leader_id or destinations and replacements %}
+  {% if destinations and enrollment.may_move %}
   <form id="move-{{ batch.pk }}-{{ enrollment.pk }}" class="d-none" method="post" action="{% url 'batches:transfer' batch.pk %}">
-    {% csrf_token %}
+    {% include "batches/_form_fields.html" %}
     <input type="hidden" name="student" value="{{ enrollment.pk }}">
-    <input type="hidden" name="return" value="{{ return_to }}">
-    {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
   </form>
   {% endif %}
 {% else %}
@@ -24,53 +20,44 @@
     <button type="submit" class="btn btn-sm member-act" form="set-leader-{{ batch.pk }}-{{ enrollment.pk }}">Make leader<span class="visually-hidden">: {{ enrollment.student.user.full_name }}</span></button>
     {% else %}
     <form method="post" action="{% url 'batches:set_leader' batch.pk %}" class="d-inline-flex">
-      {% csrf_token %}
+      {% include "batches/_form_fields.html" %}
       <input type="hidden" name="leader" value="{{ enrollment.pk }}">
-      <input type="hidden" name="return" value="{{ return_to }}">
-      {% if section_view %}<input type="hidden" name="section_view" value="{{ section_view }}">{% endif %}
-      {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
-      {% if student_query %}<input type="hidden" name="student_query" value="{{ student_query }}">{% endif %}
-      {% if board_batch %}<input type="hidden" name="board_batch" value="{{ board_batch }}">{% endif %}
       <button class="btn btn-sm member-act">Make leader<span class="visually-hidden">: {{ enrollment.student.user.full_name }}</span></button>
     </form>
     {% endif %}
   {% endif %}
-  {% if destinations and enrollment.student_id != batch.leader_id or destinations and replacements %}
+  {% if destinations and enrollment.may_move %}
   <details class="member-move">
     <summary class="btn btn-sm member-act">Move<span class="visually-hidden"> {{ enrollment.student.user.full_name }}</span></summary>
     {% if mode == "controls" %}<div class="member-move-panel">{% else %}<form method="post" action="{% url 'batches:transfer' batch.pk %}" class="member-move-panel">
-      {% csrf_token %}
+      {% include "batches/_form_fields.html" %}
       <input type="hidden" name="student" value="{{ enrollment.pk }}">
-      <input type="hidden" name="return" value="{{ return_to }}">
-      {% if section_view %}<input type="hidden" name="section_view" value="{{ section_view }}">{% endif %}
-      {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
-      {% if student_query %}<input type="hidden" name="student_query" value="{{ student_query }}">{% endif %}
-      {% if board_batch %}<input type="hidden" name="board_batch" value="{{ board_batch }}">{% endif %}
     {% endif %}
       <div>
-        <label class="form-label" for="{{ id_prefix }}dest-{{ batch.pk }}-{{ enrollment.pk }}">Move {{ enrollment.student.user.full_name }} to</label>
+        <label class="form-label" for="dest-{{ batch.pk }}-{{ enrollment.pk }}">Move {{ enrollment.student.user.full_name }} to</label>
         <div class="member-move-now">Now in Batch {{ batch.number }} · {{ batch.mentor_assignment.faculty.user.full_name }}</div>
-        <select name="destination" id="{{ id_prefix }}dest-{{ batch.pk }}-{{ enrollment.pk }}" class="form-select form-select-sm"{% if mode == "controls" %} form="move-{{ batch.pk }}-{{ enrollment.pk }}"{% endif %}>
-          {% for d in destinations %}<option value="{{ d.pk }}">Batch {{ d.number }}{% if d.mentor_assignment_id != batch.mentor_assignment_id %} · {{ d.mentor_assignment.faculty.user.full_name }}{% endif %}</option>{% endfor %}
+        <select name="destination" id="dest-{{ batch.pk }}-{{ enrollment.pk }}" class="form-select form-select-sm"{% if mode == "controls" %} form="move-{{ batch.pk }}-{{ enrollment.pk }}"{% endif %}>
+          {% for d in destinations %}<option value="{{ d.pk }}"{% if d.mentor_assignment_id != batch.mentor_assignment_id %} data-needs-reason{% endif %}>Batch {{ d.number }}{% if d.mentor_assignment_id != batch.mentor_assignment_id %} · {{ d.mentor_assignment.faculty.user.full_name }}{% endif %}</option>{% endfor %}
         </select>
       </div>
       {% if enrollment.student_id == batch.leader_id %}
       <div>
-        <label class="form-label" for="{{ id_prefix }}next-{{ batch.pk }}-{{ enrollment.pk }}">New leader of Batch {{ batch.number }}</label>
-        <select name="replacement" id="{{ id_prefix }}next-{{ batch.pk }}-{{ enrollment.pk }}" class="form-select form-select-sm"{% if mode == "controls" %} form="move-{{ batch.pk }}-{{ enrollment.pk }}"{% endif %} required>
+        <label class="form-label" for="next-{{ batch.pk }}-{{ enrollment.pk }}">New leader of Batch {{ batch.number }}</label>
+        <select name="replacement" id="next-{{ batch.pk }}-{{ enrollment.pk }}" class="form-select form-select-sm"{% if mode == "controls" %} form="move-{{ batch.pk }}-{{ enrollment.pk }}"{% endif %} required>
           <option value="">Choose a student</option>
           {% for r in replacements %}<option value="{{ r.pk }}">{{ r.student.user.full_name }}</option>{% endfor %}
         </select>
       </div>
       {% endif %}
       {% if needs_reason %}
-      <div>
-        <label class="form-label" for="{{ id_prefix }}why-{{ batch.pk }}-{{ enrollment.pk }}">Reason <span class="fw-normal text-secondary">· needed for another Mentor's Batch</span></label>
-        <input name="reason" id="{{ id_prefix }}why-{{ batch.pk }}-{{ enrollment.pk }}" maxlength="300" class="form-control form-control-sm"{% if mode == "controls" %} form="move-{{ batch.pk }}-{{ enrollment.pk }}"{% endif %}>
+      <div data-reason>
+        <label class="form-label" for="why-{{ batch.pk }}-{{ enrollment.pk }}">Reason <span class="fw-normal text-secondary">· needed for another Mentor's Batch</span></label>
+        <input name="reason" id="why-{{ batch.pk }}-{{ enrollment.pk }}" maxlength="300" class="form-control form-control-sm"{% if mode == "controls" %} form="move-{{ batch.pk }}-{{ enrollment.pk }}"{% endif %}>
       </div>
       {% endif %}
       <button type="submit" class="btn btn-sm btn-primary"{% if mode == "controls" %} form="move-{{ batch.pk }}-{{ enrollment.pk }}"{% endif %}>Move</button>
     {% if mode == "controls" %}</div>{% else %}</form>{% endif %}
   </details>
+  {% elif enrollment.waiting %}<span class="member-waiting">{% if enrollment.waiting.kind == 'REMOVE' %}Removal{% else %}Move{% endif %} waiting</span>
   {% endif %}
 {% endif %}

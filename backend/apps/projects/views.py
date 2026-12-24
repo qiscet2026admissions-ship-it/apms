@@ -15,7 +15,16 @@ from apps.core.permissions import ActionNotAllowed, can, require
 from apps.reviews.models import ReviewSession, Venue
 from apps.years.models import MilestoneDefinition
 
-from . import deliverables, finder, problem_page, problem_views, services, similarity_panel
+from . import (
+    deliverables,
+    finder,
+    overview_documents,
+    overview_next,
+    problem_page,
+    problem_views,
+    services,
+    similarity_panel,
+)
 from .forms import ExtensionForm, ProfileForm, ProjectHourDatesForm
 from .models import PROFILE_FIELDS, MilestoneProgress, ProgressComment, ProgressLog, Project
 from .policies import is_assigned_mentor, is_member, is_own_mentor
@@ -574,6 +583,11 @@ def project_detail(request, pk):
         ctx["show_latest_log"] = "progress" in dict(tabs)
         if ctx["show_latest_log"]:
             ctx.update(services.latest_project_hour(project))
+        ctx["next_step"] = overview_next.step(user, project)
+        ctx["brief"] = problem_page.brief(project)
+        ctx["has_profile"] = any(getattr(project, f) for f in PROFILE_FIELDS if f != "keywords")
+        ctx["technologies"] = [name.strip() for name in project.technologies.split(",") if name.strip()]
+        ctx["documents"] = overview_documents.groups(user, project)
     if tab == "problem":
         ctx["profile_form"] = (
             bound_profile_form

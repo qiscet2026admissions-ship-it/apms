@@ -153,10 +153,14 @@ about onboarding.
 
 Sign in as **EMP0001**.
 
-1. **All Users** and **Faculty**: everyone in the demo, with roles.
-2. **Feedback** (when enabled): a student's bug report about uploads on hostel Wi-Fi, and a Mentor's
+1. **Dashboard.** Two lists lead the page: work that waits for Admin or the Head, and work that is stuck
+   although nobody reported it. Each row has the button that moves it on.
+   - Under *People*, type a name or roll number to open the record or reset a password.
+   - *Talking point:* the Admin knows whom to call before anyone complains.
+2. **All Users** and **Faculty**: everyone in the demo, with roles.
+3. **Feedback** (when enabled): a student's bug report about uploads on hostel Wi-Fi, and a Mentor's
    suggestion that the Admin has acknowledged.
-3. **Audit Log**: every approval, return, release and challenge above, with who did it and when.
+4. **Audit Log**: every approval, return, release and challenge above, with who did it and when.
 
 ---
 

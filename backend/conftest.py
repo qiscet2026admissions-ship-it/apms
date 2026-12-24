@@ -1,4 +1,5 @@
 import datetime
+import uuid
 
 import pytest
 
@@ -27,6 +28,12 @@ def make_user(db):
         return user
 
     return _make
+
+
+@pytest.fixture(autouse=True)
+def _own_backup_folder(monkeypatch, tmp_path_factory):
+    """No test reads or writes this computer's backups, nor the time of the automatic jobs kept beside them."""
+    monkeypatch.setenv("APMS_BACKUP_ROOT", str(tmp_path_factory.getbasetemp() / f"backups-{uuid.uuid4().hex}"))
 
 
 @pytest.fixture

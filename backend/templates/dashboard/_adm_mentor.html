@@ -1,0 +1,8 @@
+{% load apms %}{# One Mentor on Admin's dashboard (college.mentors): how to reach them, what they hold, what waits and since when. #}
+<li class="adm-mentor{% if row.never %} is-bad{% endif %}" id="mentor-{{ row.pk }}">
+  <span class="adm-mentor-name"><b>{{ row.name }}</b> {% if row.phone %}<a class="adm-phone" href="tel:{{ row.phone|cut:" " }}">{{ row.phone }}</a>{% endif %}</span>
+  <span class="adm-mentor-seen">{{ row.seen }}</span>
+  <span class="adm-mentor-holds">{{ row.sections }} Section{{ row.sections|pluralize }} · {% if row.batches.n %}<a class="adm-fix" href="{{ row.batches.url }}">{{ row.batches.n }} Batch{{ row.batches.n|pluralize:"es" }}</a>{% else %}no Batches{% endif %}</span>
+  <span class="adm-mentor-waits">{% for work in row.waiting %}{% if not forloop.first %}, {% endif %}<a class="adm-fix" href="{{ work.url }}">{{ work.n }} {{ work.text }}</a>{% endfor %}{% if row.since %} waiting {{ row.since }}{% endif %}</span>
+  <span class="adm-mentor-acts">{% if row.remind.due %}<form method="post" action="{{ row.remind.url }}">{% csrf_token %}<input type="hidden" name="mentor" value="{{ row.pk }}"><input type="hidden" name="next" value="/#mentor-{{ row.pk }}"><button class="btn btn-sm" aria-label="Remind {{ row.name }}">Remind</button></form>{% elif row.remind.told %}<small>Reminded {{ row.remind.when }}</small>{% endif %} <a class="adm-fix" href="{{ row.replace }}" aria-label="Replace {{ row.name }}">Replace</a></span>
+</li>
