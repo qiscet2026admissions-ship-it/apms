@@ -1,5 +1,5 @@
-"""The Chairman's Projects: every project of a semester as a list to search (BR-346). One project's page is in
-chairman_project.py."""
+"""Projects, for the Chairman and the Principal: every project of a semester as a list to search (BR-346). One
+project's page is in chairman_project.py."""
 
 from collections import defaultdict
 from dataclasses import dataclass
@@ -22,6 +22,38 @@ UNTITLED = "Untitled project"
 ROWS = 15  # to a page
 WON_IN_A_ROW = 3
 SEARCHED = 100  # characters of a search that are read
+
+
+# ------------------------------------------------------------------ where the pages are
+
+
+@dataclass(frozen=True)
+class Pages:
+    """The names of the addresses at which a role finds the list, a project and, if it may open one, a Section."""
+
+    listed: str
+    project: str
+    section: str = ""
+
+    def listed_url(self, query=""):
+        return _with_query(reverse(self.listed), query)
+
+    def project_url(self, pk, query=""):
+        return _with_query(reverse(self.project, args=[pk]), query)
+
+    def section_url(self, batch):
+        """The Batch's Section, with this Batch open."""
+        if not self.section:
+            return ""
+        return f"{reverse(self.section, args=[batch.offering_id])}?batch={batch.pk}#batch-{batch.pk}"
+
+
+CHAIRMANS = Pages("dashboard:chairman_projects", "dashboard:chairman_project")
+PRINCIPALS = Pages("projects:list", "projects:detail", "dashboard:hod_section")
+
+
+def _with_query(url, query):
+    return f"{url}?{query}" if query else url
 
 
 # ------------------------------------------------------------------ what the pages count
@@ -51,11 +83,13 @@ def of_semester(semester):
     return Project.objects.filter(batch__offering__semester=semester)
 
 
+def section_of(offering):
+    return offering.section.label if offering.branch_id is None else f"Section {offering.section.label}"
+
+
 def place_of(batch):
     """ "Section A · Batch 4", or "Prime · Batch 4": how the college tells the Batches of a Year apart."""
-    offering = batch.offering
-    section = offering.section.label if offering.branch_id is None else f"Section {offering.section.label}"
-    return f"{section} · Batch {batch.number}"
+    return f"{section_of(batch.offering)} · Batch {batch.number}"
 
 
 def earned(year):
@@ -161,7 +195,8 @@ def in_order(projects, order=""):
 class Choices:
     """What is chosen on the Projects page, read from its address. A made-up choice counts as none."""
 
-    def __init__(self, semester, params):
+    def __init__(self, semester, params, pages):
+        self.pages = pages
         self.semester, self.semesters = semester, hod_scope.open_semesters()
         self.branches = branches_of(Batch.objects.filter(offering__semester=semester))
         with_batches = {"sectionoffering__semester": semester, "sectionoffering__batches__isnull": False}
@@ -216,19 +251,7 @@ class Choices:
         return urlencode({key: value for key, value in (self.values | changes).items() if value})
 
     def url(self, **changes):
-        return listed_url(self.query(**changes))
-
-
-def _with_query(url, query):
-    return f"{url}?{query}" if query else url
-
-
-def listed_url(query):
-    return _with_query(reverse("dashboard:chairman_projects"), query)
-
-
-def project_url(pk, query):
-    return _with_query(reverse("dashboard:chairman_project", args=[pk]), query)
+        return self.pages.listed_url(self.query(**changes))
 
 
 def semester_in(params):
@@ -237,8 +260,8 @@ def semester_in(params):
     return next((s for s in semesters if str(s.pk) == params.get("semester")), next(iter(semesters), None))
 
 
-def projects_page(semester, params):
-    choices = Choices(semester, params)
+def projects_page(semester, params, pages=CHAIRMANS):
+    choices = Choices(semester, params, pages)
     listed = choices.projects().select_related("domain", "batch__offering__year", "batch__offering__section")
     page = Paginator(listed, ROWS).get_page(params.get("page"))
     counts = choices.matching().aggregate(**{f"n_{key}": Count("pk", filter=choices.in_tab(key)) for key, _ in TABS})
@@ -265,7 +288,7 @@ def projects_page(semester, params):
             {
                 "title": p.title or UNTITLED,
                 "batch": "" if p.title else place_of(p.batch),
-                "url": project_url(p.pk, choices.query()),
+                "url": pages.project_url(p.pk, choices.query()),
                 "stage": stage_of(p.current_trl),
                 "field": p.domain.name if p.domain else "",
                 "branches": codes(choices.branches.get(p.batch_id, [])),

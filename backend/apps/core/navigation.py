@@ -185,10 +185,10 @@ NAV = {
         *_g("Home", _i("Dashboard", "home", "dashboard:home")),
         *_g(
             "Projects",
+            _i("Projects", "folder", "projects:list"),
             _i("Project Reports", "chart-bar", "reports:project_reports"),
             _i("Project Titles", "list-details", "reports:titles"),
             _i("Rankings", "trophy", "rankings:index"),
-            _i("Chairman's page", "presentation", "dashboard:chairman"),
         ),
         *_g("Saved", _i("Saved Projects", "bookmark", "saved:bookmarks")),
         *_g("Notices", _i("Announcements", "speakerphone", "announcements:list")),

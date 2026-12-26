@@ -1,6 +1,7 @@
 """The Rankings page: one table, paged, with a student starting on their own row's page."""
 
 from django.urls import reverse
+from django.utils.html import escape
 
 from apps.accounts.models import User
 from apps.rankings import views
@@ -51,6 +52,26 @@ def test_exports_keep_every_filtered_row_not_just_the_page(client, ended, monkey
     monkeypatch.setattr(views, "PAGE_SIZE", 5)
     html = client.get(URL + "?page=2&export=print").content.decode()
     assert html.count("<tr>") >= 18
+
+
+def test_the_principal_opens_a_project_from_its_title_others_from_the_batch(client, ended, make_user):  # noqa: F811
+    """Every title the Principal reads opens its project (BR-345); the other roles' table stays as it is."""
+
+    def rows():
+        response = client.get(f"{URL}?kind=batch")
+        batches = [row.batch for row in response.context["page"]]
+        assert batches and all(batch.project.title for batch in batches)
+        links = [
+            (f'<a href="{reverse("projects:detail", args=[b.project.pk])}">Batch {b.number}', escape(b.project.title))
+            for b in batches
+        ]
+        return response.content.decode(), links
+
+    html, links = rows()
+    assert all(f"{link}</a> · {title}</div>" in html for link, title in links)
+    client.force_login(make_user(roles=["PRINCIPAL"]))
+    html, links = rows()
+    assert all(f"{link} · {title}</a></div>" in html for link, title in links)
 
 
 def test_ranking_queries_do_not_grow_with_evaluations(ended, django_assert_max_num_queries):  # noqa: F811

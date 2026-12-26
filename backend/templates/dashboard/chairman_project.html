@@ -4,7 +4,8 @@
 {% block page_class %} page-adm page-ch{% endblock %}
 {% block pretitle %}<a href="{{ back.url }}">‹ {{ back.label }}</a>{% endblock %}
 {% block page_title %}<span class="ch-title">{{ title }}</span>{% endblock %}
-{% block page_meta %}<span>{% for b in branches %}<a href="{% url 'dashboard:chairman_projects' %}?branch={{ b.pk }}">{{ b.name }}</a> · {% endfor %}{{ place }}{% if ended %} · {{ ended }}{% endif %}</span>{% endblock %}
+{% block page_meta %}<span>{% for b in branches %}<a href="{{ b.url }}">{{ b.name }}</a> · {% endfor %}{% if section_url and section_url != back.url %}<a href="{{ section_url }}">{{ place }}</a>{% else %}{{ place }}{% endif %}{% if earlier_semester %} · {{ earlier_semester }}{% endif %}{% if ended %} · {{ ended }}{% endif %}</span>{% endblock %}
+{% block page_actions %}{% if saved_state %}{% include "saved/_controls.html" with state=saved_state %}{% endif %}{% endblock %}
 {% block extra_head %}{% include "dashboard/_viz_head.html" %}<link rel="stylesheet" href="{% asset 'css/chairman.css' %}">{% endblock %}
 {% block content %}
 <div class="adm ch">
@@ -62,7 +63,7 @@
   </div>
 
   {% for review in reviews %}
-  <section class="adm-box ch-review" aria-labelledby="ch-review-{{ review.id }}"><header><h2 id="ch-review-{{ review.id }}">{{ review.name }}</h2> <b>{% if review.marks %}Average {{ review.marks.average|floatformat:"-1" }} of {{ review.marks.of|floatformat:"-2" }}{% else %}{{ review.state }}{% endif %}</b></header>
+  <section class="adm-box ch-review"{% if forloop.first %} id="ch-reviews"{% endif %} aria-labelledby="ch-review-{{ review.id }}"><header><h2 id="ch-review-{{ review.id }}">{{ review.name }}</h2> <b>{% if review.marks %}Average {{ review.marks.average|floatformat:"-1" }} of {{ review.marks.of|floatformat:"-2" }}{% else %}{{ review.state }}{% endif %}</b></header>
     {% if review.when or review.reviewer or review.documents %}<div class="ch-held">{% if review.when %}<span>{{ review.when }}</span> {% endif %}{% if review.venue %}<span>{{ review.venue }}</span> {% endif %}{% if review.reviewer %}<span><small>Reviewer</small> {{ review.reviewer.full_name }}</span> {% endif %}
       {% if review.documents %}<ul class="ch-docs">{% for row in review.documents %}{% include "dashboard/_chairman_document.html" %}{% endfor %}</ul>{% endif %}
       {% if review.earlier %}<details class="ch-fold"><summary>Earlier versions <b>{{ review.earlier|length }}</b></summary><ul class="ch-docs">{% for row in review.earlier %}{% include "dashboard/_chairman_document.html" %}{% endfor %}</ul></details>{% endif %}</div>{% endif %}
@@ -105,5 +106,6 @@
 
   {% if previous or next %}<nav class="ch-around" aria-label="Other projects">{% if previous %}<a href="{{ previous.url }}"><small>Previous</small> <span>{{ previous.title }}</span></a>{% endif %}{% if next %}<a class="ch-after" href="{{ next.url }}"><small>Next</small> <span>{{ next.title }}</span></a>{% endif %}</nav>{% endif %}
 </div>
+{% if saved_state %}{% include "saved/_form.html" %}{% endif %}
 {% endblock %}
 {% block extra_js %}{% include "includes/file_viewer.html" %}<script src="{% asset 'js/long-text.js' %}"></script>{% endblock %}

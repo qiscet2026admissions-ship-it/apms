@@ -94,6 +94,7 @@ PRINCIPAL_READS = {
     "help:list",
     "notifications:list",
     "projects:detail",
+    "projects:list",
     "rankings:index",
     "reports:project_report",
     "reports:project_reports",
@@ -268,7 +269,8 @@ def test_every_link_the_principal_sees_opens(released):
     answers = follow_links(signed_in(released[roles.PRINCIPAL]))
     assert not {path: status for path, status in answers.items() if status not in (200, 302)}
     names = {resolve(path.partition("?")[0]).view_name for path in answers}
-    assert {"dashboard:chairman_project", "projects:detail", "rankings:index", "reports:titles"} <= names
+    assert {"projects:list", "projects:detail", "rankings:index", "reports:titles"} <= names
+    assert not names & (CHAIRMANS_PAGES - {"dashboard:home"})
 
 
 def test_the_chairmans_top_bar_has_only_the_account(college):
@@ -340,7 +342,6 @@ def test_no_address_hands_them_a_file_or_a_printout(released, role):
 def test_no_page_offers_them_an_export(released):
     client = signed_in(released[roles.PRINCIPAL])
     paths = [path for name, path in addresses().items() if name in PRINCIPAL_READS and not name.startswith("files:")]
-    paths += [f"{reverse('projects:detail', args=[released['b1'].project.pk])}?tab={tab}" for tab in TABS]
     for path in paths:
         assert not PRINTOUTS.search(client.get(path).content.decode()), path
 

@@ -29,14 +29,14 @@
       <th role="rowheader" scope="rowgroup" colspan="3">{{ group_label }} <span class="text-secondary fw-normal">{{ group_count|thousands }} project{{ group_count|pluralize }}</span></th>
     </tr>
     {% for item in items %}
-    <tr role="row">{% include "reports/_project_identity.html" with row=item.cells default_trl=item.is_default only %}</tr>
+    <tr role="row">{% include "reports/_project_identity.html" with row=item.cells default_trl=item.is_default project=item.project current_role=current_role only %}</tr>
     {% endfor %}
   </tbody>
   {% empty %}
   <tbody role="rowgroup">
     {% for row, meta in zipped_rows %}
     <tr role="row">
-      {% include "reports/_project_identity.html" with row=row only %}
+      {% include "reports/_project_identity.html" with row=row project=meta.project current_role=current_role only %}
       {% for value in row|slice:"6:" %}
         {% with label=project_metric_labels|get_item:forloop.counter0 %}
         <td role="cell" class="project-report-metric{% if label != 'Status' %} text-end tabular{% endif %}" data-label="{{ label }}">

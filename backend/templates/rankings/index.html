@@ -69,7 +69,7 @@
             <td><div>{{ r.student.user.full_name }}{% if r.student.user_id == user.pk %} <span class="badge bg-primary-lt">You</span>{% endif %}</div><div class="small text-secondary" data-roll>{{ r.student.roll_number }}<span class="d-md-none"> · Batch {{ r.batch.number }}</span></div></td>
             <td class="d-none d-md-table-cell">{% if r.batch.pk in openable %}<a href="{% url 'projects:detail' r.batch.project.pk %}">Batch {{ r.batch.number }}</a>{% else %}Batch {{ r.batch.number }}{% endif %}{% if not one_section %}<div class="small text-secondary">{{ r.batch.offering }}</div>{% endif %}</td>
           {% else %}
-            <td class="wrap"><div>{% if r.batch.pk in openable %}<a href="{% url 'projects:detail' r.batch.project.pk %}">Batch {{ r.batch.number }}</a>{% else %}Batch {{ r.batch.number }}{% endif %}{% if r.batch.project.title %} · {{ r.batch.project.title }}{% endif %}</div>{% if not one_section %}<div class="small text-secondary">{{ r.batch.offering }}</div>{% endif %}</td>
+            <td class="wrap"><div>{% if r.batch.pk in openable %}<a href="{% url 'projects:detail' r.batch.project.pk %}">Batch {{ r.batch.number }}{% if current_role == "PRINCIPAL" and r.batch.project.title %} · {{ r.batch.project.title }}{% endif %}</a>{% else %}Batch {{ r.batch.number }}{% endif %}{% if current_role != "PRINCIPAL" and r.batch.project.title %} · {{ r.batch.project.title }}{% endif %}</div>{% if not one_section %}<div class="small text-secondary">{{ r.batch.offering }}</div>{% endif %}</td>
           {% endif %}
           <td class="d-none d-lg-table-cell">{{ r.batch.mentor_assignment.faculty.user.full_name }}</td>
           {% if stage == "final" %}

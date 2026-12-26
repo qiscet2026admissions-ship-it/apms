@@ -14,8 +14,9 @@
 .page-ch .is-open { --state: transparent; --state-ink: var(--adm-ink); box-shadow: inset 0 0 0 1px currentColor; }
 .page-ch .is-zero { --state: transparent; --state-ink: var(--tblr-secondary); }
 .page-ch .page-header .page-title { font-size: 1.5rem; line-height: 1.25; }
-:is(.page-ch .page-meta, .ch-table, .ch-facts, .ch-docs, .ch-people td, .ch-prizes, .ch-needs li) a { color: inherit; text-decoration: underline; text-decoration-color: rgb(from currentColor r g b / .35); text-underline-offset: .2em; }
-:is(.page-ch .page-meta, .ch-table, .ch-facts, .ch-docs, .ch-people td, .ch-prizes, .ch-needs li) a:hover { text-decoration-color: currentColor; }
+:is(.page-ch .page-meta, .ch-table, .ch-list th, .ch-facts, .ch-docs, .ch-people td, .ch-prizes, .ch-needs li) a { color: inherit; text-decoration: underline; text-decoration-color: rgb(from currentColor r g b / .35); text-underline-offset: .2em; }
+:is(.page-ch .page-meta, .ch-table, .ch-list th, .ch-facts, .ch-docs, .ch-people td, .ch-prizes, .ch-needs li) a:hover { text-decoration-color: currentColor; }
+.ch [id] { scroll-margin-top: 1rem; }  /* a link to a part of the page shows its whole title bar */
 .ch-search { display: flex; gap: .5rem; margin: 0; }
 .ch-empty { margin: 0; font-size: .875rem; color: var(--tblr-secondary); }
 .ch-empty a { margin-left: .5rem; }
@@ -113,8 +114,6 @@ a.ch-field:hover { color: var(--adm-ink); background: var(--adm-hover); text-dec
 .ch-list-stage { width: 8.5rem; background: var(--state); color: var(--state-ink); font-weight: 600; }
 .ch-list tr + tr > .ch-list-stage { box-shadow: inset 0 1px 0 rgb(255 255 255 / .55); }
 .ch-list th[scope="row"] { overflow-wrap: anywhere; }
-.ch-list th > a { color: var(--adm-ink); }
-.ch-list th > a:hover { text-decoration: underline; text-underline-offset: .2em; }
 .ch-list th > a::after { content: ""; position: absolute; inset: 0; }  /* the whole row opens the project */
 .ch-list thead th:nth-child(3) { width: 6.5rem; }
 .ch-list td:nth-child(5), .ch-list-done { white-space: nowrap; }
@@ -264,6 +263,7 @@ p.ch-version { margin: 0; padding: .3125rem .75rem .3125rem 1.625rem; }  /* in l
 }
 @media (max-width: 767.98px) {
   .page-ch .page-header .page-title { font-size: 1.25rem; }
+  .page-ch .page-meta a { display: inline-block; padding-block: .1875rem; }  /* tall enough for a finger, and never broken in two */
   .ch-stage { flex-direction: column; align-items: flex-start; justify-content: center; gap: .1875rem; padding: .5rem .625rem; }
   .ch-stage span { font-size: .8125rem; }
   .ch-show li { grid-template-columns: auto minmax(0, 1fr); gap: .1875rem .5rem; padding-block: .4375rem; }

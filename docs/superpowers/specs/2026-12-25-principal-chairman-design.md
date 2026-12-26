@@ -7,8 +7,9 @@ On 2026-12-26 the user looked at the demo after each round and asked for changes
 - "visual hierarchy is missing. colors for this roles not good. lot of ai slop"
 - "reduce oversized fonts", "dont mention human like statements in userfacing page", "remove ai commentary", "remove extra label help text", "project page has no useful info chairman role"
 - "still project details are thin", "overwrite rule regarding project details", "any project dont add rules without asking me"
+- "in principal login not able to see project details. remove chairman page link in principal role"
 
-What follows describes the pages after the last round. They wait for the user's yes. The last round changed who may see what: the Chairman opens any project and sees of it what the Principal sees.
+What follows describes the pages after the last round, released on 26 December 2026. The third round changed who may see what: the Chairman opens any project and sees of it what the Principal sees. The fourth gave the Principal the list of projects and the same page for each.
 
 ## Why
 
@@ -38,7 +39,9 @@ The Principal answers for work inside the college and asks HoDs about it. The Ch
 
 **A branch.** What its HoD sees, in this order: what needs attention, with the Sections of the three Years side by side; the six result cards; a tab with its Mentors. The heading names its HoD and phone number. From there every Section, Batch, student and project opens as it does for an HoD, read-only, with released marks only.
 
-**Also:** Rankings, Project Titles, Project Reports, Saved Projects, announcements sent to everyone, Help, Feedback, search, and the Chairman's page.
+**Projects.** The first entry of the menu's area Projects, at APMS's own address `/projects/`: the list described under Chairman, in the Principal's colour. A project opens at `/projects/<id>/`, the address every role has, with everything on one page in place of the other roles' tabs, and with the buttons Bookmark, Follow and Add to shortlist. The title of a project opens it from Project Reports, Project Titles and the search too. Under the title the branch leads to its projects and the Batch to its Section; a project opened from its Section leads back there, and Previous and Next go through that Section. A notification's link to a tab leads to that part of the page.
+
+**Also:** Rankings, Project Titles, Project Reports, Saved Projects, announcements sent to everyone, Help, Feedback and search. The menu has no link to the Chairman's page.
 
 **A branch's figure must equal the figure its HoD sees.** One pass works out every branch, so the rules are:
 
@@ -50,7 +53,7 @@ The Principal answers for work inside the college and asks HoDs about it. The Ch
 
 The menu has Home and Projects. Profile, change password and sign out stay. The top bar has no search box, announcements or notifications, and there is no Help or Feedback. Apart from their own pages and the files of a project, every address is refused.
 
-**What they see of a project:** all that the Principal sees on its tabs. The Chairman has no limit of their own. APMS's rules for everybody hold: marks once the Head has released them, a Batch's unsent draft for the Batch alone, evaluators' overall remarks not for the Principal and so not for the Chairman. Home names nobody but the Principal, with the phone number.
+**What they see of a project:** all that the Principal sees. The Chairman has no limit of their own. APMS's rules for everybody hold: marks once the Head has released them, a Batch's unsent draft for the Batch alone, evaluators' overall remarks not for the Principal and so not for the Chairman. Home names nobody but the Principal, with the phone number.
 
 **Student projects (first page).** Under the title the numbers of projects, students, branches and Mentors; beside it a search. In this order: ideas, prototypes and finished products as three blocks; projects for visitors, each with its stage and branch; what needs attention, with the Principal's name and phone; achievements this year, with the three latest and the project each belongs to; branches and Years in one table; the milestones by date with a line at today; the fields. Branch names, Years, stages and fields open Projects with that filter chosen.
 
@@ -64,7 +67,7 @@ The menu has Home and Projects. Profile, change password and sign out stay. The 
 - the pictures the Batch has handed in
 - the whole brief under the app's own names, and its version history: each version with what is new in it
 - the team with photo, roll number, phone, email and Project Hours attended; its Leader and the Mentor
-- details: field, project type, industry partner, technologies, keywords, TRL and its date, Batch room, demo and repository links, the Head's remark for visitors. Only what is known appears.
+- details: field, project type, industry partner, technologies, keywords, TRL and its date, the last Milestone/TRL issue, Batch room, demo and repository links, the Head's remark for visitors. Only what is known appears.
 - every milestone with the day it was completed or is due, marked Late, Overdue or extended; its documents with earlier versions; the Mentor's reason and the Batch's note; then the final submission
 - every review published for the Section: day, venue, Reviewer, documents and, once released, the marks by student, evaluator and criterion
 - every Project Hour under the milestone it was about: work done, problems, the Mentor's advice, attendance, comments
@@ -108,7 +111,7 @@ Previous and Next follow the list it was opened from.
 | Saved Projects: bookmark, follow, shortlist | yes | no |
 | Export of any kind | no | no |
 | Updates, Ask, Questions, evaluations | no | no |
-| The Chairman's pages (`chairman.view`; the Head too) | yes | yes |
+| The Chairman's pages (`chairman.view`; the Head too) | yes, without a link | yes |
 
 - **The Chairman is refused by default.** `ChairmanPagesMiddleware` lets a Chairman through to a short list of URL names, their pages and a project's files, and answers 403 for the rest. Many views ask only for a sign-in, so rules alone would leave gaps.
 - **The Principal's scope** is `resolve_hod_scope` with every active branch and no appointment. The Chairman reads projects through the same scope (`roles.VIEWERS`). `active_hod_branches` stays an HoD's own, so register events are untouched.
@@ -130,6 +133,8 @@ Previous and Next follow the list it was opened from.
 
 Decided while building:
 
+- Only the Principal's link to the Chairman's page went. The address still opens for the Principal, as for the Head and Admin.
+- The reports of the other roles have no links on the titles, as before.
 - Password tries do not run out with time. Tries at `/django-admin/` count too. A Login ID typed in other capitals does not, because no password is compared.
 - A print page counts as an export, so neither login has one, released marks included.
 - Only the Head can choose the Chairman under "Selected people". When the Head changes, the Chairman sees the new Head's lists only.

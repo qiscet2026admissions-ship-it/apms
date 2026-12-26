@@ -1,4 +1,4 @@
-"""One project's page for the Chairman: all APMS holds of it, as the Principal sees it on the tabs (BR-346)."""
+"""One project's page for the Chairman and the Principal: all APMS holds of it (BR-346)."""
 
 import datetime
 import re
@@ -30,6 +30,7 @@ from apps.dashboard.tests.chairman_fixtures import (  # noqa: F401  (fixtures)
 )
 from apps.dashboard.tests.test_chairman import chosen, show  # noqa: F401  (chosen is a fixture)
 from apps.dashboard.tests.test_dashboards import submit
+from apps.disputes.models import Challenge
 from apps.evaluations import services as evaluations
 from apps.evaluations.models import ReviewSubmission, SubmissionVersion
 from apps.files import services as files
@@ -519,6 +520,25 @@ def test_the_heads_remark_is_read_by_those_the_list_is_shared_with(college, chai
     ]  # no remark, or not of a list for them
 
 
+def test_the_last_milestone_trl_issue_stands_in_the_details(college, chairman):  # noqa: F811
+    """What the tabs say under the title, for as long as they say it."""
+    a = college["project"]["A"]
+
+    def issue():
+        return {label: value for label, value, _, _ in opened(a)["facts"]}.get("Milestone/TRL")
+
+    assert issue() is None
+    raised = Challenge.objects.create(review=college["r1"], project=a, reviewer=college["shah"].faculty, original_trl=5)
+    assert issue() == "Review 1 · Unresolved"
+    first = a.milestones.get(definition__sequence_no=1).definition
+    Challenge.objects.filter(pk=raised.pk).update(status="RESOLVED", final_milestone=first, final_trl=4)
+    assert issue() == f"Review 1 · Resolved · {first.name} · TRL 4"
+    Challenge.objects.filter(pk=raised.pk).update(final_milestone=None)
+    assert issue() == "Review 1 · Resolved · TRL 4"
+    Project.objects.filter(pk=a.pk).update(status=Project.Status.COMPLETED, completed_at=NOW)
+    assert issue() is None
+
+
 def test_a_project_of_three_branches_links_to_each(client, college, chairman):  # noqa: F811
     url = reverse("dashboard:chairman_project", args=[college["project"]["P1"].pk])
     html = show(client, chairman, roles.CHAIRMAN, url)
@@ -560,6 +580,13 @@ def test_nothing_is_due_once_the_semester_is_closed(college, semester, chairman)
     semester.refresh_from_db()
     rows = opened(college["project"]["Y2"])["milestones"]["rows"]
     assert [(row["when"], row["mark"]) for row in rows] == [("", "")] * 3
+
+
+def test_a_project_of_an_earlier_semester_names_it(client, college, chairman, semester):  # noqa: F811
+    a, place = college["project"]["A"], "Computer Science · IV Year · Section II · Batch 1"
+    assert f"{place} Idea" in text_of(client, chairman, a)
+    SemesterProject.objects.filter(pk=semester.pk).update(status=SemesterProject.Status.COMPLETED)
+    assert f"{place} · Semester I Idea" in text_of(client, chairman, a)
 
 
 def test_a_finished_project_says_when_it_was_completed(client, college, chairman):  # noqa: F811
@@ -661,4 +688,4 @@ def test_more_projects_and_more_work_take_no_more_queries(full, chairman, semest
         )
         done = done or a.milestones.get(definition=statement.definition)
         _submit(done, mentor, 2 + day, [(statement, _store(mentor, f"s-{day}.pdf"))])
-    assert pages() == few and few[0] <= 13 and few[1] <= 63, few
+    assert pages() == few and few[0] <= 13 and few[1] <= 64, few

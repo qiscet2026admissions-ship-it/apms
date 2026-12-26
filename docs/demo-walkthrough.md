@@ -140,9 +140,12 @@ Sign in as **PRINCIPAL**. One login for the whole college: it reads every branch
    results an HoD reports upward, each on the colour of the band it has reached.
    - *Talking point:* the Principal sees which HoD to call and has the phone number beside it.
 2. **Computer Science.** What HOD_CSE_ECE sees, for this one branch: its Sections, the six result cards and its
-   Mentors. Open IV CSE II, then Batch 4's project page: every tab opens and nothing can be pressed.
-3. **Projects → Rankings, Project Titles, Project Reports.** On screen only, without Excel or print.
-4. **Projects → Chairman's page.** What the Chairman sees, so the Principal is never surprised by a question.
+   Mentors. Open IV CSE II, then **Open project ›** on Batch 4. **Next** goes on to the next Batch, **‹ Section II** back.
+3. **Projects → Projects.** Every project of the college, to search or filter by branch, Year and field. Open **Crop
+   Disease Detection from Leaf Images**: brief, team, milestones with their documents, Review 1 with its marks, Project
+   Hours and discussion on one page. Nothing can be changed; the project can be bookmarked, followed or shortlisted.
+4. **Projects → Project Reports, Project Titles, Rankings.** On screen only, without Excel or print. A title opens the
+   project here too.
 
 ## 7. Chairman: Mr. H. Mehta (3 min)
 

@@ -1110,13 +1110,13 @@ Two logins with one holder each, given by Admin (BR-343 to BR-346). A role not n
 |---|---|---|---|---|
 | Give or end either login, reset its password (`leader.manage`) | M | — | — | — |
 | First page by branch; any branch, Section, Mentor and search as its HoD sees them (`hod.view`) | — | — | V (every active branch) | — |
-| A Batch's project page, read-only: every tab, submitted files, released marks (`project.view`, `progress.view`, `discussion.view`, `achievement.view`, `file.download`) | per existing rules | per existing rules | V (every Batch) | V (every Batch, on the Chairman's project page) |
+| Every project, read-only: the list and one page each, submitted files, released marks (`project.view`, `progress.view`, `discussion.view`, `achievement.view`, `file.download`) | per existing rules | per existing rules | V (every Batch) | V (every Batch, on the Chairman's project page) |
 | Rankings, Project Titles, all 10 Project Reports (`ranking.view`, `report.project_titles`, `report.project_common`, `report.project_analytics`) | per existing rules | per existing rules | V | — |
 | Excel and print of any page (`hod.export`, `report.download`) | per existing rules | per existing rules | — | — |
 | Bookmark, follow, create and share shortlists | OWN | OWN | OWN | — |
 | Share a shortlist with the Chairman by name | — | OWN | — | — |
 | Help, Feedback (`help.view`, `feedback.*`) | per existing rules | per existing rules | V, C | — |
-| Student projects, Projects, a project's page (`chairman.view`) | V | V | V | V |
+| The Chairman's three pages: Student projects, Projects, a project's page (`chairman.view`) | V | V | V (no link in the menu) | V |
 | Questions, Updates, Ask, event register, evaluations | per existing rules | per existing rules | — | — |
 
 Record scope for the Principal's `hod.view` is the HoD's (§49) with every active branch, so the same server check serves both. The Chairman reads projects through the same check. A middleware lets them through to a short list of addresses, their pages and a project's files, and refuses the rest before any view runs, because some pages ask only for a sign-in. Every change sent from a project page by either login is refused.

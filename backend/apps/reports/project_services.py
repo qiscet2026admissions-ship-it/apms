@@ -900,6 +900,7 @@ def build_profile(ctx: ReportContext) -> ReportResult:
                 "trl_default": p.trl_updated_at is None,
                 "rank_kind": rank_kind,
                 "status_code": p.status,
+                "project": p.pk,
             }
         )
     return ReportResult(
@@ -926,7 +927,7 @@ def build_trl(ctx: ReportContext) -> ReportResult:
         ids = _row_identifiers(b, ctx.participation)
         is_default = p.trl_updated_at is None
         note = "Default (not updated)" if is_default else ""
-        grouped[p.current_trl].append({"cells": ids, "is_default": is_default, "note": note})
+        grouped[p.current_trl].append({"cells": ids, "is_default": is_default, "note": note, "project": p.pk})
         rows.append([*ids, p.current_trl, note])
 
     groups = []
@@ -984,6 +985,7 @@ def build_achievements(ctx: ReportContext) -> ReportResult:
         report=ctx.report,
         headers=headers,
         rows=rows,
+        row_meta=[{"project": b.project.pk} for b in ctx.batches],
         totals_row=totals_row,
         right_cols=(4, 6, 7, 8, 9),
         paginate=True,

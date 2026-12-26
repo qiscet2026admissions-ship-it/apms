@@ -1,5 +1,5 @@
 <th scope="row" role="rowheader" class="project-report-identity">
-  {{ row.5 }}
+  {% if current_role == "PRINCIPAL" %}<a href="{% url 'projects:detail' project %}">{{ row.5 }}</a>{% else %}{{ row.5 }}{% endif %}
   <span class="project-report-batch">Batch {{ row.4 }}{% if default_trl %} · Default TRL{% endif %}</span>
 </th>
 <td role="cell" class="project-report-context" data-label="Year · Branch · Section">{{ row.0 }} · {{ row.1 }} · {{ row.2 }}</td>

@@ -84,7 +84,7 @@ SUMMARY = """Demo data ready as of {today}. Password for everyone: Demo@2026
   EMP1021F     Mentor + Reviewer   Batch 2 (Product) M5 waiting 5 days; Batch 4 (Research) overdue, challenged
   EMP1102      Reviewer            Review 2 marks to finish; the challenge on Batch 4
   HOD_CSE_ECE  Head of Department  CSE and ECE Sections by Year; Batches that need attention; read-only
-  PRINCIPAL    Principal           Results of every branch side by side, then any branch as its HoD sees it; read-only
+  PRINCIPAL    Principal           Every branch side by side and as its HoD sees it, any project in full; read-only
   CHAIRMAN     Chairman            Student projects on one page; any project with all APMS holds of it; read-only
   22CS041      Student             Batch 1 Leader: M6 sent early, hackathon verified, question answered
   22CS109      Student             Batch 3 Leader: M5 returned with the Mentor's notes, a reminder

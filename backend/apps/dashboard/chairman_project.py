@@ -1,4 +1,4 @@
-"""One project on the Chairman's pages: all APMS holds of it, as the Principal sees it on the tabs (BR-346)."""
+"""One project's page for the Chairman and the Principal: all APMS holds of it (BR-346)."""
 
 from itertools import groupby
 from urllib.parse import urlsplit
@@ -25,6 +25,17 @@ OPEN = 5  # Project Hours and messages that stand open; the others fold
 LONG_ADDRESS = 40  # characters of a link that are still worth reading
 EVALUATORS = (("MENTOR", "Mentor"), ("REVIEWER", "Reviewer"))
 WAITING, RETURNED = overview_documents.WAITING[0], overview_documents.RETURNED[0]
+# A notification names a tab of the other roles' project page: the part of this page that holds the same
+PART_OF_TAB = {
+    "problem": "ch-brief",
+    "trl": "ch-details",
+    "milestones": "ch-milestones",
+    "final": "ch-milestones",
+    "reviews": "ch-reviews",
+    "results": "ch-reviews",
+    "progress": "ch-hours",
+    "discussion": "ch-talk",
+}
 
 
 def projects():
@@ -39,26 +50,29 @@ def projects():
     )
 
 
-def project_page(user, project, params, now=None):
+def project_page(user, project, params, now=None, pages=listed.CHAIRMANS):
     now = now or timezone.now()
     batch = project.batch
+    branches = listed.branches_of(Batch.objects.filter(pk=batch.pk)).get(batch.pk, [])
     documents = {group["tag"]: group for group in overview_documents.groups(user, project)}
     return {
         "title": project.title or listed.UNTITLED,
-        "branches": listed.branches_of(Batch.objects.filter(pk=batch.pk)).get(batch.pk, []),
+        "branches": [{"name": b.name, "url": pages.listed_url(f"branch={b.pk}")} for b in branches],
         "place": f"{batch.offering.year} · {listed.place_of(batch)}",
+        "section_url": pages.section_url(batch),
+        "earlier_semester": project.semester.label if project.semester.is_closed else "",
         "ended": _ended(project, now),
         "stages": _track(project),
         "achievements": _achievements(project),
         "pictures": _pictures(documents),
         "brief": _brief(project),
         "team": _team(project),
-        "facts": _facts(user, project, now),
+        "facts": _facts(user, project, now, pages),
         "milestones": _milestones(project, documents, now),
         "reviews": _reviews(project, documents, now),
         "hours": _hours(project, now),
         "posts": _posts(project),
-        **_around(project, params),
+        **_around(project, params, pages),
     }
 
 
@@ -149,25 +163,38 @@ def _team(project):
     }
 
 
-def _facts(user, project, now):
+def _facts(user, project, now, pages):
     """[(label, value, link, opens elsewhere)]: what is not known is left out."""
     field, level, room = project.domain, project.current_trl, project.batch.venue
     names = dict(project.semester.academic_year.trl_levels.values_list("level", "description"))
     readiness = (f"TRL {level}", names[level]) if names.get(level) else ("TRL", str(level))
     facts = [
-        ("Field", field.name if field else "", listed.listed_url(f"field={field.pk}") if field else "", False),
+        ("Field", field.name if field else "", pages.listed_url(f"field={field.pk}") if field else "", False),
         ("Project type", project.get_project_type_display(), "", False),
         ("Industry partner", project.industry_partner, "", False),
         ("Technologies", project.technologies, "", False),
         ("Keywords", project.keywords, "", False),
         (*readiness, "", False),
         ("TRL changed", viz.day(project.trl_updated_at, now) if project.trl_updated_at else "", "", False),
+        ("Milestone/TRL", _issue(project), "", False),
         ("Batch room", room.name if room else "", "", False),
         ("Demo", _address(project.demo_url), project.demo_url, True),
         ("Repository", _address(project.repository_url), project.repository_url, True),
         ("For visitors", " · ".join(_remarks(user, project)), "", False),
     ]
     return [fact for fact in facts if fact[1]]
+
+
+def _issue(project):
+    """The last challenge of the Milestone and the TRL. As on the tabs, a finished project keeps it in its history."""
+    issues = project.challenges.select_related("review", "final_milestone").order_by("-raised_at")
+    issue = None if project.is_closed else issues.first()
+    if issue is None:
+        return ""
+    said = [str(issue.review), issue.get_status_display()]
+    if not issue.is_open:
+        said += [issue.final_milestone.name if issue.final_milestone else "", f"TRL {issue.final_trl}"]
+    return " · ".join(filter(None, said))
 
 
 def _remarks(user, project):
@@ -428,14 +455,18 @@ def _posts(project):
 # ------------------------------------------------------------------ the projects around it
 
 
-def _around(project, params):
+def _around(project, params, pages):
     """The projects before and after this one in the list it was opened from, and the way back to that list."""
     if params.get("list") == "visitors":
         rows = [(entry.project_id, entry.project.title) for entry in listed.to_show(project.semester)]
         query = "list=visitors"
         back = {"url": f"{reverse('dashboard:chairman')}#ch-show", "label": "Student projects"}
+    elif params.get("list") == "section" and pages.section:
+        beside = Project.objects.filter(batch__offering=project.batch.offering_id).order_by("batch__number")
+        rows, query = list(beside.values_list("pk", "title")), "list=section"
+        back = {"url": pages.section_url(project.batch), "label": listed.section_of(project.batch.offering)}
     else:
-        choices = listed.Choices(project.semester, params)
+        choices = listed.Choices(project.semester, params, pages)
         rows, query = list(choices.projects().values_list("pk", "title")), choices.query()
         number = listed.page_number(_position(rows, project) // listed.ROWS + 1)
         back = {"url": choices.url(page=number), "label": "Projects"}
@@ -443,13 +474,13 @@ def _around(project, params):
     if at < 0:  # its own list has changed, or the address was typed
         return {"previous": None, "next": None, "back": back}
     before, after = rows[max(at - 1, 0) : at], rows[at + 1 : at + 2]
-    return {"previous": _neighbour(before, query), "next": _neighbour(after, query), "back": back}
+    return {"previous": _neighbour(before, query, pages), "next": _neighbour(after, query, pages), "back": back}
 
 
-def _neighbour(rows, query):
+def _neighbour(rows, query, pages):
     for pk, title in rows:
         name = title or f"{listed.UNTITLED} {listed.place_of(projects().get(pk=pk).batch)}"
-        return {"title": name, "url": listed.project_url(pk, query)}
+        return {"title": name, "url": pages.project_url(pk, query)}
     return None
 
 

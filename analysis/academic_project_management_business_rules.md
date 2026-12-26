@@ -1419,7 +1419,7 @@ Each of the two roles has one holder at a time, on a login of its own. That logi
 Five wrong passwords in a row stop the Principal's or the Chairman's login for 15 minutes, and until then the right password is refused too. Signing in, or a password reset by Admin, starts the count again. Every wrong password for these two logins is audited.
 
 ### BR-345 — Principal
-The Principal reads what an HoD reads (BR-320 to BR-323), for every active branch at once, and changes nothing in a project. The first page gives the number of Batches that need attention, lists the branches with the most first, each with its HoD's name and phone number, and compares the progress and results of all branches in one grid. The Principal also has Rankings, Project Titles, all 10 Project Reports, Saved Projects, announcements to everyone, Help, Feedback and the Chairman's pages.
+The Principal reads what an HoD reads (BR-320 to BR-323), for every active branch at once, and changes nothing in a project. The first page gives the number of Batches that need attention, lists the branches with the most first, each with its HoD's name and phone number, and compares the progress and results of all branches in one grid. The Principal also has Projects (every project of a semester, to search and filter), Rankings, Project Titles, all 10 Project Reports, Saved Projects, announcements to everyone, Help and Feedback. A project opens on one page with all that BR-346 names, from its title in any of these lists.
 
 Everything is on screen only: no Excel and no printable page. Marks are shown only once released. The Principal has no Questions, Updates or Ask, and does not register events. The access window is the HoD's: the active academic year.
 
@@ -1428,7 +1428,7 @@ The Chairman opens three pages about the active academic year's projects, the fi
 
 Of a project the Chairman sees what the Principal sees (BR-345), with or without a title, and changes nothing. The rules for everybody hold: marks only once released, a Batch's unsent draft for the Batch alone, evaluators' overall remarks not for the Principal and so not for the Chairman. The first page names nobody but the Principal, with the phone number. The Chairman receives no notifications or announcements.
 
-A project's page shows its branch, Year, Section and Batch; its stage; its achievements with their proofs; its pictures; the whole brief with its versions; the team with roll numbers, phone numbers, emails and Project Hours attended; its field, type, industry partner, technologies, keywords, TRL, Batch room, demo and repository links where these are known; every milestone and the final submission with dates, documents and the Mentor's reasons; every review with session, Reviewer, documents and released marks; every Project Hour with the Mentor's advice, attendance and comments; and the discussion.
+A project's page shows its branch, Year, Section and Batch; its stage; its achievements with their proofs; its pictures; the whole brief with its versions; the team with roll numbers, phone numbers, emails and Project Hours attended; its field, type, industry partner, technologies, keywords, TRL, Batch room, demo and repository links where these are known; every milestone and the final submission with dates, documents and the Mentor's reasons; every review with session, Reviewer, documents and released marks; every Project Hour with the Mentor's advice, attendance and comments; the last Milestone/TRL issue; and the discussion.
 
 How the figures are counted:
 

@@ -257,6 +257,10 @@ PROJECTS_PER_PAGE = 50
 @login_required
 def project_list(request):
     """Projects by Academic Year → Semester → Year → Branch → Section, with search (UC-22)."""
+    if roles.current_role(request) == roles.PRINCIPAL:
+        from apps.dashboard.chairman_views import principals_projects
+
+        return principals_projects(request)
     if roles.is_viewer(request.user):
         raise ActionNotAllowed("Your role does not allow this action.")
     if request.user.has_role(roles.STUDENT) and not request.user.has_role(roles.MENTOR):
@@ -338,8 +342,11 @@ def my_project(request):
 
 @login_required
 def project_detail(request, pk):
+    from apps.dashboard.chairman_views import principals_project
     from apps.submissions.services import opens_after
 
+    if roles.current_role(request) == roles.PRINCIPAL and request.method != "POST":  # one page in place of the tabs
+        return principals_project(request, pk)
     project = get_object_or_404(
         Project.objects.select_related(
             "domain",

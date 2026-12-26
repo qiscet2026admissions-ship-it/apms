@@ -36,4 +36,4 @@ Open a branch to see what its Head of Department sees: Sections, Mentors, Batche
 
 You can look at everything and change nothing. Marks appear once they are released.
 
-Under Projects you find reports, titles, rankings and the Chairman's page.
+Under Projects you find every project of the college, with a search and filters, then reports, titles and rankings. Choose a title to see the whole project on one page: brief, team, milestones with documents, reviews, Project Hours and discussion.

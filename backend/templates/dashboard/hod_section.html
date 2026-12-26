@@ -30,7 +30,7 @@
               <thead><tr><th scope="col">Roll number</th><th scope="col">Name</th><th scope="col" class="hod-att">Attendance</th></tr></thead>
               <tbody>{% for s in r.students %}<tr><td class="hod-roll">{{ s.student.roll_number }}</td><td>{{ s.student.user.full_name }}{% if s.is_leader %}<span class="hod-leader">Leader</span>{% endif %}</td>{% if s.recorded %}<td class="hod-att{% if s.low %} hod-low{% endif %}">{{ s.present }} of {{ s.recorded }}</td>{% else %}<td class="hod-att hod-none">No records</td>{% endif %}</tr>{% endfor %}</tbody>
             </table>
-            {% if r.batch.project %}<div class="d-flex align-items-center justify-content-between gap-2"><a class="hod-open" href="{% url 'projects:detail' r.batch.project.pk %}">Open project ›</a>{% saved_row saved r.batch.project.pk r.batch.number %}</div>{% endif %}
+            {% if r.batch.project %}<div class="d-flex align-items-center justify-content-between gap-2"><a class="hod-open" href="{% url 'projects:detail' r.batch.project.pk %}{% if current_role == "PRINCIPAL" %}?list=section{% endif %}">Open project ›</a>{% saved_row saved r.batch.project.pk r.batch.number %}</div>{% endif %}
           </div>
         </details>
       </li>

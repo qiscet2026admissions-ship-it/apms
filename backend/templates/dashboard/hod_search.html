@@ -25,7 +25,7 @@
   {% if batches %}
   <section class="card dash-panel" aria-labelledby="found-batches">
     <div class="dash-panel-heading"><h2 class="card-title" id="found-batches">Batches</h2></div>
-    <ul class="hod-found">{% for b in batches %}<li><a class="hod-found-link" href="{% url 'dashboard:hod_section' b.offering_id %}?batch={{ b.pk }}#batch-{{ b.pk }}"><span class="hod-found-main">Batch {{ b.number }} · {% if b.project.title %}{{ b.project.title }}{% else %}No title yet{% endif %}</span><span class="hod-found-where">{{ b.offering }}</span></a></li>{% endfor %}</ul>
+    <ul class="hod-found">{% for b in batches %}<li><a class="hod-found-link" href="{% if current_role == "PRINCIPAL" %}{% url 'projects:detail' b.project.pk %}{% else %}{% url 'dashboard:hod_section' b.offering_id %}?batch={{ b.pk }}#batch-{{ b.pk }}{% endif %}"><span class="hod-found-main">Batch {{ b.number }} · {% if b.project.title %}{{ b.project.title }}{% else %}No title yet{% endif %}</span><span class="hod-found-where">{{ b.offering }}</span></a></li>{% endfor %}</ul>
     {% if counts.batches > batches|length %}<p class="hod-found-more">{{ batches|length }} of {{ counts.batches }} shown</p>{% endif %}
   </section>
   {% endif %}

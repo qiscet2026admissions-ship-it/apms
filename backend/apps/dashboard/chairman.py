@@ -248,7 +248,7 @@ def _needs(projects, branches):
         (*_labelled(never, "Student never signed in", "Students never signed in"), ""),
         (
             *_labelled(untitled, "Project without a title", "Projects without a title"),
-            listed.listed_url(f"stage={listed.UNNAMED}"),
+            listed.CHAIRMANS.listed_url(f"stage={listed.UNNAMED}"),
         ),
         (*_labelled(vacant, "Branch without an HoD", "Branches without an HoD"), ""),
     ]

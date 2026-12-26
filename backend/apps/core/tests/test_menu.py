@@ -56,7 +56,7 @@ AREAS = {
     },
     roles.PRINCIPAL: {
         "Home": ["Dashboard"],
-        "Projects": ["Project Reports", "Project Titles", "Rankings", "Chairman's page"],
+        "Projects": ["Projects", "Project Reports", "Project Titles", "Rankings"],
         "Saved": ["Saved Projects"],
         "Notices": ["Announcements"],
         "Search": ["Search"],
@@ -152,8 +152,7 @@ def test_an_inner_page_marks_its_area():
         (roles.MENTOR, "/milestones/review/7/", "Pending approvals"),
         (roles.HOD, "/hod/sections/2/", "Dashboard"),
         (roles.PRINCIPAL, "/hod/sections/2/", "Dashboard"),
-        (roles.PRINCIPAL, "/projects/9/", "Dashboard"),
-        (roles.PRINCIPAL, "/chairman/projects/9/", "Chairman's page"),
+        (roles.PRINCIPAL, "/projects/9/", "Projects"),
         (roles.HEAD, "/chairman/projects/", "Chairman's page"),
         (roles.CHAIRMAN, "/chairman/", "Student projects"),
         (roles.CHAIRMAN, "/chairman/projects/9/", "Projects"),
