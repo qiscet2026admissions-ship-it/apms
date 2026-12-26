@@ -37,7 +37,12 @@ PENDING_TIME = 5 * 60
 class LoginView(auth_views.LoginView):
     template_name = "accounts/login.html"
     authentication_form = LoginForm
-    redirect_authenticated_user = True
+
+    @property
+    def redirect_authenticated_user(self):
+        """Whoever is signed in skips this page. A form sent from one left open in another tab signs in the person
+        typed there."""
+        return self.request.method != "POST"
 
     def form_valid(self, form):
         from apps.core.updates import SEEN_KEY
