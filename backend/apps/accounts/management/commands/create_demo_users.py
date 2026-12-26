@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.academics.models import Branch, Department, Faculty, Section, Student, YearDefinition
+from apps.accounts import leaders
 from apps.accounts import services as accounts
 from apps.accounts.demo_media import attach_photo
 from apps.accounts.models import User
@@ -24,6 +25,12 @@ DEMO_USERS = [
 
 # A dedicated Head of Department login for a faculty member, as an Admin appoints one (BR-323).
 HOD = {"login_id": "HOD_CSE_ECE", "faculty": "EMP1005", "branches": ["CSE", "ECE"], "admin": "EMP0001"}
+
+# The two logins Admin gives to one person each (BR-343): role, login ID, name, phone.
+LEADERS = [
+    (roles.PRINCIPAL, "PRINCIPAL", "Dr. L. Verma", "9000003001"),
+    (roles.CHAIRMAN, "CHAIRMAN", "Mr. H. Mehta", "9000003002"),
+]
 
 
 def demo_contact(employee_id, full_name):
@@ -83,7 +90,17 @@ class Command(BaseCommand):
                 attach_photo(student)
             self.stdout.write(f"{login_id:8}  {name:14}  {', '.join(roles.LABELS[c] for c in role_codes)}")
         self._appoint_hod(password)
+        self._give_leaders(password)
         self.stdout.write(self.style.SUCCESS(f"Password for all: {password}"))
+
+    def _give_leaders(self, password):
+        admin = User.objects.get(login_id=HOD["admin"])
+        for role, login_id, name, phone in LEADERS:
+            user = leaders.holder(role)
+            if user is None:
+                user = leaders.give(admin, role, full_name=name, login_id=login_id, phone=phone, password=password)
+                accounts.password_changed(user)  # signs in with the demo password, like every demo login
+            self.stdout.write(f"{user.login_id:8}  {user.full_name:14}  {roles.LABELS[role]}")
 
     def _appoint_hod(self, password):
         if not User.objects.filter(login_id=HOD["login_id"]).exists():

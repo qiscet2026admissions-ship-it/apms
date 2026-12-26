@@ -14,7 +14,12 @@ from apps.core.permissions import can
 from apps.evaluations.models import ReviewSubmission, SubmissionVersion
 from apps.files import services as files
 from apps.projects import deliverables, overview_documents, services
-from apps.projects.deliverable_models import DeliverableSubmission, DeliverableSubmissionItem
+from apps.projects.deliverable_models import (
+    DeliverableItemOutcome,
+    DeliverableSubmission,
+    DeliverableSubmissionItem,
+    MilestoneDecision,
+)
 from apps.projects.models import Project
 from apps.projects.problem_models import ProblemDraft
 from apps.reviews.models import ReviewDocument, ReviewerAssignment, SectionPublication
@@ -97,6 +102,33 @@ def test_documents_are_grouped_with_their_own_versions(history, section):
     assert _shape(review["rows"]) == [("Slides", 2)] and _shape(review["earlier"]) == [("Slides", 1)]
     assert final["title"] == "Final submission" and final["earlier"] == []
     assert _shape(final["rows"]) == [("Report", None)]
+
+
+def test_each_document_carries_what_the_mentor_asked_for_and_the_batchs_note(batch, section):
+    user, progress = section["students"][0].user, services.milestone_rows(batch.project)[0]
+    survey, plan = (_requirement(progress.definition, n, name) for n, name in enumerate(("Survey", "Plan"), 1))
+    both = [(survey, _store(user, "survey.pdf")), (plan, _store(user, "plan.pdf"))]
+    _submit(progress, user, 1, both)
+
+    def asked():
+        (group,) = overview_documents.groups(user, batch.project)
+        return [(row["name"], row["status"][0], row["feedback"], row["note"]) for row in group["rows"]]
+
+    waiting = "Awaiting approval"
+    progress.submissions.get().items.filter(name="Plan").update(note="Scale 1:50")
+    assert asked() == [("Survey", waiting, "", ""), ("Plan", waiting, "", "Scale 1:50")]
+    sent = progress.submissions.get()
+    MilestoneDecision.objects.create(progress=progress, submission=sent, kind="RETURN", actor=user)
+    for item, outcome, words in zip(
+        sent.items.all(), ("CORRECTION", "ACCEPTED"), ("Name the farm", "Good"), strict=True
+    ):
+        DeliverableItemOutcome.objects.create(item=item, outcome=outcome, feedback=words, actor=user)
+    asked_for = ("Survey", "Changes requested", "Name the farm", "")
+    assert asked() == [asked_for, ("Plan", "Accepted", "Good", "Scale 1:50")]
+    _submit(progress, user, 2, [(survey, _store(user, "new.pdf")), both[1]])  # what was asked stays with the old file
+    assert asked() == [("Survey", waiting, "", ""), ("Plan", waiting, "", "")]
+    (group,) = overview_documents.groups(user, batch.project)
+    assert [(row["name"], row["feedback"]) for row in group["earlier"]] == [("Survey", "Name the farm")]
 
 
 def test_two_review_documents_with_one_name_stay_apart(history, batch, section):

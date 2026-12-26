@@ -72,7 +72,7 @@ def _position(raw):
 def _roles(for_everyone, selected):
     if for_everyone:
         return True, []
-    chosen = [role for role in roles.ALL_ROLES if role in set(selected or [])]
+    chosen = [role for role in roles.EXCEPT_CHAIRMAN if role in set(selected or [])]
     if not chosen:
         raise ActionNotAllowed("Choose who can read this.")
     return False, chosen

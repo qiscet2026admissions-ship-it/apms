@@ -7,6 +7,7 @@ behind in a review, and every document a Batch uploads is built from its own dos
 import io
 import zipfile
 
+from .demo_briefs import BRIEFS
 from .demo_documents import document_pdf
 
 RESUME, KIOSK, HOSTEL, FAKE_NEWS = "resume", "kiosk", "hostel", "fakenews"
@@ -18,17 +19,17 @@ DOSSIERS = {
         "definition": {
             "title": "Resume Screening Assistant",
             "description": (
-                "Recruiters at Northgate Talent Services read every resume for campus and lateral hiring by hand, "
-                "about six minutes each, and two recruiters often shortlist the same opening differently. The "
-                "assistant reads a resume, pulls out skills and experience, and ranks it against the job "
-                "description, so the recruiter starts from a short, explained list instead of a pile."
+                "Recruiters at Northgate Talent Services read every resume for campus and lateral hiring by hand, at "
+                "about six minutes each, and the shortlists of two recruiters for the same opening often differ. The "
+                "assistant extracts skills and experience from each resume and ranks candidates against the job "
+                "description with a reason for every score."
             ),
             "abstract": (
-                "We build a screening assistant for an Industry partner that parses PDF and DOCX resumes, extracts "
-                "skills with a curated skill graph, and ranks candidates against a job description. On 1,200 "
-                "anonymised resumes for six roles, the skill-graph matcher agrees with the recruiters' shortlist "
-                "81 percent of the time, against 58 percent for keyword search, and cuts reading time per resume "
-                "from 6.0 to 1.4 minutes. Names, photos and addresses are removed before ranking."
+                "The screening assistant for an Industry partner parses PDF and DOCX resumes, extracts skills with a "
+                "curated skill graph, and ranks candidates against a job description. On 1,200 anonymised resumes "
+                "for six roles, the skill-graph matcher agrees with the recruiters' shortlist 81 percent of the "
+                "time, against 58 percent for keyword search, and reduces the reading time per resume from 6.0 to "
+                "1.4 minutes. Names, photos and addresses are removed before ranking."
             ),
             "objectives": (
                 "1. Parse PDF and DOCX resumes into skills, education and experience\n"
@@ -177,9 +178,9 @@ def score(resume_skills, job_skills, weights):
         "definition": {
             "title": "Face-Recognition Attendance Kiosk",
             "description": (
-                "Roll call in a 50-minute lab takes six to eight minutes and proxies are common. A kiosk at the "
-                "lab door recognises each student's face as they walk in, checks that it is a live face and not a "
-                "photo, and sends the attendance to the faculty member's sheet before the lab starts."
+                "Roll call in a 50-minute lab takes six to eight minutes, and proxy attendance is common. A kiosk at "
+                "the lab door recognises the face of each student at entry, distinguishes a live face from a "
+                "photograph, and sends the attendance to the faculty member's sheet before the lab starts."
             ),
             "abstract": (
                 "A Raspberry Pi 4 kiosk with a camera and a 7-inch screen recognises students at the lab door. "
@@ -335,9 +336,9 @@ def blinked(ear_series):
             "title": "Hostel Complaint Management App",
             "description": (
                 "Hostel residents report broken fans, leaking taps and Wi-Fi faults in a paper register at the "
-                "warden's office. Nobody knows who took a complaint or when it was fixed. The app lets a resident "
-                "raise a complaint with a photo, sends it to the right staff member, and shows the warden what is "
-                "still open."
+                "warden's office, without information on who is responsible or when a fault is repaired. The app "
+                "records each complaint with a photo, assigns it to the responsible staff member, and lists open "
+                "complaints for the warden."
             ),
             "abstract": "",
             "objectives": (
@@ -443,9 +444,9 @@ module.exports = { assignee };
         "definition": {
             "title": "Fake News Detection: Comparing NLP Models",
             "description": (
-                "Fact-checkers publish verdicts on viral claims, but a reader sees the claim long before the "
-                "verdict. We compare three model families on short news claims to see how well a model can flag "
-                "a claim as likely false, and where each one fails."
+                "Fact-checking sites publish verdicts days after a viral claim has spread. The study compares three "
+                "model families on short news claims and determines how reliably each flags a false claim and where "
+                "each one fails."
             ),
             "abstract": "",
             "objectives": (
@@ -557,7 +558,7 @@ REPEATS = {
             "with a reason for every score."
         ),
         "abstract": (
-            "We build a shortlisting tool that reads PDF and Word resumes, extracts skills, education and experience "
+            "The shortlisting tool reads PDF and Word resumes, extracts skills, education and experience "
             "with NLP, and ranks candidates against a job description. On 900 anonymised resumes for four roles, its "
             "top-ranked list matches the HR team's shortlist 78 percent of the time, against 55 percent for keyword "
             "matching, and screening time per resume falls from five minutes to about one. Personal details are "
@@ -578,15 +579,15 @@ REPEATS = {
         "title": "AI-Based Resume Ranking for Campus Hiring",
         "description": (
             "Recruiters spend several minutes reading every resume by hand during campus hiring, and their "
-            "shortlists for the same job often disagree. We propose a system that reads each resume, identifies the "
+            "shortlists for the same job often disagree. The proposed system reads each resume, identifies the "
             "candidate's skills and experience, and ranks the candidates against the job description with an "
             "explanation, so recruiters review a short ranked list instead of every resume."
         ),
         "abstract": (
             "The system converts PDF and DOCX resumes to text, extracts skills with a skill dictionary and a language "
-            "model, and ranks candidates by how well they fit the job description. We will compare its shortlist "
-            "with the recruiters' own on past campus drives, aiming for 75 percent agreement, and measure the reading "
-            "time it saves. Names and photos are removed before ranking."
+            "model, and ranks candidates by how well they fit the job description. Its shortlist is compared with "
+            "the recruiters' own on past campus drives, with a target of 75 percent agreement, and the reading time "
+            "saved is measured. Names and photos are removed before ranking."
         ),
         "objectives": (
             "1. Read PDF and DOCX resumes and extract skills and experience\n"
@@ -883,27 +884,31 @@ BRANCH_PROFILE = {
     "CSBS": (["WEB", "DS"], ["APPLICATION", "PRODUCT"], ["Django, PostgreSQL", "Power BI, SQL Server"]),
     "CHEM": (["OTHER"], ["RESEARCH", "HARDWARE"], ["Lab bench trials, Minitab", "Aspen Plus"]),
 }
-_DESCRIBE = {
+_DESCRIBE = {  # a topic without a brief of its own
     "APPLICATION": "{title}: an app for students and staff on campus, built and tested with real users.",
-    "RESEARCH": "A study of {topic}: what works, measured on real data from the region.",
-    "PRODUCT": "A working prototype of {topic} that students and staff can try on campus.",
-    "HARDWARE": "A bench-built {topic} with sensors, a controller and a test report.",
-    "INDUSTRY": "{topic}, built with an industry partner.",
+    "RESEARCH": "{title}: a study of what works, measured on real data from the region.",
+    "PRODUCT": "{title}: a working prototype that students and staff can try on campus.",
+    "HARDWARE": "{title}: built on the bench with sensors, a controller and a test report.",
+    "INDUSTRY": "{title}, built with an industry partner.",
 }
 _STOP = {"for", "the", "of", "and", "with", "from", "to", "a", "an", "in", "on", "using", "based", "by"}
 
 
 def light_profile(title, branch_code, seed):
-    """Type, domain code, technologies, keywords and a one-line description for a title in this branch."""
+    """Type, domain code, technologies, keywords and the brief for a title in this branch."""
     domains, types, techs = BRANCH_PROFILE.get(branch_code, BRANCH_PROFILE["CSE"])
     kind = types[seed % len(types)]
     words = [w.strip("-").lower() for w in title.replace("/", " ").split()]
     keywords = ", ".join(dict.fromkeys(w for w in words if w not in _STOP and len(w) > 2))
-    description = _DESCRIBE[kind].format(title=title, topic=title[0].lower() + title[1:])
+    description, objectives, scope = BRIEFS.get(title) or (_DESCRIBE[kind].format(title=title), (), "")
     return {
         "project_type": kind,
         "domain": domains[seed % len(domains)],
         "technologies": techs[seed % len(techs)],
         "keywords": keywords,
-        "description": description,
+        "brief": {
+            "description": description,
+            "objectives": "\n".join(f"{n}. {line}" for n, line in enumerate(objectives, 1)),
+            "scope": scope,
+        },
     }

@@ -107,7 +107,7 @@ def edit(request, pk=None):
         {
             "article": article,
             "form": _form(request, article),
-            "role_choices": roles.ALL_ROLES,
+            "role_choices": roles.EXCEPT_CHAIRMAN,
             "role_labels": roles.LABELS,
         },
     )

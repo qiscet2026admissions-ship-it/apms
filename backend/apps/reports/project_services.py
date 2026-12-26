@@ -136,8 +136,8 @@ class ReportContext:
         )
 
     @property
-    def is_hod(self) -> bool:
-        return self.role == roles.HOD
+    def is_viewer(self) -> bool:
+        return self.role in roles.VIEWERS
 
 
 @dataclass
@@ -181,7 +181,7 @@ def _base_batches_for_role(user, role: str, semester, mentor_scope: str, hod=Non
         return Batch.objects.none(), False
     if role in (roles.ADMIN, roles.HEAD):
         return Batch.objects.filter(offering__semester=semester), False
-    if role == roles.HOD:
+    if role in roles.VIEWERS:
         return hod.batches_queryset(), False
     if role == roles.REVIEWER:
         return (
@@ -221,11 +221,11 @@ def _base_batches_for_role(user, role: str, semester, mentor_scope: str, hod=Non
     return Batch.objects.none(), False
 
 
-def _filter_batches_queryset(qs, filters, *, is_hod: bool, semester=None):
+def _filter_batches_queryset(qs, filters, *, is_viewer: bool, semester=None):
     """Apply shared filters to an already-permission-scoped Batch queryset."""
     if "year" in filters:
         qs = qs.filter(offering__year_id=filters["year"])
-    if not is_hod and "branch" in filters:
+    if not is_viewer and "branch" in filters:
         branch_id = filters["branch"]
         prime_member = BatchMember.objects.filter(
             batch_id=OuterRef("pk"),
@@ -305,7 +305,7 @@ def _filters_description(ctx: ReportContext) -> str:
         match = next((y for y in ctx.year_levels if y.pk == f["year"]), None)
         if match:
             parts.append(f"Year: {match.display_name}")
-    if ctx.is_hod:
+    if ctx.is_viewer:
         if not ctx.hod.all_branches_selected:
             parts.append(f"Branch: {', '.join(b.code for b in ctx.hod.selected_branches)}")
     elif "branch" in f:
@@ -357,7 +357,7 @@ def _build_querystring(ctx: ReportContext) -> str:
         pairs.append(("semester", ctx.semester.pk))
     if ctx.is_mentor and ctx.can_switch_mentor_scope and ctx.mentor_scope == "sections":
         pairs.append(("scope", "sections"))
-    if ctx.is_hod and not ctx.hod.all_branches_selected:
+    if ctx.is_viewer and not ctx.hod.all_branches_selected:
         for b in ctx.hod.selected_branches:
             pairs.append(("branch", b.pk))
     for key in (
@@ -375,7 +375,7 @@ def _build_querystring(ctx: ReportContext) -> str:
         "status",
         "achievements",
     ):
-        if key == "branch" and ctx.is_hod:
+        if key == "branch" and ctx.is_viewer:
             continue
         if key in ctx.filters:
             pairs.append((key, ctx.filters[key]))
@@ -442,9 +442,10 @@ def resolve_context(request, slug: str) -> ReportContext:
     permitted_branch_ids = None
     permitted_student_ids = None
 
-    if role == roles.HOD:
+    is_viewer = role in roles.VIEWERS
+    if is_viewer:
         hod = hod_scope.resolve_hod_scope(user, params, require_access=True)
-        # Validate explicit academic year if passed by HoD
+        # Validate explicit academic year if passed
         raw_ay = str(params.get("ay", "")).strip()
         if raw_ay:
             ay_id = _plain_int(raw_ay)
@@ -530,7 +531,7 @@ def resolve_context(request, slug: str) -> ReportContext:
     )
     prime_by_offering, prime_branches = _prime_branches_by_offering(base_qs, offerings)
     all_years = sorted({offering.year for offering in offerings}, key=lambda year: year.year_number)
-    if role == roles.HOD:
+    if is_viewer:
         all_branches = list(hod.assigned_branches)
     else:
         all_branches = branch_choices(_branches_on(offerings, prime_by_offering, prime_branches).values())
@@ -552,9 +553,9 @@ def resolve_context(request, slug: str) -> ReportContext:
 
     year_id = take_choice(params.get("year"), year_by_id, "Year")
     section_id = take_choice(params.get("section"), section_by_id, "Section")
-    branch_id = None if role == roles.HOD else take_choice(params.get("branch"), branch_by_id, "Branch")
+    branch_id = None if is_viewer else take_choice(params.get("branch"), branch_by_id, "Branch")
     hod_branches = (
-        set(hod.selected_branch_ids) if role == roles.HOD and not hod.all_branches_selected else None
+        set(hod.selected_branch_ids) if is_viewer and not hod.all_branches_selected else None
     )
 
     def rows_for(*, year, branches, section):
@@ -571,14 +572,14 @@ def resolve_context(request, slug: str) -> ReportContext:
         ]
 
     def branch_constraint(kind):
-        if role == roles.HOD:
+        if is_viewer:
             return hod_branches
         if kind == "branch" or branch_id is None:
             return None
         return {branch_id}
 
     for kind in ("section", "branch", "year"):
-        if role == roles.HOD and kind == "branch":
+        if is_viewer and kind == "branch":
             continue
         current = {"section": section_id, "branch": branch_id, "year": year_id}[kind]
         if current is None:
@@ -607,7 +608,7 @@ def resolve_context(request, slug: str) -> ReportContext:
         else:
             year_id = None
 
-    active_branches = hod_branches if role == roles.HOD else ({branch_id} if branch_id is not None else None)
+    active_branches = hod_branches if is_viewer else ({branch_id} if branch_id is not None else None)
     year_levels = sorted(
         {offering.year for offering in rows_for(year=None, branches=active_branches, section=section_id)},
         key=lambda year: year.year_number,
@@ -616,7 +617,7 @@ def resolve_context(request, slug: str) -> ReportContext:
         offering.section for offering in rows_for(year=year_id, branches=active_branches, section=None)
     )
     branch_rows = rows_for(year=year_id, branches=None, section=section_id)
-    if role == roles.HOD:
+    if is_viewer:
         present = set(_branches_on(branch_rows, prime_by_offering, prime_branches))
         selected_ids = set(hod.selected_branch_ids)
         branches = [
@@ -648,7 +649,7 @@ def resolve_context(request, slug: str) -> ReportContext:
     filters = {}
     if year_id is not None:
         filters["year"] = year_id
-    if role != roles.HOD and branch_id is not None:
+    if not is_viewer and branch_id is not None:
         filters["branch"] = branch_id
     if section_id is not None:
         filters["section"] = section_id
@@ -708,7 +709,7 @@ def resolve_context(request, slug: str) -> ReportContext:
     elif raw_rank:
         dropped.append(f"Rank {raw_rank}")
 
-    filtered_qs = _filter_batches_queryset(base_qs, filters, is_hod=(role == roles.HOD), semester=semester)
+    filtered_qs = _filter_batches_queryset(base_qs, filters, is_viewer=is_viewer, semester=semester)
     batches = (
         list(
             filtered_qs.select_related(
@@ -737,6 +738,9 @@ def resolve_context(request, slug: str) -> ReportContext:
         scope_label = "Projects assigned to you"
     elif role == roles.HOD:
         scope_label = f"HoD · {', '.join(b.code for b in hod.selected_branches)}"
+    elif role == roles.PRINCIPAL:
+        picked = "" if hod.all_branches_selected else ", ".join(b.code for b in hod.selected_branches)
+        scope_label = f"Principal · {picked or 'All branches'}"
     elif role == roles.HEAD:
         scope_label = "Head of Projects · All institution projects"
     else:
@@ -1118,7 +1122,7 @@ def build_performance(ctx: ReportContext, group_by: str) -> ReportResult:
             _, brs, _ = ctx.participation[b.pk]
             target_branches = brs
             # A branch filter keeps only that branch's share of a Prime project.
-            if not ctx.is_hod and "branch" in ctx.filters:
+            if not ctx.is_viewer and "branch" in ctx.filters:
                 target_branches = tuple(br for br in brs if br.pk == ctx.filters["branch"])
             if len(target_branches) > 1:
                 overlap_batches += 1

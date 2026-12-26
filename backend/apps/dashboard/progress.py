@@ -76,7 +76,7 @@ def _bars(found):
 # ------------------------------------------------------------------ milestones
 
 
-def _dates(semester):
+def milestone_dates(semester):
     """[(milestone, the date that holds for every Batch without one of its own)], in order."""
     definitions = list(semester.milestones.filter(active=True).order_by("sequence_no"))
     moved = dict(  # the extension given last holds
@@ -104,7 +104,7 @@ def milestones(semester, states, now):
         "project__batch__offering__year",
     )
     rows = []
-    for definition, due in _dates(semester):
+    for definition, due in milestone_dates(semester):
         cells = []
         for year, total in totals.items():
             done = approved.get((definition.pk, year.pk), 0)
@@ -189,7 +189,7 @@ def _milestones_due(semester, now):
     pending = MilestoneProgress.objects.filter(project__in=_going(semester), status=MilestoneProgress.Status.PENDING)
     held = _count(pending, "definition", "effective_deadline")
     url = reverse("years:semester", args=[semester.pk, "milestones"])
-    for definition, due in _dates(semester):
+    for definition, due in milestone_dates(semester):
         if due >= now:
             n = sum(count for (pk, deadline), count in held.items() if pk == definition.pk and deadline != due)
             others = f"{n:,} Batch{pluralize(n, 'es')} on {pluralize(n, 'another date,other dates')}" if n else ""

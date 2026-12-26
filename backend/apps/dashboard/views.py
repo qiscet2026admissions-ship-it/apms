@@ -18,12 +18,14 @@ from apps.core.navigation import safe_next
 from apps.core.permissions import can, require
 from apps.notifications import reminders
 
-from . import admin_home, overview, people, services, stuck
+from . import admin_home, chairman, overview, people, principal, services, stuck
 
 TEMPLATES = {
     roles.ADMIN: "dashboard/admin.html",
     roles.HEAD: "dashboard/head.html",
     roles.HOD: "dashboard/hod.html",
+    roles.PRINCIPAL: "dashboard/principal.html",
+    roles.CHAIRMAN: "dashboard/chairman.html",
     roles.MENTOR: "dashboard/mentor.html",
     roles.REVIEWER: "dashboard/faculty.html",
     roles.STUDENT: "dashboard/student.html",
@@ -42,6 +44,10 @@ def home(request):
         from .hod_views import home_context
 
         context = home_context(request)
+    elif role == roles.PRINCIPAL:
+        context = principal.context(request)
+    elif role == roles.CHAIRMAN:
+        context = chairman.context()
     elif role == roles.MENTOR and settings.APMS_MENTOR_DASHBOARD_V2:
         context = builder(request.user, request.session)
     elif role == roles.MENTOR:  # the previous landing page, kept during rollout

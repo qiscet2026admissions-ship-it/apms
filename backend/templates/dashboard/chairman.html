@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Student projects{% endblock %}
+{% block page_class %} page-adm page-ch{% endblock %}
+{% block page_title %}Student projects{% endblock %}
+{% block page_meta %}{{ counts|join:" · " }}{% endblock %}
+{% block page_actions %}{% if projects %}<form method="get" action="{% url 'dashboard:chairman_projects' %}" class="ch-search" role="search"><input type="search" name="q" class="form-control" placeholder="Project title" aria-label="Project title"><button class="btn btn-primary">Search</button></form>{% endif %}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}<link rel="stylesheet" href="{% asset 'css/chairman.css' %}">{% endblock %}
+{% block content %}
+{% url 'dashboard:chairman_projects' as listed %}
+<div class="adm ch">
+{% if not projects %}
+  <p class="ch-empty">{% if semester %}No projects{% else %}No active semester{% endif %}</p>
+{% else %}
+  <ol class="ch-stages" aria-label="Stage">
+    {% for s in stages %}
+    <li>{% if s.n %}<a class="ch-stage is-{{ s.key }}" href="{{ listed }}?stage={{ s.key }}">{% else %}<div class="ch-stage is-zero">{% endif %}<b>{{ s.n|thousands }}</b> <span>{{ s.name }}</span>{% if s.n %}</a>{% else %}</div>{% endif %}</li>
+    {% endfor %}
+  </ol>
+
+  <section class="ch-show" aria-labelledby="ch-show">
+    <header>
+      <h2 id="ch-show">{% if chosen %}Projects for visitors{% else %}Most advanced projects{% endif %}</h2>
+      {% if current_role == "HEAD_PROJECTS" %}<a class="adm-link" href="{% url 'saved:shortlists' %}">Choose projects</a>{% endif %}
+    </header>
+    <ul>
+      {% for p in show %}
+      <li><a href="{% url 'dashboard:chairman_project' p.pk %}{% if chosen %}?list=visitors{% endif %}">{{ p.title }}</a> <b class="ch-tag is-{{ p.stage.key }}">{{ p.stage.name }}</b> <span>{{ p.branches }}</span></li>
+      {% empty %}
+      <li>No projects with a title</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {% if needs or principal %}
+  <section class="ch-needs{% if needs %} is-bad{% endif %}"{% if needs %} aria-label="Needs attention"{% endif %}>
+    {% if needs %}<ul>{% for n, label, url in needs %}<li><b class="adm-n">{{ n|thousands }}</b> <span>{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+    {% if principal %}<p class="ch-principal">Principal <b>{{ principal.full_name }}</b>{% if principal.phone %} <a href="tel:{{ principal.phone }}">{{ principal.phone }}</a>{% endif %}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="adm-box{% if latest %} ch-earned{% endif %}" aria-labelledby="ch-earned">
+    <header><h2 id="ch-earned">Achievements this year</h2></header>
+    <ul class="ch-won">{% for n, name in earned %}<li class="{% if n %}is-earned{% else %}is-zero{% endif %}"><b class="adm-n">{{ n|thousands }}</b> <span>{{ name }}</span></li>{% endfor %}</ul>
+    {% if latest %}<ul class="ch-latest" aria-label="Latest">{% for a in latest %}<li><b>{{ a.what }}</b> <small>{{ a.branches }}</small>{% if a.project %} {% if a.opens %}<a href="{% url 'dashboard:chairman_project' a.opens %}">{{ a.project }}</a>{% else %}<i>{{ a.project }}</i>{% endif %}{% endif %} <span>{{ a.title }}</span></li>{% endfor %}</ul>{% endif %}
+  </section>
+
+  <section class="adm-box" aria-labelledby="ch-branches">
+    <header><h2 id="ch-branches">Projects by branch and Year</h2></header>
+    <table class="adm-table ch-table" data-no-sno>
+      <thead><tr><td></td><th scope="col">Projects</th><th scope="col">Titled</th><th scope="col">Prototypes and products</th><th scope="col">Achievements</th><th scope="col">Progress in 30 days</th></tr></thead>
+      <tbody>{% for row in branches %}{% include "dashboard/_ch_row.html" with by="branch" %}{% endfor %}</tbody>
+      <tbody>{% for row in years %}{% include "dashboard/_ch_row.html" with by="year" %}{% endfor %}</tbody>
+    </table>
+  </section>
+
+  <div class="adm-row">
+    <section class="adm-box ch-calendar" style="--rows:{{ dates|length }}" aria-labelledby="ch-dates">
+      <header><h2 id="ch-dates">Milestones completed</h2></header>
+      <ol class="ch-dates">
+        {% for row in dates %}{% ifchanged row.due %}{% if not row.due and not forloop.first %}<li class="ch-today">Today</li>{% endif %}{% endifchanged %}
+        <li><time>{{ row.when }}</time> <span>{{ row.name }}</span>{% if row.n is not None %} <i class="ch-bar" aria-hidden="true">{% if row.n %}<i style="width:{{ row.share }}%"></i>{% endif %}</i> <b>{{ row.n|thousands }} of {{ projects|thousands }}</b>{% endif %}</li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section class="adm-box ch-fields" style="--rows:{{ fields|length }}" aria-labelledby="ch-fields">
+      <header><h2 id="ch-fields">Fields</h2></header>
+      <ul class="ch-field-list">{% for f in fields %}<li><a class="ch-field" href="{{ listed }}?field={{ f.pk }}"><b>{{ f.name }}</b> <i class="ch-bar" aria-hidden="true"><i style="width:{{ f.share }}%"></i></i> <span>{{ f.n|thousands }}</span></a></li>{% endfor %}{% if no_field %}<li class="ch-field is-unset"><span>Not set</span> <span>{{ no_field|thousands }}</span></li>{% endif %}</ul>
+    </section>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

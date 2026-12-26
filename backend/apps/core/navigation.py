@@ -83,6 +83,7 @@ NAV = {
             _i("Students", "school", "academics:student_list"),
             _i("Faculty", "id", "academics:faculty_list"),
             _i("Heads of Department", "building-arch", "accounts:hod_list"),
+            _i("Principal and Chairman", "building-bank", "accounts:leaders"),
             _i("All Users", "users", "accounts:user_list"),
             _i("Student Photos", "photo", "academics:photos"),
             _i("Import Users", "file-import", "academics:import"),
@@ -152,6 +153,7 @@ NAV = {
             _i("Project Titles", "list-details", "reports:titles"),
             _i("Achievements", "award", "achievements:list"),
             _i("Saved Projects", "bookmark", "saved:bookmarks"),
+            _i("Chairman's page", "presentation", "dashboard:chairman"),
         ),
         *_g(
             "Notices",
@@ -178,6 +180,28 @@ NAV = {
             _i("Help", "help", "help:list"),
             _i("Feedback", "message-report", "feedback:list"),
         ),
+    ],
+    roles.PRINCIPAL: [
+        *_g("Home", _i("Dashboard", "home", "dashboard:home")),
+        *_g(
+            "Projects",
+            _i("Project Reports", "chart-bar", "reports:project_reports"),
+            _i("Project Titles", "list-details", "reports:titles"),
+            _i("Rankings", "trophy", "rankings:index"),
+            _i("Chairman's page", "presentation", "dashboard:chairman"),
+        ),
+        *_g("Saved", _i("Saved Projects", "bookmark", "saved:bookmarks")),
+        *_g("Notices", _i("Announcements", "speakerphone", "announcements:list")),
+        *_g("Search", _i("Search", "search", "dashboard:hod_search")),
+        *_g(
+            "Help",
+            _i("Help", "help", "help:list"),
+            _i("Feedback", "message-report", "feedback:list"),
+        ),
+    ],
+    roles.CHAIRMAN: [
+        *_g("Home", _i("Student projects", "home", "dashboard:home")),
+        *_g("Projects", _i("Projects", "folders", "dashboard:chairman_projects")),
     ],
     roles.MENTOR: [
         *_g("Home", _i("Dashboard", "home", "dashboard:home")),
@@ -316,6 +340,7 @@ def _coordinates(user):
 # Pages at another address than the link they open from.
 OPENED_FROM = {
     "/dashboard/": "dashboard:home",
+    "/chairman/": "dashboard:home",  # the Chairman's first page; the Head and the Principal have a link to it
     "/semesters/": "years:semester_setup",
     "/milestones/review/": "projects:inbox",
     "/evaluations/review/": "results:release",
@@ -334,7 +359,7 @@ def menu_for(role, current_path, user=None):
     current = _current_href(entries, current_path)
     if current is None and role == roles.STUDENT and current_path.startswith("/projects/"):
         current = reverse("projects:mine")  # /projects/mine/ redirects to the student's own /projects/<pk>/
-    if current is None and role == roles.HOD and current_path.startswith(("/hod/", "/projects/")):
+    if current is None and role in roles.VIEWERS and current_path.startswith(("/hod/", "/projects/")):
         current = reverse("dashboard:home")  # Sections, Mentors, search and the projects opened from them
     if current is None:
         opened_from = (reverse(name) for start, name in OPENED_FROM.items() if current_path.startswith(start))

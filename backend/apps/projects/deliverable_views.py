@@ -217,7 +217,7 @@ def _filters(request, semester, user):
 
 @login_required
 def inbox(request):
-    if request.user.has_role(roles.HOD):
+    if roles.is_viewer(request.user):
         raise ActionNotAllowed("Your role does not allow this action.")
     semesters = list(_semesters(request.user))
     semester = _chosen_semester(request, semesters)
@@ -303,7 +303,7 @@ def _next_review(actor, submission, queue):
 @login_required
 @require_http_methods(["GET", "POST"])
 def review(request, pk):
-    if request.user.has_role(roles.HOD):
+    if roles.is_viewer(request.user):
         raise ActionNotAllowed("Your role does not allow this action.")
     submission = get_object_or_404(
         DeliverableSubmission.objects.select_related(
@@ -406,7 +406,7 @@ def _earlier(project, submission):
 
 @login_required
 def session_summary(request):
-    if request.user.has_role(roles.HOD):
+    if roles.is_viewer(request.user):
         raise ActionNotAllowed("Your role does not allow this action.")
     semesters = list(_semesters(request.user))
     semester = _chosen_semester(request, semesters)

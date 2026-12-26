@@ -1,5 +1,7 @@
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.urls import reverse
+
+from apps.core import roles
 
 
 class ForcePasswordChangeMiddleware:
@@ -15,3 +17,41 @@ class ForcePasswordChangeMiddleware:
             if request.path not in allowed and not request.path.startswith(("/static/", "/healthz/")):
                 return redirect("accounts:password_change")
         return self.get_response(request)
+
+
+class ChairmanPagesMiddleware:
+    """The Chairman opens only the pages made for them, and a project's files (BR-346). Checked before any view runs,
+    so a page added later is closed to them until it is listed here."""
+
+    OPEN = frozenset(
+        {
+            "healthz",
+            "accounts:login",
+            "accounts:logout",
+            "accounts:password_change",
+            "accounts:profile",
+            "dashboard:home",
+            "dashboard:chairman",
+            "dashboard:chairman_projects",
+            "dashboard:chairman_project",
+            "files:download",
+            "files:preview",
+            "files:preview_content",
+            "files:view",
+        }
+    )
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_view(self, request, view, args, kwargs):
+        user = request.user
+        if request.resolver_match.view_name in self.OPEN or not user.is_authenticated:
+            return None
+        if not user.has_role(roles.CHAIRMAN):
+            return None
+        reason = "You do not have access to this page."
+        return render(request, "errors/not_allowed.html", {"reason": reason}, status=403)

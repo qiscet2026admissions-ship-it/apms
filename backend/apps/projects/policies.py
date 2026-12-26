@@ -38,7 +38,8 @@ def historical_access(user, obj):
 
 
 def _hod_permits(user, project):
-    """An HoD may read a project of their branches, or a shared Prime Batch with one of their students."""
+    """An HoD reads the projects of their branches and Prime Batches with one of their students; the
+    Principal and the Chairman any."""
     from apps.batches import hod_scope
 
     return hod_scope.permits_project(user, project)
@@ -189,7 +190,8 @@ def _trl_not_blocked(user, project):
     return None
 
 
-# Viewing only: an HoD reads the projects of their branches and holds no action on them.
+# Viewing only: an HoD reads the projects of their branches, the Principal and the Chairman those of every branch;
+# none of them holds an action on them.
 permissions.register("project.view", roles.ALL_ROLES, scope=[_may_view])
 permissions.register(
     "project.define", [roles.ADMIN, roles.MENTOR], scope=[_own_mentor], state=[project_open, _semester_open]

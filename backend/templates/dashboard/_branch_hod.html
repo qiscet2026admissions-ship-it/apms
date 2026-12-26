@@ -1,0 +1,1 @@
+{# On a branch the Principal opened: whom to ask about it. #}{% if branch_hod %}HoD {{ branch_hod.full_name }}{% if branch_hod.phone %} <a class="hod-contact-link" href="tel:{{ branch_hod.phone }}">{{ branch_hod.phone }}</a>{% endif %}{% else %}No HoD{% endif %}

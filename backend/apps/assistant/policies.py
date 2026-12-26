@@ -8,6 +8,6 @@ def _switched_on(user, obj=None):
     return None if AssistantSettings.current().enabled else deny("The assistant is switched off.")
 
 
-# Decision D-08: every role may ask; only the Admin manages the switch, limits and feedback.
-permissions.register("assistant.use", roles.ALL_ROLES, state=[_switched_on])
+# Decision D-08: every role that works in APMS may ask; only the Admin manages the switch, limits and feedback.
+permissions.register("assistant.use", roles.EXCEPT_LEADERS, state=[_switched_on])
 permissions.register("assistant.manage", [roles.ADMIN])

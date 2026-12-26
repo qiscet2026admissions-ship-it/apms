@@ -67,7 +67,7 @@ def _master(kind):
 
 @login_required
 def master_data(request):
-    if request.user.has_role(roles.HOD):
+    if roles.is_viewer(request.user):
         raise ActionNotAllowed("Your role does not allow this action.")
     departments = list(Department.objects.all())
     branches = list(Branch.objects.select_related("department"))

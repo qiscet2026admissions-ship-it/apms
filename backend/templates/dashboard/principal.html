@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Dashboard{% endblock %}
+{% block page_class %} page-adm page-pr{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_meta %}{% if branches %}<span>{% with n=hod_scope.selected_branches|length %}{{ n }} branch{{ n|pluralize:"es" }}{% endwith %} · {{ sections }} Section{{ sections|pluralize }}</span>{% endif %}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}<link rel="stylesheet" href="{% asset 'css/principal.css' %}">{% endblock %}
+{% block content %}
+<div class="adm">
+{% if not hod_scope.semester %}
+  {% include "dashboard/_hod_no_semester.html" %}
+{% else %}
+  {% include "dashboard/_hod_bar.html" %}
+  {% if branches %}
+  <section class="adm-box" aria-labelledby="pr-attention">
+    <header><h2 id="pr-attention">Batches needing attention</h2> <b>{{ attention|thousands }} of {{ batches|thousands }}</b></header>
+    <ul class="pr-branches">
+      {% for row in branches %}
+      <li class="{% if row.attention %}is-bad{% else %}is-calm{% endif %}"><b class="adm-n">{{ row.attention|thousands }}{% if row.batches %}<small>/{{ row.batches|thousands }}</small>{% endif %}</b> <a class="pr-branch" href="{% url 'dashboard:branch' row.branch.pk %}{% if qs %}?{{ qs }}{% endif %}">{{ row.branch.name }}</a> <span class="pr-hod">{% if row.hod %}{{ row.hod.full_name }}{% if row.hod.phone %} <a href="tel:{{ row.hod.phone }}">{{ row.hod.phone }}</a>{% endif %}{% else %}No HoD{% endif %}</span>{% if row.attention %} <i class="pr-share" aria-hidden="true"><i style="width:{{ row.share }}%"></i></i>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% else %}<p class="pr-none">No Sections</p>{% endif %}
+  {% if columns %}
+  <section class="adm-box hod-results" aria-labelledby="pr-results">
+    <header><h2 id="pr-results">Progress and results</h2></header>
+    <table class="pr-grid" data-no-sno>
+      <thead><tr><td></td><th scope="col">College</th>{% for c in columns %} <th scope="col"><a href="{% url 'dashboard:branch' c.branch.pk %}{% if qs %}?{{ qs }}{% endif %}" title="{{ c.branch.name }}">{{ c.branch.code }}</a></th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for f in figures %}
+        <tr><th scope="row">{{ f.title }}</th> <td class="pr-n{% if f.tone %} hod-tone-{{ f.tone }}{% endif %}{% if not f.figure %} is-empty{% endif %}">{{ f.figure|default:"–" }}</td>{% for c in f.cells %} <td class="hod-tone-{{ c.tone }}" data-label="{{ c.branch.code }}">{{ c.text }}</td>{% empty %}<td class="pr-blank" colspan="{{ columns|length }}"></td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if types %}<dl class="pr-types"><dt>Project types</dt> <dd>{% for label, n in types %}<span><b>{{ n|thousands }}</b> {{ label }}</span> {% endfor %}</dd></dl>{% endif %}
+  </section>
+  {% endif %}
+{% endif %}
+</div>
+{% endblock %}

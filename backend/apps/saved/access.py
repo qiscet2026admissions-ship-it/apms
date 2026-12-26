@@ -18,8 +18,8 @@ from apps.projects.models import Project
 from .models import Shortlist
 
 # The roles that read Project Titles; an HoD sees the projects of their branches instead.
-TITLE_ROLES = frozenset(roles.NON_HOD_ROLES)
-STAFF_ROLES = frozenset(roles.ALL_ROLES) - {roles.STUDENT}
+TITLE_ROLES = frozenset({*roles.NON_HOD_ROLES, roles.PRINCIPAL})
+STAFF_ROLES = frozenset(roles.EXCEPT_CHAIRMAN) - {roles.STUDENT}
 
 
 def listed_projects(user):
@@ -37,7 +37,7 @@ def openable(user, projects):
     """Ids of the projects whose page the person can open, in a fixed number of queries."""
     ids = Project.objects.filter(pk__in=[p.pk for p in projects])
     found = set(finder.scoped(user, ids).values_list("pk", flat=True))
-    if user.has_role(roles.HOD):
+    if roles.is_viewer(user):
         found.update(ids.filter(batch__in=hod_scope.permitted_batches(user)).values_list("pk", flat=True))
     return found
 
@@ -63,13 +63,18 @@ def may_create_shortlist(user):
     return bool(user.role_codes() & STAFF_ROLES)
 
 
+def choosable_roles(owner):
+    """Whom a list can be shared with by name. The Chairman sees only what the Head of Projects chose (BR-346)."""
+    return STAFF_ROLES | {roles.CHAIRMAN} if owner.has_role(roles.HEAD) else STAFF_ROLES
+
+
 def visible_shortlists(user):
     """Their own shortlists, and those shared with them."""
     S = Shortlist.Sharing
     in_department = Q(department__faculty__user=user)
     if user.has_role(roles.HOD):
         in_department |= Q(department__branches__in=active_hod_branches(user).order_by().values("pk"))
-    if user.role_codes() & {roles.ADMIN, roles.HEAD}:
+    if user.role_codes() & {roles.ADMIN, roles.HEAD, roles.PRINCIPAL}:
         in_department = Q()
     shared = (
         Q(sharing=S.INSTITUTION) | (Q(sharing=S.DEPARTMENT) & in_department) | Q(sharing=S.PEOPLE, people__user=user)

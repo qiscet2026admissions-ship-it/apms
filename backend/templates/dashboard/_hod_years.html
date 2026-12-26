@@ -1,0 +1,12 @@
+{# One tile per Section, by Year. The only signal on it is the red count of Batches needing attention. #}
+{% for group in groups %}
+<section class="hod-year" aria-labelledby="hod-year-{{ group.year.pk }}">
+  <h2 class="hod-year-title" id="hod-year-{{ group.year.pk }}">{{ group.year }}</h2>
+  {% for line in group.lines %}
+  <div class="hod-line{% if not line.label %} is-unlabelled{% endif %}">
+    {% if line.label %}<span class="hod-line-label">{{ line.label }}</span>{% endif %}
+    <ul class="hod-tiles">{% for tile in line.tiles %}<li><a class="hod-tile{% if tile.attention %} is-attention{% endif %}" href="{% url 'dashboard:hod_section' tile.offering.pk %}{% if branch and not tile.offering.branch_id %}?branch={{ branch.pk }}{% endif %}" aria-label="{{ tile.aria }}"><span class="hod-tile-name">{{ tile.numeral }}</span>{% if tile.attention %}<span class="hod-tile-count">{{ tile.attention }}</span>{% endif %}</a></li>{% endfor %}</ul>
+  </div>
+  {% endfor %}
+</section>
+{% endfor %}

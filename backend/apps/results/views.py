@@ -31,8 +31,9 @@ def view_rules(user, project):
         member = BatchMember.objects.filter(batch=project.batch, enrollment__student__user=user).first()
         return member, True
     mentor = is_assigned_mentor(user, project) if project.semester.is_closed else is_section_mentor(user, project)
-    if user.has_role(roles.HEAD) or user.has_role(roles.ADMIN) or user.has_role(roles.HOD) or mentor:
-        return None, True  # an HoD has reached here through project.view: released marks, as the Head sees them
+    if user.has_role(roles.HEAD) or user.has_role(roles.ADMIN) or roles.is_viewer(user) or mentor:
+        # An HoD or the Principal has reached here through project.view: released marks, as the Head sees them.
+        return None, True
     return None, False  # assigned Reviewer: never Mentor marks (BR-184)
 
 
@@ -83,11 +84,13 @@ def project_results_tab(request, project):
         "seated_results": seated_results,
         "pending_reviews": pending,
         "include_mentor": include_mentor,
+        "may_download": can(request.user, "report.download"),
     }
 
 
 @login_required
 def print_results(request, review_id, project_id):
+    require(request.user, "report.download")
     project = get_object_or_404(
         Project.objects.select_related("batch__offering__semester__academic_year"), pk=project_id
     )

@@ -71,7 +71,7 @@ def index(request):
     if stage != "final" and _int(stage) is None:
         stage = "final"
     ranking = services.compute(semester, stage)
-    if semester.is_closed and not sees_everything(request.user):
+    if semester.is_closed and not (sees_everything(request.user) or request.user.has_role(roles.PRINCIPAL)):
         own = Batch.objects.filter(offering__semester=semester, mentor_assignment__faculty__user=request.user)
         own_ids = set(own.values_list("pk", flat=True))
         students = [row for row in ranking.students if row.batch.pk in own_ids]

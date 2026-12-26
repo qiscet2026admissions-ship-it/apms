@@ -79,6 +79,20 @@
       ["wire", "M3 21h18"]
     ]
   },
+  "building-bank": {
+    "icon": [
+      ["body", "M5 6l7 -3l7 3v4h1v11h-16v-11h1z"],
+      ["", "M3 21l18 0 M5 6l7 -3l7 3 M4 10l0 11 M20 10l0 11"],
+      ["cut", "M3 10l18 0"],
+      ["gold in", "M8 14l0 3 M12 14l0 3 M16 14l0 3"]
+    ],
+    "pin": [
+      ["white", "M4 10h16v11h-16z"],
+      ["role", "M4 9.8v-3.4l8 -3.6l8 3.6v3.4z"],
+      ["line", "M8 13.8v3.4M12 13.8v3.4M16 13.8v3.4"],
+      ["wire", "M3 21h18"]
+    ]
+  },
   "building-warehouse": {
     "icon": [
       ["body", "M3 21v-13l9 -4l9 4v13z"],

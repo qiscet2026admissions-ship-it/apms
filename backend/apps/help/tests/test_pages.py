@@ -18,7 +18,7 @@ def _use(client, user, role):
 
 def test_help_is_on_every_role_menu():
     url = reverse("help:list")
-    for role in roles.ALL_ROLES:
+    for role in roles.EXCEPT_CHAIRMAN:
         entry = next(entry for entry in menu_for(role, url) if entry["href"] == url)
         assert entry["label"] == "Help"
         assert entry["group"] == "Help" and entry["current"] == "page"

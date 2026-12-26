@@ -49,9 +49,9 @@
 </details>
 <div class="card">
   <div class="card-header flex-wrap gap-2"><h2 class="card-title">{{ count|thousands }} Batch{{ count|pluralize:"es" }}</h2>
-    <div class="card-actions btn-list">
+    {% if may_download %}<div class="card-actions btn-list">
       <a class="btn btn-sm" href="?{{ query }}&format=print" target="_blank"><i class="ti ti-printer me-1"></i>Print / PDF</a>
-      <a class="btn btn-sm" href="?{{ query }}&format=xlsx"><i class="ti ti-file-spreadsheet me-1"></i>Excel</a></div></div>
+      <a class="btn btn-sm" href="?{{ query }}&format=xlsx"><i class="ti ti-file-spreadsheet me-1"></i>Excel</a></div>{% endif %}</div>
   {% if rows %}
   <div class="table-responsive">
     {% comment %}Rows are grouped under a Year · Branch · Section header row (data-group carries the three values). Batch comes

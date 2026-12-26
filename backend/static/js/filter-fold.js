@@ -1,7 +1,14 @@
 // Filters fold away behind one "Filters" button (as on shopping sites): <details data-filter-fold> wraps a GET form.
 // The summary shows how many filters are on and one chip per chosen value; a chip's × clears that filter and
 // reloads. Without script the <details> still opens and closes by itself.
+// data-filter-fold="phone" stands open in a row on a wide screen, where the page hides the button, and folds on a phone.
 (function () {
+  var phone = matchMedia('(max-width: 767.98px)');
+  document.querySelectorAll('details[data-filter-fold=phone]').forEach(function (fold) {
+    function fit() { fold.open = !phone.matches; }
+    fit();
+    phone.addEventListener('change', fit);
+  });
   document.querySelectorAll('details[data-filter-fold]').forEach(function (fold) {
     var form = fold.querySelector('form') || fold.closest('form'), chips = fold.querySelector('[data-filter-chips]'), count = fold.querySelector('[data-filter-count]');
     if (!form || !chips) return;

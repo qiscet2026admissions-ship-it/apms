@@ -1,11 +1,14 @@
 {% extends "base.html" %}
+{% load apms %}
 {% block title %}Mentors{% endblock %}
-{% block page_title %}Dashboard{% endblock %}
-{% block page_meta %}{% if hod_scope.semester %}{{ people|length }} Mentor{{ people|length|pluralize }}{% if attention %} · {{ attention }} Batch{{ attention|pluralize:"es" }} need{{ attention|pluralize:"s," }} attention{% endif %}{% endif %}{% endblock %}
-{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block page_class %}{% if current_role != "HOD" %} page-adm page-pr{% endif %}{% endblock %}
+{% block pretitle %}{% if current_role != "HOD" %}<a href="{% url 'dashboard:home' %}?semester={{ hod_scope.semester.pk }}">‹ Dashboard</a>{% endif %}{% endblock %}
+{% block page_title %}{% if branch %}{{ branch.name }}{% elif current_role == "HOD" %}Dashboard{% else %}Mentors{% endif %}{% endblock %}
+{% block page_meta %}{% if hod_scope.semester %}<span>{% if branch %}{% include "dashboard/_branch_hod.html" %} · {% endif %}{{ people|length }} Mentor{{ people|length|pluralize }}{% if attention %} · {{ attention }} Batch{{ attention|pluralize:"es" }} need{{ attention|pluralize:"s," }} attention{% endif %}</span>{% endif %}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% if current_role != "HOD" %}<link rel="stylesheet" href="{% asset 'css/principal.css' %}">{% endif %}{% endblock %}
 {% block content %}
 <div class="role-dashboard role-dashboard--hod">
-{% if not hod_scope.semester %}<div class="dash-empty"><p>No active or completed semester is available.</p></div>{% else %}
+{% if not hod_scope.semester %}{% include "dashboard/_hod_no_semester.html" %}{% else %}
 {% include "dashboard/_hod_bar.html" %}
 {% if people %}
 {# One row per Mentor of a permitted Batch; a tile for each Section where they mentor one, red with what needs attention there. #}
@@ -19,8 +22,8 @@
     {% endfor %}
   </ul>
 </div>
-{% if attention %}<p class="hod-key">Red number: Batches needing attention</p>{% endif %}
-{% else %}<div class="dash-empty"><p>No Mentor has Batches in your branches this semester.</p></div>{% endif %}
+{% if attention and current_role == "HOD" %}<p class="hod-key">Red number: Batches needing attention</p>{% endif %}
+{% else %}<div class="dash-empty"><p>No Mentor has Batches here this semester.</p></div>{% endif %}
 {% endif %}
 </div>
 {% endblock %}

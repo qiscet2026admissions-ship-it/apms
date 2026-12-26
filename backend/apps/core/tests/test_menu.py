@@ -14,7 +14,15 @@ AREAS = {
         "Home": ["Dashboard"],
         "Batches": ["Batches", "Projects", "Issues", "Mentors", "Coordinators"],
         "Reviews": ["Reviews & Rubrics", "Sessions", "Reviewers", "Results", "Rankings"],
-        "People": ["Students", "Faculty", "Heads of Department", "All Users", "Student Photos", "Import Users"],
+        "People": [
+            "Students",
+            "Faculty",
+            "Heads of Department",
+            "Principal and Chairman",
+            "All Users",
+            "Student Photos",
+            "Import Users",
+        ],
         "Setup": ["Academic Years", "Semester Setup", "Academic Master Data", "Promote Students"],
         "Reports": ["Reports", "Project Reports", "Project Titles", "Achievements", "Saved Projects"],
         "Notices": ["Announcements", "Questions", "Resources"],
@@ -26,7 +34,14 @@ AREAS = {
         "Batches": ["Batches", "Issues", "Mentors", "Coordinators", "Heads of Department"],
         "Reviews": ["Reviews & Rubrics", "Sessions", "Reviewers", "Results", "Rankings"],
         "Setup": ["Academic Year", "Semester Setup"],
-        "Reports": ["Reports", "Project Reports", "Project Titles", "Achievements", "Saved Projects"],
+        "Reports": [
+            "Reports",
+            "Project Reports",
+            "Project Titles",
+            "Achievements",
+            "Saved Projects",
+            "Chairman's page",
+        ],
         "Notices": ["Announcements", "Questions", "Resources", "Project rooms"],
         "Help": ["Help", "Feedback"],
     },
@@ -39,6 +54,15 @@ AREAS = {
         "Search": ["Search"],
         "Help": ["Help", "Feedback"],
     },
+    roles.PRINCIPAL: {
+        "Home": ["Dashboard"],
+        "Projects": ["Project Reports", "Project Titles", "Rankings", "Chairman's page"],
+        "Saved": ["Saved Projects"],
+        "Notices": ["Announcements"],
+        "Search": ["Search"],
+        "Help": ["Help", "Feedback"],
+    },
+    roles.CHAIRMAN: {"Home": ["Student projects"], "Projects": ["Projects"]},
     roles.MENTOR: {
         "Home": ["Dashboard"],
         "Batches": [
@@ -85,11 +109,14 @@ def test_each_role_finds_its_pages_under_the_agreed_areas(role):
     assert all(page["available"] for area in areas for page in area["pages"])
 
 
-def test_panels_hold_two_to_six_pages():
+def test_panels_hold_two_to_seven_pages():
     """The panel's grid (.menu-pages in app.css) has a layout for these numbers and leaves no empty corner."""
     for role in roles.ALL_ROLES:
         areas = menu_areas(menu_for(role, "/"))
-        assert all(len(area["pages"]) <= 6 for area in areas) and len(behind_more(areas)) in (0, 2, 3, 4, 5, 6)
+        assert all(len(area["pages"]) <= 7 for area in areas) and len(behind_more(areas)) in (0, 2, 3, 4, 5, 6, 7)
+    css = open(finders.find("css/app.css"), encoding="utf-8").read()
+    assert '.menu-pages[data-count="5"] > li:nth-child(-n + 2)' in css  # rows of 2 and 3
+    assert '.menu-pages[data-count="7"] > li:nth-child(-n + 4)' in css  # rows of 2, 2 and 3
 
 
 @pytest.mark.parametrize(
@@ -98,6 +125,8 @@ def test_panels_hold_two_to_six_pages():
         (roles.ADMIN, ["Setup", "Reports", "Notices", "System", "Help"]),
         (roles.HEAD, ["Reports", "Notices", "Help"]),
         (roles.HOD, ["Notices", "Search", "Help"]),
+        (roles.PRINCIPAL, ["Search", "Help"]),
+        (roles.CHAIRMAN, []),
         (roles.MENTOR, ["Notices", "Help"]),
         (roles.REVIEWER, []),
         (roles.STUDENT, []),
@@ -122,6 +151,12 @@ def test_an_inner_page_marks_its_area():
         (roles.HEAD, "/dashboard/batches/", "Dashboard"),
         (roles.MENTOR, "/milestones/review/7/", "Pending approvals"),
         (roles.HOD, "/hod/sections/2/", "Dashboard"),
+        (roles.PRINCIPAL, "/hod/sections/2/", "Dashboard"),
+        (roles.PRINCIPAL, "/projects/9/", "Dashboard"),
+        (roles.PRINCIPAL, "/chairman/projects/9/", "Chairman's page"),
+        (roles.HEAD, "/chairman/projects/", "Chairman's page"),
+        (roles.CHAIRMAN, "/chairman/", "Student projects"),
+        (roles.CHAIRMAN, "/chairman/projects/9/", "Projects"),
         (roles.STUDENT, "/projects/9/", "My Project"),
     ],
 )

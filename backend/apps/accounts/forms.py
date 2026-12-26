@@ -3,7 +3,10 @@ import re
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 from django.contrib.auth.password_validation import password_validators_help_text_html, validate_password
+from django.db import transaction
+from django.template.defaultfilters import pluralize
 
+from . import sign_in_limit
 from .models import User
 
 
@@ -24,6 +27,24 @@ class LoginForm(AuthenticationForm):
         self.fields["username"].label = "Login ID"
         self.fields["username"].widget.attrs.update(placeholder="Roll Number or Employee ID", autofocus=True)
         _tabler(self)
+
+    def clean(self):
+        login_id = self.cleaned_data.get("username")
+        if not sign_in_limit.applies_to(login_id):
+            return super().clean()
+        with transaction.atomic():
+            user = sign_in_limit.lock(login_id)
+            if not sign_in_limit.minutes_left(user):
+                try:
+                    return super().clean()
+                except forms.ValidationError as exc:
+                    refusal = exc  # raised after the block: raised here, it would undo the count
+            if minutes := sign_in_limit.minutes_left(user):
+                refusal = forms.ValidationError(
+                    f"Too many wrong passwords. Try again in {minutes} minute{pluralize(minutes)}, "
+                    "or ask Admin to reset the password."
+                )
+        raise refusal
 
 
 class ChangePasswordForm(PasswordChangeForm):
@@ -88,6 +109,32 @@ class ProfileForm(forms.ModelForm):
         if not re.fullmatch(r"[6-9][0-9]{9}", phone):
             raise forms.ValidationError("Enter a 10-digit mobile number.")
         return phone
+
+
+class LeaderForm(ProfileForm):
+    """A new login for the Principal or the Chairman (accounts.leaders)."""
+
+    initial_password = forms.CharField(
+        label="Initial password",
+        widget=forms.PasswordInput(render_value=True, attrs={"autocomplete": "new-password"}),
+        strip=False,
+        help_text=password_validators_help_text_html(),
+    )
+
+    class Meta(ProfileForm.Meta):
+        fields = ["full_name", "phone", "login_id"]
+        labels = {**ProfileForm.Meta.labels, "login_id": "Login ID"}
+
+    def clean_login_id(self):
+        login_id = self.cleaned_data["login_id"]
+        if User.objects.filter(login_id__iexact=login_id).exists():
+            raise forms.ValidationError(f"Login ID {login_id} is already in use.")
+        return login_id
+
+    def clean_initial_password(self):
+        password = self.cleaned_data["initial_password"]
+        validate_password(password)
+        return password
 
 
 class _FacultyChoiceField(forms.ModelChoiceField):

@@ -2,6 +2,6 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
   {% if heading %}<h3 class="m-0">{{ item.review.name }}</h3>{% else %}<h4 class="m-0">Released marks</h4>{% endif %}
   {% if item.where %}<span class="small text-secondary">{{ item.where }}</span>{% endif %}
-  <a href="{% url 'results:print' item.review.pk project.pk %}" class="btn btn-sm ms-auto" target="_blank"><i class="ti ti-printer me-1" aria-hidden="true"></i>Print / PDF</a>
+  {% if may_download %}<a href="{% url 'results:print' item.review.pk project.pk %}" class="btn btn-sm ms-auto" target="_blank"><i class="ti ti-printer me-1" aria-hidden="true"></i>Print / PDF</a>{% endif %}
 </div>
 <div class="border rounded">{% include "results/_marks_list.html" with rows=item.rows evaluations=item.evaluations review=item.review %}</div>

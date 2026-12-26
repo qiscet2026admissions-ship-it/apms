@@ -62,8 +62,8 @@ def assign_head(actor, new_head):
     """Make `new_head` the only Head of Projects (BR-19, BR-20)."""
     require(actor, "user.assign_head", new_head)
     combined = new_head.role_codes() | {roles.HEAD}
-    if roles.hod_conflict(combined):
-        raise ActionNotAllowed(roles.HOD_CONFLICT)
+    if reason := roles.dedicated_conflict(combined):
+        raise ActionNotAllowed(reason)
     if roles.head_conflict(combined):
         raise ActionNotAllowed(
             f"{new_head.full_name} is a Mentor or Reviewer. Make a separate login the Head of Projects, "

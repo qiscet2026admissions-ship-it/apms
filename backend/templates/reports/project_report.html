@@ -59,12 +59,12 @@
     <div class="project-report-result-bar">
       <div>
         <h2 id="project-report-count">{{ result.total_distinct_projects|thousands }} project{{ result.total_distinct_projects|pluralize }}</h2>
-        {% if page.has_other_pages %}<div class="text-secondary small">Exports include all {{ result.total_distinct_projects|thousands }} projects.</div>{% endif %}
+        {% if may_download and page.has_other_pages %}<div class="text-secondary small">Exports include all {{ result.total_distinct_projects|thousands }} projects.</div>{% endif %}
       </div>
-      <div class="btn-list">
+      {% if may_download %}<div class="btn-list">
         <a class="btn btn-sm" data-export="print" href="?{{ querystring }}&amp;format=print" target="_blank" rel="noopener">Print / PDF</a>
         <a class="btn btn-sm" data-export="xlsx" href="?{{ querystring }}&amp;format=xlsx">Excel</a>
-      </div>
+      </div>{% endif %}
     </div>
 
     {% if ctx.report.slug == "profile" %}

@@ -1,11 +1,15 @@
-{# The two HoD views. The semester picker shows only when there is a choice; the semester travels in every link. #}
+{# The views of an HoD's branches, or of the one the Principal opened. The semester travels in every link; its picker shows only when there is a choice. #}
+{% if current_role == "HOD" or branch or hod_scope.eligible_semesters|length > 1 %}
 <div class="hod-toolbar d-print-none">
-  <nav class="hod-tabs" aria-label="Head of Department views">
-    <a{% if tab == 'sections' %} aria-current="page"{% endif %} href="{% url 'dashboard:home' %}{% if qs %}?{{ qs }}{% endif %}">Sections</a>
+  {% if current_role == "HOD" or branch %}
+  <nav class="hod-tabs" aria-label="{% if branch %}{{ branch.name }}{% else %}Head of Department views{% endif %}">
+    <a{% if tab == 'sections' %} aria-current="page"{% endif %} href="{% if branch %}{% url 'dashboard:branch' branch.pk %}?semester={{ hod_scope.semester.pk }}{% else %}{% url 'dashboard:home' %}{% if qs %}?{{ qs }}{% endif %}{% endif %}">Sections</a>
     <a{% if tab == 'mentors' %} aria-current="page"{% endif %} href="{% url 'dashboard:hod_mentors' %}{% if qs %}?{{ qs }}{% endif %}">Mentors</a>
   </nav>
+  {% endif %}
   {% if hod_scope.eligible_semesters|length > 1 %}
   <form method="get" class="hod-filters" aria-label="Semester">
+    {% if branch and tab == 'mentors' %}<input type="hidden" name="branch" value="{{ branch.pk }}">{% endif %}
     <label class="visually-hidden" for="hod-semester">Semester</label>
     <select id="hod-semester" name="semester" class="form-select" data-auto-submit>
       {% for s in hod_scope.eligible_semesters %}<option value="{{ s.pk }}"{% if s == hod_scope.semester %} selected{% endif %}>{{ s.label }}{% if s.status != "ACTIVE" %} (completed){% endif %}</option>{% endfor %}
@@ -14,3 +18,4 @@
   </form>
   {% endif %}
 </div>
+{% endif %}

@@ -14,6 +14,7 @@ from apps.accounts import demo_clock as clock
 SEEDS = [
     ("apps.accounts.migrations.0002_seed_roles", "seed"),
     ("apps.accounts.migrations.0003_seed_hod_role", "seed_hod"),
+    ("apps.accounts.migrations.0005_seed_principal_chairman", "seed"),
     ("apps.academics.migrations.0002_seed_years", "seed"),
     ("apps.academics.migrations.0005_seed_project_domains", "seed"),
     ("apps.academics.migrations.0006_year_project_optional", "optional_first_year"),
@@ -83,6 +84,8 @@ SUMMARY = """Demo data ready as of {today}. Password for everyone: Demo@2026
   EMP1021F     Mentor + Reviewer   Batch 2 (Product) M5 waiting 5 days; Batch 4 (Research) overdue, challenged
   EMP1102      Reviewer            Review 2 marks to finish; the challenge on Batch 4
   HOD_CSE_ECE  Head of Department  CSE and ECE Sections by Year; Batches that need attention; read-only
+  PRINCIPAL    Principal           Results of every branch side by side, then any branch as its HoD sees it; read-only
+  CHAIRMAN     Chairman            Student projects on one page; any project with all APMS holds of it; read-only
   22CS041      Student             Batch 1 Leader: M6 sent early, hackathon verified, question answered
   22CS109      Student             Batch 3 Leader: M5 returned with the Mentor's notes, a reminder
   EMP0001      Admin               Users and feedback reports (feedback needs APMS_FEEDBACK_ENABLED=true)

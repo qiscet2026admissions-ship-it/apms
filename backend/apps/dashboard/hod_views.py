@@ -1,4 +1,7 @@
-"""Read-only HoD pages: Sections, a Section, Mentors and search. Every request resolves its scope again."""
+"""Read-only HoD pages: Sections, a Section, Mentors and search. Every request resolves its scope again.
+
+The Principal opens the same pages for every branch, without the downloads (BR-345).
+"""
 
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
@@ -7,12 +10,12 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
-from apps.academics.models import offering_sort_key
+from apps.academics.models import Branch, offering_sort_key
 from apps.audit.services import record
 from apps.batches import hod_scope
 from apps.batches.models import SectionOffering
 from apps.core import roles
-from apps.core.permissions import require
+from apps.core.permissions import can, require
 from apps.reports.excel import respond
 from apps.saved import controls as saved
 
@@ -22,7 +25,7 @@ FORMATS = ("xlsx", "print")
 
 
 def _scope(request):
-    if roles.current_role(request) != roles.HOD:
+    if roles.current_role(request) not in roles.VIEWERS:
         raise Http404
     return hod_scope.resolve_hod_scope(request.user, request.GET)
 
@@ -126,13 +129,22 @@ def _batch_rows(rows):
     return out
 
 
-def home_context(request):
-    """The HoD landing page: six result cards over its Sections, then the Section tiles.
+def _opened_branch(request, scope):
+    """What the Principal's pages add for the one branch they are about: its name and whom to ask about it."""
+    if roles.current_role(request) != roles.PRINCIPAL or len(scope.selected_branches) != 1:
+        return {}
+    (branch,) = scope.selected_branches
+    return {"branch": branch, "branch_hod": hod.of_branches([branch]).get(branch.pk)}
 
-    An account without branches is shown its reason instead.
-    """
-    scope = hod_scope.resolve_hod_scope(request.user, request.GET, require_access=False)
-    ctx = {"hod_scope": scope, "tab": "sections", "qs": "", "export_qs": ""}
+
+def home_context(request):
+    """The HoD landing page. An account without branches is shown its reason instead."""
+    return _sections(hod_scope.resolve_hod_scope(request.user, request.GET, require_access=False))
+
+
+def _sections(scope):
+    """Six result cards over the scope's Sections, then a tile for each Section."""
+    ctx = {"hod_scope": scope, "tab": "sections", "qs": ""}
     if scope.access_allowed and scope.semester is not None:
         rows = hod.batches(scope)
         groups = hod.section_groups(scope, rows)
@@ -141,10 +153,21 @@ def home_context(request):
             groups=groups,
             sections=sum(len(line["tiles"]) for group in groups for line in group["lines"]),
             attention=sum(1 for r in rows if r.needs_attention),
-            has_batches=bool(rows),
+            batches=len(rows),
             results=hod_results.cards(scope, rows, groups),
         )
     return ctx
+
+
+@login_required
+@require_GET
+def branch(request, pk):
+    """One branch for the Principal: the home its HoD has."""
+    if roles.current_role(request) != roles.PRINCIPAL:
+        raise Http404
+    get_object_or_404(Branch, pk=pk, active=True)
+    scope = hod_scope.resolve_hod_scope(request.user, {"branch": pk, "semester": request.GET.get("semester")})
+    return render(request, "dashboard/branch.html", _sections(scope) | _opened_branch(request, scope))
 
 
 @login_required
@@ -173,7 +196,7 @@ def mentors(request):
     """Each Mentor of a permitted Batch, with a tile for every Section where they mentor one. No export."""
     scope = _scope(request)
     rows = hod.batches(scope)
-    ctx = {
+    ctx = _opened_branch(request, scope) | {
         "hod_scope": scope,
         "tab": "mentors",
         "qs": scope.querystring(),
@@ -247,12 +270,21 @@ def scope_codes(scope):
     return [b.code for b in scope.selected_branches]
 
 
+def _back_from(request, scope, offering):
+    """The Dashboard, or the branch the Principal came through; a Prime Section has none, so its link names it."""
+    wanted = offering.branch_id or hod_scope._positive_id(request.GET.get("branch"))
+    branch = next((b for b in scope.selected_branches if b.pk == wanted), None)
+    if roles.current_role(request) != roles.PRINCIPAL or branch is None:
+        return {"url": reverse("dashboard:home"), "label": "Dashboard"}
+    return {"url": reverse("dashboard:branch", args=[branch.pk]), "label": branch.name}
+
+
 @login_required
 @require_GET
 def section(request, pk):
     """One Section: its Mentors with their Batches, each opening in place to its students. No semester picker:
     the Section belongs to one semester, and the way back keeps it."""
-    if roles.current_role(request) != roles.HOD:
+    if roles.current_role(request) not in roles.VIEWERS:
         raise Http404
     offering = get_object_or_404(
         SectionOffering.objects.select_related("year", "branch", "section", "semester__academic_year"), pk=pk
@@ -266,7 +298,9 @@ def section(request, pk):
     ctx = {
         "hod_scope": scope,
         "offering": offering,
+        "back": _back_from(request, scope, offering),
         "qs": scope.querystring(),
+        "may_export": can(request.user, "hod.export"),
         "open_batch": wanted if wanted in batch_ids else None,
         "saved": saved.states(
             request.user,

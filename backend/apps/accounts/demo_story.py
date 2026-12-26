@@ -11,7 +11,7 @@ from django.db import transaction
 from apps.academics.models import Faculty, ProjectDomain
 from apps.accounts.models import User
 from apps.batches import services as batches
-from apps.batches.models import SectionOffering
+from apps.batches.models import BatchMember, SectionOffering
 from apps.core import roles
 from apps.evaluations import services as evaluations
 from apps.evaluations.models import Evaluation
@@ -134,6 +134,7 @@ class Story:
                     action()
                 except Exception as exc:  # name the step that failed; the command rolls everything back
                     raise RuntimeError(f"{label} at {when:%d %b %H:%M}: {exc}") from exc
+        self._sign_ins()
         self._today()
 
     def _strength(self, batch):
@@ -187,7 +188,7 @@ class Story:
                         continue
                     title = pool[(batch.number - 1) % len(pool)]
                     profile = light_profile(title, code, batch.number + offering.pk)
-                    projects.define(mentor_of(batch), project, {"title": title, "description": profile["description"]})
+                    projects.define(mentor_of(batch), project, {"title": title, **profile["brief"]})
                     projects.update_profile(
                         mentor_of(batch),
                         project,
@@ -623,6 +624,20 @@ class Story:
             remind.send(plan, [p.token for p in plan], "reminder.batch")
 
         return [(self.day(-2, 10), "Head reminds a Mentor", head), (self.day(-1, 16), "Mentor reminds a Batch", mentor)]
+
+    def _sign_ins(self):
+        """Seven students in eight have signed in, every Leader among them: they sent the work. New Student has not,
+        because the walkthrough shows that first sign-in."""
+        members = BatchMember.objects.filter(batch__offering__semester=self.semester)
+        members = members.select_related("batch", "enrollment__student__user")
+        users = []
+        for n, member in enumerate(members.order_by("enrollment__student__roll_number")):
+            student = member.enrollment.student
+            if student.user.must_change_password or (n % 8 == 7 and student.pk != member.batch.leader_id):
+                continue
+            student.user.last_login = self.day(-1 - n % 9, 18)
+            users.append(student.user)
+        User.objects.bulk_update(users, ["last_login"], batch_size=500)
 
     def _today(self):
         from apps.evaluations.services import send_evaluation_reminders

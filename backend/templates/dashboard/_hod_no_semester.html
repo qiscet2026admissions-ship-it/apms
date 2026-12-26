@@ -1,0 +1,1 @@
+<div class="dash-empty"><p>{% if not hod_scope.access_allowed %}{{ hod_scope.denied_reason }}{% elif not hod_scope.academic_year %}No active academic year is currently running.{% else %}No active or completed semester is available in {{ hod_scope.academic_year.name }}.{% endif %}</p></div>

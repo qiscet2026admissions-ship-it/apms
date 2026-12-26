@@ -29,7 +29,7 @@ TABS = [("milestones", "Milestones"), ("submission", "Final Submission"), ("rank
 
 
 def _visible_years(user):
-    if user.has_role(roles.HOD):
+    if roles.is_viewer(user):
         raise ActionNotAllowed("Your role does not allow this action.")
     years = AcademicYear.objects.all()
     if not can(user, "academic_year.view_draft"):
@@ -229,7 +229,7 @@ def year_activate(request, pk):
 @login_required
 def semester_setup(request):
     """Open the semester being run, otherwise the draft year's Semester I."""
-    if request.user.has_role(roles.HOD):
+    if roles.is_viewer(request.user):
         raise ActionNotAllowed("Your role does not allow this action.")
     semester = (
         SemesterProject.objects.filter(academic_year__status="ACTIVE", status="ACTIVE").first()

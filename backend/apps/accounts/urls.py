@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import views
+from . import leader_views, views
 
 app_name = "accounts"
 
@@ -22,4 +22,7 @@ urlpatterns = [
     path("hods/", views.hod_list, name="hod_list"),
     path("hods/appoint/", views.hod_appoint, name="hod_appoint"),
     path("hods/<int:pk>/", views.hod_edit, name="hod_edit"),
+    path("principal-chairman/", leader_views.leader_list, name="leaders"),
+    path("principal-chairman/<str:role>/", leader_views.leader_give, name="leader_give"),
+    path("principal-chairman/<str:role>/end/", leader_views.leader_end, name="leader_end"),
 ]

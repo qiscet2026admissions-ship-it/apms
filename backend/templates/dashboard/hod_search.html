@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% load apms %}
 {% block title %}Search{% endblock %}
+{% block page_class %}{% if current_role != "HOD" %} page-adm page-pr{% endif %}{% endblock %}
 {% block pretitle %}<a href="{% url 'dashboard:home' %}{% if qs %}?{{ qs }}{% endif %}">‹ Dashboard</a>{% endblock %}
 {% block page_title %}Search{% endblock %}
 {% block page_meta %}{% if q %}{{ total }} result{{ total|pluralize }} for “{{ q }}” · {{ hod_scope.semester.label }}{% elif hod_scope.semester %}{{ hod_scope.semester.label }}{% endif %}{% endblock %}
-{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% if current_role != "HOD" %}<link rel="stylesheet" href="{% asset 'css/principal.css' %}">{% endif %}{% endblock %}
 {% block content %}
 <div class="role-dashboard role-dashboard--hod">
   {# The page's own box at every width (the top bar leaves its box out here), so the menu's Search always has one. #}

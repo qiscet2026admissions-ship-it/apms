@@ -4,6 +4,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from apps.audit.models import AuditLog
+from apps.core import roles
 from apps.core.permissions import ActionNotAllowed
 from apps.projects.models import Project
 from apps.saved import services
@@ -202,6 +203,29 @@ def test_people_search_returns_students_only_when_students_are_allowed(signed_in
     assert names(q="e") == set()
     type(people.owner).objects.filter(pk=people.cse_staff.pk).update(is_active=False)
     assert "EMP1090" not in names(q="emp10")
+
+
+def test_only_the_head_can_choose_the_chairman(signed_in, people, make_user):
+    """The Chairman sees the Head's lists only (BR-346), so nobody else is offered them."""
+    chairman = make_user("CHAIRMAN", roles=[roles.CHAIRMAN], full_name="Sri N. Rao")
+    data = {"name": "For visitors", "sharing": "PEOPLE", "logins": "chairman"}
+    for who in (people.owner, people.admin):
+        client = signed_in(who)
+        assert client.get(url("people_search"), {"q": "chairman"}).json() == {"people": []}
+        assert "Only the Head of Projects can share a shortlist with the Chairman." in html(
+            client.post(url("shortlist_new"), data)
+        )
+    assert not Shortlist.objects.exists()
+    client = signed_in(people.head)
+    found = {"id": chairman.pk, "name": "Sri N. Rao", "login": "CHAIRMAN"}
+    assert client.get(url("people_search"), {"q": "rao"}).json() == {"people": [found]}
+    client.post(url("shortlist_new"), data)
+    assert [p.user for p in Shortlist.objects.get(owner=people.head).people.all()] == [chairman]
+
+
+def test_the_department_choice_names_everyone_who_sees_it(signed_in, people):
+    page = html(signed_in(people.owner).get(url("shortlist_new")))
+    assert "Department: its staff, its HoD, the Head of Projects, the Principal and Admin" in page
 
 
 def test_shortlists_tab_separates_mine_from_shared(signed_in, people, shared):

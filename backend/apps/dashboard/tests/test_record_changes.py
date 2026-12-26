@@ -11,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.academics import services as academics
+from apps.accounts import leaders
 from apps.accounts import services as accounts
 from apps.audit.models import AuditLog
 from apps.audit.services import record
@@ -101,6 +102,14 @@ def test_head_and_hod(admin, make_faculty, cse_hod):  # noqa: F811
     assert _last()[:2] == ("HoD branches changed", "HOD_CSE")
     accounts.assign_head(admin, make_faculty("EMP1300", roles=[]).user)
     assert _last() == ("Made Head of Projects", "EMP1300", "Admin Office")
+
+
+def test_principal_and_chairman(admin):
+    login = {"full_name": "Dr. K. Prasad", "login_id": "PRINCIPAL", "phone": "", "password": PASSWORD}
+    leaders.give(admin, roles.PRINCIPAL, **login)
+    assert _last() == ("Made Principal or Chairman", "PRINCIPAL", "Admin Office")
+    leaders.end(admin, roles.PRINCIPAL)
+    assert _last() == ("No longer Principal or Chairman", "PRINCIPAL", "Admin Office")
 
 
 def test_project_work_stays_in_the_audit_log(admin, make_student):

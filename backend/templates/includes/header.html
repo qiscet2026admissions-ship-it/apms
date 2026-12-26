@@ -4,7 +4,7 @@
       <i class="ti ti-calendar-event me-1" aria-hidden="true"></i>{% if academic_context %}{{ academic_context }}{% else %}No active academic year{% endif %}
     </div>
     {% if user.is_authenticated %}
-    {% if current_role == "HOD" %}{# the HoD's own students, Batches and Mentors, in the semester of the page it starts from #}
+    {% if current_role == "HOD" or current_role == "PRINCIPAL" %}{# the students, Batches and Mentors they may see, in the semester of the page it starts from #}
     {% if not search_page %}<form method="get" action="{% url 'dashboard:hod_search' %}" class="header-search-form me-3" role="search">
       {% if hod_scope.semester %}<input type="hidden" name="semester" value="{{ hod_scope.semester.pk }}">{% endif %}
       <div class="input-icon">
@@ -12,7 +12,7 @@
         <input type="search" name="q" class="form-control form-control-sm header-search" placeholder="Search students, Batches, Mentors" aria-label="Search students, Batches and Mentors">
       </div>
     </form>{% endif %}
-    {% elif current_role and current_role != "STUDENT" %}
+    {% elif current_role and current_role != "STUDENT" and current_role != "CHAIRMAN" %}
     <form method="get" action="{% url 'projects:list' %}" class="header-search-form me-3" role="search">
       <div class="input-icon">
         <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>
@@ -46,6 +46,7 @@
         </button>
       </div>
       {% endif %}
+      {% if current_role != "CHAIRMAN" %}{# who gets neither, and opens no page but their own #}
       <div class="nav-item">
         <a href="{% url 'announcements:list' %}" class="nav-link px-2 position-relative" title="Announcements" aria-label="Announcements{% if unread_announcements %}, {{ unread_announcements }} unread{% endif %}">
           <i class="ti ti-speakerphone fs-2" aria-hidden="true"></i>
@@ -58,6 +59,7 @@
           {% if unread_notifications %}<span class="badge bg-primary text-white badge-notification badge-pill" aria-hidden="true">{{ unread_notifications }}</span>{% endif %}
         </a>
       </div>
+      {% endif %}
       <div class="nav-item dropdown">
         {# Name comes from content so the visible name and role stay in it at xl (WCAG 2.5.3); below xl it is "User menu". #}
         <a href="#" class="nav-link user-menu-toggle d-flex lh-1 text-reset p-0" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -80,7 +82,7 @@
           </div>
           {% endif %}
           <a href="{% url 'accounts:profile' %}" class="dropdown-item"><i class="ti ti-user-circle me-2" aria-hidden="true"></i>Profile</a>
-          {% if feedback_enabled %}
+          {% if feedback_enabled and current_role != "CHAIRMAN" %}
           <a href="{% url 'feedback:create' %}?kind=BUG&amp;page={{ request.path|urlencode }}" class="dropdown-item"><i class="ti ti-bug me-2" aria-hidden="true"></i>Report a problem</a>
           {% endif %}
           <a href="{% url 'accounts:password_change' %}" class="dropdown-item"><i class="ti ti-key me-2" aria-hidden="true"></i>Change password</a>

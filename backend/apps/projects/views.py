@@ -257,7 +257,7 @@ PROJECTS_PER_PAGE = 50
 @login_required
 def project_list(request):
     """Projects by Academic Year → Semester → Year → Branch → Section, with search (UC-22)."""
-    if request.user.has_role(roles.HOD):
+    if roles.is_viewer(request.user):
         raise ActionNotAllowed("Your role does not allow this action.")
     if request.user.has_role(roles.STUDENT) and not request.user.has_role(roles.MENTOR):
         return redirect("projects:mine")
@@ -314,7 +314,7 @@ def project_list(request):
 
 @login_required
 def my_project(request):
-    if request.user.has_role(roles.HOD):
+    if roles.is_viewer(request.user):
         raise ActionNotAllowed("Your role does not allow this action.")
     member = (
         BatchMember.objects.filter(
@@ -368,7 +368,7 @@ def project_detail(request, pk):
         project.is_closed
         or is_own_mentor(user, project)
         or finder.sees_everything(user)
-        or user.has_role(roles.HOD)  # an HoD sees every tab the Head sees
+        or roles.is_viewer(user)  # sees every tab the Head sees
     ):
         merged["final"] = "milestones"
     tabs = [(k, label) for k, label in tabs if k not in merged]
@@ -377,8 +377,8 @@ def project_detail(request, pk):
     if tab not in dict(tabs):
         tab = "overview"
 
-    if request.method == "POST" and user.has_role(roles.HOD):  # read-only: no form is shown, and none is taken
-        messages.error(request, "Head of Department access is read-only.")
+    if request.method == "POST" and roles.is_viewer(user):  # no form is shown, and none is taken
+        messages.error(request, "Read-only access.")
         return redirect(f"{request.path}?tab={tab}")
     if tab in TAB_PROVIDERS:
         provider = TAB_PROVIDERS[tab]
@@ -612,7 +612,7 @@ def project_detail(request, pk):
         ctx["prev_project"], ctx["next_project"], choices = services.batch_navigation(user, project)
         if own_mentor and roles.current_role(request) == roles.MENTOR and len(choices) > 1:
             ctx["batch_choices"] = choices
-    if roles.current_role(request) == roles.HOD:  # back to the Section page, with this Batch open
+    if roles.current_role(request) in roles.VIEWERS:  # back to the Section page, with this Batch open
         batch = project.batch
         section = reverse("dashboard:hod_section", args=[batch.offering_id])
         ctx["hod_back"] = {"url": f"{section}?batch={batch.pk}#batch-{batch.pk}", "label": str(batch.offering)}

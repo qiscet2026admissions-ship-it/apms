@@ -23,9 +23,18 @@ def groups(user, project):
     return found
 
 
-def _row(name, at, *, version=None, file=None, url=""):
-    kind = file.original_file_name.rpartition(".")[2].upper() if file else "Link"
-    return {"name": name, "version": version, "at": at, "day": short_day(at), "file": file, "url": url, "kind": kind}
+def _row(name, at, *, version=None, file=None, url="", feedback="", note=""):
+    return {
+        "name": name,
+        "version": version,
+        "at": at,
+        "day": short_day(at),
+        "file": file,
+        "url": url,
+        "kind": file.original_file_name.rpartition(".")[2].upper() if file else "Link",
+        "feedback": feedback,  # the Mentor's words about it
+        "note": note,  # the Batch's
+    }
 
 
 def _milestones(project):
@@ -49,9 +58,17 @@ def _status(progress, item):
     closed = {MilestoneDecision.Kind.RETURN, MilestoneDecision.Kind.REVOKE}
     if not any(decision.kind in closed for decision in item.submission.decisions.all()):
         return None if progress.submissions_suspended else WAITING
-    outcomes = list(item.outcomes.all())  # oldest first
-    accepted = outcomes and outcomes[-1].outcome == DeliverableItemOutcome.Outcome.ACCEPTED
-    return ACCEPTED if accepted else RETURNED
+    said = _outcome(item)
+    return ACCEPTED if said and said.outcome == DeliverableItemOutcome.Outcome.ACCEPTED else RETURNED
+
+
+def _outcome(item):
+    return next(reversed(item.outcomes.all()), None)  # oldest first
+
+
+def _words(item):
+    said = _outcome(item)
+    return {"feedback": said.feedback if said else "", "note": item.note}
 
 
 def _milestone(progress, items):
@@ -72,12 +89,13 @@ def _milestone(progress, items):
                 version=item.submission.version_no,
                 file=item.file,
                 url=item.url,
+                **_words(item),
             )
             for item in history
         ]
         if requirement in current:
-            row = documents.pop()
-            row["status"] = _status(progress, current[requirement])
+            now = current[requirement]
+            row = documents.pop() | _words(now) | {"status": _status(progress, now)}
             rows.append((history[-1].sequence_no, row))
         earlier += documents
     definition = progress.definition

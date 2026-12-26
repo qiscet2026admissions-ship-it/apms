@@ -17,7 +17,7 @@ from .models import Resource
 @login_required
 @require_safe
 def resource_list(request):
-    if request.user.has_role(roles.HOD):
+    if roles.is_viewer(request.user):
         raise ActionNotAllowed("Your role does not allow this action.")
     resources = (
         services.visible_to(request.user)
@@ -31,7 +31,7 @@ def resource_list(request):
 @login_required
 @require_safe
 def resource_detail(request, pk):
-    if request.user.has_role(roles.HOD):
+    if roles.is_viewer(request.user):
         raise ActionNotAllowed("Your role does not allow this action.")
     resources = services.visible_to(request.user).select_related("published_by", "semester__academic_year")
     resource = get_object_or_404(resources.prefetch_related("attachments", "links"), pk=pk)

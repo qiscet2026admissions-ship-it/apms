@@ -16,7 +16,14 @@ def group(data, key):
     return next(g for g in data["groups"] if g["key"] == key)
 
 
-@pytest.mark.parametrize("role", roles.ALL_ROLES)
+@pytest.mark.parametrize("role", roles.LEADERS)
+def test_the_principal_and_the_chairman_have_no_updates(client, make_user, role):
+    client.force_login(make_user(roles=[role]))
+    assert client.get(reverse("core:updates")).status_code == 403
+    assert "data-updates-open" not in client.get(reverse("accounts:profile")).content.decode()
+
+
+@pytest.mark.parametrize("role", roles.EXCEPT_LEADERS)
 def test_each_role_gets_updates_and_only_acknowledgement_consumes_auto_display(client, make_user, role):
     user = make_user(roles=[role])
     client.force_login(user)

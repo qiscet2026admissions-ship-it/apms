@@ -1392,16 +1392,48 @@ If the server cannot read whether it is locked, the system opens, and it locks a
 Agreed on 23 December 2026. See `docs/superpowers/specs/2026-12-23-saved-projects-design.md`.
 
 ### BR-338 — Bookmarks
-Any signed-in user may bookmark a project they can see in a list or open. A bookmark and its note, up to 1,000 characters, are private: nobody else sees them, Admin included. Removing a bookmark that has a note asks first.
+Any signed-in user but the Chairman may bookmark a project they can see in a list or open. A bookmark and its note, up to 1,000 characters, are private: nobody else sees them, Admin included. Removing a bookmark that has a note asks first.
 
 ### BR-339 — Following
 A user may follow a project they can open. Followers are told in the app, as each event happens, about the kinds of update they chose. Milestone approvals, TRL changes, verified achievements and project completion are on by default; each user may change the defaults or one project's choice. A follower is told only what they may open at that moment, never about their own action, and not twice when they are already told for another reason.
 
 ### BR-340 — Shortlists
-Admin, Head of Projects, HoDs, Mentors and Reviewers may create named shortlists with a remark on each project. Only the creator changes a shortlist, its sharing or its remarks. It is private until the creator shares it with the institution's staff, one department or selected people. Students see it only when the creator turns that on, and then see every remark.
+Admin, Head of Projects, HoDs, the Principal, Mentors and Reviewers may create named shortlists with a remark on each project. Only the creator changes a shortlist, its sharing or its remarks. It is private until the creator shares it with the institution's staff, one department or selected people. Only the Head of Projects can select the Chairman (BR-346). Students see it only when the creator turns that on, and then see every remark.
 
 ### BR-341 — Saved Entries Give No Access
 Saving, following or receiving a shortlist opens nothing. A saved project the user can no longer open keeps its title line without a link. An HoD sees only projects of their branches in any shortlist, with a count of the rest.
 
 ### BR-342 — Audit of Shortlists
 Creating, sharing and deleting a shortlist are audited with who can see it, never with its name or remarks. Bookmarks, notes and following are not audited.
+
+---
+
+# 48. Principal and Chairman Rules
+
+Agreed on 25 December 2026. See `docs/superpowers/specs/2026-12-25-principal-chairman-design.md`.
+
+### BR-343 — One Principal, One Chairman
+Each of the two roles has one holder at a time, on a login of its own. That login holds no other role and needs no faculty record, so the Chairman may be from outside the institution. Only Admin gives the role. Giving it to the next person switches the earlier login off and ends its sessions at once. Admin may also end a login before the next person is known. The first sign-in forces a password change. Giving and ending are audited, never the password.
+
+### BR-344 — Wrong Passwords
+Five wrong passwords in a row stop the Principal's or the Chairman's login for 15 minutes, and until then the right password is refused too. Signing in, or a password reset by Admin, starts the count again. Every wrong password for these two logins is audited.
+
+### BR-345 — Principal
+The Principal reads what an HoD reads (BR-320 to BR-323), for every active branch at once, and changes nothing in a project. The first page gives the number of Batches that need attention, lists the branches with the most first, each with its HoD's name and phone number, and compares the progress and results of all branches in one grid. The Principal also has Rankings, Project Titles, all 10 Project Reports, Saved Projects, announcements to everyone, Help, Feedback and the Chairman's pages.
+
+Everything is on screen only: no Excel and no printable page. Marks are shown only once released. The Principal has no Questions, Updates or Ask, and does not register events. The access window is the HoD's: the active academic year.
+
+### BR-346 — Chairman
+The Chairman opens three pages about the active academic year's projects, the files of those projects, their own profile and password, and nothing else: every other address is refused, pages added later included. The three pages are Student projects (the first page), Projects (every project of a semester, to search and filter) and one page for each project. The Head of Projects, the Principal and Admin may open them too.
+
+Of a project the Chairman sees what the Principal sees (BR-345), with or without a title, and changes nothing. The rules for everybody hold: marks only once released, a Batch's unsent draft for the Batch alone, evaluators' overall remarks not for the Principal and so not for the Chairman. The first page names nobody but the Principal, with the phone number. The Chairman receives no notifications or announcements.
+
+A project's page shows its branch, Year, Section and Batch; its stage; its achievements with their proofs; its pictures; the whole brief with its versions; the team with roll numbers, phone numbers, emails and Project Hours attended; its field, type, industry partner, technologies, keywords, TRL, Batch room, demo and repository links where these are known; every milestone and the final submission with dates, documents and the Mentor's reasons; every review with session, Reviewer, documents and released marks; every Project Hour with the Mentor's advice, attendance and comments; and the discussion.
+
+How the figures are counted:
+
+- **Stage**: TRL 1 to 3 is an idea, 4 to 7 a prototype, 8 and 9 a finished product.
+- **Achievements**: the academic year's verified patents, papers, and competitions won or runner-up. Industry-sponsored projects are counted by project type.
+- **Progress in 30 days**: a milestone approved in the last 30 days, or the project is completed.
+- **Branches**: a Prime Batch counts once for the institution, and once in each branch its students are from.
+- **Projects for visitors**: the shortlists the Head of Projects shares with the Chairman by name, the latest chosen first. The Head's remark stands on the project's own page, for the Head and the Chairman. Until there is one, the six most advanced projects with a title stand there. When the Chairman changes, the next one sees the same shortlists.

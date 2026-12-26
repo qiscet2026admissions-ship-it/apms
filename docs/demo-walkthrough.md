@@ -1,6 +1,6 @@
 # APMS demo walkthrough
 
-A 28-minute tour of APMS for stakeholders, role by role, on the demo data from `create_demo_data`.
+A 34-minute tour of APMS for stakeholders, role by role, on the demo data from `create_demo_data`.
 The data shows one Section halfway through the semester, so every role has something waiting.
 
 ## Before the demo
@@ -131,7 +131,37 @@ It reads everything in those branches and changes nothing.
 4. **Mentors.** Every Mentor with a tile per Section they mentor; those with the most to catch up on first.
 5. **Search** a roll number, name, Batch title or employee ID: only CSE and ECE are searched.
 
-## 6. Students (5 min)
+## 6. Principal: Dr. L. Verma (3 min)
+
+Sign in as **PRINCIPAL**. One login for the whole college: it reads every branch and changes nothing.
+
+1. **Home.** *Batches needing attention*: the branches, the one with the most first, each with its HoD. *Progress
+   and results*: one grid, a column for each branch. Who has signed in, titles, the first milestone, then the
+   results an HoD reports upward, each on the colour of the band it has reached.
+   - *Talking point:* the Principal sees which HoD to call and has the phone number beside it.
+2. **Computer Science.** What HOD_CSE_ECE sees, for this one branch: its Sections, the six result cards and its
+   Mentors. Open IV CSE II, then Batch 4's project page: every tab opens and nothing can be pressed.
+3. **Projects → Rankings, Project Titles, Project Reports.** On screen only, without Excel or print.
+4. **Projects → Chairman's page.** What the Chairman sees, so the Principal is never surprised by a question.
+
+## 7. Chairman: Mr. H. Mehta (3 min)
+
+Sign in as **CHAIRMAN**. Home has plain facts for parents, companies and visitors. From there any project opens with
+everything APMS holds of it.
+
+1. **Home.** How many projects there are, as ideas, prototypes and finished products, then the projects for
+   visitors. Then what needs attention, this year's achievements (patents, papers, prizes), the branches and
+   Years in one table, the milestones by date, and the fields.
+   - *Projects for visitors* are the Head's choice: sign in as **EMP1021** and open *Saved Projects → Shortlists*
+     to see where they are chosen.
+2. **Prototypes** (the block is a link). The list opens on that stage; search, or filter by branch, Year and field.
+3. Open **Crop Disease Detection from Leaf Images**: the prize with its certificate, the pictures, the whole brief, the
+   documents under each milestone, the marks of Review 1, every Project Hour with the Mentor's advice, the discussion,
+   and the team. A document opens on the page. **Next** goes on through the same list.
+   - *Talking point:* Home names no student, so it can stay open in front of guests. A project's page has marks and
+     phone numbers.
+
+## 8. Students (5 min)
 
 **Priya N, Batch 1 Leader (22CS041)**
 
@@ -149,7 +179,7 @@ It reads everything in those branches and changes nothing.
 **New Student (22CS099)** must change the default password at first sign-in: show it if the audience asks
 about onboarding.
 
-## 7. Admin (2 min)
+## 9. Admin (2 min)
 
 Sign in as **EMP0001**.
 
@@ -160,7 +190,8 @@ Sign in as **EMP0001**.
 2. **All Users** and **Faculty**: everyone in the demo, with roles.
 3. **Feedback** (when enabled): a student's bug report about uploads on hostel Wi-Fi, and a Mentor's
    suggestion that the Admin has acknowledged.
-4. **Audit Log**: every approval, return, release and challenge above, with who did it and when.
+4. **Principal and Chairman** (People): give either login to the next person; the old one stops at once.
+5. **Audit Log**: every approval, return, release and challenge above, with who did it and when.
 
 ---
 

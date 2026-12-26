@@ -117,7 +117,8 @@ def _official_when(project):
     return latest
 
 
-def _history(project, member, viewer):
+def history(project, *, member=False, viewer=None):
+    """Every version and decision, newest first. The Batch's own edits and restores are for its members."""
     rows = project.problem_versions.select_related("actor", "submission", "restored_from").order_by(
         "-updated_at", "-id"
     )
@@ -151,6 +152,7 @@ def _history(project, member, viewer):
                 "at": _when(version.updated_at),
                 "detail": "; ".join(detail),
                 "feedback": version.submission.feedback if version.kind in (K.RETURN, K.APPROVE) else "",
+                "text": version.text,
             }
         )
     return entries
@@ -362,7 +364,7 @@ def context(request, project, *, bound=None):
         "request_key": uuid.uuid4().hex,
         "close_key": uuid.uuid4().hex,
         "basis_fingerprint": problem.fingerprint(current),
-        "history": _history(project, member, user),
+        "history": history(project, member=member, viewer=user),
         "earlier": list(
             project.definition_changes.exclude(decision="PENDING").select_related("proposed_by", "reviewed_by")[:30]
         ),

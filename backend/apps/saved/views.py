@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from apps.academics.models import Department
 from apps.accounts.models import User
+from apps.core import roles
 from apps.core.navigation import safe_next
 from apps.core.permissions import ActionNotAllowed
 from apps.projects.models import Project
@@ -192,13 +193,16 @@ def shortlist(request, pk):
 def _form_people(request, students):
     """People ticked in the form, plus those typed as login IDs; raises for an ID that cannot be used."""
     people = list(User.objects.filter(pk__in=_ids(request, "person"), is_active=True).order_by("full_name"))
+    choosable = access.choosable_roles(request.user)
     typed = request.POST.get("logins", "").replace(",", " ").split()
     problem = ""
     for login in dict.fromkeys(typed):
         user = User.objects.filter(login_id__iexact=login, is_active=True).first()
         if user is None:
             problem = problem or f"No active account has the ID {login}."
-        elif not students and not access.may_create_shortlist(user):
+        elif user.has_role(roles.CHAIRMAN) and roles.CHAIRMAN not in choosable:
+            problem = problem or "Only the Head of Projects can share a shortlist with the Chairman."
+        elif not students and not user.role_codes() & choosable:
             problem = problem or f"{user.login_id} is a student. Tick “Students can see it” to add students."
         elif user not in people:
             people.append(user)
@@ -250,7 +254,7 @@ def _shortlist_form(request, row):
 SHARING_LABELS = [
     (Shortlist.Sharing.PRIVATE, "Only me"),
     (Shortlist.Sharing.INSTITUTION, "Institution: all staff"),
-    (Shortlist.Sharing.DEPARTMENT, "Department: its staff, its HoD, the Head of Projects and Admin"),
+    (Shortlist.Sharing.DEPARTMENT, "Department: its staff, its HoD, the Head of Projects, the Principal and Admin"),
     (Shortlist.Sharing.PEOPLE, "Selected people"),
 ]
 
@@ -382,7 +386,9 @@ def people_search(request):
     if len(q) >= 2:
         found = User.objects.filter(Q(login_id__icontains=q) | Q(full_name__icontains=q), is_active=True)
         found = found.exclude(pk=request.user.pk)
-        if not request.GET.get("students"):
-            found = found.filter(roles__code__in=access.STAFF_ROLES).distinct()
+        choosable = access.choosable_roles(request.user)
+        if request.GET.get("students"):
+            choosable |= {roles.STUDENT}
+        found = found.filter(roles__code__in=choosable).distinct()
     rows = found.order_by("full_name", "login_id")[:10]
     return JsonResponse({"people": [{"id": u.pk, "name": u.full_name, "login": u.login_id} for u in rows]})

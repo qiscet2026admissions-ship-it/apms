@@ -1,0 +1,134 @@
+/* The Principal's first page, and a branch opened from it. What needs attention leads; then every figure of the college
+   beside each branch's own, on the colour of the band it has reached. Text has the sizes of Admin's dashboard. */
+.page-pr {
+  --pr-font: "Bricolage Grotesque", var(--tblr-font-sans-serif);
+  --pr-n: 3.75rem;  /* how wide a branch's number is */
+  --dash-surface: #fff;
+  --dash-text: var(--tblr-body-color);
+  --dash-muted: var(--tblr-secondary);
+  --adm-hover: #eef5f6;
+}
+.page-pr .role-dashboard { --dash-line: var(--adm-line); --dash-ink: var(--adm-ink); --dash-pad: 1rem; }
+.page-pr .hod-results { --hod-low: var(--apm-danger-solid); --hod-none: #d3dadb; }  /* one red on the page, and a grey every browser can read */
+.page-pr .page-header .page-title { font-size: 1.5rem; line-height: 1.25; }
+.page-pr .adm-box > header b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.pr-none { margin: 0; font-size: .875rem; color: var(--tblr-secondary); }
+
+/* The lead: every branch with what needs attention there, and whom to ring about it. The whole row opens the branch. */
+.pr-branches { display: grid; }
+.pr-branches > li { position: relative; display: grid; grid-template: "n name share" auto "n hod share" auto / var(--pr-n) minmax(0, 1fr) 6rem; align-content: center; column-gap: .75rem; min-height: 2.875rem; padding-block: .25rem; padding-right: .75rem; background: linear-gradient(90deg, var(--state) var(--pr-n), transparent var(--pr-n)); }
+.pr-branches > li:hover { background: linear-gradient(90deg, var(--state) var(--pr-n), var(--adm-hover) var(--pr-n)); }
+.pr-branches > li + li { border-top: 1px solid var(--adm-line); }
+.page-pr .is-calm { --state: #dfe8e9; --state-ink: var(--tblr-secondary); }
+.pr-branches .adm-n { grid-area: n; display: flex; align-items: baseline; align-self: center; justify-content: center; }
+.pr-branches small { font: 500 .75rem/1 var(--tblr-font-sans-serif); }
+.pr-branch { grid-area: name; align-self: baseline; font-size: .875rem; font-weight: 600; color: var(--adm-ink); overflow-wrap: anywhere; }
+.pr-branch:hover { color: var(--adm-ink); text-decoration: underline; text-underline-offset: .2em; }
+.pr-branch::after { content: ""; position: absolute; inset: 0; }
+.pr-share { grid-area: share; align-self: center; height: .5rem; border-radius: 3px; overflow: hidden; background: #dfe8e9; }
+.pr-share > i { display: block; height: 100%; background: var(--state); }
+.pr-hod { grid-area: hod; font-size: .75rem; color: var(--tblr-secondary); overflow-wrap: anywhere; }
+.pr-hod a { position: relative; margin-left: .375rem; }
+:is(.pr-hod, .page-pr .page-meta, .page-pr .hod-contact-links, .pr-grid) a { color: var(--adm-ink); text-decoration: underline; text-decoration-color: rgb(from currentColor r g b / .35); text-underline-offset: .2em; }
+:is(.pr-hod, .page-pr .page-meta) a { white-space: nowrap; }
+
+/* Figures down, branches across. The college's own stands first and larger. */
+.pr-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; padding: .25rem .625rem .5rem; font-variant-numeric: tabular-nums; }
+.pr-grid :is(td, th) { padding: 0; text-align: center; }
+.pr-grid thead td { width: 12.5rem; }
+.pr-grid thead th { padding-block: .25rem; font-size: .75rem; font-weight: 600; color: var(--adm-ink); overflow-wrap: anywhere; }
+.pr-grid thead th:nth-child(2) { width: 5rem; border-right: .5rem solid transparent; }
+.pr-grid tbody th { padding-right: .75rem; font-weight: 600; text-align: left; color: var(--adm-ink); }
+.pr-grid tbody td { height: 1.75rem; border-radius: 3px; background: var(--tone); color: var(--tone-ink); font-weight: 600; }
+.pr-grid .pr-n { background: var(--tone, var(--adm-ink)) padding-box; border-right: .5rem solid transparent; color: var(--tone-ink, #fff); font: 700 1.0625rem/1 var(--pr-font); }
+.pr-grid .is-empty { background: none; color: var(--tblr-secondary); }
+.pr-types { display: flex; flex-wrap: wrap; gap: .125rem .75rem; margin: 0; padding: .4375rem .75rem; border-top: 1px solid var(--adm-line); color: var(--adm-ink); }
+.pr-types dt { flex: 0 0 11.75rem; font-weight: 600; }
+.pr-types dd { flex: 1 1 14rem; display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; }
+.pr-types b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* A branch: its Sections by Year with the same red number, then the six cards its HoD sees. */
+.page-pr .hod-tabs { flex: 1; flex-wrap: wrap; gap: 0; padding: 0; border: 0; border-bottom: 2px solid var(--adm-ink); border-radius: 0; background: none; }
+.page-pr .hod-tabs a { padding: .5rem 1rem; border-radius: 6px 6px 0 0; font-size: .875rem; font-weight: 600; color: var(--adm-ink); }
+.page-pr .hod-tabs a:hover { background: none; text-decoration: underline; text-underline-offset: .2em; }
+.page-pr .hod-tabs a[aria-current="page"] { background: var(--adm-ink); color: #fff; box-shadow: none; }
+.page-pr .adm-box > header h2 { color: #fff; }
+.pr-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1px; }
+.pr-years .hod-year { align-content: start; padding: .625rem .75rem .875rem; border: 0; box-shadow: 0 0 0 1px var(--adm-line); }
+.pr-years .hod-year-title { font: 600 .875rem/1.3 var(--pr-font); color: var(--adm-ink); }
+.pr-years .hod-line { grid-template-columns: minmax(0, 1fr); }
+.pr-years .hod-line-label { padding: 0; }
+.pr-years .hod-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr)); gap: .375rem; }
+.pr-years .hod-tile { display: flex; min-width: 0; }
+.pr-years .hod-tile > span { flex: 1; min-width: 0; padding-inline: .25rem; }
+.page-pr .hod-tile { gap: 0; min-width: 3rem; padding: 0; overflow: hidden; border: 1px solid var(--adm-ink); border-radius: 6px; background: #fff; color: var(--adm-ink); }
+.page-pr .hod-tile:hover { background: var(--adm-hover); }
+.page-pr .hod-tile-name { flex: 1; min-width: 2.25rem; padding-inline: .625rem; text-align: center; }
+.page-pr .hod-tile-count { align-self: stretch; display: grid; place-items: center; min-width: 2.25rem; border-radius: 0; font: 700 .9375rem/1 var(--pr-font); }
+.page-pr .hod-result { gap: .875rem; padding: 0 0 .875rem; overflow: hidden; border-color: var(--adm-ink); border-radius: 8px; box-shadow: none; }
+.page-pr .hod-result > :not(.hod-result-head) { margin-inline: .75rem; }
+.page-pr .hod-result-head { align-items: center; min-height: 2.3125rem; padding: .375rem .75rem; background: var(--adm-ink); }
+.page-pr .hod-result-title { font: 600 .9375rem/1.3 var(--pr-font); color: #fff; }
+.page-pr .hod-result-figure { font-size: 1.125rem; font-weight: 700; color: #fff; }
+.page-pr .hod-results-grid { gap: .75rem; }
+.page-pr .hod-result-title { min-width: 0; overflow-wrap: anywhere; }
+.page-pr .hod-result-pie { flex-wrap: wrap; }
+.page-pr .hod-legend { flex: 1 1 auto; }  /* under the pie when the text is set larger */
+.page-pr .hod-values-line { grid-template-columns: 3.125rem minmax(0, 1fr); column-gap: .375rem; }  /* five Sections fit on a line */
+.page-pr .hod-chip { min-width: 3.125rem; }
+
+/* Its Mentors, two on a line when there is room; a Section with each Mentor on a title bar; what a search found. */
+.page-pr .dash-panel { overflow: clip; border-color: var(--adm-ink); border-radius: 8px; box-shadow: none; }
+.page-pr .dash-panel > :is(.hod-mentor-head, .dash-panel-heading) { align-items: center; min-height: 2.5rem; padding: .375rem var(--dash-pad); border: 0; background: var(--adm-ink); }
+.page-pr .dash-panel :is(.hod-mentor-name, .card-title) { font: 600 .9375rem/1.3 var(--pr-font); color: #fff; }
+.page-pr .hod-mentor-head :is(.hod-mentor-count, .hod-contact-none) { color: rgb(255 255 255 / .82); }
+.page-pr .hod-mentor-head a { color: var(--adm-gold); }
+.page-pr .hod-mentor-head a:focus-visible { outline-color: var(--adm-gold); }
+.page-pr .hod-batch > summary:hover { background: var(--adm-hover); }
+.page-pr :is(.hod-batch > summary, .hod-found a):focus-visible { outline-offset: -2px; }
+.page-pr .hod-batch-body { overflow-x: auto; }  /* the panel around it cuts off what is wider */
+.page-pr .hod-reasons .ms-pill { white-space: normal; border-color: transparent; border-radius: 4px; background: #f5a524; color: #2b1d00; }
+.page-pr .hod-reasons .tone-bad { background: var(--apm-danger-solid); color: #fff; }
+.page-pr .hod-reasons .wait-chip { padding: .125rem .5rem; border-radius: 4px; }
+.page-pr .hod-contact-name { font: 600 .9375rem/1.3 var(--pr-font); color: var(--adm-ink); }
+@container (min-width: 62rem) {
+  .page-pr .hod-people { display: grid; grid-template-columns: 1fr 1fr; }
+  .page-pr .hod-person { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-block: .625rem; }
+  .page-pr .hod-person:nth-child(2) { border-top: 0; }
+  .page-pr .hod-person:nth-child(odd) { border-right: 1px solid var(--dash-line); }
+  .page-pr .hod-person .hod-tiles { max-width: 17rem; justify-content: end; }
+}
+
+@container (min-width: 36.01rem) {
+  .page-pr .hod-batch > summary { grid-template-columns: 1rem 4.25rem minmax(0, 1fr); }  /* titles in line after "Batch 9" and "Batch 10" */
+}
+@media (min-width: 992px) {
+  .pr-branches { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 991.98px) {
+  /* A figure and the college's number, then a small block for each branch with its code. */
+  .pr-grid, .pr-grid tbody { display: block; }
+  .pr-grid { padding: 0; }
+  .pr-grid thead { display: none; }
+  .pr-grid tbody tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr)); gap: 2px; padding: .4375rem .75rem .5rem; }
+  .pr-grid tbody tr + tr { border-top: 1px solid var(--adm-line); }
+  .pr-grid tbody th { grid-column: 1 / -2; align-self: center; }
+  .pr-grid tbody td { display: grid; align-content: center; height: auto; padding: .1875rem 0 .25rem; line-height: 1.2; }
+  .pr-grid td[data-label]::before { content: attr(data-label); font-size: .6875rem; font-weight: 500; }
+  .pr-grid .pr-n { grid-area: 1 / -2; min-height: 1.75rem; margin-bottom: .125rem; border: 0; }
+  .pr-grid .pr-blank { display: none; }
+}
+@media (max-width: 767.98px) {
+  .page-pr { --pr-n: min(3.75rem, 20vw); }  /* with the text set larger, the names keep their share of the line */
+  .page-pr .page-header .page-title { font-size: 1.25rem; }
+  .pr-branches > li { grid-template: "n name" auto "n hod" auto "n share" auto / var(--pr-n) minmax(0, 1fr); min-height: 3.5rem; }
+  .pr-share { align-self: end; height: .3125rem; margin-top: .1875rem; }
+  .page-pr .pr-hod a { display: inline-block; padding-block: .25rem; white-space: normal; }
+}
+@media (forced-colors: active) {
+  .pr-grid tbody td, .pr-share, .pr-branches .adm-n, .page-pr .hod-tile-count { border: 1px solid CanvasText; }
+  .pr-grid .pr-blank, .pr-grid thead th:nth-child(2) { border: 0; }
+  .pr-grid .pr-n { border-right-width: 1px; }  /* the clear border that parts it from the branches turns black */
+  .pr-share > i { background: CanvasText; forced-color-adjust: none; }
+  .page-pr .hod-tabs a[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

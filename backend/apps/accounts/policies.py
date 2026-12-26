@@ -42,9 +42,13 @@ def _mentor_password_reset_allowed(user, member):
 
 
 def hod_access_decision(user, obj=None):
-    """HoD access requires an active HoD login, an active linked Faculty record and at least one assigned branch."""
+    """HoD access requires an active HoD login, an active linked Faculty record and at least one assigned branch.
+
+    The Principal sees what every HoD sees and needs neither."""
     from .models import HodAppointment
 
+    if user.has_role(roles.PRINCIPAL):
+        return None
     if not user.has_role(roles.HOD):
         return deny("Your role does not allow this action.")
     appointment = HodAppointment.objects.select_related("faculty").filter(user=user).first()
@@ -62,7 +66,10 @@ permissions.register("user.reset_password", [roles.ADMIN])
 permissions.register("user.reset_student_password", [roles.MENTOR], state=[_mentor_password_reset_allowed])
 permissions.register("user.assign_head", [roles.ADMIN], state=[_active_faculty])  # BR-19, BR-20
 permissions.register("hod.manage", [roles.ADMIN, roles.HEAD])
+permissions.register("leader.manage", [roles.ADMIN])  # the Principal's and the Chairman's logins (BR-343)
+# The pages made for the Chairman (BR-346). The Head chooses the projects for visitors.
+permissions.register("chairman.view", [roles.HEAD, roles.PRINCIPAL, roles.CHAIRMAN])
 permissions.register("hod.restore", [roles.ADMIN])
-permissions.register("hod.view", [roles.HOD], state=[hod_access_decision])
+permissions.register("hod.view", [roles.HOD, roles.PRINCIPAL], state=[hod_access_decision])
 # Scoped HoD reports only: never the general report.export, whose reports include unreleased marks.
 permissions.register("hod.export", [roles.HOD], state=[hod_access_decision])

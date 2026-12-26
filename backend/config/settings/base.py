@@ -81,6 +81,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "apps.core.middleware.LockdownMiddleware",
     "apps.accounts.middleware.ForcePasswordChangeMiddleware",
+    "apps.accounts.middleware.ChairmanPagesMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.core.middleware.ActionNotAllowedMiddleware",

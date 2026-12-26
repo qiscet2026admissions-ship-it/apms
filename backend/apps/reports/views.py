@@ -754,7 +754,8 @@ def titles_report(request):
     require(request.user, "report.project_titles")
     semester, semesters = _semester(request)
     batches = Batch.objects.filter(offering__semester=semester) if semester else Batch.objects.none()
-    if semester and semester.is_closed and not sees_everything(request.user):
+    whole = sees_everything(request.user) or request.user.has_role(roles.PRINCIPAL)
+    if semester and semester.is_closed and not whole:
         batches = batches.filter(mentor_assignment__faculty__user=request.user)
     offerings = (
         list(
@@ -834,6 +835,8 @@ def titles_report(request):
                 ]
             )
     fmt = request.GET.get("format")
+    if fmt in ("xlsx", "print"):
+        require(request.user, "report.download")
     title = _titles_title(semester, filters, year_levels, branches, sections, mentors, domains=domains)
     if fmt == "xlsx":
         return workbook(
@@ -888,6 +891,7 @@ def titles_report(request):
             "count": len(rows),
             "query": query,
             "querystring": query,
+            "may_download": can(request.user, "report.download"),
         },
     )
 

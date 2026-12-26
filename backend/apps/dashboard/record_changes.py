@@ -35,6 +35,8 @@ CHANGES = {
     "hod.appoint": ("Appointed HoD", PEOPLE),
     "hod.branches_change": ("HoD branches changed", PEOPLE),
     "hod.restore": ("HoD sign-in restored", PEOPLE),
+    "leader.give": ("Made Principal or Chairman", PEOPLE),
+    "leader.end": ("No longer Principal or Chairman", PEOPLE),
     "mentor.assign": ("Assigned to a Section", MENTORS),
     "mentor.remove": ("Removed from a Section", MENTORS),
     "mentor.replace": ("Replaced a Mentor", MENTORS),

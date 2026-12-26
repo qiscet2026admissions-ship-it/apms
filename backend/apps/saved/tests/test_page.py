@@ -6,7 +6,7 @@ from apps.core.navigation import menu_for
 from apps.saved.models import Shortlist
 
 
-@pytest.mark.parametrize("role", roles.ALL_ROLES)
+@pytest.mark.parametrize("role", roles.EXCEPT_CHAIRMAN)
 def test_every_role_has_saved_projects_in_the_sidebar(role, db):
     item = next(i for i in menu_for(role, "/saved/following/") if i["label"] == "Saved Projects")
     assert item["href"] == "/saved/" and item["active"]

@@ -48,7 +48,7 @@ def report_list(request):
             status = "open"
             reports = reports.filter(status__in=OPEN_FOR_COMMENT)
         role = request.GET.get("role", "")
-        if role in roles.LABELS:
+        if role in roles.EXCEPT_CHAIRMAN:
             reports = reports.filter(active_role=role)
         query = request.GET.get("q", "").strip()
         if len(query) >= 2 and "\x00" not in query:
@@ -68,7 +68,7 @@ def report_list(request):
         "filters": filters,
         "kinds": Report.Kind.choices,
         "statuses": _STATUS_FILTERS,
-        "roles": roles.LABELS.items(),
+        "roles": [(code, roles.LABELS[code]) for code in roles.EXCEPT_CHAIRMAN],
     }
     return render(request, "feedback/list.html", context)
 

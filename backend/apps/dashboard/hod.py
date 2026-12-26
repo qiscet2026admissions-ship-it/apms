@@ -13,6 +13,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from apps.academics.models import offering_sort_key, prime_numeral, roman
+from apps.accounts.models import HodBranchAssignment
 from apps.batches.models import SectionOffering
 from apps.projects.models import ProgressAttendance
 
@@ -200,6 +201,20 @@ def student_rows(scope, batches=None):
 # ------------------------------------------------------------------ Sections home
 
 
+def of_branches(branches):
+    """{branch id: its HoD}, as the teacher whose name and phone number the college knows."""
+    posts = HodBranchAssignment.objects.filter(branch__in=branches).select_related("appointment__faculty__user")
+    return {post.branch_id: post.appointment.faculty.user for post in posts}
+
+
+def with_attention(name, count):
+    """What a tile says aloud: its Section or branch, and how many Batches there need attention."""
+    if not count:
+        return str(name)
+    need = "Batch needs" if count == 1 else "Batches need"
+    return f"{name}, {count} {need} attention"
+
+
 @dataclass
 class SectionTile:
     """One Section on the home: its numeral, and how many of its permitted Batches need attention."""
@@ -215,10 +230,7 @@ class SectionTile:
 
     @property
     def aria(self):
-        if not self.attention:
-            return str(self.offering)
-        need = "Batch needs" if self.attention == 1 else "Batches need"
-        return f"{self.offering}, {self.attention} {need} attention"
+        return with_attention(self.offering, self.attention)
 
 
 def section_groups(scope, rows):

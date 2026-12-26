@@ -2,5 +2,5 @@
 
 from apps.core import permissions, roles
 
-permissions.register("help.view", roles.ALL_ROLES)
+permissions.register("help.view", roles.EXCEPT_CHAIRMAN)
 permissions.register("help.manage", [roles.HEAD, roles.ADMIN])

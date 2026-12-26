@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% load saved %}
+{% load apms saved %}
 {% block title %}{{ offering }}{% endblock %}
-{% block pretitle %}<a href="{% url 'dashboard:home' %}{% if qs %}?{{ qs }}{% endif %}">‹ Dashboard</a>{% endblock %}
+{% block page_class %}{% if current_role != "HOD" %} page-adm page-pr{% endif %}{% endblock %}
+{% block pretitle %}<a href="{{ back.url }}{% if qs %}?{{ qs }}{% endif %}">‹ {{ back.label }}</a>{% endblock %}
 {% block page_title %}{{ offering }}{% endblock %}
 {% block page_meta %}{{ batch_count }} Batch{{ batch_count|pluralize:"es" }} · {{ students_count }} student{{ students_count|pluralize }}{% if attention %} · {{ attention }} need{{ attention|pluralize:"s," }} attention{% endif %}{% endblock %}
-{% block page_actions %}{% if batch_count %}{% url 'dashboard:hod_section' offering.pk as here %}<div class="btn-list"><a class="btn" href="{{ here }}?format=xlsx">Excel</a><a class="btn" href="{{ here }}?format=print" target="_blank" rel="noopener">Print</a></div>{% endif %}{% endblock %}
-{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block page_actions %}{% if batch_count and may_export %}{% url 'dashboard:hod_section' offering.pk as here %}<div class="btn-list"><a class="btn" href="{{ here }}?format=xlsx">Excel</a><a class="btn" href="{{ here }}?format=print" target="_blank" rel="noopener">Print</a></div>{% endif %}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% if current_role != "HOD" %}<link rel="stylesheet" href="{% asset 'css/principal.css' %}">{% endif %}{% endblock %}
 {% block content %}
 <div class="role-dashboard role-dashboard--hod">
 {% for g in groups %}

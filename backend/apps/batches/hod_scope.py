@@ -1,4 +1,5 @@
-"""Server-side scope resolution for Heads of Department (HoD plan, phase 3).
+"""Server-side scope resolution for Heads of Department (HoD plan, phase 3) and the Principal, whose scope is every
+active branch.
 
 Resolves the active academic year, eligible semesters, assigned and selected branches,
 permitted Batches (including shared Prime Batches), participating-branch overlap counts,
@@ -76,7 +77,7 @@ class BatchParticipation:
 
 @dataclass
 class HodScope:
-    """Single source of truth for everything an HoD request may query, view or export."""
+    """Single source of truth for everything an HoD's or the Principal's request may query, view or export."""
 
     user: object
     access_allowed: bool
@@ -336,8 +337,15 @@ def _resolve_semester(eligible_semesters: tuple[SemesterProject, ...], params) -
     return active if active is not None else eligible_semesters[-1]
 
 
+def _branches(user):
+    """The branches the person looks at: an HoD's own, or every active one for the Principal and the Chairman."""
+    if user.role_codes() & set(roles.LEADERS):
+        return Branch.objects.filter(active=True).order_by("code")
+    return accounts.active_hod_branches(user)
+
+
 def resolve_hod_scope(user, params=None, *, require_access=True) -> HodScope:
-    """Resolve and validate the HoD's permitted academic year, semester and branch scope on the server."""
+    """Resolve and validate the permitted academic year, semester and branch scope on the server."""
     decision = permissions.decide(user, "hod.view")
     if not decision.allowed:
         if require_access or _has_explicit_filters(params):
@@ -345,8 +353,8 @@ def resolve_hod_scope(user, params=None, *, require_access=True) -> HodScope:
         return HodScope(user=user, access_allowed=False, denied_reason=decision.reason)
 
     appointment = accounts.active_hod_appointment(user)
-    assigned_branches = tuple(accounts.active_hod_branches(user).select_related("department"))
-    if appointment is None or not assigned_branches:
+    assigned_branches = tuple(_branches(user).select_related("department"))
+    if not assigned_branches:
         reason = "No branches are currently assigned to your Head of Department account."
         if require_access or _has_explicit_filters(params):
             raise ActionNotAllowed(reason)
@@ -407,14 +415,25 @@ def _eligible_semesters_q(prefix=""):
     )
 
 
+def open_semesters():
+    """The active year's semesters that have started: the one now running first, then the latest completed."""
+    found = SemesterProject.objects.filter(_eligible_semesters_q()).select_related("academic_year")
+    return sorted(found, key=lambda s: (s.status != SemesterProject.Status.ACTIVE, -s.semester_no))
+
+
+def current_semester():
+    """The semester now running, or the last completed one until the next starts."""
+    return next(iter(open_semesters()), None)
+
+
 def _assigned_branch_ids(user):
-    if not user.has_role(roles.HOD):
+    if not roles.is_viewer(user):
         return []
-    return list(accounts.active_hod_branches(user).values_list("pk", flat=True))
+    return list(_branches(user).values_list("pk", flat=True))
 
 
 def permitted_batches(user):
-    """Every Batch an active HoD may open, in every eligible semester of the active year.
+    """Every Batch an active HoD or the Principal may open, in every eligible semester of the active year.
 
     A Batch of an assigned branch, or a Prime Batch with at least one member from an assigned branch.
     Never a Batch only because it shares a Section or a Mentor with one that is permitted.
@@ -429,22 +448,22 @@ def permitted_batches(user):
 
 
 def permits_project(user, project):
-    """The HoD may open this project's page and files, read-only."""
-    if not user.has_role(roles.HOD):
+    """The HoD, the Principal or the Chairman may open this project's page and files, read-only."""
+    if not roles.is_viewer(user):
         return False
     return permitted_batches(user).filter(pk=project.batch_id).exists()
 
 
 def permits_semester(user, semester):
-    """The HoD may open this semester's shared files, such as milestone templates."""
-    if not user.has_role(roles.HOD) or not _assigned_branch_ids(user):
+    """The HoD or the Principal may open this semester's shared files, such as milestone templates."""
+    if not _assigned_branch_ids(user):
         return False
     return SemesterProject.objects.filter(_eligible_semesters_q(), pk=semester.pk).exists()
 
 
 def permits_student(user, student):
-    """The student is in a Batch the HoD may open, from any branch: a shared Prime Batch shows all its members."""
-    if not user.has_role(roles.HOD):
+    """The student is in a Batch the HoD or the Principal may open: a shared Prime Batch shows all its members."""
+    if not roles.is_viewer(user):
         return False
     return BatchMember.objects.filter(
         enrollment__student=student, batch__in=permitted_batches(user).values("pk")

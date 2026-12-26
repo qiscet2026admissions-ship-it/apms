@@ -53,7 +53,7 @@ def _audience(targets):
     users = User.objects.none()
     for t in targets:
         if t.kind == T.ALL:
-            return list(User.objects.filter(is_active=True))
+            return list(User.objects.filter(is_active=True).exclude(roles__code=roles.CHAIRMAN))
         if t.kind == T.MENTORS:
             users |= User.objects.filter(userrole__role__code=roles.MENTOR, is_active=True)
         elif t.kind == T.REVIEWERS:

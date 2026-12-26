@@ -1052,6 +1052,9 @@ a.updates-item-link:hover .updates-arrow { transform: translateX(2px); color: va
 .role-mentor { --role: #0e7490; }  /* cyan: teal is the "ready" status colour */
 .role-reviewer { --role: #78716c; }  /* stone: pink read as the danger family */
 .role-student { --role: #4f46e5; }
+.role-principal { --role: #056063; --tblr-secondary: #385c60; --tblr-muted: #385c60; --tblr-border-color: #c3d5d7; --tblr-border-color-translucent: #c3d5d7; }  /* at this hue the usual tints read as mint */
+.role-principal .page-body { --card-edge: #b2c9cc; }
+.role-chairman { --role: #1b2a4a; }
 [class^="role-"] { --role-ink: color-mix(in oklab, var(--role) 78%, black); --role-soft: color-mix(in oklab, var(--role) 12%, white); }
 .role-chip { display: inline-flex; align-items: center; gap: .375rem; padding: .25rem .625rem; border-radius: 999px; font-size: .8125rem; font-weight: var(--tblr-font-weight-medium); color: var(--role-ink); background: var(--role-soft); border: 1px solid color-mix(in oklab, var(--role) 30%, white); white-space: nowrap; }
 .role-avatar { color: var(--role-ink); background: var(--role-soft); }
@@ -1587,6 +1590,7 @@ nav[aria-label="Filter by status"] .btn[aria-current] { background: oklch(from v
 }
 .menu-enamel { position: absolute; }
 .menu-strip, .menu-pages { margin: 0; padding: 0; list-style: none; }
+.role-chairman .menu { --menu-cloth: #0f1829; }  /* darker than Admin's, which has nearly the same hue */
 /* The cloth again, over the panels: they come out from under it, and start a pixel inside its edge so that no hairline
    of the page shows between the two at any zoom. */
 .menu-strip::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--menu-linen), var(--menu-cloth); }
@@ -1640,7 +1644,7 @@ nav[aria-label="Filter by status"] .btn[aria-current] { background: oklch(from v
 /* Six thin columns make rows of two or three. The gaps show the rule colour, so the rules need no borders. */
 .menu-pages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; background: var(--menu-rule); }
 .menu-pages > li { grid-column: span 2; background: #fff; }
-.menu-pages:is([data-count="2"], [data-count="4"]) > li, .menu-pages[data-count="5"] > li:nth-child(-n + 2) { grid-column: span 3; }
+.menu-pages:is([data-count="2"], [data-count="4"]) > li, .menu-pages[data-count="5"] > li:nth-child(-n + 2), .menu-pages[data-count="7"] > li:nth-child(-n + 4) { grid-column: span 3; }
 .menu-cell { position: relative; isolation: isolate; display: grid; grid-template-columns: 100%; justify-items: center; align-content: start; gap: .5rem; width: 100%; height: 6.75rem; padding: 1rem .5rem 0; border: 0; color: inherit; background: var(--menu-face); font: inherit; font-size: .875rem; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; transition: --menu-face .18s, --menu-detail .18s, --menu-inset .18s, color .18s; }
 .menu-cell::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--menu-linen); opacity: 0; transition: opacity .18s; }
 .menu-cell > .menu-icon { width: 2.625rem; height: 2.625rem; stroke-width: 1.2; }
@@ -1673,6 +1677,7 @@ nav[aria-label="Filter by status"] .btn[aria-current] { background: oklch(from v
   .menu-strip > .is-lit { flex: 0 0 4.125rem; }
   .menu-strip > .is-lit .menu-button { font-size: .84375rem; }
   .menu-strip > li:last-child { margin-top: auto; }
+  .role-chairman .menu-strip > li:last-child { margin-top: 0; }  /* Projects; the other roles end with Help */
   .menu-panel { top: .5rem; left: calc(5.75rem - 1px); border-radius: 0 .875rem .875rem 0; box-shadow: 1px 0 var(--menu-rule), 0 1px var(--menu-rule), 0 -1px var(--menu-rule), 5px 4px 7px -3px rgb(8 18 30 / .14), 18px 16px 28px -14px rgb(8 18 30 / .24), 30px 38px 60px -26px rgb(8 18 30 / .42); }
   .menu-pages { width: 24.75rem; }
   .menu-pages:is([data-count="2"], [data-count="4"]) { width: 18.5rem; }

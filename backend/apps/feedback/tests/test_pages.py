@@ -128,7 +128,7 @@ def test_invalid_page_context_does_not_block_submission(client, submitter):
     assert Report.objects.get().page_path == ""
 
 
-@pytest.mark.parametrize("role", roles.ALL_ROLES)
+@pytest.mark.parametrize("role", roles.EXCEPT_CHAIRMAN)
 def test_feedback_is_in_every_roles_nav(role):
     menu = menu_for(role, reverse("feedback:create"))
     item = next(entry for entry in menu if entry["href"] == reverse("feedback:list"))

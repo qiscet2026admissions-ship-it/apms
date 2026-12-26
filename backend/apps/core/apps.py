@@ -14,4 +14,4 @@ class CoreConfig(AppConfig):
         permissions.register("backup.manage", [roles.ADMIN])  # Permission Matrix §31
         permissions.register("backup.restore", [roles.ADMIN])
         permissions.register("lockdown.manage", [roles.ADMIN])
-        permissions.register("updates.view", roles.ALL_ROLES)
+        permissions.register("updates.view", roles.EXCEPT_LEADERS)

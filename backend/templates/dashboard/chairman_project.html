@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_class %} page-adm page-ch{% endblock %}
+{% block pretitle %}<a href="{{ back.url }}">‹ {{ back.label }}</a>{% endblock %}
+{% block page_title %}<span class="ch-title">{{ title }}</span>{% endblock %}
+{% block page_meta %}<span>{% for b in branches %}<a href="{% url 'dashboard:chairman_projects' %}?branch={{ b.pk }}">{{ b.name }}</a> · {% endfor %}{{ place }}{% if ended %} · {{ ended }}{% endif %}</span>{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}<link rel="stylesheet" href="{% asset 'css/chairman.css' %}">{% endblock %}
+{% block content %}
+<div class="adm ch">
+  <ol class="ch-track" aria-label="Stage">{% for s in stages %}<li class="{% if s.current %}is-now is-{{ s.stage.key }}{% elif s.done %}is-past is-{{ s.stage.key }}{% endif %}"{% if s.current %} aria-current="step"{% endif %}>{{ s.stage.name }}</li>{% endfor %}</ol>
+  {% if achievements %}
+  <ul class="ch-prizes" aria-label="Achievements">{% for row in achievements %}{% with a=row.achievement %}<li>
+    {% if row.what %}<b class="ch-tag {% if row.verified %}is-earned{% else %}is-open{% endif %}">{{ row.what }}</b>{% endif %}
+    <div><strong>{{ a.title }}</strong>{% if row.about %} <span>{{ row.about }}</span>{% endif %}{% if row.by %} <span>{{ row.by }}</span>{% endif %}{% if a.description %}<p>{{ a.description|linebreaksbr }}</p>{% endif %}</div>
+    <time datetime="{{ a.achieved_on|date:'Y-m-d' }}">{{ a.achieved_on|date:"j M Y" }}</time>
+    {% if a.proof_file %}<a href="{% if a.proof_file|viewable %}{% url 'files:view' a.proof_file.pk %}{% else %}{% url 'files:download' a.proof_file.pk %}{% endif %}" data-file-view="{% url 'files:preview' a.proof_file.pk %}" data-file-title="{{ a.proof_file.original_file_name }}" data-file-download="{% url 'files:download' a.proof_file.pk %}">Proof<span class="visually-hidden"> of {{ a.title }}</span></a>{% endif %}
+    {% if a.proof_url %}<a href="{{ a.proof_url }}" target="_blank" rel="noopener noreferrer">Link<span class="visually-hidden"> of {{ a.title }}</span></a>{% endif %}
+  </li>{% endwith %}{% endfor %}</ul>
+  {% endif %}
+
+  <div class="ch-project">
+    <div>
+      {% if pictures %}
+      <ul class="ch-pictures" aria-label="Pictures">{% for row in pictures %}<li><a href="{% url 'files:view' row.file.pk %}" data-file-view="{% url 'files:preview' row.file.pk %}" data-file-title="{{ row.file.original_file_name }}" data-file-download="{% url 'files:download' row.file.pk %}"><img src="{% url 'files:view' row.file.pk %}" alt="" loading="lazy" decoding="async"> <span>{{ row.name }}</span></a></li>{% endfor %}</ul>
+      {% endif %}
+      {% if brief.parts %}
+      <section class="adm-box ch-brief" aria-labelledby="ch-brief"><header><h2 id="ch-brief">Project brief</h2>{% if brief.state %} <b>{{ brief.state }}</b>{% endif %}</header>
+        <div class="ch-text">{% for part in brief.parts %}<h3>{{ part.label }}</h3><div class="ov-text" data-long-text>{{ part.html }}</div>{% endfor %}</div>
+        {% if brief.history %}<details class="ch-fold"><summary>Version history <b>{{ brief.history|length }}</b></summary>
+          {% for h in brief.history %}{% if h.parts or h.feedback %}<details class="ch-version"><summary>{{ h.title }} <small>{{ h.who }} · {{ h.at }}</small></summary>{% if h.feedback %}<p><b>Mentor</b> {{ h.feedback|linebreaksbr }}</p>{% endif %}{% if h.parts %}<div class="ch-text">{% for part in h.parts %}<h3>{{ part.label }}</h3><div class="ov-text">{{ part.html }}</div>{% endfor %}</div>{% endif %}</details>{% else %}<p class="ch-version">{{ h.title }} <small>{{ h.who }} · {{ h.at }}</small></p>{% endif %}{% endfor %}
+        </details>{% endif %}
+      </section>
+      {% endif %}
+      <section class="adm-box" aria-labelledby="ch-team"><header><h2 id="ch-team">Team</h2></header>
+        <table data-no-sno class="adm-table ch-people{% if team.photos %} has-photos{% endif %}{% if team.hours %} has-hours{% endif %}">
+          <thead><tr><th scope="col">Student</th> <th scope="col">Roll number</th>{% if team.branches %} <th scope="col">Branch</th>{% endif %}{% if team.phones %} <th scope="col">Phone</th>{% endif %}{% if team.emails %} <th scope="col">Email</th>{% endif %}{% if team.hours %} <th scope="col">Project Hours</th>{% endif %}</tr></thead>
+          <tbody>{% for row in team.students %}{% with s=row.student %}
+            <tr><th scope="row"><div>{% if team.photos %}{% include "includes/student_avatar.html" with large=False %}{% endif %}<span>{{ s.user.full_name }}{% if row.leads %} <small>Leader</small>{% endif %}</span></div></th> <td>{{ s.roll_number }}</td>{% if team.branches %} <td>{{ s.branch.code }}</td>{% endif %}{% if team.phones %} <td>{% if s.user.phone %}<a href="tel:{{ s.user.phone }}">{{ s.user.phone }}</a>{% endif %}</td>{% endif %}{% if team.emails %} <td>{% if s.user.email %}<a href="mailto:{{ s.user.email }}">{{ s.user.email }}</a>{% endif %}</td>{% endif %}{% if team.hours %} <td data-label="Project Hours">{% if row.hours %}{{ row.hours.present_count }} of {{ row.hours.total }}{% endif %}</td>{% endif %}</tr>{% endwith %}{% endfor %}
+          </tbody>
+          <tbody>{% with u=team.mentor.user %}
+            <tr><th scope="row"><span>{{ u.full_name }} <small>Mentor</small></span></th> <td>{{ team.mentor.employee_id }}</td>{% if team.branches %} <td></td>{% endif %}{% if team.phones %} <td>{% if u.phone %}<a href="tel:{{ u.phone }}">{{ u.phone }}</a>{% endif %}</td>{% endif %}{% if team.emails %} <td>{% if u.email %}<a href="mailto:{{ u.email }}">{{ u.email }}</a>{% endif %}</td>{% endif %}{% if team.hours %} <td></td>{% endif %}</tr>{% endwith %}
+          </tbody>
+        </table>
+      </section>
+    </div>
+    <div>
+      <section class="adm-box" aria-labelledby="ch-details"><header><h2 id="ch-details">Project details</h2></header>
+        <dl class="ch-facts">{% for label, value, url, outside in facts %}<div><dt>{{ label }}</dt> <dd>{% if url %}<a href="{{ url }}"{% if outside %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ value }}</a>{% else %}{{ value }}{% endif %}</dd></div>{% endfor %}</dl>
+      </section>
+      {% if milestones.rows %}
+      <section class="adm-box" aria-labelledby="ch-milestones"><header><h2 id="ch-milestones">Milestones</h2> <b>{{ milestones.done }} of {{ milestones.total }}</b></header>
+        <ol class="ch-milestones">{% for m in milestones.rows %}<li{% if m.done %} class="is-done"{% endif %}>
+          <div><span>{{ m.name }}</span>{% if m.done %} <span class="visually-hidden">completed</span>{% endif %} <small>{{ m.when }}</small>{% if m.mark %} <b class="ch-tag is-{{ m.mark|lower }}">{{ m.mark }}</b>{% endif %}{% if m.state %} <b class="ch-tag {% if m.returned %}is-overdue{% else %}is-open{% endif %}">{{ m.state }}</b>{% endif %}</div>
+          {% for who, words in m.notes %}<p><b>{{ who }}</b> {{ words|linebreaksbr }}</p>{% endfor %}
+          {% if m.documents %}<ul class="ch-docs">{% for row in m.documents %}{% include "dashboard/_chairman_document.html" %}{% endfor %}</ul>{% endif %}
+          {% if m.earlier %}<details class="ch-fold"><summary>Earlier versions <b>{{ m.earlier|length }}</b></summary><ul class="ch-docs">{% for row in m.earlier %}{% include "dashboard/_chairman_document.html" %}{% endfor %}</ul></details>{% endif %}
+        </li>{% endfor %}</ol>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+
+  {% for review in reviews %}
+  <section class="adm-box ch-review" aria-labelledby="ch-review-{{ review.id }}"><header><h2 id="ch-review-{{ review.id }}">{{ review.name }}</h2> <b>{% if review.marks %}Average {{ review.marks.average|floatformat:"-1" }} of {{ review.marks.of|floatformat:"-2" }}{% else %}{{ review.state }}{% endif %}</b></header>
+    {% if review.when or review.reviewer or review.documents %}<div class="ch-held">{% if review.when %}<span>{{ review.when }}</span> {% endif %}{% if review.venue %}<span>{{ review.venue }}</span> {% endif %}{% if review.reviewer %}<span><small>Reviewer</small> {{ review.reviewer.full_name }}</span> {% endif %}
+      {% if review.documents %}<ul class="ch-docs">{% for row in review.documents %}{% include "dashboard/_chairman_document.html" %}{% endfor %}</ul>{% endif %}
+      {% if review.earlier %}<details class="ch-fold"><summary>Earlier versions <b>{{ review.earlier|length }}</b></summary><ul class="ch-docs">{% for row in review.earlier %}{% include "dashboard/_chairman_document.html" %}{% endfor %}</ul></details>{% endif %}</div>{% endif %}
+    {% if review.marks %}{% with m=review.marks %}
+    <div class="ch-marks">
+      <table data-no-sno class="adm-table">
+        <thead><tr><th scope="col">Student</th>{% for e in m.evaluators %} <th scope="col">{{ e.name }} <small>of {{ e.of|floatformat:"-2" }}</small></th>{% endfor %} <th scope="col">Total <small>of {{ m.of|floatformat:"-2" }}</small></th></tr></thead>
+        <tbody>{% for s in m.students %}<tr><th scope="row">{{ s.name }}</th>{% for score in s.scores %} <td>{% if score %}{{ score.scaled|floatformat:"-2" }}{% if score.absent %} AB{% endif %}{% else %}–{% endif %}</td>{% endfor %} <td><b>{{ s.total|floatformat:"-2" }}</b></td></tr>{% endfor %}</tbody>
+      </table>
+      {% if m.group %}
+      <table data-no-sno class="adm-table">
+        <thead><tr><th scope="col">Group</th>{% for e in m.evaluators %} <th scope="col">{{ e.name }}</th>{% endfor %}<td></td></tr></thead>
+        <tbody>{% for line in m.group %}<tr><th scope="row">{{ line.name }} <small>of {{ line.of|floatformat:"-2" }}</small></th>{% for mark in line.marks %} <td>{{ mark|default_if_none:"–" }}</td>{% endfor %}<td><span class="ch-bar" aria-hidden="true"><i style="width: {{ line.share }}%"></i></span></td></tr>{% endfor %}</tbody>
+      </table>
+      {% endif %}
+    </div>
+    {% if m.sheet %}<details class="ch-fold"><summary>Marks by criterion</summary>
+      <div class="ch-sheet"><table data-no-sno class="adm-table">
+        <thead><tr><th scope="col">Student</th> <th scope="col">Marked by</th>{% for c in m.own %} <th scope="col">{{ c.name }} <small>of {{ c.of|floatformat:"-2" }}</small></th>{% endfor %}</tr></thead>
+        {% for s in m.sheet %}<tbody>{% for name, marks in s.marks %}<tr>{% if forloop.first %}<th scope="rowgroup" rowspan="{{ s.marks|length }}">{{ s.name }}</th>{% endif %} <th scope="row">{{ name }}</th>{% for mark in marks %} <td>{{ mark|default_if_none:"–" }}</td>{% endfor %}</tr>{% endfor %}</tbody>{% endfor %}
+      </table></div>
+    </details>{% endif %}
+    {% endwith %}{% endif %}
+  </section>
+  {% endfor %}
+
+  {% if hours.n %}
+  <section class="adm-box" aria-labelledby="ch-hours"><header><h2 id="ch-hours">Project Hours</h2> <b>{{ hours.n }}</b></header>
+    {% include "dashboard/_chairman_hours.html" with part=hours.latest %}
+    {% if hours.earlier.n %}<details class="ch-fold"><summary>Earlier Project Hours <b>{{ hours.earlier.n }}</b></summary>{% include "dashboard/_chairman_hours.html" with part=hours.earlier %}</details>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if posts.n %}
+  <section class="adm-box" aria-labelledby="ch-talk"><header><h2 id="ch-talk">Discussion</h2> <b>{{ posts.n }}</b></header>
+    {% if posts.earlier %}<details class="ch-fold"><summary>Earlier messages <b>{{ posts.earlier|length }}</b></summary><ul class="ch-talk">{% for post in posts.earlier %}{% include "dashboard/_chairman_post.html" %}{% endfor %}</ul></details>{% endif %}
+    <ul class="ch-talk">{% for post in posts.latest %}{% include "dashboard/_chairman_post.html" %}{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  {% if previous or next %}<nav class="ch-around" aria-label="Other projects">{% if previous %}<a href="{{ previous.url }}"><small>Previous</small> <span>{{ previous.title }}</span></a>{% endif %}{% if next %}<a class="ch-after" href="{{ next.url }}"><small>Next</small> <span>{{ next.title }}</span></a>{% endif %}</nav>{% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{% include "includes/file_viewer.html" %}<script src="{% asset 'js/long-text.js' %}"></script>{% endblock %}

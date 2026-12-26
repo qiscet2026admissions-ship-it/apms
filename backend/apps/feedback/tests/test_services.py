@@ -15,7 +15,7 @@ Status = Report.Status
 Visibility = Note.Visibility
 
 
-@pytest.mark.parametrize("role", roles.ALL_ROLES)
+@pytest.mark.parametrize("role", roles.EXCEPT_CHAIRMAN)
 def test_every_role_can_submit_both_kinds(make_user, make_report, role):
     user = make_user(roles=[role])
     reports = [make_report(user, kind=kind) for kind in Report.Kind.values]

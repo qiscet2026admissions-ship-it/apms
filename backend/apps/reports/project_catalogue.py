@@ -103,12 +103,12 @@ REPORTS = (
 )
 
 REPORTS_BY_SLUG = {r.slug: r for r in REPORTS}
-COMMON_ROLES = frozenset({roles.ADMIN, roles.HEAD, roles.HOD, roles.MENTOR, roles.REVIEWER})
-ANALYTICS_ROLES = frozenset({roles.ADMIN, roles.HEAD, roles.HOD})
+ANALYTICS_ROLES = frozenset({roles.ADMIN, roles.HEAD, roles.HOD, roles.PRINCIPAL})
+COMMON_ROLES = ANALYTICS_ROLES | {roles.MENTOR, roles.REVIEWER}
 
 
 def available_reports(role: str | None) -> tuple[ReportDef, ...]:
-    """Reports visible to the active role: 3 for Mentor/Reviewer, 10 for Head/Admin/HoD, 0 otherwise."""
+    """Reports visible to the active role: 3 for Mentor/Reviewer, 10 for Head/Admin/HoD/Principal, 0 otherwise."""
     if role in ANALYTICS_ROLES:
         return REPORTS
     if role in COMMON_ROLES:

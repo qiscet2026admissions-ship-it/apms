@@ -12,6 +12,7 @@ from django.utils import timezone
 from apps.audit.models import AuditLog
 from apps.audit.services import record
 
+from . import sign_in_limit
 from .models import User
 
 CODE = "user.sign_in_refused"
@@ -24,6 +25,8 @@ def note(sender, credentials, **kwargs):
     user = User.objects.filter(login_id__iexact=typed, is_active=True).first()
     if user is None:
         return
+    if typed == user.login_id:
+        sign_in_limit.count_wrong(user)
     since = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
     if user.last_login:
         since = max(since, user.last_login)

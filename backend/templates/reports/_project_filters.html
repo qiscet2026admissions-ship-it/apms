@@ -31,7 +31,7 @@
       <span class="filter-chips" data-filter-chips></span>
     </summary>
     <div class="project-report-extra-fields">
-      {% if ctx.is_hod %}
+      {% if ctx.is_viewer %}
       <fieldset class="project-report-branches" aria-describedby="pr-branch-hint">
         <legend class="form-label">Branches</legend>
         <div class="d-flex flex-wrap gap-3">
@@ -42,7 +42,7 @@
           </label>
           {% endfor %}
         </div>
-        <div id="pr-branch-hint" class="form-hint">Leave all unchecked to include every assigned branch.</div>
+        <div id="pr-branch-hint" class="form-hint">Leave all unchecked to include every {% if ctx.role == "HOD" %}assigned {% endif %}branch.</div>
       </fieldset>
       {% endif %}
       <div>
@@ -54,7 +54,7 @@
           {% endfor %}
         </select>
       </div>
-      {% if not ctx.is_hod %}
+      {% if not ctx.is_viewer %}
       <div>
         <label class="form-label" for="pr-branch">Branch</label>
         <select id="pr-branch" name="branch" class="form-select form-select-sm">

@@ -10,7 +10,7 @@ from django.views.decorators.http import require_GET
 
 from apps.audit.services import record as audit_record
 from apps.core import roles
-from apps.core.permissions import ActionNotAllowed, require
+from apps.core.permissions import ActionNotAllowed, can, require
 
 from .excel import workbook
 from .project_catalogue import grouped_reports
@@ -33,6 +33,7 @@ def _audit_hod_export(request, ctx, fmt: str, row_count: int):
 
 
 def _export_report(request, ctx, result, fmt):
+    require(request.user, "report.download")
     if ctx.role == roles.HOD:
         _audit_hod_export(request, ctx, fmt, len(result.rows))
 
@@ -124,7 +125,7 @@ def report_view(request, slug="profile"):
 
     selected_branch_ids = (
         {branch.pk for branch in ctx.hod.selected_branches}
-        if ctx.is_hod
+        if ctx.is_viewer
         else ({ctx.filters["branch"]} if "branch" in ctx.filters else set())
     )
     return render(
@@ -134,6 +135,7 @@ def report_view(request, slug="profile"):
             "ctx": ctx,
             "result": result,
             "zipped_rows": zipped_rows,
+            "may_download": can(request.user, "report.download"),
             "page": page,
             "report_groups": grouped_reports(ctx.role),
             "project_metric_labels": dict(enumerate(result.headers[6:])) if slug in ("profile", "achievements") else {},

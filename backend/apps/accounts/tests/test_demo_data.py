@@ -7,10 +7,15 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import transaction
-from django.test import override_settings
+from django.test import Client, override_settings
+from django.urls import reverse
 from django.utils import timezone
 
+from apps.academics.models import Student
+from apps.accounts import demo_community, leaders
+from apps.accounts.models import User
 from apps.batches.models import SectionOffering
+from apps.core import roles
 from apps.disputes.models import Challenge
 from apps.evaluations.models import Evaluation, SubmissionVersion
 from apps.notifications.models import Notification
@@ -143,6 +148,31 @@ def test_reset_rebuilds_and_without_it_refuses(built, settings):
     call_command("create_demo_data", reset=True, verbosity=0, stdout=io.StringIO())
     assert AcademicYear.objects.count() == 1
     assert Challenge.objects.count() == 1
+    assert [leaders.holder(role).login_id for role in roles.LEADERS] == ["PRINCIPAL", "CHAIRMAN"]
+
+
+def test_the_principal_and_the_chairman_sign_in_and_have_something_to_see(built):
+    from apps.dashboard import chairman
+
+    for role in roles.LEADERS:
+        user = leaders.holder(role)
+        assert user.phone and not user.must_change_password
+        assert not User.objects.filter(phone=user.phone).exclude(pk=user.pk).exists()  # nobody else's number
+        answer = Client().post(reverse("accounts:login"), {"username": user.login_id, "password": "Demo@2026"})
+        assert answer.status_code == 302, role
+    page = chairman.context()
+    assert page["earned"] == [
+        (1, "Patent"),
+        (1, "Research paper"),
+        (2, "Prizes"),
+        (2, "Industry-sponsored projects"),
+    ]
+    assert all(a["opens"] and a["project"] not in a["title"] for a in page["latest"])  # the page names the project
+    students = Student.objects.filter(status=Student.Status.ACTIVE)
+    never = students.filter(user__last_login=None)
+    assert never.filter(roll_number="22CS099").exists()  # the first sign-in that the walkthrough shows
+    assert 0 < never.count() < students.count() / 5
+    assert [p["title"] for p in page["show"]] == [title for title, _ in demo_community.SHOWN]
 
 
 def test_refuses_without_debug(db, settings):
@@ -155,7 +185,6 @@ def test_refuses_without_debug(db, settings):
 
 def test_head_of_department_sees_cse_sections_in_three_years_some_needing_attention(built):
     """HoD Sections plan, task 7: tiles that look real for HOD_CSE_ECE, and the walkthrough Mentors unchanged."""
-    from apps.accounts.models import User
     from apps.batches.hod_scope import resolve_hod_scope
     from apps.batches.models import Batch
     from apps.dashboard import hod
@@ -179,3 +208,27 @@ def test_head_of_department_sees_cse_sections_in_three_years_some_needing_attent
         (4, "II"),
         (4, "III"),
     }
+
+
+def test_every_title_in_the_demo_has_a_brief_of_its_own():
+    """The Chairman reads the brief on a project's own page."""
+    from apps.accounts.demo_projects import light_profile
+    from apps.accounts.demo_story import LOOKALIKES
+    from apps.accounts.management.commands.create_demo_titles import TOPICS
+
+    titles = [t for code in ("CSE", "ECE") for t in TOPICS[code] if t not in LOOKALIKES]
+    briefs = {t: light_profile(t, "CSE", 1)["brief"] for t in titles}
+    for title, brief in briefs.items():
+        assert title.lower() not in brief["description"].lower(), title
+        assert [line[:3] for line in brief["objectives"].splitlines()] == ["1. ", "2. ", "3. "], title
+        assert brief["scope"].endswith("."), title
+    assert len({brief["description"] for brief in briefs.values()}) == len(titles)
+
+
+def test_the_demos_other_projects_have_their_whole_brief(built):
+    from apps.projects.models import Project
+
+    others = Project.objects.exclude(title="").exclude(pk__in=[b.project.pk for b in built.values()])
+    assert others.count() > 20
+    assert not others.filter(description="").exists() and not others.filter(objectives="").exists()
+    assert others.filter(scope="").count() == 0

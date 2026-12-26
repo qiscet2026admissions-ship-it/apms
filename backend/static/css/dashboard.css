@@ -187,6 +187,9 @@
   --adm-line: var(--tblr-border-color);
   --adm-gold: #f6c667;
 }
+@supports not (color: oklch(from red l c h)) {  /* an older browser would show white titles on no bar at all */
+  .page-adm { --adm-ink: var(--role); --adm-hover: #f1f5f9; }
+}
 body.role-admin .page-adm .page-header { margin-block: .625rem 0; }
 .page-adm .page-body { margin-top: .5rem; margin-bottom: .75rem; }
 .page-adm .page-body .alert { margin-bottom: .75rem; }
@@ -815,6 +818,8 @@ details[open] > .dash-show-all .disclosure-icon { transform: rotate(90deg); }
 @media (forced-colors: active) {
   .hod-pie :is(path, circle) { stroke: CanvasText; }
   .hod-chip { border: 1px solid CanvasText; }
+  .hod-legend i, .hod-tile-count { forced-color-adjust: none; }
+  .hod-tabs a[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
 /* A Section: one panel per Mentor. The heading carries the name, their Batches here, phone and email. */

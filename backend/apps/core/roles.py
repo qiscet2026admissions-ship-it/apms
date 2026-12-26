@@ -6,9 +6,16 @@ HOD = "HOD"
 MENTOR = "MENTOR"
 REVIEWER = "REVIEWER"
 STUDENT = "STUDENT"
+PRINCIPAL = "PRINCIPAL"
+CHAIRMAN = "CHAIRMAN"
 
-ALL_ROLES = (ADMIN, HEAD, HOD, MENTOR, REVIEWER, STUDENT)
+ALL_ROLES = (ADMIN, HEAD, HOD, MENTOR, REVIEWER, STUDENT, PRINCIPAL, CHAIRMAN)
+# The roles that take part in projects. The rest only look on: a rule for them names them.
 NON_HOD_ROLES = (ADMIN, HEAD, MENTOR, REVIEWER, STUDENT)
+LEADERS = (PRINCIPAL, CHAIRMAN)  # one holder each (accounts.leaders)
+EXCEPT_LEADERS = tuple(code for code in ALL_ROLES if code not in LEADERS)
+EXCEPT_CHAIRMAN = tuple(code for code in ALL_ROLES if code != CHAIRMAN)  # who has a few pages of their own
+VIEWERS = frozenset({HOD, *LEADERS})  # see the projects of their branches, or of every branch, and change nothing
 
 LABELS = {
     ADMIN: "Admin",
@@ -17,6 +24,8 @@ LABELS = {
     MENTOR: "Mentor",
     REVIEWER: "Reviewer",
     STUDENT: "Student",
+    PRINCIPAL: "Principal",
+    CHAIRMAN: "Chairman",
 }
 
 # Each role's look (CSS class suffix, Tabler icon), so the current role is clear on every page.
@@ -27,6 +36,8 @@ LOOKS = {
     MENTOR: ("mentor", "school"),
     REVIEWER: ("reviewer", "clipboard-check"),
     STUDENT: ("student", "backpack"),
+    PRINCIPAL: ("principal", "building"),
+    CHAIRMAN: ("chairman", "building-bank"),
 }
 
 # Updates never opens by itself for these roles: their dashboard leads with the same task list.
@@ -36,6 +47,12 @@ MANUAL_UPDATES = frozenset({ADMIN, HEAD, HOD, MENTOR})
 NOT_WITH_HEAD = frozenset({HOD, MENTOR, REVIEWER})
 HEAD_CONFLICT = "The Head of Projects login cannot be a Mentor or Reviewer. Use a separate faculty login for that work."
 HOD_CONFLICT = "A Head of Department login cannot hold any other role. Use a separate login for other duties."
+# Logins that hold one role and nothing else.
+DEDICATED = {
+    HOD: HOD_CONFLICT,
+    PRINCIPAL: "The Principal's login cannot hold any other role. Use a separate login for other duties.",
+    CHAIRMAN: "The Chairman's login cannot hold any other role. Use a separate login for other duties.",
+}
 
 
 def head_conflict(codes):
@@ -43,23 +60,23 @@ def head_conflict(codes):
     return HEAD in codes and bool(NOT_WITH_HEAD & set(codes))
 
 
-def hod_conflict(codes):
-    """True when a set of role codes combines HoD with any other role."""
+def dedicated_conflict(codes):
+    """Reason a set of role codes puts another role on a login meant for one, or None."""
     codes = set(codes)
-    return HOD in codes and len(codes) > 1
+    return next((reason for code, reason in DEDICATED.items() if code in codes and len(codes) > 1), None)
 
 
 def role_conflict(codes):
     """Reason a set of role codes breaks dedicated-login rules, or None."""
-    if hod_conflict(codes):
-        return HOD_CONFLICT
-    if head_conflict(codes):
-        return HEAD_CONFLICT
-    return None
+    return dedicated_conflict(codes) or (HEAD_CONFLICT if head_conflict(codes) else None)
 
 
 # When a user holds several roles, the menu starts with the first one listed here.
-PRIORITY = (ADMIN, HEAD, HOD, MENTOR, REVIEWER, STUDENT)
+PRIORITY = (ADMIN, HEAD, HOD, MENTOR, REVIEWER, STUDENT, PRINCIPAL, CHAIRMAN)
+
+
+def is_viewer(user):
+    return bool(user.role_codes() & VIEWERS)
 
 
 def held_roles(user):

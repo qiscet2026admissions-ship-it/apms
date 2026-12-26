@@ -40,9 +40,9 @@ def _withdrawable(user, report):
     return None
 
 
-permissions.register("feedback.submit", roles.ALL_ROLES)
-permissions.register("feedback.view", roles.ALL_ROLES, scope=[_view_owner])
-permissions.register("feedback.comment", roles.ALL_ROLES, scope=[_comment_owner], state=[_comment_open])
-permissions.register("feedback.withdraw", roles.ALL_ROLES, state=[_withdrawable])
+permissions.register("feedback.submit", roles.EXCEPT_CHAIRMAN)
+permissions.register("feedback.view", roles.EXCEPT_CHAIRMAN, scope=[_view_owner])
+permissions.register("feedback.comment", roles.EXCEPT_CHAIRMAN, scope=[_comment_owner], state=[_comment_open])
+permissions.register("feedback.withdraw", roles.EXCEPT_CHAIRMAN, state=[_withdrawable])
 permissions.register("feedback.triage", [roles.ADMIN])
 permissions.register("feedback.redact", [roles.ADMIN])

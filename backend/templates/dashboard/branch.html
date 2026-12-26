@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}{{ branch.name }}{% endblock %}
+{% block page_class %} page-adm page-pr{% endblock %}
+{% block pretitle %}<a href="{% url 'dashboard:home' %}{% if hod_scope.semester %}?semester={{ hod_scope.semester.pk }}{% endif %}">‹ Dashboard</a>{% endblock %}
+{% block page_title %}{{ branch.name }}{% endblock %}
+{% block page_meta %}<span>{% include "dashboard/_branch_hod.html" %}{% if hod_scope.semester %} · {{ sections }} Section{{ sections|pluralize }}{% endif %}</span>{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}<link rel="stylesheet" href="{% asset 'css/principal.css' %}">{% endblock %}
+{% block content %}
+{# One branch for the Principal: the Sections and results its HoD has, what needs attention first. #}
+<div class="role-dashboard role-dashboard--hod adm">
+{% if not hod_scope.semester %}
+  {% include "dashboard/_hod_no_semester.html" %}
+{% else %}
+  {% include "dashboard/_hod_bar.html" %}
+  {% if groups %}
+  <section class="adm-box" aria-labelledby="pr-attention">
+    <header><h2 id="pr-attention">Batches needing attention</h2> <b>{{ attention|thousands }} of {{ batches|thousands }}</b></header>
+    <div class="pr-years">{% include "dashboard/_hod_years.html" %}</div>
+  </section>
+  {% else %}<p class="pr-none">No Sections</p>{% endif %}
+  {% if results %}{% include "dashboard/_hod_results.html" %}{% endif %}
+{% endif %}
+</div>
+{% endblock %}

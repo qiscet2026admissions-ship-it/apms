@@ -1,0 +1,10 @@
+<table data-no-sno class="adm-table ch-hours">
+  <thead><tr><th scope="col">Date</th> <th scope="col">Work completed</th> <th scope="col">Pending work</th>{% if hours.issues %} <th scope="col">Issues</th>{% endif %}{% if hours.advice %} <th scope="col">Mentor advice</th>{% endif %}{% if hours.attendance %} <th scope="col" class="ch-present">Present</th>{% endif %}</tr></thead>
+  {% for group in part.groups %}<tbody>
+    {% if group.about %}<tr class="ch-group"><th scope="rowgroup" colspan="{{ hours.columns }}">{{ group.about }}</th></tr>{% endif %}{% for log in group.logs %}
+    <tr><th scope="row"><time datetime="{{ log.created_at|date:'Y-m-d' }}">{{ log.day }}</time>{% if log.led_by %} <small>{{ log.led_by }}</small>{% endif %}</th>
+      <td data-label="Work completed">{{ log.work_completed|linebreaksbr }}</td> <td data-label="Pending work">{{ log.pending_work|linebreaksbr }}</td>{% if hours.issues %} <td data-label="Issues">{{ log.issues_blockers|linebreaksbr }}</td>{% endif %}{% if hours.advice %} <td data-label="Mentor advice">{{ log.next_action|linebreaksbr }}</td>{% endif %}
+      {% if hours.attendance %}<td data-label="Present">{% if log.has_attendance %}{{ log.present_names|length }} of {{ log.present_names|length|add:log.absent }}{% if log.absent_names %} <small>Absent {{ log.absent_names|join:", " }}</small>{% endif %}{% endif %}</td>{% endif %}</tr>
+    {% if log.comments.all %}<tr class="ch-comments"><td colspan="{{ hours.columns }}"><ul>{% for c in log.comments.all %}<li><b>{{ c.author.full_name }}</b> <time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"j M H:i" }}</time> <span>{{ c.text|linebreaksbr }}</span></li>{% endfor %}</ul></td></tr>{% endif %}{% endfor %}
+  </tbody>{% endfor %}
+</table>

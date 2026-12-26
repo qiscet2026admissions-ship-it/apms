@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Projects{% endblock %}
+{% block page_class %} page-adm page-ch{% endblock %}
+{% block page_title %}Projects{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}<link rel="stylesheet" href="{% asset 'css/chairman.css' %}">{% endblock %}
+{% block content %}
+<div class="adm ch">
+{% if not semester %}
+  <p class="ch-empty">No active semester</p>
+{% else %}
+  <form method="get" class="ch-find" role="search">
+    <input type="search" name="q" value="{{ chosen.q }}" class="form-control" placeholder="Title or problem" aria-label="Title or problem">
+    <details class="filter-fold ch-filters" data-filter-fold="phone" open>
+      <summary class="filter-fold-bar"><span class="btn btn-sm">Filters <span class="badge bg-primary-lt ms-1" data-filter-count></span></span><span class="filter-chips" data-filter-chips></span></summary>
+      <div class="ch-selects">{% for s in selects %}<select name="{{ s.name }}" class="form-select" aria-label="{{ s.label }}" data-auto-submit><option value="">{{ s.none }}</option>{% for value, words in s.options %}<option value="{{ value }}"{% if value == s.chosen %} selected{% endif %}>{{ words }}</option>{% endfor %}</select>{% endfor %}</div>
+    </details>
+    {% if chosen.stage %}<input type="hidden" name="stage" value="{{ chosen.stage }}">{% endif %}
+    <button class="btn btn-primary">Search</button>
+  </form>
+  <div class="ch-tabs"><nav aria-label="Stage">{% for t in tabs %}<a href="{{ t.url }}"{% if t.current %} aria-current="page"{% endif %}>{{ t.name }} <span>{{ t.n|thousands }}</span></a>{% endfor %}</nav></div>
+  {% if rows %}
+  <div class="adm-box ch-list">
+    <table class="adm-table" data-no-sno>
+      <thead><tr><th scope="col">Stage</th><th scope="col">Project</th><th scope="col">Field</th><th scope="col">Branch</th><th scope="col">Year</th><th scope="col">Milestones</th><th scope="col">Achievements</th></tr></thead>
+      <tbody>
+        {% for p in rows %}
+        <tr class="is-{{ p.stage.key }}"><td class="ch-list-stage">{{ p.stage.name }}</td><th scope="row"><a href="{{ p.url }}">{{ p.title }}</a>{% if p.batch %} <small>{{ p.batch }}</small>{% endif %}</th><td>{{ p.field }}</td><td>{{ p.branches }}</td><td>{{ p.year }}</td><td class="ch-list-done" data-label="Milestones">{{ p.milestones }} of {{ all_milestones }}</td><td class="ch-list-won">{% for what in p.earned %}<b class="ch-tag is-earned">{{ what }}</b> {% endfor %}{% if p.more_earned %}+{{ p.more_earned }}{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}<nav class="ch-pager" aria-label="Pages"><span>{{ page.start_index|thousands }}–{{ page.end_index|thousands }} of {{ page.paginator.count|thousands }}</span><span class="btn-list">{% if previous_url %}<a class="btn" href="{{ previous_url }}">Previous</a>{% endif %}{% if next_url %}<a class="btn" href="{{ next_url }}">Next</a>{% endif %}</span></nav>{% endif %}
+  {% else %}
+  <p class="ch-empty">No projects found{% if filtered %} <a href="{{ all_url }}">All projects</a>{% endif %}</p>
+  {% endif %}
+{% endif %}
+</div>
+{% endblock %}

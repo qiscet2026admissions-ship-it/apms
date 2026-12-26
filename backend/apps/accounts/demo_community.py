@@ -17,6 +17,14 @@ def _user(login_id):
     return User.objects.get(login_id=login_id)
 
 
+# What the Head has chosen for the Chairman, in the order it shows, each with the Head's remark.
+SHOWN = [
+    ("Resume Screening Assistant", "Demonstration with partner data"),
+    ("Face-Recognition Attendance Kiosk", "Demonstration at the lab door"),
+    ("Hostel Complaint Management App", "Demonstration on a phone"),
+]
+
+
 def steps(story):
     head = story.head
     main = story.main
@@ -204,7 +212,7 @@ def steps(story):
             students[0].user,
             {
                 "kind": "COMPETITION",
-                "title": "TechFest 2026 hackathon: runner-up",
+                "title": "TechFest 2026 hackathon",
                 "description": "Built the resume ranking demo in 24 hours on the partner's sample data.",
                 "achieved_on": clock.day(-26),
                 "organiser": "Department of CSE, TechFest committee",
@@ -234,6 +242,75 @@ def steps(story):
         )
 
     out.append((story.day(-6, 18), "Achievements", achievements))
+
+    def more_achievements():
+        """A patent, a paper and a prize of three ECE projects, so the college's page has one of each."""
+        from apps.achievements import services as achievements_
+
+        section = next(o for o in story.reviewed if o.branch.code == "ECE")
+        one, two, three = section.batches.select_related("project").order_by("number")[:3]
+
+        def earned(batch, what, proof, **data):
+            students = story.members(batch)
+            names = ", ".join(s.user.full_name for s in students)
+            people = {"PATENT": {"inventors": names}, "PAPER": {"authors": names}}.get(data["kind"], {})
+            found = achievements_.submit(
+                students[0].user,
+                {"title": what, **people, **data},
+                students,
+                proof_file=_pdf("proof.pdf", proof, [("p", f"Demo proof for {batch.project.title}.")]),
+                project=batch.project,
+            )
+            achievements_.verify(story.mentor(batch), found)
+
+        earned(
+            one,
+            "Sensor housing with quick mounting",
+            "Application receipt",
+            kind="PATENT",
+            achieved_on=clock.day(-14),
+            application_number="DEMO-2026-001",
+            patent_office="INDIA",
+            patent_status="FILED",
+        )
+        earned(
+            two,
+            "Sensor readings over four weeks of continuous use",
+            "Paper accepted",
+            kind="PAPER",
+            achieved_on=clock.day(-11),
+            venue="Journal of Applied Electronics (demo venue)",
+            venue_type="JOURNAL",
+            indexing="SCOPUS",
+        )
+        earned(
+            three,
+            "State Project Expo 2026",
+            "Certificate of merit",
+            kind="COMPETITION",
+            achieved_on=clock.day(-8),
+            organiser="State Project Expo (demo)",
+            level="STATE",
+            result="WINNER",
+        )
+
+    out.append((story.day(-5, 11), "Achievements in ECE", more_achievements))
+
+    def for_the_chairman():
+        """The Head's shortlist for the Chairman. The one added last shows first."""
+        from apps.accounts import leaders
+        from apps.projects.models import Project
+        from apps.saved import services as saved
+
+        shortlist = saved.save_shortlist(
+            head, None, name="Projects for visitors", sharing="PEOPLE", people=[leaders.holder(roles.CHAIRMAN)]
+        )
+        for title, line in reversed(SHOWN):
+            project = Project.objects.get(batch__offering=main, title=title)
+            saved.set_shortlists(head, project, [shortlist.pk])
+            saved.save_remark(head, shortlist.entries.get(project=project), line)
+
+    out.append((story.day(-4, 12), "Projects for the Chairman", for_the_chairman))
 
     def feedback():
         from django.conf import settings
