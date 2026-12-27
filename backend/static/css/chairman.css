@@ -123,7 +123,8 @@ a.ch-field:hover { color: var(--adm-ink); background: var(--adm-hover); text-dec
 /* One project: its stage as a band and its achievements. Then two columns, the pictures, the brief and the team beside
    the details and the milestones with their documents; the reviews, the Project Hours and the discussion go across. */
 .ch-title { overflow-wrap: anywhere; }
-.ch-track { display: flex; gap: 1px; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--adm-ink); border-radius: 8px; background: var(--adm-ink); list-style: none; }
+:is(.ch-list, .ch-team, .ch-marks) { overflow: auto hidden; }  /* the box hides what sticks out: with the text set larger, let it scroll */
+.ch-track { display: flex; flex-wrap: wrap; gap: 1px; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--adm-ink); border-radius: 8px; background: var(--adm-ink); list-style: none; }
 .ch-track li { flex: 1; display: grid; align-content: center; min-height: 2.25rem; padding: .25rem .875rem; background: #fff; font-size: .875rem; font-weight: 600; line-height: 1.2; color: var(--tblr-secondary); }
 .ch-track :is(.is-now, .is-past) { background: var(--state); color: var(--state-ink); }
 .ch-prizes { margin: 0; padding: 0; border: 1px solid var(--adm-gold); border-radius: 8px; list-style: none; }
@@ -165,8 +166,8 @@ p.ch-version { margin: 0; padding: .3125rem .75rem .3125rem 1.625rem; }  /* in l
 .ch-people small { margin-left: .125rem; }
 .ch-people tbody + tbody tr { border-top-color: var(--adm-ink); }
 .ch-facts { margin: 0; padding: .25rem 0; }
-.ch-facts > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .75rem; padding: .1875rem .75rem; }
-.ch-facts dt { font-weight: 400; color: var(--tblr-secondary); }
+.ch-facts > div { display: grid; grid-template-columns: minmax(0, 7.5rem) minmax(50%, 1fr); gap: .75rem; padding: .1875rem .75rem; }
+.ch-facts dt { font-weight: 400; color: var(--tblr-secondary); overflow-wrap: anywhere; }
 .ch-facts dd { margin: 0; font-weight: 600; color: var(--adm-ink); overflow-wrap: anywhere; }
 .ch-milestones { margin: 0; padding: .25rem 0; list-style: none; }
 .ch-milestones > li { position: relative; padding: .25rem .75rem .25rem 2rem; overflow-wrap: anywhere; }
@@ -235,12 +236,16 @@ p.ch-version { margin: 0; padding: .3125rem .75rem .3125rem 1.625rem; }  /* in l
   .ch-talk li { display: grid; grid-template-columns: 9rem 6rem minmax(0, 1fr); align-items: baseline; gap: .75rem; }
   .ch-talk :is(time, p) { margin: 0; }
   .ch-marks > table + table { border-left: 1px solid var(--adm-line); }
+  .ch-people th[scope="row"] { overflow-wrap: break-word; }
+}
+@media (max-width: 66em) {
+  .ch-people [href^="mailto:"] { overflow-wrap: anywhere; }
 }
 @media (min-width: 768px) and (max-width: 991.98px) {
   .ch-hours tbody tr { grid-template-columns: 1fr 1fr; }
   .ch-hours .ch-comments { grid-template-columns: 1fr; }
 }
-@media (min-width: 992px) {
+@media (min-width: 62em) {  /* 992px; in em, the text set larger in the browser counts as a smaller screen */
   .ch-show ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; }
   .ch-find { flex-wrap: nowrap; }
   .ch-filters { order: 0; flex: none; }

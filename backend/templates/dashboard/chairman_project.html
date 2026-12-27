@@ -34,7 +34,7 @@
       </section>
       {% endif %}
       <section class="adm-box" aria-labelledby="ch-team"><header><h2 id="ch-team">Team</h2></header>
-        <table data-no-sno class="adm-table ch-people{% if team.photos %} has-photos{% endif %}{% if team.hours %} has-hours{% endif %}">
+        <div class="ch-team"><table data-no-sno class="adm-table ch-people{% if team.photos %} has-photos{% endif %}{% if team.hours %} has-hours{% endif %}">
           <thead><tr><th scope="col">Student</th> <th scope="col">Roll number</th>{% if team.branches %} <th scope="col">Branch</th>{% endif %}{% if team.phones %} <th scope="col">Phone</th>{% endif %}{% if team.emails %} <th scope="col">Email</th>{% endif %}{% if team.hours %} <th scope="col">Project Hours</th>{% endif %}</tr></thead>
           <tbody>{% for row in team.students %}{% with s=row.student %}
             <tr><th scope="row"><div>{% if team.photos %}{% include "includes/student_avatar.html" with large=False %}{% endif %}<span>{{ s.user.full_name }}{% if row.leads %} <small>Leader</small>{% endif %}</span></div></th> <td>{{ s.roll_number }}</td>{% if team.branches %} <td>{{ s.branch.code }}</td>{% endif %}{% if team.phones %} <td>{% if s.user.phone %}<a href="tel:{{ s.user.phone }}">{{ s.user.phone }}</a>{% endif %}</td>{% endif %}{% if team.emails %} <td>{% if s.user.email %}<a href="mailto:{{ s.user.email }}">{{ s.user.email }}</a>{% endif %}</td>{% endif %}{% if team.hours %} <td data-label="Project Hours">{% if row.hours %}{{ row.hours.present_count }} of {{ row.hours.total }}{% endif %}</td>{% endif %}</tr>{% endwith %}{% endfor %}
@@ -42,7 +42,7 @@
           <tbody>{% with u=team.mentor.user %}
             <tr><th scope="row"><span>{{ u.full_name }} <small>Mentor</small></span></th> <td>{{ team.mentor.employee_id }}</td>{% if team.branches %} <td></td>{% endif %}{% if team.phones %} <td>{% if u.phone %}<a href="tel:{{ u.phone }}">{{ u.phone }}</a>{% endif %}</td>{% endif %}{% if team.emails %} <td>{% if u.email %}<a href="mailto:{{ u.email }}">{{ u.email }}</a>{% endif %}</td>{% endif %}{% if team.hours %} <td></td>{% endif %}</tr>{% endwith %}
           </tbody>
-        </table>
+        </table></div>
       </section>
     </div>
     <div>
