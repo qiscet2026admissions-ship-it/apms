@@ -22,5 +22,7 @@ def visible_semesters(user, qs):
         )
     visible = ~closed_semesters()
     if user.has_role(roles.MENTOR):
-        visible |= Q(offerings__batches__mentor_assignment__faculty__user=user)
-    return qs.filter(visible).distinct()
+        # Looked up apart from `qs`: a join would give a row for every Batch, and pairs of them where `qs` joins too
+        own = SemesterProject.objects.filter(offerings__batches__mentor_assignment__faculty__user=user)
+        visible |= Q(pk__in=own.values("pk"))
+    return qs.filter(visible)

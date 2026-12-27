@@ -1,10 +1,14 @@
 """The Rankings page: one table, paged, with a student starting on their own row's page."""
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.html import escape
 
 from apps.accounts.models import User
+from apps.batches.models import Batch
 from apps.rankings import views
+from apps.years.models import SemesterProject
 from apps.years.tests.test_acceptance_year_end import ended  # noqa: F401  (fixture)
 
 URL = reverse("rankings:index")
@@ -72,6 +76,19 @@ def test_the_principal_opens_a_project_from_its_title_others_from_the_batch(clie
     client.force_login(make_user(roles=["PRINCIPAL"]))
     html, links = rows()
     assert all(f"{link} · {title}</a></div>" in html for link, title in links)
+
+
+def test_a_mentors_choice_of_semesters_never_pairs_every_batch_with_every_other(client, ended):  # noqa: F811
+    """With a thousand Batches in the semester the pairs kept a Mentor waiting for 11 seconds."""
+    client.force_login(User.objects.get(login_id="EMP1088"))
+    with CaptureQueriesContext(connection) as asked:
+        semesters = client.get(URL).context["semesters"]
+    question = next(q["sql"] for q in asked if q["sql"].startswith('SELECT DISTINCT "years_semesterproject"'))
+    with connection.cursor() as cursor:
+        cursor.execute(f"SELECT COUNT(*) FROM ({question.replace('DISTINCT ', '', 1)}) AS rows_read")
+        rows_read = cursor.fetchone()[0]
+    assert semesters == [ended["one"], ended["two"]]
+    assert rows_read <= Batch.objects.count() + SemesterProject.objects.count()
 
 
 def test_ranking_queries_do_not_grow_with_evaluations(ended, django_assert_max_num_queries):  # noqa: F811
