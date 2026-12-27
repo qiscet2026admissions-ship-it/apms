@@ -17,5 +17,5 @@ class ReportsConfig(AppConfig):
         permissions.register("report.project_titles", [*roles.NON_HOD_ROLES, roles.PRINCIPAL])
         permissions.register("report.project_common", COMMON_ROLES)
         permissions.register("report.project_analytics", ANALYTICS_ROLES)
-        # Excel and print of the pages above. The Principal reads them on screen only (BR-345).
+        # Excel and print of the pages above. The Principal and the Chairman read them on screen only (BR-347).
         permissions.register("report.download", roles.EXCEPT_LEADERS)

@@ -14,6 +14,7 @@ from apps.projects import overview_documents, problem, problem_page, services
 from apps.projects.deliverable_models import MilestoneDecision
 from apps.projects.models import Project
 from apps.projects.problem_models import ProblemSubmission
+from apps.reports import leader_reports
 from apps.results import services as results
 from apps.reviews.models import ReviewSession, RubricSection
 from apps.submissions.models import FinalSubmission
@@ -62,7 +63,6 @@ def project_page(user, project, params, now=None, pages=listed.CHAIRMANS):
         "section_url": pages.section_url(batch),
         "earlier_semester": project.semester.label if project.semester.is_closed else "",
         "ended": _ended(project, now),
-        "stages": _track(project),
         "achievements": _achievements(project),
         "pictures": _pictures(documents),
         "brief": _brief(project),
@@ -72,7 +72,7 @@ def project_page(user, project, params, now=None, pages=listed.CHAIRMANS):
         "reviews": _reviews(project, documents, now),
         "hours": _hours(project, now),
         "posts": _posts(project),
-        **_around(project, params, pages),
+        **_around(user, project, params, pages),
     }
 
 
@@ -80,11 +80,6 @@ def _ended(project, now):
     if project.is_completed:
         return f"Completed {viz.day(project.completed_at, now, year=False)}"
     return project.get_status_display() if project.is_closed else ""
-
-
-def _track(project):
-    now = listed.STAGES.index(listed.stage_of(project.current_trl))
-    return [{"stage": s, "done": i < now, "current": i == now} for i, s in enumerate(listed.STAGES)]
 
 
 def _achievements(project):
@@ -455,7 +450,7 @@ def _posts(project):
 # ------------------------------------------------------------------ the projects around it
 
 
-def _around(project, params, pages):
+def _around(user, project, params, pages):
     """The projects before and after this one in the list it was opened from, and the way back to that list."""
     if params.get("list") == "visitors":
         rows = [(entry.project_id, entry.project.title) for entry in listed.to_show(project.semester)]
@@ -465,6 +460,11 @@ def _around(project, params, pages):
         beside = Project.objects.filter(batch__offering=project.batch.offering_id).order_by("batch__number")
         rows, query = list(beside.values_list("pk", "title")), "list=section"
         back = {"url": pages.section_url(project.batch), "label": listed.section_of(project.batch.offering)}
+    elif grid := leader_reports.opened_from(user, params):
+        rows = [(row.project, row.title) for row in grid.rows]
+        query = grid.project_query()
+        number = listed.page_number(max(_position(rows, project), 0) // leader_reports.ROWS + 1)
+        back = {"url": grid.url(page=number), "label": "Reports"}
     else:
         choices = listed.Choices(project.semester, params, pages)
         rows, query = list(choices.projects().values_list("pk", "title")), choices.query()

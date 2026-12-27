@@ -81,15 +81,11 @@ def _counts(semester, projects, years, branches):
 
 
 def _making(semester, projects):
-    stages = Counter(listed.stage_of(p.current_trl) for p in projects)
     chosen = Counter(p.domain_id for p in projects if p.domain_id)
     fields = listed.fields_of(listed.of_semester(semester))
     fields.sort(key=lambda d: (d.code == "OTHER", -chosen[d.pk]))
     top = max(chosen.values(), default=0)
     return {
-        "stages": [
-            {"key": s.key, "name": s.name if stages[s] == 1 else s.plural, "n": stages[s]} for s in listed.STAGES
-        ],
         "fields": [
             {"pk": d.pk, "name": d.name, "n": chosen[d.pk], "share": viz.percent(chosen[d.pk], top)} for d in fields
         ],
@@ -155,7 +151,6 @@ def _to_show(semester, branches):
             {
                 "pk": project.pk,
                 "title": project.title or listed.UNTITLED,
-                "stage": listed.stage_of(project.current_trl),
                 "branches": listed.codes(branches.get(project.batch_id, [])),
             }
             for project in chosen or listed.in_order(listed.of_semester(semester).exclude(title=""))[:ADVANCED]
@@ -230,26 +225,22 @@ def _by_year(projects, years, earned, moved):
 
 
 def _tally(project, moved):
-    built = listed.stage_of(project.current_trl).key != "idea"
-    return {"n": 1, "titled": int(bool(project.title)), "built": int(built), "moved": int(project.pk in moved)}
+    return {"n": 1, "titled": int(bool(project.title)), "moved": int(project.pk in moved)}
 
 
 def _row(of, name, n, earned):
-    figures = {key: n[key] for key in ("n", "titled", "built", "moved")}
+    figures = {key: n[key] for key in ("n", "titled", "moved")}
     return {"pk": of.pk, "name": name, "earned": earned, "share": viz.percent(n["moved"], n["n"]), **figures}
 
 
 def _needs(projects, branches):
-    """[(number, label, link)]; a label with zero is left out."""
+    """[(number, label)]; a label with zero is left out."""
     never = _active_students(user__last_login=None).count()
     untitled = sum(not p.title for p in projects)
     vacant = college.vacant_branches().filter(pk__in=[row["pk"] for row in branches]).count()
     lines = [
-        (*_labelled(never, "Student never signed in", "Students never signed in"), ""),
-        (
-            *_labelled(untitled, "Project without a title", "Projects without a title"),
-            listed.CHAIRMANS.listed_url(f"stage={listed.UNNAMED}"),
-        ),
-        (*_labelled(vacant, "Branch without an HoD", "Branches without an HoD"), ""),
+        _labelled(never, "Student never signed in", "Students never signed in"),
+        _labelled(untitled, "Project without a title", "Projects without a title"),
+        _labelled(vacant, "Branch without an HoD", "Branches without an HoD"),
     ]
     return [line for line in lines if line[0]]

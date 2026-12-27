@@ -1,21 +1,17 @@
-/* The Chairman's pages, for the Head, the Principal and Admin too. Each colour means one thing: light blue, blue and
-   green are how far a project has come; gold is an achievement; red needs attention. Titles and lines take the role's
-   ink. Text has the sizes of Admin's dashboard. */
+/* The Chairman's pages, for the Head, the Principal and Admin too. Each colour means one thing: gold is an
+   achievement, red needs attention, blue is progress. Titles and lines take the role's ink. Text has the sizes of Admin's dashboard. */
 .page-ch {
   --ch-font: "Bricolage Grotesque", var(--tblr-font-sans-serif);
   --ch-blue: #066fd1;  /* the site's blue as every browser can read it */
 }
-.page-ch .is-idea { --state: #a8cbf0; --state-ink: #0c2340; }
-.page-ch .is-prototype { --state: var(--ch-blue); --state-ink: #fff; }
-.page-ch .is-finished { --state: var(--apm-success-solid); --state-ink: #fff; }
 .page-ch .is-earned { --state: var(--adm-gold); --state-ink: #2b1d00; }
 .page-ch .is-late { --state: #f5a524; --state-ink: #2b1d00; }
 .page-ch .is-overdue { --state: var(--apm-danger-solid); --state-ink: #fff; }
 .page-ch .is-open { --state: transparent; --state-ink: var(--adm-ink); box-shadow: inset 0 0 0 1px currentColor; }
 .page-ch .is-zero { --state: transparent; --state-ink: var(--tblr-secondary); }
 .page-ch .page-header .page-title { font-size: 1.5rem; line-height: 1.25; }
-:is(.page-ch .page-meta, .ch-table, .ch-list th, .ch-facts, .ch-docs, .ch-people td, .ch-prizes, .ch-needs li) a { color: inherit; text-decoration: underline; text-decoration-color: rgb(from currentColor r g b / .35); text-underline-offset: .2em; }
-:is(.page-ch .page-meta, .ch-table, .ch-list th, .ch-facts, .ch-docs, .ch-people td, .ch-prizes, .ch-needs li) a:hover { text-decoration-color: currentColor; }
+:is(.page-ch .page-meta, .ch-table, .ch-list th, .ch-facts, .ch-docs, .ch-people td, .ch-prizes) a { color: inherit; text-decoration: underline; text-decoration-color: rgb(from currentColor r g b / .35); text-underline-offset: .2em; }
+:is(.page-ch .page-meta, .ch-table, .ch-list th, .ch-facts, .ch-docs, .ch-people td, .ch-prizes) a:hover { text-decoration-color: currentColor; }
 .ch [id] { scroll-margin-top: 1rem; }  /* a link to a part of the page shows its whole title bar */
 .ch-search { display: flex; gap: .5rem; margin: 0; }
 .ch-empty { margin: 0; font-size: .875rem; color: var(--tblr-secondary); }
@@ -23,23 +19,15 @@
 .ch-tag { display: inline-block; padding: .0625rem .4375rem; border-radius: 4px; background: var(--state); color: var(--state-ink); font-size: .75rem; font-weight: 600; white-space: nowrap; }
 .ch .adm-box > header b { font-weight: 600; font-variant-numeric: tabular-nums; }
 
-/* The lead: how far the projects have come, from left to right, then the projects for visitors. */
-.ch-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem; margin: 0; padding: 0; list-style: none; }
-.ch-stages > li { display: grid; }
-.ch-stage { display: flex; align-items: center; gap: .625rem; min-height: 3rem; padding: .375rem .875rem; border-radius: 8px; background: var(--state); color: var(--state-ink); }
-.ch-stage b { font: 700 1.5rem/1 var(--ch-font); font-variant-numeric: tabular-nums; }
-.ch-stage span { font-size: .9375rem; font-weight: 600; line-height: 1.2; }
-a.ch-stage:hover { color: var(--state-ink); text-decoration: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--adm-ink); }
-.ch-stage.is-zero { box-shadow: inset 0 0 0 1px var(--adm-line); }
+/* The lead: the projects for visitors. */
 .ch-show { padding: .5rem .875rem .375rem; border-radius: 8px; background: var(--adm-ink); color: #fff; }
 .ch-show header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .125rem 1rem; padding-bottom: .375rem; }
 .ch-show h2 { margin: 0; font: 600 1rem/1.3 var(--ch-font); color: var(--adm-gold); }
 .ch-show ul { margin: 0; padding: 0; list-style: none; }
-.ch-show li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 7rem 6rem; align-items: center; column-gap: .75rem; min-height: 2.125rem; padding-block: .25rem; border-top: 1px solid rgb(255 255 255 / .18); overflow-wrap: anywhere; }
+.ch-show li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 6rem; align-items: center; column-gap: .75rem; min-height: 2.125rem; padding-block: .25rem; border-top: 1px solid rgb(255 255 255 / .18); overflow-wrap: anywhere; }
 .ch-show li > a { justify-self: start; font-size: .875rem; font-weight: 600; color: #fff; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .4); text-underline-offset: .2em; }
 .ch-show li > a:hover { text-decoration-color: var(--adm-gold); }
 :is(.ch-show, .ch-latest) li > a::after { content: ""; position: absolute; inset: 0; }  /* the whole entry opens the project */
-.ch-show .ch-tag { justify-self: start; }
 
 /* A number on its colour, then its label: red for what needs attention, gold for achievements. */
 .ch-needs { display: flex; flex-wrap: wrap; align-items: center; }
@@ -90,7 +78,7 @@ a.ch-field:hover { color: var(--adm-ink); background: var(--adm-hover); text-dec
 .ch-field > :last-child { grid-column: 3; text-align: right; }
 .ch-field-list > .is-unset { color: var(--tblr-secondary); }
 
-/* Projects: a search with its filters, a tab for each stage, and a table whose rows open with the stage's colour. */
+/* Projects: a search with its filters, tabs, and a table. */
 .ch-find { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem; margin: 0; }
 .ch-find > input { flex: 1 1 10rem; width: auto; min-width: 0; }
 .ch-filters { order: 1; flex: 1 0 100%; }
@@ -111,22 +99,17 @@ a.ch-field:hover { color: var(--adm-ink); background: var(--adm-hover); text-dec
 .ch-list tbody tr { position: relative; height: 2.25rem; }
 .ch-list tbody tr:hover { background: var(--adm-hover); }
 .ch-list tbody td { overflow-wrap: anywhere; }
-.ch-list-stage { width: 8.5rem; background: var(--state); color: var(--state-ink); font-weight: 600; }
-.ch-list tr + tr > .ch-list-stage { box-shadow: inset 0 1px 0 rgb(255 255 255 / .55); }
 .ch-list th[scope="row"] { overflow-wrap: anywhere; }
 .ch-list th > a::after { content: ""; position: absolute; inset: 0; }  /* the whole row opens the project */
-.ch-list thead th:nth-child(3) { width: 6.5rem; }
-.ch-list td:nth-child(5), .ch-list-done { white-space: nowrap; }
+.ch-list thead th:nth-child(2) { width: 6.5rem; }
+.ch-list td:nth-child(4), .ch-list-done { white-space: nowrap; }
 .ch-list-won .ch-tag { margin-block: .0625rem; }
 .ch-pager { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; font-variant-numeric: tabular-nums; }
 
-/* One project: its stage as a band and its achievements. Then two columns, the pictures, the brief and the team beside
+/* One project: its achievements. Then two columns, the pictures, the brief and the team beside
    the details and the milestones with their documents; the reviews, the Project Hours and the discussion go across. */
 .ch-title { overflow-wrap: anywhere; }
 :is(.ch-list, .ch-team, .ch-marks) { overflow: auto hidden; }  /* the box hides what sticks out: with the text set larger, let it scroll */
-.ch-track { display: flex; flex-wrap: wrap; gap: 1px; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--adm-ink); border-radius: 8px; background: var(--adm-ink); list-style: none; }
-.ch-track li { flex: 1; display: grid; align-content: center; min-height: 2.25rem; padding: .25rem .875rem; background: #fff; font-size: .875rem; font-weight: 600; line-height: 1.2; color: var(--tblr-secondary); }
-.ch-track :is(.is-now, .is-past) { background: var(--state); color: var(--state-ink); }
 .ch-prizes { margin: 0; padding: 0; border: 1px solid var(--adm-gold); border-radius: 8px; list-style: none; }
 .ch-prizes li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .125rem .75rem; padding: .4375rem .75rem; overflow-wrap: anywhere; }
 .ch-prizes li + li { border-top: 1px solid var(--adm-line); }
@@ -269,10 +252,7 @@ p.ch-version { margin: 0; padding: .3125rem .75rem .3125rem 1.625rem; }  /* in l
 @media (max-width: 767.98px) {
   .page-ch .page-header .page-title { font-size: 1.25rem; }
   .page-ch .page-meta a { display: inline-block; padding-block: .1875rem; }  /* tall enough for a finger, and never broken in two */
-  .ch-stage { flex-direction: column; align-items: flex-start; justify-content: center; gap: .1875rem; padding: .5rem .625rem; }
-  .ch-stage span { font-size: .8125rem; }
-  .ch-show li { grid-template-columns: auto minmax(0, 1fr); gap: .1875rem .5rem; padding-block: .4375rem; }
-  .ch-show li > a { grid-column: 1 / -1; }
+  .ch-show li { grid-template-columns: minmax(0, 1fr); row-gap: .1875rem; padding-block: .4375rem; }
   .ch-needs li + li { border-top: 1px solid var(--adm-line); }
   .ch-needs li + li .adm-n { box-shadow: inset 0 1px 0 rgb(255 255 255 / .55); }
   .ch-needs.is-bad .ch-principal { flex: 1; border-top: 1px solid var(--adm-line); }
@@ -296,13 +276,10 @@ p.ch-version { margin: 0; padding: .3125rem .75rem .3125rem 1.625rem; }  /* in l
   .ch-field { min-height: 2.5rem; }
   .ch-list tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .625rem; height: auto; padding: .5rem .75rem; }
   .ch-list tbody tr:first-child { border-top: 0; }
-  .ch-list th[scope="row"] { order: -1; flex: 1 0 100%; font-size: .875rem; }
+  .ch-list th[scope="row"] { flex: 1 0 100%; font-size: .875rem; }
   .ch-list th[scope="row"] > a { min-height: 0; }  /* the whole row is the target */
-  .ch-list .ch-list-stage { padding: .0625rem .4375rem; border-radius: 4px; box-shadow: none; }
-  .ch-list td { font-size: .75rem; }
-  .ch-list td:not(.ch-list-stage) { color: var(--tblr-secondary); }
+  .ch-list td { font-size: .75rem; color: var(--tblr-secondary); }
   .ch-list td:empty { display: none; }
-  .ch-track li { padding-inline: .625rem; font-size: .8125rem; }
   .ch-people, .ch-people :is(tbody, td, th) { display: block; padding: 0; }
   .ch-people thead, .ch-people td:empty { display: none; }
   .ch-people tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: .125rem .875rem; height: auto; padding: .4375rem .75rem; }
@@ -317,10 +294,8 @@ p.ch-version { margin: 0; padding: .3125rem .75rem .3125rem 1.625rem; }  /* in l
   :is(.ch-milestones, .ch-held) .ch-fold > summary { padding: .375rem 0; }
 }
 @media (forced-colors: active) {
-  .ch-stage, .ch-show, .ch-tag, .ch-count, .ch-bar, .ch-needs, :is(.ch-needs, .ch-won) .adm-n { border: 1px solid CanvasText; }
+  .ch-show, .ch-tag, .ch-count, .ch-bar, .ch-needs, :is(.ch-needs, .ch-won) .adm-n { border: 1px solid CanvasText; }
   .ch-bar > i { background: CanvasText; forced-color-adjust: none; }
-  .ch-list-stage { border-right: 1px solid CanvasText; }
   .ch-milestones > li::before { border-color: CanvasText; }
   .ch-milestones > .is-done::before { background: CanvasText; forced-color-adjust: none; }
-  .ch-track .is-now { border: 3px solid Highlight; }
 }

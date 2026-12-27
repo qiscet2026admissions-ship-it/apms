@@ -71,9 +71,9 @@ def test_no_link_of_the_principals_pages_leads_to_the_chairmans(client, full, pr
         f"{LIST}{full['project']['P1'].pk}/?order=title",
         f"{LIST}{full['project']['P2'].pk}/?order=title",
     }
-    found = links(show(client, principal, roles.PRINCIPAL, f"{LIST}?stage=prototype&order=title"))
+    found = links(show(client, principal, roles.PRINCIPAL, f"{LIST}?tab=earned&order=title"))
     assert not [url for url in found if url.startswith("/chairman/")]
-    assert f"{LIST}{a.pk}/?stage=prototype&order=title" in found
+    assert f"{LIST}{a.pk}/?tab=earned&order=title" in found
 
 
 def test_a_project_opened_from_its_section_leads_back_there_and_to_the_next_batch(client, college, principal):  # noqa: F811
@@ -131,10 +131,15 @@ def test_the_principal_saves_a_project_and_the_chairmans_page_has_no_such_button
     assert "/saved/" not in html and "Bookmark" not in html
 
 
-@pytest.mark.parametrize("path", TITLES)
-def test_every_title_in_the_reports_opens_its_project(client, college, principal, path):  # noqa: F811
-    found = links(show(client, principal, roles.PRINCIPAL, path))
+def test_every_title_in_project_titles_opens_its_project(client, college, principal):  # noqa: F811
+    found = links(show(client, principal, roles.PRINCIPAL, "/reports/titles/?year="))
     assert {f"{LIST}{p.pk}/": p.title or "Not set" for p in Project.objects.all()}.items() <= found.items()
+
+
+def test_every_title_in_the_reports_opens_its_project(client, college, principal):  # noqa: F811
+    found = links(show(client, principal, roles.PRINCIPAL, "/reports/project/"))
+    titles = {f"{LIST}{p.pk}/?list=reports": p.title or listed.UNTITLED for p in Project.objects.all()}
+    assert titles.items() <= found.items()
 
 
 @pytest.mark.parametrize("path", TITLES)

@@ -56,7 +56,7 @@ def test_the_list_has_every_project_in_three_orders_those_without_a_title_last(c
     ]
 
 
-def test_with_the_same_stage_more_milestones_come_first(college, semester):  # noqa: F811
+def test_with_the_same_trl_more_milestones_come_first(college, semester):  # noqa: F811
     Project.objects.filter(title__in=["Smart Irrigation", "Soil Sensor"]).update(current_trl=6)
     finish(college["project"]["P2"], at(9, 1), at(9, 2), at(9, 3))
     assert titles(semester)[1:3] == ["Soil Sensor", "Smart Irrigation"]
@@ -67,14 +67,14 @@ def test_the_list_shows_these_words_and_nothing_else(client, college, chairman):
     text = main(show(client, chairman, roles.CHAIRMAN, reverse("dashboard:chairman_projects")))
     assert text.split(" Search ")[1] == " ".join(
         [
-            "All 6 Ideas 3 Prototypes 2 Finished products 1 Achievements 3 Without a title 2",
-            "Stage Project Field Branch Year Milestones Achievements",
-            "Finished product Blood Bank Finder Web CSE, ECE, ME IV Year 3 of 3 Paper, UGC-CARE",
-            "Prototype Smart Irrigation IoT CSE IV Year 2 of 3 Patent published",
-            "Prototype Soil Sensor IoT ECE IV Year 1 of 3 Winner, National",
-            "Idea attendance Kiosk Other ECE II Year 0 of 3",
-            "Idea Untitled project Prime I · Batch 3 ME IV Year 0 of 3",
-            "Idea Untitled project Section II · Batch 2 CSE IV Year 0 of 3",
+            "All 6 Achievements 3",
+            "Project Field Branch Year Milestones Achievements",
+            "Blood Bank Finder Web CSE, ECE, ME IV Year 3 of 3 Paper, UGC-CARE",
+            "Smart Irrigation IoT CSE IV Year 2 of 3 Patent published",
+            "Soil Sensor IoT ECE IV Year 1 of 3 Winner, National",
+            "attendance Kiosk Other ECE II Year 0 of 3",
+            "Untitled project Prime I · Batch 3 ME IV Year 0 of 3",
+            "Untitled project Section II · Batch 2 CSE IV Year 0 of 3",
         ]
     )
 
@@ -85,42 +85,25 @@ def test_each_filter_keeps_its_projects_and_the_tabs_count_the_rest(college, sem
         return [c["title"] for c in ctx["rows"]], [tab["n"] for tab in ctx["tabs"]]
 
     iot, untitled = college["project"]["A"].domain_id, UNTITLED[:1]
-    assert found() == (ADVANCED + UNTITLED, [6, 3, 2, 1, 3, 2])
+    assert found() == (ADVANCED + UNTITLED, [6, 3])
     # A Prime Batch is found under each branch its students are from
     assert found(branch=master["ece"].pk) == (
         ["Blood Bank Finder", "Soil Sensor", "attendance Kiosk"],
-        [3, 1, 1, 1, 2],
+        [3, 2],
     )
-    assert found(branch=master["me"].pk) == (["Blood Bank Finder", *untitled], [2, 1, 0, 1, 1, 1])
-    assert found(year=master["years"][2].pk) == (["attendance Kiosk"], [1, 1, 0, 0, 0])
-    assert found(field=iot) == (["Smart Irrigation", "Soil Sensor"], [2, 0, 2, 0, 2])
+    assert found(branch=master["me"].pk) == (["Blood Bank Finder", *untitled], [2, 1])
+    assert found(year=master["years"][2].pk) == (["attendance Kiosk"], [1, 0])
+    assert found(field=iot) == (["Smart Irrigation", "Soil Sensor"], [2, 2])
     # A tab changes the rows and leaves the numbers of all tabs alone
-    assert found(stage="idea") == (["attendance Kiosk", *UNTITLED], [6, 3, 2, 1, 3, 2])
-    assert found(stage="prototype") == (["Smart Irrigation", "Soil Sensor"], [6, 3, 2, 1, 3, 2])
-    assert found(stage="finished", branch=master["cse"].pk) == (["Blood Bank Finder"], [3, 1, 1, 1, 2, 1])
-    assert found(stage="earned", year=master["years"][4].pk) == (ADVANCED[:3], [5, 2, 2, 1, 3, 2])
+    assert found(tab="earned") == (ADVANCED[:3], [6, 3])
+    assert found(tab="earned", year=master["years"][4].pk) == (ADVANCED[:3], [5, 3])
 
 
-def test_projects_without_a_title_have_a_tab_and_a_page_too(client, college, chairman, semester):  # noqa: F811
-    url = reverse("dashboard:chairman_projects")
-    text = main(show(client, chairman, roles.CHAIRMAN, f"{url}?stage=untitled"))
-    assert text.split("Achievements ")[-1] == " ".join(
-        [
-            "Idea Untitled project Prime I · Batch 3 ME IV Year 0 of 3",
-            "Idea Untitled project Section II · Batch 2 CSE IV Year 0 of 3",
-        ]
-    )
+def test_a_project_without_a_title_has_a_page_too(client, college, chairman):  # noqa: F811
     b = reverse("dashboard:chairman_project", args=[college["project"]["B"].pk])
-    text = main(show(client, chairman, roles.CHAIRMAN, f"{b}?stage=untitled"))
+    text = main(show(client, chairman, roles.CHAIRMAN, b))
     assert text.startswith("‹ Projects Untitled project Computer Science · IV Year · Section II · Batch 2")
     assert text.endswith("Previous Untitled project Prime I · Batch 3")
-
-
-def test_the_tab_for_projects_without_a_title_goes_once_there_are_none(client, college, chairman):  # noqa: F811
-    url = reverse("dashboard:chairman_projects")
-    assert f'href="{url}?stage=untitled"' in show(client, chairman, roles.CHAIRMAN, url)
-    Project.objects.filter(title="").update(title="Another")
-    assert "stage=untitled" not in show(client, chairman, roles.CHAIRMAN, url)
 
 
 def test_an_earlier_semester_of_the_year_can_be_chosen(client, college, chairman, semester):  # noqa: F811
@@ -153,7 +136,7 @@ def test_a_search_finds_words_in_the_title_or_the_problem_and_never_a_person(col
 def test_made_up_choices_are_ignored(college, semester):  # noqa: F811
     huge = "9" * 30
     for value in ("abc", "-1", "0", huge, "<script>", "1; DROP", "\x00"):
-        params = dict.fromkeys(("semester", "branch", "year", "field", "stage", "order", "page"), value)
+        params = dict.fromkeys(("semester", "branch", "year", "field", "tab", "order", "page"), value)
         assert titles(semester, **params) == ADVANCED + UNTITLED, value
     assert titles(semester, q="\x00soil") == ["Smart Irrigation", "Soil Sensor"]
     assert titles(semester, q="soil " * 500) == ["Smart Irrigation", "Soil Sensor"]
@@ -170,7 +153,7 @@ def test_fifteen_projects_a_page_and_the_links_keep_the_choices(client, college,
     html = show(client, chairman, roles.CHAIRMAN, f"{url}?year={year}&q=soil&branch=abc")
     a = reverse("dashboard:chairman_project", args=[college["project"]["A"].pk])
     assert f'href="{a}?q=soil&amp;year={year}"' in html
-    assert f'href="{url}?q=soil&amp;year={year}&amp;stage=prototype"' in html
+    assert f'href="{url}?q=soil&amp;year={year}&amp;tab=earned"' in html
     assert "1–2 of 2" not in html  # one page needs no page numbers
 
 
@@ -190,7 +173,7 @@ def test_the_filters_offer_what_the_semesters_projects_have(college, semester, m
 def test_an_empty_list_says_so_and_leads_to_all_projects(client, college, chairman):  # noqa: F811
     url = reverse("dashboard:chairman_projects")
     html = show(client, chairman, roles.CHAIRMAN, f"{url}?q=zebra")
-    assert "No projects found" in main(html) and "Without a title" not in main(html)
+    assert "No projects found" in main(html)
     assert re.search(rf'href="{url}">All projects</a>', html)
 
 
@@ -198,7 +181,7 @@ def test_with_no_title_or_no_semester_the_list_still_opens(client, college, chai
     url = reverse("dashboard:chairman_projects")
     Project.objects.update(title="")
     text = main(show(client, chairman, roles.CHAIRMAN, url))
-    assert text.count("Untitled project") == 6 and "All 6" in text and "Without a title 6" in text
+    assert text.count("Untitled project") == 6 and "All 6" in text
     SemesterProject.objects.update(status=SemesterProject.Status.CONFIGURATION)
     assert main(show(client, chairman, roles.CHAIRMAN, url)) == "Projects No active semester"
 

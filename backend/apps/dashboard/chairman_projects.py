@@ -59,26 +59,6 @@ def _with_query(url, query):
 # ------------------------------------------------------------------ what the pages count
 
 
-@dataclass(frozen=True)
-class Stage:
-    key: str
-    name: str
-    plural: str
-    lowest: int  # TRL
-    highest: int
-
-
-STAGES = (
-    Stage("idea", "Idea", "Ideas", 1, 3),
-    Stage("prototype", "Prototype", "Prototypes", 4, 7),
-    Stage("finished", "Finished product", "Finished products", 8, 9),
-)
-
-
-def stage_of(trl):
-    return next(stage for stage in STAGES if trl <= stage.highest)
-
-
 def of_semester(semester):
     return Project.objects.filter(batch__offering__semester=semester)
 
@@ -165,13 +145,8 @@ def to_show(semester):
 # ------------------------------------------------------------------ the list
 
 
-EARNED, UNNAMED = "earned", "untitled"  # the last tabs; the others are stages
-TABS = [
-    ("", "All"),
-    *((stage.key, stage.plural) for stage in STAGES),
-    (EARNED, "Achievements"),
-    (UNNAMED, "Without a title"),
-]
+EARNED = "earned"
+TABS = [("", "All"), (EARNED, "Achievements")]
 ORDERS = {
     "": ("Most advanced", ("-current_trl", "-approved", Lower("title"), "pk")),
     "moved": ("Latest progress", (F("moved_at").desc(nulls_last=True), Lower("title"), "pk")),
@@ -209,18 +184,18 @@ class Choices:
             name: next((o for o in offered if str(o.pk) == params.get(name)), None)
             for name, offered in self.offered.items()
         }
-        stage, order = params.get("stage", ""), params.get("order", "")
+        tab, order = params.get("tab", ""), params.get("order", "")
         current = not self.semesters or semester == self.semesters[0]
         self.values = {
             "semester": "" if current else semester.pk,
             "q": " ".join(params.get("q", "").replace("\x00", "")[:SEARCHED].split()),
             **{name: picked.pk if picked else "" for name, picked in self.picked.items()},
-            "stage": stage if stage in dict(TABS) else "",
+            "tab": tab if tab in dict(TABS) else "",
             "order": order if order in ORDERS else "",
         }
 
     def matching(self):
-        """The semester's projects that fit the search, the branch, the Year and the field, whatever their stage."""
+        """The semester's projects that fit the search, the branch, the Year and the field, whatever the tab."""
         projects = of_semester(self.semester)
         for word in self.values["q"].split():
             fits = Q()
@@ -236,16 +211,13 @@ class Choices:
         return projects
 
     def in_tab(self, key):
-        if key == UNNAMED:
-            return Q(title="")
         if key == EARNED:
             return Q(pk__in=earned(self.semester.academic_year).exclude(project=None).order_by().values("project"))
-        stage = next((s for s in STAGES if s.key == key), None)
-        return Q(current_trl__range=(stage.lowest, stage.highest)) if stage else Q()
+        return Q()
 
     def projects(self):
         """The projects of the list, in its order."""
-        return in_order(self.matching().filter(self.in_tab(self.values["stage"])), self.values["order"])
+        return in_order(self.matching().filter(self.in_tab(self.values["tab"])), self.values["order"])
 
     def query(self, **changes):
         return urlencode({key: value for key, value in (self.values | changes).items() if value})
@@ -272,24 +244,22 @@ def projects_page(semester, params, pages=CHAIRMANS):
         "semester": semester,
         "chosen": choices.values,
         "filtered": bool(choices.query(order="", semester="")),
-        "all_url": choices.url(**dict.fromkeys(("q", "branch", "year", "field", "stage", "order"), "")),
+        "all_url": choices.url(**dict.fromkeys(("q", "branch", "year", "field", "tab", "order"), "")),
         "selects": _selects(choices),
         "tabs": [
             {
                 "name": name,
                 "n": counts[f"n_{key}"],
-                "url": choices.url(stage=key),
-                "current": key == choices.values["stage"],
+                "url": choices.url(tab=key),
+                "current": key == choices.values["tab"],
             }
             for key, name in TABS
-            if key != UNNAMED or counts[f"n_{key}"] or key == choices.values["stage"]
         ],
         "rows": [
             {
                 "title": p.title or UNTITLED,
                 "batch": "" if p.title else place_of(p.batch),
                 "url": pages.project_url(p.pk, choices.query()),
-                "stage": stage_of(p.current_trl),
                 "field": p.domain.name if p.domain else "",
                 "branches": codes(choices.branches.get(p.batch_id, [])),
                 "year": str(p.batch.offering.year),

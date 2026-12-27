@@ -56,13 +56,13 @@ AREAS = {
     },
     roles.PRINCIPAL: {
         "Home": ["Dashboard"],
-        "Projects": ["Projects", "Project Reports", "Project Titles", "Rankings"],
+        "Projects": ["Projects", "Reports", "Project Titles", "Rankings"],
         "Saved": ["Saved Projects"],
         "Notices": ["Announcements"],
         "Search": ["Search"],
         "Help": ["Help", "Feedback"],
     },
-    roles.CHAIRMAN: {"Home": ["Student projects"], "Projects": ["Projects"]},
+    roles.CHAIRMAN: {"Home": ["Student projects"], "Projects": ["Projects"], "Reports": ["Reports"]},
     roles.MENTOR: {
         "Home": ["Dashboard"],
         "Batches": [

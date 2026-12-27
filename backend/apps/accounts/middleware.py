@@ -34,6 +34,7 @@ class ChairmanPagesMiddleware:
             "dashboard:chairman",
             "dashboard:chairman_projects",
             "dashboard:chairman_project",
+            "reports:project_reports",
             "files:download",
             "files:preview",
             "files:preview_content",

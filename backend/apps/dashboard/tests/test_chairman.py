@@ -52,7 +52,6 @@ def test_mentors_are_not_counted_until_there_are_any(college, chairman):  # noqa
 
 
 def test_what_students_are_making(found):
-    assert [(s["name"], s["n"]) for s in found["stages"]] == [("Ideas", 3), ("Prototypes", 2), ("Finished product", 1)]
     assert [(f["name"], f["n"], f["share"]) for f in found["fields"]] == [
         ("IoT", 2, 100),
         ("Web", 1, 50),
@@ -121,19 +120,19 @@ def test_marks_dates_that_have_passed_are_left_out(college, chairman):  # noqa: 
 
 def test_a_prime_batch_counts_in_each_branch_of_its_students(found):
     """The branch that moved most comes first; P1 is in all three rows, so they add up to 8."""
-    keys = ("code", "n", "titled", "built", "earned", "moved", "share")
+    keys = ("code", "n", "titled", "earned", "moved", "share")
     assert [tuple(row[key] for key in keys) for row in found["branches"]] == [
-        ("ME", 2, 1, 1, 2, 1, 50),
-        ("CSE", 3, 2, 2, 3, 1, 33),
-        ("ECE", 3, 3, 2, 3, 1, 33),
+        ("ME", 2, 1, 2, 1, 50),
+        ("CSE", 3, 2, 3, 1, 33),
+        ("ECE", 3, 3, 3, 1, 33),
     ]
 
 
 def test_year_by_year(found):
-    keys = ("name", "n", "titled", "built", "earned", "moved", "share")
+    keys = ("name", "n", "titled", "earned", "moved", "share")
     assert [tuple(row[key] for key in keys) for row in found["years"]] == [
-        ("II Year", 1, 1, 0, 0, 0, 0),
-        ("IV Year", 5, 3, 3, 5, 3, 60),
+        ("II Year", 1, 1, 0, 0, 0),
+        ("IV Year", 5, 3, 5, 3, 60),
     ]
 
 
@@ -142,16 +141,13 @@ def test_students_of_two_years_who_won_together_count_in_both(college, chairman)
     assert [(row["name"], row["earned"]) for row in page.context(now=NOW)["years"]] == [("II Year", 1), ("IV Year", 5)]
 
 
-def test_needs_the_colleges_attention(client, college, chairman, principal):  # noqa: F811
+def test_needs_the_colleges_attention(college, chairman, principal):  # noqa: F811
     User.objects.filter(login_id__in=["22CS001", "22CS002"]).update(last_login=at(9, 1))
-    untitled = f"{reverse('dashboard:chairman_projects')}?stage=untitled"
     assert page.context(now=NOW)["needs"] == [
-        (16, "Students never signed in", ""),
-        (2, "Projects without a title", untitled),
-        (1, "Branch without an HoD", ""),
+        (16, "Students never signed in"),
+        (2, "Projects without a title"),
+        (1, "Branch without an HoD"),
     ]
-    assert f'<a href="{untitled}">Projects without a title</a>' in show(client, chairman, roles.CHAIRMAN)
-    assert client.get(untitled).content.decode().count('<td class="ch-list-stage">') == 2
     User.objects.update(last_login=at(9, 1))
     Project.objects.update(title="A title")
     assert [n for n, *_ in page.context(now=NOW)["needs"]] == [1]  # lines that are zero go
@@ -176,7 +172,7 @@ def test_only_branches_with_projects_count_as_without_an_hod(college, chairman):
     Branch.objects.create(department=college["master"]["me_dept"], code="QCE", name="Quantum Computing")
     found = page.context(now=NOW)
     assert "3 branches" in found["counts"]
-    assert (1, "Branch without an HoD", "") in found["needs"]
+    assert (1, "Branch without an HoD") in found["needs"]
 
 
 # ------------------------------------------------------------------ projects for visitors
@@ -204,10 +200,10 @@ def chosen(college, chairman):  # noqa: F811
 
 def test_projects_to_show_are_the_ones_the_head_shared_by_name(chosen, college):  # noqa: F811
     shown = page.context(now=NOW)["show"]
-    assert [(p["title"], p["stage"].name, p["branches"]) for p in shown] == [
-        ("Untitled project", "Idea", "CSE"),
-        ("Smart Irrigation", "Prototype", "CSE"),
-        ("Blood Bank Finder", "Finished product", "CSE, ECE, ME"),
+    assert [(p["title"], p["branches"]) for p in shown] == [
+        ("Untitled project", "CSE"),
+        ("Smart Irrigation", "CSE"),
+        ("Blood Bank Finder", "CSE, ECE, ME"),
     ]
     assert page.context(now=NOW)["chosen"]
 
@@ -215,15 +211,15 @@ def test_projects_to_show_are_the_ones_the_head_shared_by_name(chosen, college):
 def test_until_the_head_chooses_the_most_advanced_projects_stand_there(college, chairman, monkeypatch):  # noqa: F811
     def shown():
         ctx = page.context(now=NOW)
-        return ctx["chosen"], [(p["title"], p["stage"].name, p["branches"]) for p in ctx["show"]]
+        return ctx["chosen"], [(p["title"], p["branches"]) for p in ctx["show"]]
 
     assert shown() == (
         False,
         [
-            ("Blood Bank Finder", "Finished product", "CSE, ECE, ME"),
-            ("Smart Irrigation", "Prototype", "CSE"),
-            ("Soil Sensor", "Prototype", "ECE"),
-            ("attendance Kiosk", "Idea", "ECE"),
+            ("Blood Bank Finder", "CSE, ECE, ME"),
+            ("Smart Irrigation", "CSE"),
+            ("Soil Sensor", "ECE"),
+            ("attendance Kiosk", "ECE"),
         ],
     )
     monkeypatch.setattr(page, "ADVANCED", 2)
@@ -302,7 +298,6 @@ def test_the_first_page_leads_to_the_projects_it_counts(client, college, chairma
     iot = college["project"]["A"].domain_id
     for query in (
         "",
-        "?stage=prototype",
         f"?branch={master['cse'].pk}",
         f"?year={master['years'][2].pk}",
         f"?field={iot}",
@@ -317,19 +312,18 @@ def test_the_first_page_holds_names_labels_and_numbers_only(client, college, cha
     assert main(show(client, chairman, roles.CHAIRMAN)) == " ".join(
         [
             "Student projects 6 projects · 17 students · 3 branches · 4 Mentors Search",
-            "3 Ideas 2 Prototypes 1 Finished product",
             "Most advanced projects",
-            "Blood Bank Finder Finished product CSE, ECE, ME Smart Irrigation Prototype CSE",
-            "Soil Sensor Prototype ECE attendance Kiosk Idea ECE",
+            "Blood Bank Finder CSE, ECE, ME Smart Irrigation CSE",
+            "Soil Sensor ECE attendance Kiosk ECE",
             "18 Students never signed in 2 Projects without a title 1 Branch without an HoD",
             "Principal Dr. K. Prasad 9849000002",
             "Achievements this year 1 Patent 2 Research papers 2 Prizes 1 Industry-sponsored project",
             "Winner, National ECE Soil Sensor Smart India Paper, Scopus CSE, ECE Soil study",
             "Patent published CSE Smart Irrigation Drip valve",
             "Projects by branch and Year",
-            "Projects Titled Prototypes and products Achievements Progress in 30 days",
-            "Mechanical Engineering 2 1 1 2 1 of 2 Computer Science 3 2 2 3 1 of 3 Electronics 3 3 2 3 1 of 3",
-            "II Year 1 1 0 0 0 of 1 IV Year 5 3 3 5 3 of 5",
+            "Projects Titled Achievements Progress in 30 days",
+            "Mechanical Engineering 2 1 2 1 of 2 Computer Science 3 2 3 1 of 3 Electronics 3 3 3 1 of 3",
+            "II Year 1 1 0 0 of 1 IV Year 5 3 5 3 of 5",
             "Milestones completed 10 Aug Problem Selection 3 of 6 10 Sep System Design 2 of 6 Today",
             "5 Oct Review 1 marks deadline 30 Nov Final Project Submission 1 of 6",
             "Fields IoT 2 Web 1 Other 1 Not set 2",

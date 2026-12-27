@@ -12,6 +12,7 @@ from apps.audit.services import record as audit_record
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, require
 
+from . import leader_reports
 from .excel import workbook
 from .project_catalogue import grouped_reports
 from .project_services import PER_PAGE, build_report, resolve_context
@@ -102,6 +103,8 @@ def _profile_recovery(request) -> str:
 @login_required
 @require_GET
 def report_view(request, slug="profile"):
+    if roles.current_role(request) in roles.LEADERS:
+        return leader_reports.report_view(request, slug)
     try:
         ctx = resolve_context(request, slug)
     except ActionNotAllowed as exc:

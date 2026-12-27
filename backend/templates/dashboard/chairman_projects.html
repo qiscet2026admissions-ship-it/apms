@@ -15,17 +15,17 @@
       <summary class="filter-fold-bar"><span class="btn btn-sm">Filters <span class="badge bg-primary-lt ms-1" data-filter-count></span></span><span class="filter-chips" data-filter-chips></span></summary>
       <div class="ch-selects">{% for s in selects %}<select name="{{ s.name }}" class="form-select" aria-label="{{ s.label }}" data-auto-submit><option value="">{{ s.none }}</option>{% for value, words in s.options %}<option value="{{ value }}"{% if value == s.chosen %} selected{% endif %}>{{ words }}</option>{% endfor %}</select>{% endfor %}</div>
     </details>
-    {% if chosen.stage %}<input type="hidden" name="stage" value="{{ chosen.stage }}">{% endif %}
+    {% if chosen.tab %}<input type="hidden" name="tab" value="{{ chosen.tab }}">{% endif %}
     <button class="btn btn-primary">Search</button>
   </form>
-  <div class="ch-tabs"><nav aria-label="Stage">{% for t in tabs %}<a href="{{ t.url }}"{% if t.current %} aria-current="page"{% endif %}>{{ t.name }} <span>{{ t.n|thousands }}</span></a>{% endfor %}</nav></div>
+  <div class="ch-tabs"><nav aria-label="Show">{% for t in tabs %}<a href="{{ t.url }}"{% if t.current %} aria-current="page"{% endif %}>{{ t.name }} <span>{{ t.n|thousands }}</span></a>{% endfor %}</nav></div>
   {% if rows %}
   <div class="adm-box ch-list">
     <table class="adm-table" data-no-sno>
-      <thead><tr><th scope="col">Stage</th><th scope="col">Project</th><th scope="col">Field</th><th scope="col">Branch</th><th scope="col">Year</th><th scope="col">Milestones</th><th scope="col">Achievements</th></tr></thead>
+      <thead><tr><th scope="col">Project</th><th scope="col">Field</th><th scope="col">Branch</th><th scope="col">Year</th><th scope="col">Milestones</th><th scope="col">Achievements</th></tr></thead>
       <tbody>
         {% for p in rows %}
-        <tr class="is-{{ p.stage.key }}"><td class="ch-list-stage">{{ p.stage.name }}</td><th scope="row"><a href="{{ p.url }}">{{ p.title }}</a>{% if p.batch %} <small>{{ p.batch }}</small>{% endif %}</th><td>{{ p.field }}</td><td>{{ p.branches }}</td><td>{{ p.year }}</td><td class="ch-list-done" data-label="Milestones">{{ p.milestones }} of {{ all_milestones }}</td><td class="ch-list-won">{% for what in p.earned %}<b class="ch-tag is-earned">{{ what }}</b> {% endfor %}{% if p.more_earned %}+{{ p.more_earned }}{% endif %}</td></tr>
+        <tr><th scope="row"><a href="{{ p.url }}">{{ p.title }}</a>{% if p.batch %} <small>{{ p.batch }}</small>{% endif %}</th><td>{{ p.field }}</td><td>{{ p.branches }}</td><td>{{ p.year }}</td><td class="ch-list-done" data-label="Milestones">{{ p.milestones }} of {{ all_milestones }}</td><td class="ch-list-won">{% for what in p.earned %}<b class="ch-tag is-earned">{{ what }}</b> {% endfor %}{% if p.more_earned %}+{{ p.more_earned }}{% endif %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

@@ -20,7 +20,7 @@ Title: Choose the projects the Chairman shows visitors
 
 Open Saved Projects, then Shortlists, and make a shortlist. Choose Selected people and add the Chairman.
 
-The Chairman sees each project's title, stage and branch, and can open its page. Your remark about a project stands on that page, beside For visitors.
+The Chairman sees each project's title and branch, and can open its page. Your remark about a project stands on that page, beside For visitors.
 
 The latest project you add shows first. Until you choose some, the Chairman sees the six most advanced projects.
 
@@ -36,4 +36,4 @@ Open a branch to see what its Head of Department sees: Sections, Mentors, Batche
 
 You can look at everything and change nothing. Marks appear once they are released.
 
-Under Projects you find every project of the college, with a search and filters, then reports, titles and rankings. Choose a title to see the whole project on one page: brief, team, milestones with documents, reviews, Project Hours and discussion.
+Under Projects you find every project of the college, with a search and filters, then reports, titles and rankings. Reports shows every project in one table. Click a heading to sort. Choose a title to see the whole project on one page: brief, team, milestones with documents, reviews, Project Hours and discussion.

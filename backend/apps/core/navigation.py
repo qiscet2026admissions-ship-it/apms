@@ -186,7 +186,7 @@ NAV = {
         *_g(
             "Projects",
             _i("Projects", "folder", "projects:list"),
-            _i("Project Reports", "chart-bar", "reports:project_reports"),
+            _i("Reports", "chart-bar", "reports:project_reports"),
             _i("Project Titles", "list-details", "reports:titles"),
             _i("Rankings", "trophy", "rankings:index"),
         ),
@@ -202,6 +202,7 @@ NAV = {
     roles.CHAIRMAN: [
         *_g("Home", _i("Student projects", "home", "dashboard:home")),
         *_g("Projects", _i("Projects", "folders", "dashboard:chairman_projects")),
+        *_g("Reports", _i("Reports", "chart-bar", "reports:project_reports")),
     ],
     roles.MENTOR: [
         *_g("Home", _i("Dashboard", "home", "dashboard:home")),

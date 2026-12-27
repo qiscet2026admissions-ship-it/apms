@@ -344,9 +344,9 @@ def _branches(user):
     return accounts.active_hod_branches(user)
 
 
-def resolve_hod_scope(user, params=None, *, require_access=True) -> HodScope:
+def resolve_hod_scope(user, params=None, *, require_access=True, rule="hod.view") -> HodScope:
     """Resolve and validate the permitted academic year, semester and branch scope on the server."""
-    decision = permissions.decide(user, "hod.view")
+    decision = permissions.decide(user, rule)
     if not decision.allowed:
         if require_access or _has_explicit_filters(params):
             raise ActionNotAllowed(decision.reason)

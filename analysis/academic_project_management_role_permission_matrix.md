@@ -1104,14 +1104,15 @@ Audited actions: `shortlist.create`, `shortlist.share` and `shortlist.delete`, w
 
 # 51. Principal and Chairman
 
-Two logins with one holder each, given by Admin (BR-343 to BR-346). A role not named in a row keeps what it had.
+Two logins with one holder each, given by Admin (BR-343 to BR-347). A role not named in a row keeps what it had.
 
 | Action | Admin | Head of Projects | Principal | Chairman |
 |---|---|---|---|---|
 | Give or end either login, reset its password (`leader.manage`) | M | — | — | — |
 | First page by branch; any branch, Section, Mentor and search as its HoD sees them (`hod.view`) | — | — | V (every active branch) | — |
 | Every project, read-only: the list and one page each, submitted files, released marks (`project.view`, `progress.view`, `discussion.view`, `achievement.view`, `file.download`) | per existing rules | per existing rules | V (every Batch) | V (every Batch, on the Chairman's project page) |
-| Rankings, Project Titles, all 10 Project Reports (`ranking.view`, `report.project_titles`, `report.project_common`, `report.project_analytics`) | per existing rules | per existing rules | V | — |
+| Rankings, Project Titles (`ranking.view`, `report.project_titles`) | per existing rules | per existing rules | V | — |
+| Project Reports; for the Principal and the Chairman the one grid of BR-347 (`report.project_common`) | per existing rules | per existing rules | V | V |
 | Excel and print of any page (`hod.export`, `report.download`) | per existing rules | per existing rules | — | — |
 | Bookmark, follow, create and share shortlists | OWN | OWN | OWN | — |
 | Share a shortlist with the Chairman by name | — | OWN | — | — |

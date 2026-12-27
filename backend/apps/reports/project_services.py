@@ -430,21 +430,24 @@ def _branches_on(offerings, prime_by_offering, prime_branches):
 
 
 def resolve_context(request, slug: str) -> ReportContext:
-    user = request.user
+    return context_for(request.user, roles.current_role(request), slug, request.GET)
+
+
+def context_for(user, role, slug: str, params) -> ReportContext:
     permissions.require(user, "report.project_common")
-    role = roles.current_role(request)
     report = get_report_for_role(role, slug)
     if report.analytics_only:
         permissions.require(user, "report.project_analytics")
 
-    params = request.GET
     hod = None
     permitted_branch_ids = None
     permitted_student_ids = None
 
     is_viewer = role in roles.VIEWERS
     if is_viewer:
-        hod = hod_scope.resolve_hod_scope(user, params, require_access=True)
+        # The Chairman has the reports without the HoD's pages, so not the rule for those.
+        rule = "report.project_common" if role == roles.CHAIRMAN else "hod.view"
+        hod = hod_scope.resolve_hod_scope(user, params, require_access=True, rule=rule)
         # Validate explicit academic year if passed
         raw_ay = str(params.get("ay", "")).strip()
         if raw_ay:
@@ -738,9 +741,9 @@ def resolve_context(request, slug: str) -> ReportContext:
         scope_label = "Projects assigned to you"
     elif role == roles.HOD:
         scope_label = f"HoD · {', '.join(b.code for b in hod.selected_branches)}"
-    elif role == roles.PRINCIPAL:
+    elif role in roles.LEADERS:
         picked = "" if hod.all_branches_selected else ", ".join(b.code for b in hod.selected_branches)
-        scope_label = f"Principal · {picked or 'All branches'}"
+        scope_label = f"{roles.LABELS[role]} · {picked or 'All branches'}"
     elif role == roles.HEAD:
         scope_label = "Head of Projects · All institution projects"
     else:

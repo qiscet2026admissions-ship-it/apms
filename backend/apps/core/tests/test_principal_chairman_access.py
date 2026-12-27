@@ -56,6 +56,7 @@ RULES = {
         "file.download",
         "progress.view",
         "project.view",
+        "report.project_common",
     },
 }
 OWN_PAGES = {"healthz", "accounts:login", "accounts:logout", "accounts:password_change", "accounts:profile"}
@@ -64,6 +65,7 @@ CHAIRMANS_PAGES = {
     "dashboard:chairman",
     "dashboard:chairman_projects",
     "dashboard:chairman_project",
+    "reports:project_reports",
 }
 # The documents on a project's page, in the viewer or as a download. File 1 belongs to a project with a title.
 CHAIRMANS_FILES = {"files:download", "files:preview", "files:preview_content", "files:view"}
@@ -270,7 +272,7 @@ def test_every_link_the_principal_sees_opens(released):
     assert not {path: status for path, status in answers.items() if status not in (200, 302)}
     names = {resolve(path.partition("?")[0]).view_name for path in answers}
     assert {"projects:list", "projects:detail", "rankings:index", "reports:titles"} <= names
-    assert not names & (CHAIRMANS_PAGES - {"dashboard:home"})
+    assert not {name for name in names if name.startswith("dashboard:chairman")}
 
 
 def test_the_chairmans_top_bar_has_only_the_account(college):

@@ -104,7 +104,7 @@ REPORTS = (
 
 REPORTS_BY_SLUG = {r.slug: r for r in REPORTS}
 ANALYTICS_ROLES = frozenset({roles.ADMIN, roles.HEAD, roles.HOD, roles.PRINCIPAL})
-COMMON_ROLES = ANALYTICS_ROLES | {roles.MENTOR, roles.REVIEWER}
+COMMON_ROLES = ANALYTICS_ROLES | {roles.MENTOR, roles.REVIEWER, roles.CHAIRMAN}
 
 
 def available_reports(role: str | None) -> tuple[ReportDef, ...]:

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}Reports{% endblock %}
+{% block page_class %} page-adm page-ch{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}<link rel="stylesheet" href="{% asset 'css/chairman.css' %}"><link rel="stylesheet" href="{% asset 'css/leader-reports.css' %}">{% endblock %}
+{% block content %}
+<div class="adm">
+{% if not semester %}
+  <p class="ch-empty">No active semester</p>
+{% else %}
+  <form method="get" class="rg-find" role="search">
+    <input type="search" name="q" value="{{ grid.q }}" class="form-control" placeholder="Project or Mentor" aria-label="Project or Mentor">
+    {% for s in grid.selects %}<select name="{{ s.name }}" class="form-select" aria-label="{{ s.label }}" data-auto-submit><option value="">{{ s.none }}</option>{% for value, words in s.options %}<option value="{{ value }}"{% if value == s.chosen %} selected{% endif %}>{{ words }}</option>{% endfor %}</select>{% endfor %}
+    {% if grid.sort %}<input type="hidden" name="sort" value="{{ grid.sort }}">{% endif %}
+    <button class="btn btn-primary">Search</button>
+  </form>
+  {% if rows %}
+  <div class="adm-box rg-box">
+    <div class="rg-scroll" role="region" aria-label="Projects" tabindex="0">
+      <table class="adm-table rg-table" data-no-sno>
+        <thead><tr>{% for h in grid.headings %}<th scope="col"{% if h.look %} class="{{ h.look }}"{% endif %}{% if h.sorted %} aria-sort="{{ h.sorted }}"{% endif %}><a href="{{ h.url }}">{{ h.name }}</a></th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr><th scope="row"><a href="{{ row.url }}">{{ row.name }}</a></th>{% for text, column in row.cells %}<td{% if column.look %} class="{{ column.look }}"{% endif %}>{{ text }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <nav class="ch-pager" aria-label="Pages"><span>{{ page.start_index|thousands }}–{{ page.end_index|thousands }} of {{ page.paginator.count|thousands }}</span><span class="btn-list">{% if previous_url %}<a class="btn" href="{{ previous_url }}">Previous</a>{% endif %}{% if next_url %}<a class="btn" href="{{ next_url }}">Next</a>{% endif %}</span></nav>
+  {% else %}
+  <p class="ch-empty">No projects found{% if grid.q or grid.chosen %} <a href="{{ all_url }}">Clear filters</a>{% endif %}</p>
+  {% endif %}
+{% endif %}
+</div>
+{% endblock %}

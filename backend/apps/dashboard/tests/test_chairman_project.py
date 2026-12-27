@@ -160,7 +160,6 @@ def test_the_page_has_everything_apms_holds_of_the_project(client, full, chairma
     assert text_of(client, chairman, full["project"]["A"]) == " ".join(
         [
             "‹ Projects Smart Irrigation Computer Science · IV Year · Section II · Batch 1",
-            "Idea Prototype Finished product",
             "Participant, State Expo 14 Sep 2026",
             "Patent published Drip valve 202641001234, India 1 Sep 2026 Proof of Drip valve",
             "Field photo",
@@ -231,7 +230,6 @@ def test_a_project_with_nothing_yet_has_no_empty_boxes(client, college, chairman
         " ".join(
             [
                 "‹ Projects attendance Kiosk Electronics · II Year · Section I · Batch 1",
-                "Idea Prototype Finished product",
                 "Team Student Roll number Phone",
                 f"{ravi.full_name} Leader 25EC001 {ravi.phone} {asha.full_name} 25EC002 {asha.phone}",
                 f"{mentor.full_name} Mentor EMP1088 {mentor.phone}",
@@ -584,9 +582,9 @@ def test_nothing_is_due_once_the_semester_is_closed(college, semester, chairman)
 
 def test_a_project_of_an_earlier_semester_names_it(client, college, chairman, semester):  # noqa: F811
     a, place = college["project"]["A"], "Computer Science · IV Year · Section II · Batch 1"
-    assert f"{place} Idea" in text_of(client, chairman, a)
+    assert f"{place} Participant" in text_of(client, chairman, a)
     SemesterProject.objects.filter(pk=semester.pk).update(status=SemesterProject.Status.COMPLETED)
-    assert f"{place} · Semester I Idea" in text_of(client, chairman, a)
+    assert f"{place} · Semester I Participant" in text_of(client, chairman, a)
 
 
 def test_a_finished_project_says_when_it_was_completed(client, college, chairman):  # noqa: F811
@@ -625,7 +623,7 @@ def test_previous_and_next_follow_the_list_it_was_opened_from(college, semester,
         f"{pages}?{ece}",
     )
     # Opened from a list it is not in: no neighbours, and the way back still works
-    assert way("Y2", stage="finished") == (None, None, f"{pages}?stage=finished")
+    assert way("Y2", tab="earned") == (None, None, f"{pages}?tab=earned")
 
 
 def test_from_the_heads_choice_previous_and_next_follow_that_list(college, chosen, semester, chairman):  # noqa: F811

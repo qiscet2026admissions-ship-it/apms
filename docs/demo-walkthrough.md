@@ -152,12 +152,11 @@ Sign in as **PRINCIPAL**. One login for the whole college: it reads every branch
 Sign in as **CHAIRMAN**. Home has plain facts for parents, companies and visitors. From there any project opens with
 everything APMS holds of it.
 
-1. **Home.** How many projects there are, as ideas, prototypes and finished products, then the projects for
-   visitors. Then what needs attention, this year's achievements (patents, papers, prizes), the branches and
+1. **Home.** How many projects there are, then the projects for visitors. Then what needs attention, this year's achievements (patents, papers, prizes), the branches and
    Years in one table, the milestones by date, and the fields.
    - *Projects for visitors* are the Head's choice: sign in as **EMP1021** and open *Saved Projects → Shortlists*
      to see where they are chosen.
-2. **Prototypes** (the block is a link). The list opens on that stage; search, or filter by branch, Year and field.
+2. **Projects.** Every project of the college; search, or filter by branch, Year and field.
 3. Open **Crop Disease Detection from Leaf Images**: the prize with its certificate, the pictures, the whole brief, the
    documents under each milestone, the marks of Review 1, every Project Hour with the Mentor's advice, the discussion,
    and the team. A document opens on the page. **Next** goes on through the same list.

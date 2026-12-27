@@ -2,6 +2,8 @@
 
 The user approved the pages and the plan on 2026-12-25 ("ok", then "implement"). Build in a separate copy, show it on the demo, release to live only on the user's word.
 
+On 2026-12-27 the user had the stages (idea, prototype, finished product) removed from every page of both roles: the boxes, the labels, the column, the tabs and the band described below are gone.
+
 On 2026-12-26 the user looked at the demo after each round and asked for changes:
 
 - "visual hierarchy is missing. colors for this roles not good. lot of ai slop"

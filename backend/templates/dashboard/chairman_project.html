@@ -9,7 +9,6 @@
 {% block extra_head %}{% include "dashboard/_viz_head.html" %}<link rel="stylesheet" href="{% asset 'css/chairman.css' %}">{% endblock %}
 {% block content %}
 <div class="adm ch">
-  <ol class="ch-track" aria-label="Stage">{% for s in stages %}<li class="{% if s.current %}is-now is-{{ s.stage.key }}{% elif s.done %}is-past is-{{ s.stage.key }}{% endif %}"{% if s.current %} aria-current="step"{% endif %}>{{ s.stage.name }}</li>{% endfor %}</ol>
   {% if achievements %}
   <ul class="ch-prizes" aria-label="Achievements">{% for row in achievements %}{% with a=row.achievement %}<li>
     {% if row.what %}<b class="ch-tag {% if row.verified %}is-earned{% else %}is-open{% endif %}">{{ row.what }}</b>{% endif %}
