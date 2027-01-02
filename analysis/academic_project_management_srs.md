@@ -435,6 +435,21 @@ The Head of Projects and assigned Reviewer may view these comments but cannot re
 
 ---
 
+## 18.1 Project Workspace
+
+Each project shall have a Workspace organized by section. Every task shall appear in one section. The Mentor shall choose a section when assigning a task in Project Hour. Tasks added inside a section shall use that section automatically. The Batch's Mentor may close or reopen a section. Closed sections shall remain editable and appear below active sections.
+
+Workspace and Project Hour shall show the same tasks, submissions and feedback. A Mentor-assigned task requires a note, link, file or existing Workspace item. Once all required submissions are in, the Mentor shall confirm the task for the Batch or request changes with feedback. Only the selected parts need resubmission. Students may finish their own tasks directly.
+
+Project Hour shall group work by task, show attendance and open questions, and prepare an editable report. Missing work remains pending when the Mentor saves and continues to the next Batch.
+
+The Workspace shall also have sections that the Batch updates throughout the semester, with a box for the answer to each guiding question. The boxes shall save by themselves, and several students shall be able to write at once without losing text. The Head of Projects shall define shared sections, the Mentor may add sections and guiding questions for their own Batches, and students may suggest a section. A history shall show who changed what and when.
+
+The Mentor shall be able to read and answer new work from all their Batches on one page and see which Batches have posted nothing since their last Project Hour. Individual tasks shall show each student's submission and identify missing work. The Mentor's evaluation sheet shall link to Workspace. Students may reuse Workspace files in Milestones and Reviews. See BR-348 to BR-362.
+
+
+---
+
 # 19. Project Discussion
 
 A separate project discussion facility shall be available to the Batch and Mentor.

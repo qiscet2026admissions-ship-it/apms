@@ -36,6 +36,11 @@ and the exceptional actions sit in the More menu. A visit opens the current mile
     {% include "projects/_milestone_status.html" %}
   </div>
   {% if selected.definition.description %}<p class="ms-desc">{{ selected.definition.description|linebreaksbr }}</p>{% endif %}
+  {% if linked_sections %}
+    <div class="small text-break mt-2">Workspace ·
+      {% for item in linked_sections %}<a href="?tab=workspace&amp;section={{ item.pk }}#workspace-section">{{ item.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+    </div>
+  {% endif %}
 
   {% if work.changed_notice %}
     <div class="ms-callout tone-wait mt-3" role="status"><i class="ti ti-refresh-alert" aria-hidden="true"></i>

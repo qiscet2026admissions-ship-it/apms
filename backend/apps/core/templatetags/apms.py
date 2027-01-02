@@ -3,7 +3,8 @@ from functools import cache
 from pathlib import Path
 
 from django import template
-from django.utils.html import format_html, format_html_join
+from django.utils.html import format_html, format_html_join, urlize
+from django.utils.safestring import mark_safe
 
 from apps.core.status import badge_colour
 
@@ -71,12 +72,24 @@ def action_label(code):
     return f"{area}: {action.replace('_', ' ').replace('.', ' ')}" if action else area
 
 
+@register.filter(is_safe=True)
+def links(text):
+    """Typed text with its line breaks; web addresses in it open in a new tab."""
+    shown = urlize(text or "", nofollow=True, autoescape=True).replace("\n", "<br>")
+    return mark_safe(shown.replace(' rel="nofollow">', ' target="_blank" rel="noopener noreferrer nofollow">'))
+
+
 @register.filter
 def viewable(record):
     """True when the file can be shown in the browser (files.services.VIEWABLE)."""
     from apps.files.services import viewable as _viewable
 
     return _viewable(getattr(record, "mime_type", ""))
+
+
+@register.filter
+def is_picture(record):
+    return viewable(record) and record.mime_type.startswith("image/")
 
 
 @register.simple_tag

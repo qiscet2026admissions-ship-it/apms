@@ -1,0 +1,12 @@
+{% load apms %}
+{% for entry in entries %}
+<div class="task-work">
+  <div class="wk-entry-head"><strong>{{ entry.author.full_name }}</strong>
+    <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"d M, g:i A" }}</time>
+    {% if entry.kind == "NOTE" %}<span>Note</span>{% endif %}
+  </div>
+  {% if entry.text %}<div class="wk-text" data-long-text>{{ entry.text|links }}</div>{% endif %}
+  {% include "projects/_work_files.html" with files=entry.files.all links=None held=None %}
+  {% for reply in entry.replies.all %}<div class="wk-reply"><strong>{{ reply.author.full_name }}</strong> {{ reply.text|links }}</div>{% endfor %}
+</div>
+{% endfor %}

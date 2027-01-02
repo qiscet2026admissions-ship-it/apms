@@ -247,6 +247,11 @@ permissions.register(
     state=[project_open, _semester_running, _trl_not_blocked],
 )
 
+# Project Workspace: read by those who may read the Batch's discussion (BR-348).
+permissions.register("workspace.view", roles.ALL_ROLES, scope=[_may_view_discussion])
+permissions.register("workspace.guide", [roles.MENTOR], state=[_own_mentor, project_open, _semester_open])
+permissions.register("workspace.write", [roles.STUDENT], state=[_member, project_open, _semester_open])
+
 # Progress log and discussion (Permission Matrix §15–16, BR-106..BR-120).
 permissions.register("progress.view", roles.ALL_ROLES, scope=[_may_view_progress])
 permissions.register(

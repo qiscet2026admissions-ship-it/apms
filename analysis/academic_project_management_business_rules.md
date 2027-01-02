@@ -1428,7 +1428,7 @@ The Chairman opens three pages about the active academic year's projects, Report
 
 Of a project the Chairman sees what the Principal sees (BR-345), with or without a title, and changes nothing. The rules for everybody hold: marks only once released, a Batch's unsent draft for the Batch alone, evaluators' overall remarks not for the Principal and so not for the Chairman. The first page names nobody but the Principal, with the phone number. The Chairman receives no notifications or announcements.
 
-A project's page shows its branch, Year, Section and Batch; its achievements with their proofs; its pictures; the whole brief with its versions; the team with roll numbers, phone numbers, emails and Project Hours attended; its field, type, industry partner, technologies, keywords, TRL, Batch room, demo and repository links where these are known; every milestone and the final submission with dates, documents and the Mentor's reasons; every review with session, Reviewer, documents and released marks; every Project Hour with the Mentor's advice, attendance and comments; the last Milestone/TRL issue; and the discussion.
+A project's page shows its branch, Year, Section and Batch; its achievements with their proofs; its pictures; the whole brief with its versions; the team with roll numbers, phone numbers, emails and Project Hours attended; its field, type, industry partner, technologies, keywords, TRL, Batch room, demo and repository links where these are known; every milestone and the final submission with dates, documents and the Mentor's reasons; every review with session, Reviewer, documents and released marks; every Project Hour with the Mentor's advice, attendance and comments; the last Milestone/TRL issue; the Workspace with its to-dos, work, questions and earlier versions; and the discussion.
 
 How the figures are counted:
 
@@ -1441,3 +1441,60 @@ How the figures are counted:
 Both read one data grid with every project of a semester, for every active branch, in place of the 10 Project Reports the other roles have. It has no categories. Each project has its branch, Year, Section, Batch, Mentor, TRL and the day it last changed, milestones, verified achievements, Batch Rank and status. A title opens the project, which leads back to the grid.
 
 The grid can be sorted by any column, searched by title or Mentor, and filtered by semester, branch, Year and field. It is on screen only.
+
+### BR-348 — Project Workspace
+Each project has a Workspace with sections such as Architecture. Each task belongs to one section. The Head of Projects defines shared sections for the semester. The Mentor may add sections and questions for their own Batch and reuse a section from another of their Batches. A section may be linked to a milestone. The Workspace never changes a milestone's approval, an evaluation or a ranking.
+
+Only the Batch's Mentor can close or reopen a section for that Batch. Closed sections appear below active sections with a checkmark. They stay editable. Completing or adding a task leaves the section's status unchanged.
+
+A section has a box for the answer to each of its guiding questions, one for other notes, and files. Every member of the Batch may write, with text, files and links. What they write is visible at once to everyone who may read the Batch's discussion. Every change of a section is kept with its author and time (BR-359).
+
+### BR-349 — Questions to the Mentor
+A member may ask the Mentor, about a section or not. A question notifies the Mentor and stays in the Mentor's tasks until the Mentor replies to it, in the Workspace or in the Project Hour. Several questions can be open at once. The Mentor may also comment on work and on a section. A reply or a comment notifies the Batch. Work, finished to-dos and saved sections send no notification.
+
+### BR-350 — Shared Sections in a New Semester
+Copying the settings of a semester or an academic year may include its shared sections with their questions, never a Batch's own sections or content.
+
+### BR-351 — To-Dos
+Whoever adds a to-do chooses whether it is for the Batch or for each student. Any member may submit for the Batch. For an individual task, each current member submits their part and the list shows who is missing. A student joining after completion does not reopen the task.
+
+For a Mentor's task, students must submit a note, link, file or existing Workspace file or note. The submission keeps its own copy. Once all required parts are in, the task shows *Waiting for mentor*. Only the assigned Mentor can confirm the task. One decision covers the Batch. The Batch's own tasks can be finished without evidence or Mentor confirmation.
+
+### BR-352 — Undoing and Reopening
+A student may withdraw their own submission before confirmation or the next saved Project Hour, whichever comes first. The Mentor can choose *Needs changes* with feedback and, for an individual task, select the parts to revise. The same task reopens in both places. Earlier work and the other students' submissions stay available. The Mentor may also reopen a completed task.
+
+### BR-353 — Whose To-Do
+The Mentor's to-dos are the next actions of the Project Hours and those the Mentor adds in between. The Batch may add its own. Only the Mentor removes the Mentor's, and only the Batch removes the Batch's.
+
+### BR-354 — Correcting Work
+A student may correct or remove their own note or question until a Project Hour takes it up or the Mentor replies to it. From then on it is part of the record.
+
+### BR-355 — Read by the Mentor
+Everyone who reads the Workspace sees up to where the Mentor has read, and when. The Mentor marks the work as read or saves a Project Hour; an entry the Mentor replied to counts as read too. A new Mentor starts with the work since the last Project Hour.
+
+### BR-356 — Suggesting and Removing a Section
+A member may suggest a section. The Mentor is notified and adds it with one click or dismisses it; until then the student may take it back.
+
+The Head of Projects removes a shared section, the Mentor one of their own Batch. A Batch that wrote in it keeps it and may go on writing; for every other Batch it is gone. A removed question stays the same way for a Batch that answered it, and a reworded one keeps its answers. A section or question that is added again under the same name comes back with what was written in it.
+
+### BR-357 — Project Hour Filled from the Workspace
+Project Hour shows tasks awaiting review first, with each student's work under the task. Other updates appear by student. The Mentor can answer open questions and check attendance. The editable report lists completed tasks, notes and section changes under Work completed, open tasks with missing names or review status under Pending work, and unanswered questions under Issues/blockers. A quiet week does not repeat past accomplishments. Missing submissions do not prevent saving a meeting.
+
+The Mentor chooses a section for each new task. When the Mentor saves, the task appears in that section, review decisions take effect and existing open tasks carry forward without duplication. A saved entry shows the files and links that came with its work.
+
+### BR-358 — Correcting and Withdrawing a Filled Entry
+Correcting an entry changes the to-dos it gave. One that has work in it stays, for the Batch or for each student as it was. Withdrawing an entry leaves its work to the next Project Hour, opens the to-dos it closed and removes those it gave, unless they have work in them.
+
+### BR-359 — Writing in a Section at the Same Time
+The boxes of a section save by themselves, and members may write in different boxes at once. If two change the same box, the text saved first stays in it, the second is kept beside it, and any member chooses between the two. Until then everyone outside the Batch reads the first.
+
+What one member changes in a section without a break of ten minutes is one entry: what was added and removed in each box, and which files came and went. Once the Mentor has been shown an entry it no longer changes, and what follows is a new one. A file taken out of a section stays in the entry that brought it.
+
+### BR-360 — New Work
+A Mentor has one page with the new work of all their Batches, by Section, those with an open question first. New is what the Mentor has not read yet (BR-355), every question without an answer, and every suggested section. On that page the Mentor replies, marks a Batch's work as read, reopens a to-do and adds or dismisses a section. Below stand the Batches that have written nothing since their last Project Hour. Closed projects are not listed.
+
+### BR-361 — Student Contributions
+Each submission identifies the student who sent it. For individual tasks, the Mentor sees the submissions and missing names together under the task. The Mentor's evaluation sheet links to the Workspace once the Batch has posted work. These contributions do not change marks.
+
+### BR-362 — Workspace Files in Milestones and Reviews
+For a milestone or a review document, a student may choose a file from the Batch's Workspace instead of uploading one. The same checks apply, and the file is copied: changing or removing the entry it came from does not change what was handed in.

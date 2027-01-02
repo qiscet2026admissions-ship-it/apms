@@ -1,0 +1,34 @@
+<div class="hour-comments">
+  {% for c in log.comments.all %}
+    <div id="hour-comment-{{ c.pk }}">
+      <div class="d-flex flex-wrap align-items-center gap-2 small">
+        <strong>{{ c.author.full_name }}</strong>
+        <span class="text-secondary">{{ c.created_at|date:"d M, g:i A" }}{% if c.was_edited %} · edited{% endif %}</span>
+        {% if c.author_id == user.pk and may.comment and editing_comment != c.pk %}
+          <form method="post" class="d-flex gap-2 align-items-center ms-auto">{% csrf_token %}
+            <input type="hidden" name="comment" value="{{ c.pk }}">
+            <a href="?tab=progress&amp;edit_comment={{ c.pk }}#hour-comment-{{ c.pk }}">Edit</a>
+            <button class="btn btn-link btn-sm text-danger" name="action" value="delete_comment" onclick="return confirm('Delete this comment?')">Delete</button>
+          </form>
+        {% endif %}
+      </div>
+      {% if editing_comment == c.pk and c.author_id == user.pk and may.comment %}
+        <form method="post" class="hour-reply mt-1">{% csrf_token %}
+          <input type="hidden" name="comment" value="{{ c.pk }}">
+          <input class="form-control" name="text" value="{{ c.text }}" aria-label="Edit comment" required maxlength="4000">
+          <button class="btn btn-primary" name="action" value="edit_comment">Save</button>
+          <a href="{{ log.get_absolute_url }}" class="btn">Cancel</a>
+        </form>
+      {% else %}
+        <div>{{ c.text|linebreaksbr }}</div>
+      {% endif %}
+    </div>
+  {% endfor %}
+  {% if may.comment and not log.editing_comment %}
+    <form method="post" class="hour-reply">{% csrf_token %}
+      <input type="hidden" name="action" value="comment"><input type="hidden" name="log" value="{{ log.pk }}">
+      <input class="form-control" name="text" placeholder="Add a comment" aria-label="Comment on {{ log.created_at|date:'d M, g:i A' }}" required maxlength="4000">
+      <button class="btn">Post</button>
+    </form>
+  {% endif %}
+</div>

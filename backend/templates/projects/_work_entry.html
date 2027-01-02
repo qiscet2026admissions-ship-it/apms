@@ -1,0 +1,51 @@
+{% load apms dashviz %}
+<li class="wk-entry" id="entry-{{ entry.pk }}">
+  {% if not unnamed %}
+    {% if week.view == "tab" or week.view == "section" %}<span class="ws-avatar" aria-hidden="true">{{ entry.author.full_name|initials }}</span>{% endif %}
+  {% endif %}
+  <div class="wk-entry-head">
+    {% if not unnamed %}<strong>{{ entry.author.full_name }}</strong>{% endif %}
+    <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"d M, g:i A" }}</time>
+    {% if entry.edited_at %}<span>Edited</span>{% endif %}
+    {% if under_task and entry.kind == "NOTE" %}<span>Note</span>{% endif %}
+    {% if entry.kind == "ASK" %}
+      {% if entry.replies.all %}<span class="visually-hidden">Answered</span>
+      {% elif not week.guide %}<span>Question</span>{% endif %}
+    {% endif %}
+    {% if entry.section and not week.section %}<a href="{% url 'projects:detail' entry.project_id %}?tab=workspace&amp;section={{ entry.section_id }}#workspace-section">{{ entry.section.title }}</a>{% endif %}
+  </div>
+  {% include "projects/_work_body.html" %}
+  {% for reply in entry.replies.all %}
+  <div class="wk-reply"><div class="wk-entry-head"><strong>{{ reply.author.full_name }}</strong> <time datetime="{{ reply.created_at|date:'c' }}">{{ reply.created_at|date:"d M, g:i A" }}</time></div><div class="wk-text">{{ reply.text|links }}</div></div>
+  {% endfor %}
+  {% if entry.mine or week.guide %}
+  <div class="wk-acts">
+    {% if entry.mine %}
+    <details class="wk-more" data-keep="fix-{{ entry.pk }}"><summary>Edit</summary>{% include "projects/_work_box.html" with fix=entry box="" todo=None %}</details>
+    {% if entry.kind != "DONE" %}
+    <form method="post" action="{{ work_url }}" data-work-form>{% csrf_token %}
+      <input type="hidden" name="view" value="{{ week.view }}">{% if week.section %}<input type="hidden" name="on" value="{{ week.section.pk }}">{% endif %}<input type="hidden" name="entry" value="{{ entry.pk }}">
+      <button class="wk-act" name="action" value="remove" data-ask="Remove this entry?">Remove</button>
+    </form>
+    {% endif %}
+    {% endif %}
+    {% if week.guide %}
+    {% if entry.kind == "ASK" and not entry.replies.all %}{% include "projects/_work_reply.html" %}
+    {% else %}
+    <details class="wk-more wk-respond" data-keep="reply-{{ entry.pk }}">
+      <summary title="Reply to {{ entry.author.full_name }}"><i class="ti ti-message-reply" aria-hidden="true"></i><span class="visually-hidden">Reply to {{ entry.author.full_name }}</span></summary>
+      {% include "projects/_work_reply.html" %}
+    </details>
+    {% endif %}
+    {% if entry.kind == "DONE" and not entry.reopened_at and not entry.todo.removed_at %}
+    {% if entry.todo.finished_at or not entry.todo.by_mentor %}{% if entry.todo.each_student or week.view == "new" %}
+    <form method="post" action="{{ work_url }}" data-work-form>{% csrf_token %}
+      <input type="hidden" name="view" value="{{ week.view }}">{% if week.section %}<input type="hidden" name="on" value="{{ week.section.pk }}">{% endif %}<input type="hidden" name="todo" value="{{ entry.todo_id }}"><input type="hidden" name="entry" value="{{ entry.pk }}">
+      <button class="wk-act" name="action" value="reopen">Reopen<span class="visually-hidden">{% if entry.todo.each_student %} for {{ entry.author.full_name }}{% else %}: {{ entry.todo.text }}{% endif %}</span></button>
+    </form>
+    {% endif %}{% endif %}{% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if entry.read %}<div class="wk-seen">Read by {{ entry.read.mentor.full_name }}, {{ entry.read.read_at|date:"d M" }}</div>{% endif %}
+</li>

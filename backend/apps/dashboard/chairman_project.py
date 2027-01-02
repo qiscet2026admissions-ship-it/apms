@@ -10,9 +10,17 @@ from django.utils import timezone
 from apps.achievements.models import Achievement
 from apps.batches.models import Batch
 from apps.files.services import viewable
-from apps.projects import overview_documents, problem, problem_page, services
+from apps.projects import (
+    overview_documents,
+    problem,
+    problem_page,
+    services,
+    workspace,
+    workspace_sections,
+    workspace_todos,
+)
 from apps.projects.deliverable_models import MilestoneDecision
-from apps.projects.models import Project
+from apps.projects.models import Project, WorkspaceUpdate
 from apps.projects.problem_models import ProblemSubmission
 from apps.reports import leader_reports
 from apps.results import services as results
@@ -29,6 +37,7 @@ WAITING, RETURNED = overview_documents.WAITING[0], overview_documents.RETURNED[0
 # A notification names a tab of the other roles' project page: the part of this page that holds the same
 PART_OF_TAB = {
     "problem": "ch-brief",
+    "workspace": "ch-workspace",
     "trl": "ch-details",
     "milestones": "ch-milestones",
     "final": "ch-milestones",
@@ -70,6 +79,7 @@ def project_page(user, project, params, now=None, pages=listed.CHAIRMANS):
         "facts": _facts(user, project, now, pages),
         "milestones": _milestones(project, documents, now),
         "reviews": _reviews(project, documents, now),
+        "workspace": _workspace(project),
         "hours": _hours(project, now),
         "posts": _posts(project),
         **_around(user, project, params, pages),
@@ -399,6 +409,39 @@ def _share(line):
     """What the evaluators gave of what they could give, in percent."""
     given = [mark for mark in line["values"].values() if mark is not None]
     return viz.percent(sum(given), len(given) * line["criterion"].max_marks) if given else 0
+
+
+# ------------------------------------------------------------------ the Workspace
+
+
+def _workspace(project):
+    """The to-dos, the Batch's work with its questions and the Mentor's replies, and each section with what the Batch
+    has in it now and how it changed."""
+    todos, changed, work = workspace_todos.listed(project), {}, []
+    for entry in workspace.present(workspace.stream(project)):
+        if entry.kind == WorkspaceUpdate.Kind.SAVE:
+            changed.setdefault(entry.section_id, []).append(entry)
+        else:
+            work.append(entry)
+    if not (todos or changed or work):
+        return None
+    sections = [section for section in workspace.sections(project) if section.pk in changed]
+    boxes, files = workspace_sections.boxes(project, sections), workspace_sections.files(project, sections)
+    return {
+        "open": [todo for todo in todos if todo.is_open],
+        "finished": [todo for todo in reversed(todos) if not todo.is_open],
+        "latest": work[:OPEN],
+        "earlier": work[OPEN:],
+        "sections": [
+            {
+                "title": section.title,
+                "boxes": [box for box in boxes[section.pk] if box["text"]],
+                "files": files[section.pk],
+                "changes": changed[section.pk],
+            }
+            for section in sections
+        ],
+    }
 
 
 # ------------------------------------------------------------------ Project Hours and the discussion

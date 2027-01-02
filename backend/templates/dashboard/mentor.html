@@ -3,6 +3,7 @@
 {% block title %}Dashboard{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
 {% block page_actions %}
+  {% if new_work %}<a class="btn" href="{% url 'projects:new_work' %}">New work<span class="fw-normal ms-1">· {{ new_work }} Batch{{ new_work|pluralize:"es" }}</span></a>{% endif %}
   {% if hour_resume %}<a class="btn btn-primary dash-mentor-hour" href="{% url 'projects:hours' hour_resume.pk %}">Resume project hour</a>
   {% elif hour_open %}<a class="btn btn-primary dash-mentor-hour" href="{% url 'projects:hours_start' %}">Start project hour</a>{% endif %}
 {% endblock %}

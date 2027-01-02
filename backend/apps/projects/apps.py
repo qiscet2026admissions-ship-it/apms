@@ -18,6 +18,8 @@ class ProjectsConfig(AppConfig):
             deliverables,
             policies,  # noqa: F401  (registers permissions)
             services,
+            workspace,
+            workspace_sections,
         )
 
         post_save.connect(services.create_project_for_batch, sender=Batch, dispatch_uid="project-per-batch")
@@ -29,4 +31,6 @@ class ProjectsConfig(AppConfig):
         years.milestone_protection.append(deliverables.locked_definition_ids)
         access_rules["milestone-files"] = deliverables.may_open_deliverable
         access_rules["milestone-templates"] = deliverables.may_open_deliverable
+        access_rules["workspace-files"] = workspace.may_open
+        years.copy_handlers["workspace"] = ("Workspace sections", workspace_sections.copy)
         scheduler.register("Milestone deliverable reminders", deliverables.send_deliverable_reminders)

@@ -25,7 +25,13 @@ from .forms import (
 )
 from .models import AcademicYear, SemesterProject
 
-TABS = [("milestones", "Milestones"), ("submission", "Final Submission"), ("ranking", "Ranking"), ("trl", "TRL")]
+TABS = [
+    ("milestones", "Milestones"),
+    ("workspace", "Workspace"),
+    ("submission", "Final Submission"),
+    ("ranking", "Ranking"),
+    ("trl", "TRL"),
+]
 
 
 def _visible_years(user):
@@ -293,7 +299,14 @@ def semester_config(request, pk, tab):
     post = request.POST if request.method == "POST" else None
 
     try:
-        if tab == "milestones":
+        if tab == "workspace":
+            from apps.projects import workspace_page
+
+            result = workspace_page.setup(request, semester)
+            if hasattr(result, "status_code"):
+                return result
+            ctx.update(result)
+        elif tab == "milestones":
             ctx["may_edit"] = can(request.user, "semester.configure_milestones", semester)
             stored_clock = {
                 "milestone_clock_start": (

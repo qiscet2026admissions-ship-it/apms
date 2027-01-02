@@ -39,7 +39,12 @@ def test_entry_prefills_work_and_keeps_the_mentors_link_choices(client, review_w
     url = services.url(project, "progress")
     page = client.get(url)
     form = page.context["add_hour_form"]
-    assert form["values"] == {key: ENTRY[key] for key in ("work_completed", "pending_work")}
+    assert form["values"] == {
+        "work_completed": "None",
+        "pending_work": ENTRY["pending_work"],
+        "issues_blockers": "None",
+        "next_action": "",
+    }
     assert {
         option["suggestion"] for group in form["link_groups"] for option in group["options"] if option["suggestion"]
     } == {"Current Milestone", "Next scheduled Review", "Most recent completed Review"}

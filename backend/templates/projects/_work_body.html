@@ -1,0 +1,9 @@
+{% load apms %}
+{% if entry.todo and not under_task %}<div class="wk-entry-todo">{{ entry.todo.text|links }}{% if entry.reopened_at %} <small>Reopened {{ entry.reopened_at|date:"d M" }}</small>{% elif entry.kind == 'DONE' %}<small>{% if entry.todo.by_mentor and not entry.todo.finished_at %}Submitted{% else %}Finished{% endif %}</small>{% endif %}</div>{% endif %}
+{% for part in entry.parts %}
+{% if part.title %}<div class="wk-part">{{ part.title }}</div>{% endif %}
+<div class="{% if part.changes %}wk-changes{% else %}wk-text{% endif %}" data-long-text>{% if part.changes %}{{ part.changes }}{% else %}{{ part.text|links }}{% endif %}</div>
+{% endfor %}
+{% if entry.text %}<div class="wk-text" data-long-text>{{ entry.text|links }}</div>{% endif %}
+{% include "projects/_work_files.html" with files=entry.came links=None held=None %}
+{% for name in entry.gone %}<div class="wk-meta">File removed: {{ name }}</div>{% endfor %}

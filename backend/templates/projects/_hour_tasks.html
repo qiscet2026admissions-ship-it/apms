@@ -1,0 +1,32 @@
+<ul>
+  {% for todo in tasks %}
+  <li class="task-row" data-task="{{ todo.pk }}" data-line="{{ todo.line }}" data-done="{{ todo.done_line }}">
+    {% if hour.answers and todo.by_mentor %}
+    <details class="task-options task-actions"{% if todo.tick == "drop" %} open{% endif %}>
+      <summary aria-label="More options for {{ todo.text }}" title="More options"><i class="ti ti-dots" aria-hidden="true"></i></summary>
+      <label class="task-remove"><input type="checkbox" class="form-check-input" name="drop" value="{{ todo.pk }}"{% if todo.tick == "drop" %} checked{% endif %}>Remove task</label>
+    </details>
+    {% endif %}
+    {% include "projects/_task_summary.html" %}
+    {% include "projects/_task_evidence.html" with entries=todo.submissions %}
+    {% if todo.previous %}<details class="task-previous"><summary>Previous submissions ({{ todo.previous|length }})</summary>
+      {% include "projects/_task_evidence.html" with entries=todo.previous %}</details>{% endif %}
+    {% if hour.answers %}
+    {% if todo.waiting or not todo.by_mentor %}
+    <div class="task-actions">
+      <label class="task-choice is-confirm"><input type="checkbox" class="visually-hidden" name="finish" value="{{ todo.pk }}"{% if todo.tick == "finish" %} checked{% endif %}>
+        <i class="ti ti-check" aria-hidden="true"></i>Done<span class="visually-hidden"> {{ todo.text }}</span>
+      </label>
+      {% if todo.waiting %}
+      <input type="hidden" name="version-{{ todo.pk }}" value="{{ todo.version }}">
+      <label class="task-choice is-return"><input type="checkbox" class="visually-hidden" name="return" value="{{ todo.pk }}"{% if todo.tick == "return" %} checked{% endif %}>
+        Needs changes<span class="visually-hidden"> {{ todo.text }}</span>
+      </label>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if todo.waiting %}{% include "projects/_task_correction.html" %}{% endif %}
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>

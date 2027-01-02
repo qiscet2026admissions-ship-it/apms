@@ -1,0 +1,13 @@
+{% load apms %}
+{% for other in box.beside %}
+<div class="ms-callout tone-wait" role="group" aria-label="Second text: {{ box.title }}">
+  <div class="min-w-0 flex-fill">
+    <span class="ms-callout-from">{{ other.author.full_name }}, {{ other.at|date:"d M, g:i A" }}</span>
+    <div class="wk-text" data-long-text>{% if other.text %}{{ other.text|links }}{% else %}Empty{% endif %}</div>
+    <div class="wk-box-foot">
+      <button class="btn btn-sm" name="choose" value="{{ other.use }}">Use this text</button>
+      <button class="btn btn-sm" name="choose" value="{{ other.keep }}">Keep the text above</button>
+    </div>
+  </div>
+</div>
+{% endfor %}

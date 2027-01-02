@@ -67,6 +67,7 @@ AREAS = {
         "Home": ["Dashboard"],
         "Batches": [
             "My Batches",
+            "New work",
             "Form Batches",
             "Pending approvals",
             "Deliverables",

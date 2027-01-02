@@ -297,6 +297,31 @@ Head and Reviewer have read-only access to progress comments.
 
 Discussion becomes read-only after completion.
 
+## Project Workspace (BR-348 to BR-362)
+
+| Action | Admin | Head | Mentor | Reviewer | Student |
+|---|---|---|---|---|---|
+| View the Workspace | RO | RO | ✓ Own | — | ✓ Own Batch |
+| Close or reopen a section for one Batch | — | — | ✓ Own | — | — |
+| New Work of All Own Batches | — | — | ✓ Own | — | — |
+| Define and Remove Shared Sections | ✓ | ✓ | — | — | — |
+| Add, Change and Remove One Batch's Sections and Questions | — | — | ✓ Own | — | — |
+| Suggest a Section, Take Back One's Own Suggestion | — | — | — | — | ✓ Own Batch |
+| Add or Dismiss a Suggested Section | — | — | ✓ Own | — | — |
+| Write in a Section, Choose Between Two Texts | — | — | — | — | ✓ Own Batch |
+| Add Work, Ask the Mentor | — | — | — | — | ✓ Own Batch |
+| Correct or Remove an Entry | — | — | — | — | ✓ Own, until the Project Hour or a reply |
+| Reply, Mark as Read | — | — | ✓ Own | — | — |
+| Add a task to a section | — | — | ✓ Own | — | ✓ Own Batch |
+| Submit work, withdraw one's own unconfirmed submission before the next Project Hour | — | — | — | — | ✓ Own Batch |
+| Confirm a Mentor task or request changes | — | — | ✓ Own | — | — |
+| Finish a task created by the Batch | ✓ In Project Hour | — | ✓ Own in Project Hour | — | ✓ Own Batch |
+| Reopen a To-Do | — | — | ✓ Own | — | — |
+| Remove a To-Do | — | — | ✓ The Mentor's | — | ✓ The Batch's |
+| Hand In a Workspace File for a Milestone or Review | — | — | — | — | ✓ Own Batch |
+
+HoDs (their branches), the Principal and the Chairman read it.
+
 ---
 
 # 17. Review Configuration Permissions

@@ -1,7 +1,15 @@
 {% extends "base.html" %}
 {% load apms static %}
 {% block title %}Batch {{ project.batch.number }}{% endblock %}
-{% block pretitle %}{% if hod_back %}<a href="{{ hod_back.url }}">‹ {{ hod_back.label }}</a> · {% endif %}{% if project.semester.status != "ACTIVE" or project.semester.academic_year.status != "ACTIVE" %}<span class="d-none d-md-inline">{{ project.semester.academic_year.name }} · {{ project.semester.label }} · </span>{% endif %}{% if not hod_back %}{{ project.batch.offering }} · {% endif %}Batch {{ project.batch.number }}{% endblock %}
+{% block extra_head %}
+  {% if tab == "workspace" or hour_work or from_workspace or work.from_workspace %}<link rel="stylesheet" href="{% asset 'css/workspace.css' %}">{% endif %}
+  {% if tab == "workspace" %}<link rel="stylesheet" href="{% asset 'css/project-workspace.css' %}">{% endif %}
+{% endblock %}
+{% block pretitle %}
+  {% if hod_back %}<a href="{{ hod_back.url }}">‹ {{ hod_back.label }}</a> · {% endif %}
+  {% if project.semester.status != "ACTIVE" or project.semester.academic_year.status != "ACTIVE" %}<span class="d-none d-md-inline">{{ project.semester.academic_year.name }} · {{ project.semester.label }} · </span>{% endif %}
+  {% if not hod_back %}{{ project.batch.offering }}{% endif %}{% if hod_back or tab != "workspace" or not batch_choices %}{% if not hod_back %} · {% endif %}Batch {{ project.batch.number }}{% endif %}
+{% endblock %}
 {% block page_title %}{{ project.title|default:"Untitled project" }}{% endblock %}
 {% comment %}The header already shows the current year · semester: the pretitle repeats it only for another semester.
 The status badge shows only when the project is not Active.{% endcomment %}
@@ -139,7 +147,7 @@ The status badge shows only when the project is not Active.{% endcomment %}
   <a class="text-nowrap" href="?tab=overview">{{ members|length }} member{{ members|length|pluralize }}</a>
 </div>
 {% endif %}
-<div class="card">
+<div class="card{% if tab == 'workspace' %} ws-project{% endif %}">
   <div class="card-header">
     <ul class="nav nav-tabs card-header-tabs flex-nowrap tab-scroll" data-tab-scroll>
       {% for key, label in tabs %}<li class="nav-item"><a href="?tab={{ key }}" class="nav-link text-nowrap{% if key == tab %} active{% endif %}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}</a></li>{% endfor %}
@@ -152,6 +160,9 @@ The status badge shows only when the project is not Active.{% endcomment %}
 
   {% elif tab == "problem" %}
     {% include "projects/_problem.html" %}
+
+  {% elif tab == "workspace" %}
+    {% include "projects/_workspace.html" %}
 
   {% elif tab == "milestones" %}
     {% include "projects/_milestones.html" %}
@@ -195,7 +206,10 @@ The status badge shows only when the project is not Active.{% endcomment %}
 {% endblock %}
 {% block extra_js %}<script src="{% static 'js/tab-scroll.js' %}"></script>
 {% if tab == "overview" %}{% include "includes/file_viewer.html" %}<script src="{% asset 'js/long-text.js' %}"></script>{% endif %}
+{% if tab == "workspace" %}{% include "projects/_work_scripts.html" %}{% include "projects/_section_scripts.html" %}<script src="{% asset 'js/unsaved.js' %}"></script>{% endif %}
+{% if hour_work %}{% include "projects/_hour_scripts.html" %}{% endif %}
 {% if work.editable %}<script src="{% asset 'js/deliverables.js' %}"></script>{% endif %}
+{% if from_workspace or work.from_workspace %}<script src="{% asset 'js/from-workspace.js' %}"></script>{% endif %}
 {% if batch_choices %}<script src="{% static 'js/batch-jump.js' %}"></script>{% endif %}
 {% if move_destinations %}<script src="{% asset 'js/member-move.js' %}"></script>{% endif %}
 {% if tab == "problem" %}<script src="{% asset 'js/unsaved.js' %}"></script><script src="{% asset 'js/problem.js' %}"></script>{% if similar %}<script src="{% asset 'js/similar.js' %}"></script>{% endif %}{% endif %}

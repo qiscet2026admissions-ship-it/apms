@@ -1,16 +1,26 @@
+{% if form.hour %}
+<div class="wk hw">
+  {% include "projects/_hour_work.html" with hour=form.hour %}
+  {% include "projects/_hour_todos.html" with hour=form.hour %}
+</div>
+<details class="hw-report"{% if log or error or form.hour.bound or form.links_open %} open{% endif %}>
+  <summary>Meeting report</summary>
+{% endif %}
 <div class="row g-3">
   <div class="col-md-6"><label class="form-label required" for="wc{{ log.pk }}">Work completed</label>
     <textarea class="form-control" rows="3" name="work_completed" id="wc{{ log.pk }}" required>{{ form.values.work_completed }}</textarea></div>
   <div class="col-md-6"><label class="form-label required" for="pw{{ log.pk }}">Pending work</label>
     <textarea class="form-control" rows="3" name="pending_work" id="pw{{ log.pk }}" required>{{ form.values.pending_work }}</textarea></div>
   <div class="col-md-6"><label class="form-label" for="ib{{ log.pk }}">Issues / blockers</label>
-    <textarea class="form-control" rows="3" name="issues_blockers" id="ib{{ log.pk }}" aria-describedby="ib-hint{{ log.pk }}">{{ form.values.issues_blockers }}</textarea>
-    <div class="form-hint" id="ib-hint{{ log.pk }}">E.g. missing live test data. Leave empty if there are none.</div></div>
+    <textarea class="form-control" rows="3" name="issues_blockers" id="ib{{ log.pk }}"{% if not form.hour %} aria-describedby="ib-hint{{ log.pk }}"{% endif %}>{{ form.values.issues_blockers }}</textarea>
+    {% if not form.hour %}<div class="form-hint" id="ib-hint{{ log.pk }}">E.g. missing live test data. Leave empty if there are none.</div>{% endif %}</div>
+  {% if not form.hour %}
   <div class="col-md-6"><label class="form-label" for="na{{ log.pk }}">Next action</label>
     <textarea class="form-control" rows="3" name="next_action" id="na{{ log.pk }}" aria-describedby="na-hint{{ log.pk }}">{{ form.values.next_action }}</textarea>
     <div class="form-hint" id="na-hint{{ log.pk }}">E.g. run three tests before Review 2. Leave blank if everyone was absent.</div></div>
+  {% endif %}
 </div>
-{% include "projects/_hour_attendance.html" with roster=form.attendance %}
+{% if not form.hour %}{% include "projects/_hour_attendance.html" with roster=form.attendance %}{% endif %}
 <input type="hidden" name="progress_links" value="1">
 {% if form.link_groups %}
 <details class="disclosure mt-3"{% if form.links_open %} open{% endif %}>
@@ -34,6 +44,7 @@
   {% endfor %}
 </details>
 {% endif %}
+{% if form.hour %}</details>{% endif %}
 {% if log and not may.admin_progress %}
   <input type="hidden" name="notify_batch" value="0">
   <label class="form-check mt-3">

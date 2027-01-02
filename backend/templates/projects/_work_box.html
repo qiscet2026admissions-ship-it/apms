@@ -1,0 +1,35 @@
+{% comment %}One writing box: new work (box="new"), work for a to-do (its pk), or a correction (entry).{% endcomment %}
+<form method="post" action="{{ work_url }}" enctype="multipart/form-data" class="wk-box" data-work-form data-work-box="{% if fix %}entry-{{ fix.pk }}{% else %}{{ box }}{% endif %}">{% csrf_token %}
+  <input type="hidden" name="view" value="{{ week.view }}">
+  <input type="hidden" name="key" value="{{ week.key }}">
+  {% if week.section %}<input type="hidden" name="on" value="{{ week.section.pk }}">{% endif %}
+  {% if fix %}<input type="hidden" name="entry" value="{{ fix.pk }}">
+  {% elif todo %}<input type="hidden" name="todo" value="{{ todo.pk }}">
+  {% elif week.section %}<input type="hidden" name="section" value="{{ week.section.pk }}">{% endif %}
+  <label class="{% if todo or fix %}visually-hidden{% else %}form-label{% endif %}" for="wk-text-{{ fix.pk }}-{{ box }}">{% if todo.by_mentor %}Work for {{ todo.text }}{% else %}Work done{% endif %}</label>
+  <textarea class="form-control" id="wk-text-{{ fix.pk }}-{{ box }}" name="text" rows="2" maxlength="4000"{% if todo.by_mentor %} placeholder="Note or link"{% endif %}>{% if fix %}{{ fix.text }}{% else %}{{ draft.text }}{% endif %}</textarea>
+  {% if fix %}{% for file in fix.files.all %}
+  <label class="form-check mt-2 mb-0"><input class="form-check-input" type="checkbox" name="remove" value="{{ file.pk }}"><span class="form-check-label">Remove {{ file.original_file_name }}</span></label>
+  {% endfor %}{% endif %}
+  <ul class="wk-picked" data-picked hidden></ul>
+  <div class="wk-box-foot">
+    {% if todo.by_mentor and week.sources %}
+    <select name="source" aria-label="Choose a Workspace file or note" class="form-select task-source">
+      <option value="">Use existing work</option>
+      {% for key, text, name in week.sources %}<option value="{{ key }}"{% if draft.source == key %} selected{% endif %}>{{ text|truncatechars:66 }} · {{ name }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <label class="btn wk-files-btn"><i class="ti ti-paperclip" aria-hidden="true"></i><span>Files</span><input type="file" name="files" multiple></label>
+    {% if not fix and not todo and week.sections %}
+    <select class="form-select wk-section" name="section" aria-label="Section">
+      <option value="">No section</option>
+      {% for section in week.sections %}<option value="{{ section.pk }}"{% if draft.section == section.pk|stringformat:"s" %} selected{% endif %}>{{ section.title }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <span class="wk-state" data-work-state role="status"></span>
+    {% if fix %}<button class="btn btn-primary" name="action" value="correct">Save</button>
+    {% elif todo.by_mentor %}<button class="wk-act" name="action" value="note">Post note</button><button class="btn btn-primary" name="action" value="finish">Send to mentor</button>
+    {% elif todo %}<button class="btn" name="action" value="note">Add</button><button class="btn btn-primary" name="action" value="finish">Finish</button>
+    {% else %}<button class="btn" name="action" value="ask">Ask the Mentor</button><button class="btn btn-primary" name="action" value="note">Add</button>{% endif %}
+  </div>
+</form>

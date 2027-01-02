@@ -2,13 +2,32 @@
 {% load apms %}
 {% block title %}Dashboard{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
-{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}{% if week %}<link rel="stylesheet" href="{% asset 'css/workspace.css' %}">{% endif %}{% endblock %}
 {% block content %}
 {% if not member %}
 {% include "projects/_no_batch.html" with dashboard=True %}
 {% else %}
 <div class="row row-cards">
   <div class="col-lg-8">
+    {% if week %}
+    <section class="card mb-3" aria-labelledby="week-title">
+      <div class="card-header"><h2 class="card-title" id="week-title"><a href="{% url 'projects:detail' project.pk %}?tab=workspace">Workspace</a></h2>
+        <div class="card-actions wk-links"><a href="{% url 'projects:detail' project.pk %}?tab=progress">Project Hours</a></div></div>
+      <div class="card-body">
+        {% if not week.started and latest_log %}
+        <div class="wk-advice">
+          {% if latest_advice %}<h3>Mentor advice</h3>{% endif %}
+          {% include "projects/_latest_hour_advice.html" %}
+          <dl class="row mt-3 mb-0">
+            <dt class="col-sm-4">Work completed</dt><dd class="col-sm-8">{{ latest_log.work_completed|linebreaksbr }}</dd>
+            <dt class="col-sm-4">Pending work</dt><dd class="col-sm-8 mb-0">{{ latest_log.pending_work|linebreaksbr }}</dd>
+          </dl>
+        </div>
+        {% endif %}
+        {% include "projects/_this_week.html" %}
+      </div>
+    </section>
+    {% endif %}
     <div class="card card-primary mb-3">
       {# Phones: Open Project sits below the title; from sm it moves to the right of it. #}
       <div class="card-header flex-column flex-sm-row align-items-start align-items-sm-center">
@@ -75,7 +94,7 @@
       {% endif %}
     </div>
 
-    {% if latest_log %}
+    {% if latest_log and not week %}
     <div class="card mb-3">
       <div class="card-header"><h2 class="card-title">{% if latest_advice %}Mentor advice{% else %}Latest Project Hour{% endif %}</h2>
         <div class="card-actions"><a href="{% url 'projects:detail' project.pk %}?tab=progress">All Project Hours</a></div></div>
@@ -126,3 +145,4 @@
   </div>
 </div>
 {% endblock %}
+{% block extra_js %}{% if week %}{% include "projects/_work_scripts.html" %}{% endif %}{% endblock %}

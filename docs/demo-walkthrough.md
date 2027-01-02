@@ -83,11 +83,24 @@ Sign in as **EMP1088**. Kumar mentors Batches 1 and 3 here, and a Batch in IV CS
    - *Talking point:* the Mentor reads the actual file and approves in one place; the Batch is told at once.
 2. **My Batches → Batch 3 → Milestones.** M5 is *returned for changes*, with the note asking for the
    escalation rules and the Wi-Fi routing test. M2 shows two versions: it was sent back once and approved.
-3. **Batch 1 → Progress.** Nine weekly project hours with attendance, each linked to its milestone.
-   - *Talking point:* the entry itself is the record of the meeting; no separate register.
-4. **Evaluations.** Review 2 marks for Batch 3 are still to do (Batch 1 is already marked).
-5. **Questions.** Kumar answered Priya's question on citing partner data, and Priya accepted the answer.
-6. **Batch 1 → Problem.** *Similar project ideas* draws a ring: *2 of 5 other Batches have this idea*. Both are in
+3. **Dashboard → New work.** What every Batch wrote since Kumar last read it, on one page, questions first. Answer Ishaan's
+   question about Wi-Fi complaints (Batch 3) and press **Read**: the Batch folds to one line. Below, the Batches without
+   work since their last Project Hour.
+   - *Talking point:* a Mentor of 29 Batches reads and answers in one place, without opening 29 projects.
+4. **Start project hour**, IV CSE Section II. Check the work under each task and mark any absences.
+   Choose **Done** for a complete task or **Needs changes** and describe the fix. For an individual task,
+   select only the students who need to revise. Open **Meeting report** to check the prepared entry.
+   - Answer Priya and check that the question leaves Issues. Under **Next task**, choose **Architecture**
+     and enter “Show where the system removes names from resumes”. Select *Each student submits separately* and press **Save & next**.
+     Batch 3 opens. The new task appears in Batch 1's **Architecture** section.
+5. **Batch 1 → Workspace.** Open **Technology choices** to see the two submitted certificates and the missing names.
+   Open **Architecture** to see the new task, comment on the answers or add a question.
+   Choose **Close section** to move Architecture below the active sections. It stays editable.
+   **Reopen section** brings it back. Select **Add** beside Arjun's suggestion to create *User trials*.
+6. **Evaluations.** Review 2 marks for Batch 3 are still to do. Open **Workspace** beside the project's name
+   to check the Batch's work.
+7. **Questions.** Kumar answered Priya's question on citing partner data, and Priya accepted the answer.
+8. **Batch 1 → Problem.** *Similar project ideas* draws a ring: *2 of 5 other Batches have this idea*. Both are in
    IV CSE Section IV: Batch 1's approved definition (green dot) and Batch 2's revision, still with its Mentor
    (amber dot). On the first visit after a rebuild the panel says *Checking…* for about a minute while the ideas
    are read; it needs internet and the OpenRouter key in `backend\var\openrouter.key`.
@@ -167,15 +180,21 @@ everything APMS holds of it.
 
 **Priya N, Batch 1 Leader (22CS041)**
 
-1. **My Project.** A full profile: abstract, technologies, keywords, repository and demo links, industry partner.
-2. **Milestones.** Five approved on time, M6 sent early and waiting.
-3. **Achievements.** The TechFest hackathon (runner-up) is verified by the Mentor.
-4. **Questions.** The question about citing the partner's data, with the accepted answer.
+1. **My Project → Workspace → Partner feedback.** Under *Compare the matcher's top five*, select **Add work**.
+   Add a note, link or file, or choose **Use existing work**. Press **Send to mentor**.
+   The task shows **Waiting for mentor** until Kumar reviews it in Project Hour or Workspace.
+   - Each question has its own box that saves automatically. Bhavana and Aditi answered the second question
+     at the same time. Both answers are available for the Batch to choose from.
+2. **My Project.** A full profile: abstract, technologies, keywords, repository and demo links, industry partner.
+3. **Milestones.** Five approved on time, M6 sent early and waiting.
+4. **Achievements.** The TechFest hackathon (runner-up) is verified by the Mentor.
+5. **Questions.** The question about citing the partner's data, with the accepted answer.
 
 **Batch 3 Leader (22CS109)**
 
 1. **Dashboard / notifications.** M5 needs changes, and a reminder from the Mentor.
 2. **My Project → Milestones → M5.** The Mentor's note, and the draft reopened so the Batch can fix and resend.
+   **From Workspace** beside *Replace* offers the PDFs the Batch already has there.
 3. **Questions.** A Batch 3 student's question on screenshots is still unanswered: a cue for the Mentor.
 
 **New Student (22CS099)** must change the default password at first sign-in: show it if the audience asks

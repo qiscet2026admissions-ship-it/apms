@@ -16,6 +16,7 @@ from apps.academics.models import branch_choices, offering_sort_key, section_cho
 from apps.batches.models import Batch, SectionOffering
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can, decide, require
+from apps.projects import workspace, workspace_files
 from apps.reviews.models import Review, ReviewDocument, ReviewSession
 from apps.reviews.policies import coordinator_year_ids
 from apps.reviews.scheduling import reviewer_for
@@ -47,6 +48,7 @@ def project_reviews_tab(request, project):
         review = get_object_or_404(Review, pk=request.POST.get("review"), semester=batch.offering.semester)
         document = get_object_or_404(ReviewDocument, pk=request.POST.get("document"), review=review)
         try:
+            workspace_files.take(request, project)
             if request.POST.get("source"):
                 from apps.projects.deliverable_models import DeliverableSubmissionItem
                 from apps.projects.deliverables import use_in_review
@@ -98,6 +100,7 @@ def project_reviews_tab(request, project):
         "may_upload": may_upload,
         "has_review_documents": any(item["docs"] for item in reviews),
         "reusable": reusable,
+        "from_workspace": workspace_files.of(project) if may_upload else [],
     }
 
 
@@ -483,6 +486,7 @@ def evaluation_form(request, review_id, batch_id, kind):
             and not review.challenges.filter(project=project).exists(),
         }
     files = services.submissions_for(review, batch)  # the Files card and the missing-documents warning
+    show_workspace = kind == "MENTOR" and project is not None and can(request.user, "workspace.view", project)
     register = None
     hour_attendance = None
     if project is not None and can(request.user, "progress.view", project):
@@ -504,6 +508,7 @@ def evaluation_form(request, review_id, batch_id, kind):
             "progress": progress,
             "register": register,
             "hour_attendance": hour_attendance,
+            "show_workspace": show_workspace and workspace.stream(project).exists(),
             "earlier": services.earlier_remarks(review, batch, kind),
             "review": review,
             "batch": batch,

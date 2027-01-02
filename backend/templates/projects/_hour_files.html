@@ -1,0 +1,3 @@
+<div><dt>Files and links</dt>
+  {% for row in log.handed_in %}<dd class="wk">{{ row.name }}{% include "projects/_work_files.html" with files=row.files links=row.links %}</dd>{% endfor %}
+</div>

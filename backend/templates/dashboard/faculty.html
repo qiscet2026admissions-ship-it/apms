@@ -42,6 +42,7 @@
             {% if c.project %}<a href="{% url 'projects:detail' c.project.pk %}" aria-label="Batch {{ c.batch.number }}">{{ c.batch.number }}</a>{% else %}{{ c.batch.number }}{% endif %}
             <div class="small text-secondary">{{ c.batch.size }} student{{ c.batch.size|pluralize }}</div>
             {% if c.project.title %}<div class="d-md-none small">{{ c.project.title }}</div>{% endif %}
+            {% if c.work %}<div class="small">{% include "dashboard/_work_news.html" %}</div>{% endif %}
           </td>
           <td class="mentor-problem d-none d-md-table-cell">{{ c.project.title|default:"—" }}</td>
           <td>{% if c.milestones %}{% include "dashboard/_ms_grid.html" with milestones=c.milestones aria=c.milestones_aria %}{% else %}—{% endif %}</td>

@@ -1,0 +1,26 @@
+{% load apms %}
+{% if hour %}<div class="wk-entry-head">{% include "projects/_hour_section.html" with entry=todo %}</div>{% endif %}
+<div class="task-heading">
+  <strong>{{ todo.text|links }}</strong>
+  {% if not todo.is_open %}<span class="{% if hour or not todo.fresh %}visually-hidden{% else %}task-state is-confirmed{% endif %}">Completed</span>
+  {% elif todo.waiting %}<span class="{% if hour.answers or week.guide %}visually-hidden{% else %}task-state is-waiting{% endif %}">Waiting for mentor</span>
+  {% elif todo.by_mentor and todo.ticked %}<span class="task-state">Your part submitted</span>
+  {% elif todo.returned %}<span class="task-state is-returned">Needs changes</span>
+  {% elif todo.by_mentor and week.write %}<span class="visually-hidden">From your mentor</span>
+  {% elif todo.by_mentor %}<span class="{% if hour or todo.each_student %}visually-hidden{% else %}task-state{% endif %}">Pending</span>
+  {% else %}<span class="task-state">Batch task</span>{% endif %}
+</div>
+{% if todo.each_student and todo.is_open %}
+<div class="task-count">
+  {% if week.section and todo.of %}<progress value="{{ todo.count }}" max="{{ todo.of }}" aria-hidden="true"></progress>{% endif %}
+  <b>{{ todo.count }} of {{ todo.of }}</b> submitted{% if todo.missing %} · Missing {{ todo.missing|join:", " }}{% endif %}
+</div>
+{% endif %}
+{% if todo.returned %}
+<div class="task-feedback"><strong>{% if todo.waiting %}Previous feedback · {% endif %}{{ todo.decision.author.full_name }}</strong> <span>{{ todo.decision.created_at|date:"d M" }}</span><div>{{ todo.decision.text|links }}</div></div>
+{% endif %}
+{% if todo.earlier_feedback %}
+<details class="task-previous"><summary>Earlier feedback ({{ todo.earlier_feedback|length }})</summary>
+  {% for note in todo.earlier_feedback %}<div class="wk-reply"><strong>{{ note.author.full_name }}</strong> {{ note.created_at|date:"d M" }}<div>{{ note.text|links }}</div></div>{% endfor %}
+</details>
+{% endif %}

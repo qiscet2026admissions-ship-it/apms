@@ -25,6 +25,7 @@ AREAS = {
     "achievement-proofs",
     "milestone-files",
     "milestone-templates",
+    "workspace-files",
 }
 
 _SAFE_EXT = re.compile(r"^\.[a-z0-9]{1,10}$")

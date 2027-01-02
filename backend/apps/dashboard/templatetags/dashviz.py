@@ -2,7 +2,10 @@
 
 from django import template
 
+from apps.dashboard.viz import initials
+
 register = template.Library()
+register.filter("initials", initials)
 
 
 @register.filter

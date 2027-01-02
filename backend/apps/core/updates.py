@@ -6,7 +6,7 @@ import re
 from django.db.models import Exists, F, OuterRef, Q
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.text import capfirst
+from django.utils.text import Truncator, capfirst
 
 from apps.announcements import services as announcements
 from apps.batches.models import Batch, BatchConfirmation, MentorAssignment
@@ -222,6 +222,27 @@ def _project_attention(user, role, semester, now):
                     reverse("batches:board", args=[assignment.offering_id]),
                     detail=str(assignment.offering),
                     level="warning",
+                )
+            )
+    return items
+
+
+def _workspace_questions(user, semester, now):
+    """Each question a Batch has asked this Mentor in the Workspace, until the Mentor answers."""
+    from apps.projects import workspace
+
+    projects = {p.pk: p for p in _projects(user, roles.MENTOR, semester).exclude(status__in=Project.CLOSED_STATUSES)}
+    items = []
+    for project_id, asked in workspace.open_questions(projects.values()).items():
+        batch = projects[project_id].batch
+        for entry in asked:
+            items.append(
+                _item(
+                    f"Question: {Truncator(' '.join(entry.text.split())).chars(90)}",
+                    workspace.address(project_id, entry.section_id, entry=entry.pk),
+                    detail=f"{batch.offering} · Batch {batch.number} · {entry.author.full_name}",
+                    level="warning",
+                    key=f"workspace:{entry.pk}",
                 )
             )
     return items
@@ -468,6 +489,7 @@ def _attention(user, role, semester, now):
             items.extend(_head_attention(semester, now))
         if role == roles.MENTOR:
             items.extend(_mentor_reviews(user, semester, now))
+            items.extend(_workspace_questions(user, semester, now))
         if role in (roles.MENTOR, roles.STUDENT):
             items.extend(_project_attention(user, role, semester, now))
         if role in (roles.MENTOR, roles.REVIEWER):

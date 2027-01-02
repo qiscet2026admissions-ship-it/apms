@@ -19,7 +19,7 @@ from apps.core import roles
 from apps.disputes.models import Challenge
 from apps.evaluations.models import Evaluation, SubmissionVersion
 from apps.notifications.models import Notification
-from apps.projects import deliverables
+from apps.projects import deliverables, workspace, workspace_sections, workspace_todos
 from apps.projects import services as projects
 from apps.projects.deliverable_models import DeliverableSubmissionItem
 from apps.projects.models import ProgressLog
@@ -139,6 +139,38 @@ def test_a_resubmission_waits_for_kumar_after_batch_1s_m6(built):
     old, new = (version.items.get() for version in second.progress.submissions.order_by("version_no"))
     assert old.outcomes.filter(outcome="CORRECTION").exists() and new.file_id != old.file_id
     assert new.file.original_file_name == "implementation-report-revised.pdf"
+
+
+def test_kumars_batches_have_a_week_in_the_workspace(built):
+    first, third = built[1].project, built[3].project
+    kumar = built[1].mentor_assignment.faculty.user
+    sections = {section.title: section for section in workspace.sections(first)}
+    states = workspace_sections.states(first, sections.values())
+    found = {title: (states[section.pk]["answered"], states[section.pk]["of"]) for title, section in sections.items()}
+    assert found == {
+        "Architecture": (2, 2),
+        "Technology choices": (1, 1),
+        "Testing": (1, 2),
+        "Partner feedback": (2, 2),
+    }
+    assert states[sections["Partner feedback"].pk]["kept"] == 1  # two students wrote the same answer
+    architecture = sections["Architecture"]
+    assert len(workspace_sections.files(first, [architecture])[architecture.pk]) == 1
+    assert workspace.suggested([first]).get().title == "User trials"
+    assert third.workspace_questions.get().section == architecture  # Kumar asks Batch 3 one thing more
+    size = built[1].members.count()
+    assert [(t.text.split()[0], t.is_open, t.waiting, len(t.missing)) for t in workspace_todos.listed(first)] == [
+        ("Parse", True, True, 0),
+        ("Compare", True, False, 0),
+        ("Submit", True, False, size - 2),  # two certificates are in
+        ("Ask", True, False, 0),  # the Batch's own
+    ]
+    assert first.progress_logs.first().next_action.endswith("NPTEL certificate (each student)")
+    assert "Technology choices updated" in first.progress_logs.first().work_completed
+    assert first.workspace_updates.get(kind="NOTE").files.get().original_file_name.endswith(".png")
+    waiting = workspace.open_questions([first, third])
+    assert [len(waiting[project.pk]) for project in (first, third)] == [1, 1]
+    assert [workspace.unread([project], kumar).count() for project in (first, third)] == [4, 3]
 
 
 def test_reset_rebuilds_and_without_it_refuses(built, settings):

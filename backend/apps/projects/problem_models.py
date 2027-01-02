@@ -124,11 +124,13 @@ class ProblemVersion(models.Model):
         RETURN = "RETURN", "Returned for revision"
         APPROVE = "APPROVE", "Approved"
         DEFINE = "DEFINE", "Edited by the Mentor"
+        REQUEST = "REQUEST", "Revision requested"
 
     DRAFT_KINDS = (Kind.EDIT, Kind.RESTORE)  # the Batch's own work in progress: only its members see these
 
     project = models.ForeignKey("projects.Project", on_delete=models.PROTECT, related_name="problem_versions")
     kind = models.CharField(max_length=20, choices=Kind.choices)
+    feedback = models.TextField(blank=True)  # revision requests have no submission to hold the feedback
     text = models.JSONField(default=dict)
     sections = models.JSONField(default=list, blank=True)  # the sections this entry changed
     mentor_sections = models.JSONField(default=list, blank=True)  # on approval: the sections the Mentor rewrote

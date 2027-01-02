@@ -96,4 +96,4 @@ def test_project_hour_panel_is_a_disclosure_with_optional_blockers(client, batch
     assert '<details class="disclosure mb-3" open>' in html and "disclosure-icon" in html
     assert '<details class="card' not in html  # a plain fold inside the tab card, not a card in a card
     blockers = html.split('name="issues_blockers"')[1].split(">")[0]
-    assert "required" not in blockers and "Leave empty if there are none." in html
+    assert "required" not in blockers and "form-hint" not in html

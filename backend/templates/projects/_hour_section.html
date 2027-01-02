@@ -1,0 +1,1 @@
+{% if entry.section %}<a href="{% url 'projects:detail' entry.project_id %}?tab=workspace&amp;section={{ entry.section_id }}#workspace-section" target="_blank" rel="noopener">{{ entry.section.title }}</a>{% endif %}

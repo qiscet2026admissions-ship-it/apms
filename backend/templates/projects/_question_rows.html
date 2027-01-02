@@ -1,0 +1,14 @@
+{% comment %}One row for each question; an emptied one is removed. rows.js adds the next row as one is typed.{% endcomment %}
+<fieldset class="hw-next">
+  <legend class="form-label">{{ label }}</legend>
+  <ul class="hw-rows" data-rows>
+    {% for row in fields.questions %}
+    <li><textarea class="form-control" name="{{ row.name }}" rows="1" maxlength="4000" aria-label="Question">{{ row.text }}</textarea></li>
+    {% endfor %}
+    <li data-row><textarea class="form-control" name="question-new-{{ fields.next }}" rows="1" maxlength="4000" aria-label="New question"></textarea></li>
+    <noscript>
+      <li><textarea class="form-control" name="question-new-{{ fields.next|add:1 }}" rows="1" maxlength="4000" aria-label="New question"></textarea></li>
+      <li><textarea class="form-control" name="question-new-{{ fields.next|add:2 }}" rows="1" maxlength="4000" aria-label="New question"></textarea></li>
+    </noscript>
+  </ul>
+</fieldset>

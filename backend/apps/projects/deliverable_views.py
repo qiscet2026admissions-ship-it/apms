@@ -13,7 +13,7 @@ from apps.core import roles
 from apps.core.permissions import ActionNotAllowed, can
 from apps.years.models import SemesterProject
 
-from . import deliverables, services
+from . import deliverables, services, workspace_files
 from .deliverable_models import DeliverableSubmission, WorkspacePlace
 from .models import MilestoneProgress
 from .policies import is_assigned_mentor
@@ -87,13 +87,12 @@ def _fragments(request, progress, requirement_id):
 @require_POST
 def save_item(request, pk):
     progress = _progress(request, pk)
-    upload = request.FILES.get("file")
-    url = None
-    if upload is None and "url" in request.POST and request.POST.get("url", "").strip():
-        url = request.POST.get("url", "").strip()
     note = request.POST.get("note") if "note" in request.POST else None
     revision = request.POST.get("revision")
     try:
+        workspace_files.take(request, progress.project)
+        upload = request.FILES.get("file")
+        url = request.POST.get("url", "").strip() or None if upload is None else None
         result = deliverables.save_item(
             request.user,
             progress,

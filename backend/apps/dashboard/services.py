@@ -548,6 +548,8 @@ def head(user, section_id=None, params=None):
 
 
 def mentor(user):
+    from apps.projects import workspace
+
     semester = active_semester()
     if semester is None:
         return {"semester": None}
@@ -573,6 +575,7 @@ def mentor(user):
     )
     summaries = progress_summaries(projects)  # every Batch's milestones in a few queries
     milestones = viz.milestone_rows_bulk(projects)  # the same rows with their states, for the M1–M8 icons
+    news = workspace.news([p for p in projects if not p.is_closed], user)
     cards = []
     for batch in batches:
         project = getattr(batch, "project", None)
@@ -592,6 +595,7 @@ def mentor(user):
                 "project": project,
                 "summary": summary,
                 "notes": notes,
+                "work": news.get(project.pk, {}) if project else {},
                 "milestones": rows,
                 "milestones_aria": viz.milestone_aria(rows) if rows else "",
             }
@@ -684,7 +688,7 @@ TASKS_SHOWN = 3
 def mentor_home(user, session=None):
     """The Mentor's landing page: who needs them, today's sessions and their Batches (plan phase 1)."""
     from apps.core.updates import tasks
-    from apps.projects import hours
+    from apps.projects import hours, workspace
     from apps.projects.models import ProgressLog
 
     semester = active_semester()
@@ -704,6 +708,7 @@ def mentor_home(user, session=None):
     projects = [b.project for b in batches if hasattr(b, "project")]
     states = {s.batch.pk: s for s in overview.batch_states(semester, mentor=user)}
     milestones = viz.milestone_rows_bulk(projects)
+    news = workspace.news([p for p in projects if not p.is_closed], user)
     last_hour = dict(
         ProgressLog.objects.visible()
         .filter(project__in=projects)
@@ -722,6 +727,7 @@ def mentor_home(user, session=None):
             "approved": sum(1 for r in rows if r.is_approved),
             "current": next((r for r in rows if r.is_current), None),
             "last_hour": last_hour.get(project.pk) if project else None,
+            "work": news.get(project.pk, {}) if project else {},
             "state": states.get(batch.pk),
             "remindable": bool(project) and getattr(states.get(batch.pk), "state", None) in remind.REMINDABLE,
         }
@@ -740,6 +746,7 @@ def mentor_home(user, session=None):
         "tasks": work,
         "sections": list(sections.values()),
         "any_remindable": any(r["remindable"] for g in sections.values() for r in g["active"]),
+        "new_work": len(news),
         "hour_open": hour_open,
         "hour_resume": hours.resumable(session, user) if session is not None and hour_open else None,
         "today_sessions": [s for s in upcoming if s.date == today],
@@ -939,10 +946,12 @@ def student(user):
     final = FinalSubmission.objects.filter(project=project).first() if project else None
     current = next((row for row in milestones if row.is_current), None)
     from apps.projects.deliverables import student_hint
+    from apps.projects.workspace_page import work
 
     deliverable_hint = student_hint(current)
     return {
         "member": member,
+        "week": work(user, project, "home") if project and not project.is_closed else None,
         "batch": batch,
         "project": project,
         "summary": summary,

@@ -1,0 +1,6 @@
+<select class="form-select" aria-label="Task section" name="{% if given %}given-{{ given.pk }}{% else %}todo-{{ n }}{% endif %}-section">
+  {% if hour.sections|length > 1 %}<option value="">Choose section</option>{% endif %}
+  {% for item in hour.sections %}
+    <option value="{{ item.pk }}"{% if given.section_id == item.pk or row.section == item.pk|stringformat:"s" %} selected{% endif %}>{{ item.title }}{% if item.closed %} (closed){% endif %}</option>
+  {% endfor %}
+</select>

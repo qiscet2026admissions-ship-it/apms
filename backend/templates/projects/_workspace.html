@@ -1,0 +1,49 @@
+<div class="ws-layout text-break">
+  <nav class="wk-nav" aria-label="Workspace sections" id="ws-sections">
+    <div class="ws-sections-head">
+      <h2>Sections</h2>
+      {% if guide and not adding %}<a href="?tab=workspace&amp;mode=add#workspace-section" title="Add section"><i class="ti ti-plus" aria-hidden="true"></i><span class="visually-hidden">Add section</span></a>{% endif %}
+    </div>
+    <div class="ws-documents">
+      {% for item in sections %}
+        {% ifchanged item.closed %}{% if item.closed %}<h3 class="ws-closed-title">Closed</h3>{% endif %}{% endifchanged %}
+        <a{% if item.closed %} class="ws-closed"{% endif %} href="?tab=workspace&amp;section={{ item.pk }}#workspace-section"{% if section == item %} aria-current="page"{% endif %}>
+          <i class="ti {% if item.closed %}ti-circle-check{% else %}ti-file-text{% endif %}" aria-hidden="true"></i>
+          <span class="ws-doc-title">{{ item.title }}</span>
+          {% if item.state.of or item.state.changed %}
+          <span class="ws-doc-detail tabular">{% if item.state.of %}<span{% if section == item %} data-answered{% endif %}>{{ item.state.answered }} of {{ item.state.of }} answered</span>{% endif %}{% if item.state.of and item.state.changed %} · {% endif %}{% if item.state.changed %}{{ item.state.changed|date:"d M" }}{% endif %}</span>
+          {% endif %}
+          <span class="ws-doc-tasks"{% if not item.state.open_tasks %} hidden{% endif %}>{% if item.state.open_tasks %}{{ item.state.open_tasks }} open task{{ item.state.open_tasks|pluralize }}{% endif %}</span>
+          {% if item.state.asked %}<span class="ws-doc-alert">{{ item.state.asked }} open question{{ item.state.asked|pluralize }}</span>{% endif %}
+          {% if item.state.kept and write %}<span class="ws-doc-alert">Choose a text</span>{% endif %}
+        </a>
+      {% endfor %}
+      {% for item in suggestions %}
+        <div class="wk-suggested">
+          <div class="ws-doc-title">{{ item.title }}<span class="ws-doc-detail">Suggested by {{ item.suggested_by.full_name }}</span></div>
+          {% if guide or item.suggested_by_id == user.pk %}
+          <form method="post" action="?tab=workspace" class="btn-list">{% csrf_token %}<input type="hidden" name="action" value="settle"><input type="hidden" name="section" value="{{ item.pk }}">
+            {% if guide %}<button class="btn btn-sm btn-primary" name="add" value="1">Add<span class="visually-hidden"> {{ item.title }}</span></button><button class="btn btn-sm">Dismiss<span class="visually-hidden"> {{ item.title }}</span></button>
+            {% else %}<button class="btn btn-sm">Take back<span class="visually-hidden"> {{ item.title }}</span></button>{% endif %}
+          </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% if write %}
+    <details class="wk-more ws-suggest"><summary><i class="ti ti-plus" aria-hidden="true"></i>Suggest a section</summary>
+      <form method="post" action="?tab=workspace" class="wk-line">{% csrf_token %}<input type="hidden" name="action" value="suggest"><input class="form-control" name="title" maxlength="120" required aria-label="Section name"><button class="btn">Suggest</button></form>
+    </details>
+    {% endif %}
+  </nav>
+  <div class="min-w-0" id="workspace-section">
+    {% if workspace_error %}<div class="alert alert-danger" role="alert">{{ workspace_error }}</div>{% endif %}
+    <a class="ws-jump d-md-none" href="#ws-sections"><i class="ti ti-list" aria-hidden="true"></i>Sections</a>
+    {% if adding or configuring %}{% include "projects/_workspace_settings.html" %}
+    {% elif section %}{% include "projects/_workspace_section.html" %}
+    {% elif week %}
+      {% if not sections %}<p class="text-secondary">No sections yet.</p>{% endif %}
+      {% include "projects/_this_week.html" %}
+    {% endif %}
+  </div>
+</div>

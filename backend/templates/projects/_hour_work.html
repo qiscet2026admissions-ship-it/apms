@@ -1,0 +1,67 @@
+{% load apms %}
+<div class="hw-content" data-hour-work>
+  <div class="hw-review" data-hour-open>
+    {% if hour.seen is not None %}<input type="hidden" name="seen" value="{{ hour.seen }}">{% endif %}
+    {% if hour.ready %}
+    <h3 class="visually-hidden">Submitted work</h3>
+    {% include "projects/_hour_tasks.html" with tasks=hour.ready %}
+    {% endif %}
+    {% if hour.questions %}
+    <h3 class="{% if hour.answers %}visually-hidden{% else %}hw-title{% endif %}">Question{{ hour.questions|length|pluralize }}</h3>
+    {% for entry in hour.questions %}
+    <section class="hw-asked" data-line="{{ entry.line }}">
+      <div class="wk-entry-head"><strong>{{ entry.author.full_name }}</strong><time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"d M, g:i A" }}</time>{% include "projects/_hour_section.html" %}</div>
+      {% include "projects/_work_body.html" %}
+      {% if hour.answers %}<textarea class="form-control" name="answer-{{ entry.pk }}" rows="1" maxlength="4000" placeholder="Answer" aria-label="Answer: {{ entry.text|truncatechars:80 }}">{{ entry.answer }}</textarea>{% endif %}
+    </section>
+    {% endfor %}
+    {% endif %}
+    {% if hour.pending %}
+    <details class="hw-fold" data-hour-fold="pending"{% if not hour.ready or hour.bound %} open{% endif %}>
+      <summary>Pending tasks ({{ hour.pending|length }}){% if hour.pending|length == 1 and hour.pending.0.each_student %} <span>{{ hour.pending.0.count }} of {{ hour.pending.0.of }} submitted</span>{% endif %}</summary>
+      {% include "projects/_hour_tasks.html" with tasks=hour.pending %}
+    </details>
+    {% endif %}
+    {% if hour.confirmed %}
+    <details class="hw-fold" data-hour-fold="confirmed">
+      <summary>Reviewed ({{ hour.confirmed|length }})</summary>
+      <ul>
+        {% for todo in hour.confirmed %}
+        <li class="task-row"><input type="hidden" name="confirmed" value="{{ todo.decision.pk }}">{% include "projects/_task_summary.html" %}</li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+    {% if hour.work %}
+    <details class="hw-fold" data-hour-fold="updates"{% if not hour.ready and not hour.pending and not hour.questions %} open{% endif %}>
+    <summary>{% if hour.ready or hour.pending %}Other work{% else %}Workspace updates{% endif %}</summary>
+    {% for row in form.students %}{% if row.entries %}
+    <section class="hw-other">
+      <strong>{{ row.name }}</strong>
+      {% for entry in row.entries %}
+      <div class="wk-entry-head"><time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"d M, g:i A" }}</time>{% include "projects/_hour_section.html" %}</div>
+      {% include "projects/_work_body.html" %}
+      {% for reply in entry.replies.all %}<div class="wk-reply"><strong>{{ reply.author.full_name }}</strong> {{ reply.text|links }}</div>{% endfor %}
+      {% endfor %}
+    </section>
+    {% endif %}{% endfor %}
+    </details>
+    {% elif not hour.ready and not hour.pending and not hour.questions and not hour.confirmed %}
+    <p class="wk-meta">No Workspace updates.</p>
+    {% endif %}
+  </div>
+  {% if form.attendance %}
+  <section class="hw-attendance"{% if offering %} id="meeting-attendance"{% endif %}>
+    <input type="hidden" name="attendance" value="1">
+    <h3 class="hw-title">Attendance <span aria-live="polite" data-present-count></span></h3>
+    {% for row in form.students %}{% if row.student %}
+    <label>
+      <input type="hidden" name="roster" value="{{ row.student.pk }}">
+      <input class="form-check-input" type="checkbox" name="present" value="{{ row.student.pk }}"{% if row.present %} checked{% endif %}>
+      <span>{{ row.name }}{% if row.student.roll_number not in row.name.split %} <small>{{ row.student.roll_number }}</small>{% endif %}</span>
+      <span class="visually-hidden">Present</span><span class="hw-away" aria-hidden="true">Absent</span>
+    </label>
+    {% endif %}{% endfor %}
+  </section>
+  {% endif %}
+</div>

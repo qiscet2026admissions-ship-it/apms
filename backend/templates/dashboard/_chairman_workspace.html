@@ -1,0 +1,14 @@
+{% load apms %}
+<section class="adm-box" aria-labelledby="ch-workspace"><header><h2 id="ch-workspace">Workspace</h2></header>
+  {% if workspace.open %}<div class="ch-text"><h3>To-dos</h3><ul class="ch-docs">{% for todo in workspace.open %}<li>{{ todo.text }}{% if todo.each_student %} <small>{{ todo.count }} of {{ todo.of }} · Missing {{ todo.missing|join:", " }}</small>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+  {% if workspace.finished %}<details class="ch-fold"><summary>Finished to-dos <b>{{ workspace.finished|length }}</b></summary><div class="ch-text"><ul class="ch-docs">{% for todo in workspace.finished %}<li>{{ todo.text }} <small>{{ todo.finished_by.full_name }}{% if todo.finished_at %} · {{ todo.finished_at|date:"j M" }}{% endif %}</small></li>{% endfor %}</ul></div></details>{% endif %}
+  {% if workspace.latest %}<ul class="ch-talk ch-work">{% for entry in workspace.latest %}{% include "dashboard/_chairman_work.html" %}{% endfor %}</ul>{% endif %}
+  {% if workspace.earlier %}<details class="ch-fold"><summary>Earlier work <b>{{ workspace.earlier|length }}</b></summary><ul class="ch-talk ch-work">{% for entry in workspace.earlier %}{% include "dashboard/_chairman_work.html" %}{% endfor %}</ul></details>{% endif %}
+  {% for row in workspace.sections %}
+  <div class="ch-text"><h3>{{ row.title }}</h3>
+    {% for box in row.boxes %}{% if box.asked or row.boxes|length > 1 %}<b>{{ box.title }}</b>{% endif %}<div class="ov-text" data-long-text>{{ box.text|links }}</div><small>{{ box.author.full_name }} · {{ box.at|date:"j M" }}</small>{% endfor %}
+    <div class="wk">{% include "projects/_work_files.html" with files=row.files links=None %}</div>
+  </div>
+  {% if row.changes|length > 1 or row.changes.0.replies.all %}<details class="ch-fold"><summary>Changes <b>{{ row.changes|length }}</b></summary><ul class="ch-talk ch-work">{% for entry in row.changes %}{% include "dashboard/_chairman_work.html" with inside=True %}{% endfor %}</ul></details>{% endif %}
+  {% endfor %}
+</section>

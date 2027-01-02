@@ -1,0 +1,51 @@
+<div class="hour-summary ms-scope">
+  <section aria-labelledby="hour-today">
+    <div class="d-flex justify-content-between align-items-baseline flex-wrap column-gap-2">
+      <h2 class="h3 mb-0" id="hour-today">Today’s attendance</h2>
+      <span class="text-secondary">{{ today|date:"d M Y" }}</span>
+    </div>
+    {% for log in today_hours %}
+      <div class="hour-session">
+        <div class="min-w-0">
+          {% if log.has_attendance %}
+            <div class="hour-count tabular">{{ log.present_names|length }} of {{ log.attendance_rows|length }} present</div>
+            {% if log.absent_names %}
+              <div><strong class="text-danger">{{ log.absent_names|length }} absent</strong> · {{ log.absent_names|join:", " }}</div>
+            {% endif %}
+          {% else %}
+            <div class="fw-medium">Attendance unrecorded</div>
+          {% endif %}
+        </div>
+        <a href="#project-hour-{{ log.pk }}" class="tabular"><span class="visually-hidden">View entry at </span>{{ log.created_at|date:"g:i A" }}<i class="ti ti-arrow-down" aria-hidden="true"></i></a>
+      </div>
+    {% empty %}
+      {% if logs %}
+        <p class="mb-1 mt-2">No project hour recorded today.</p>
+        <a href="#project-hour-{{ logs.0.pk }}">Last entry · {{ logs.0.created_at|date:"d M Y" }}</a>
+      {% else %}
+        <p class="mb-0 mt-2 text-secondary">No project hours recorded.</p>
+      {% endif %}
+    {% endfor %}
+  </section>
+  {% if has_attendance_totals %}
+    <section aria-labelledby="hour-semester">
+      <h2 class="h3 mb-1" id="hour-semester">Semester attendance</h2>
+      <ul class="list-unstyled mb-0">
+        {% for s in members %}
+          <li class="hour-student">
+            <div class="min-w-0"><span class="fw-medium">{{ s.user.full_name }}</span> <span class="text-secondary small tabular">{{ s.roll_number }}</span></div>
+            {% with counts=s.project_hour_attendance %}
+              {% if counts %}
+                <span class="tabular text-secondary">{{ counts.present_count }} of {{ counts.total }} project hours</span>
+                <meter min="0" max="{{ counts.total }}" value="{{ counts.present_count }}" aria-hidden="true"></meter>
+                <strong class="tabular">{% widthratio counts.present_count counts.total 100 %}%</strong>
+              {% else %}
+                <span class="text-secondary">Attendance unrecorded</span>
+              {% endif %}
+            {% endwith %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</div>

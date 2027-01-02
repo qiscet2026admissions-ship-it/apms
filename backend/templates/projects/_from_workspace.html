@@ -1,0 +1,13 @@
+{% load apms %}
+{% comment %}A Workspace file in place of an upload: `rows` are the files that fit, `name` what the file is for, `item` the
+Milestone row whose form it goes with; a Review's list stands in its own form.{% endcomment %}
+<details class="fw">
+  <summary class="btn{% if quiet %} btn-sm btn-ghost-secondary{% endif %}">From Workspace<span class="visually-hidden"> for {{ name }}</span></summary>
+  <ul>
+    {% for row in rows %}
+    <li><button name="workspace_file" value="{{ row.file.pk }}"{% if item %} form="item-{{ item }}"{% endif %}>
+      {% if row.file|is_picture %}<img src="{% url 'files:view' row.file.pk %}" alt="" loading="lazy">{% else %}<i class="ti ti-file" aria-hidden="true"></i>{% endif %}
+      <span>{{ row.file.original_file_name }}<small>{{ row.update.author.full_name }}, {{ row.update.created_at|date:"d M" }} · {{ row.file.file_size_bytes|filesizeformat }}</small></span></button></li>
+    {% endfor %}
+  </ul>
+</details>

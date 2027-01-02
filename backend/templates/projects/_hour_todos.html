@@ -1,0 +1,37 @@
+<fieldset class="hw-next">
+  <legend class="hw-title">Next task <span class="visually-hidden" data-next-hint aria-live="polite"></span></legend>
+  <input type="hidden" name="todo_rows" value="1"><input type="hidden" name="moved" value="">
+  {% if form.values.next_action %}<textarea class="form-control mb-2" rows="2" name="next_action" aria-label="Next action">{{ form.values.next_action }}</textarea>{% endif %}
+  {% if not hour.sections %}<a class="hw-add-section" href="{% url 'projects:detail' project.pk %}?tab=workspace&amp;mode=add#workspace-section">Add a section to assign tasks</a>{% endif %}
+  <ul class="hw-rows" data-rows data-more-placeholder="Add another task">
+    {% for todo in hour.given %}
+    <li>
+      {% if todo.stays or todo.section.removed_at %}<span class="wk-meta">{{ todo.section.title }}</span>
+      {% else %}{% include "projects/_hour_task_section.html" with given=todo %}{% endif %}
+      <textarea class="form-control" name="given-{{ todo.pk }}-text" rows="1" maxlength="4000" aria-label="To-do">{{ todo.text }}</textarea>
+      <label class="form-check"><input class="form-check-input" type="checkbox" name="given-{{ todo.pk }}-each" value="1"{% if todo.each_student %} checked{% endif %}{% if todo.stays %} disabled{% endif %}><span class="form-check-label">Each student</span></label>
+    </li>
+    {% endfor %}
+    {% if hour.sections %}
+    {% for row in hour.rows %}
+    <li data-row>
+      {% include "projects/_hour_task_section.html" with n=row.n %}
+      <textarea class="form-control" name="todo-{{ row.n }}-text" rows="1" maxlength="4000" placeholder="{% if not forloop.first %}Add another task{% endif %}" aria-label="New task">{{ row.text }}</textarea>
+      <label class="form-check"><input class="form-check-input" type="checkbox" name="todo-{{ row.n }}-each" value="1"{% if row.each %} checked{% endif %}><span class="form-check-label">Each student submits separately</span></label>
+    </li>
+    {% endfor %}
+    <noscript>
+      <li>
+        {% include "projects/_hour_task_section.html" with n=hour.rows|length %}
+        <textarea class="form-control" name="todo-{{ hour.rows|length }}-text" rows="1" maxlength="4000" aria-label="New to-do"></textarea>
+        <label class="form-check"><input class="form-check-input" type="checkbox" name="todo-{{ hour.rows|length }}-each" value="1"><span class="form-check-label">Each student</span></label>
+      </li>
+      <li>
+        {% include "projects/_hour_task_section.html" with n=hour.rows|length|add:1 %}
+        <textarea class="form-control" name="todo-{{ hour.rows|length|add:1 }}-text" rows="1" maxlength="4000" aria-label="New to-do"></textarea>
+        <label class="form-check"><input class="form-check-input" type="checkbox" name="todo-{{ hour.rows|length|add:1 }}-each" value="1"><span class="form-check-label">Each student</span></label>
+      </li>
+    </noscript>
+    {% endif %}
+  </ul>
+</fieldset>

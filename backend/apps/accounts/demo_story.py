@@ -24,6 +24,7 @@ from apps.reviews import services as reviews
 from apps.reviews.models import RubricSection, Venue
 
 from . import demo_clock as clock
+from . import demo_workspace
 from .demo_media import handed_in, revised, uploaded
 from .demo_projects import REPEAT_PROFILE, REPEAT_SECTION, REPEATS, for_batch, light_profile
 from .management.commands.create_demo_titles import TOPICS
@@ -35,6 +36,7 @@ DOCUMENTS = {
 }
 REVIEW_ONE, REVIEW_ONE_DEADLINE = -21, -14  # days from today
 REVIEW_TWO, REVIEW_TWO_DEADLINE = -2, 5
+LATEST_HOUR = -6
 
 
 def pick(rng, top, level):
@@ -127,6 +129,7 @@ class Story:
         steps += self._light_hour_steps()
         steps += self._community_steps()
         steps += self._reminder_steps()
+        steps += demo_workspace.steps(self.head, self.semester, {b.number: b for b in self.main_batches})
         steps.sort(key=lambda step: step[0])
         for when, label, action in steps:
             with clock.at(when), transaction.atomic():
@@ -521,7 +524,7 @@ class Story:
 
     def _project_hour_steps(self):
         steps = []
-        first, last = clock.SEMESTER_START + 7, -6  # weekly, the latest six days ago
+        first, last = clock.SEMESTER_START + 7, LATEST_HOUR  # weekly
         weeks = sorted(range(last, first - 1, -7))
         for batch in self.main_batches:
             for week, offset in enumerate(weeks):
@@ -544,6 +547,7 @@ class Story:
             note = HOUR_NOTES[seq]
             d = for_batch(batch.number)
             blockers = d["risks"][week % len(d["risks"])] if batch.number >= 3 and week >= 4 else "None"
+            filled = demo_workspace.hour(batch, project, mentor_of(batch)) if offset == LATEST_HOUR else {}
             projects.add_progress(
                 mentor_of(batch),
                 project,
@@ -555,6 +559,7 @@ class Story:
                     "attendance": "1",
                     "present": [s.pk for s in members if s.pk not in missing],
                     "milestones": [row.pk],
+                    **filled,
                 },
             )
 

@@ -1,94 +1,83 @@
-{% comment %}Plain rows inside the tab card: the add form folds open in place and each entry is one list-group row (no nested cards).{% endcomment %}
-{% if has_attendance_totals %}
-<div class="small text-secondary mb-3 d-flex flex-wrap gap-2">
-  {% for s in members %}<span class="text-nowrap text-body">{{ s.user.full_name }} {% if s.project_hour_attendance %}{{ s.project_hour_attendance.present_count }} of {{ s.project_hour_attendance.total }} project hours{% else %}· Attendance unrecorded{% endif %}</span>{% endfor %}
-</div>
-{% endif %}
-{% if may.add_progress %}
-  <details class="disclosure mb-3"{% if add_hour_open %} open{% endif %}>
-    <summary class="py-2 fw-medium"><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Add project-hour entry</summary>
-    <form method="post" class="pt-2 pb-3{% if logs %} border-bottom{% endif %}">{% csrf_token %}<input type="hidden" name="action" value="add_progress">
-      {% include "projects/_progress_fields.html" with log=None form=add_hour_form %}
-      <button class="btn btn-primary mt-3">Save Entry</button>
-    </form>
-  </details>
+{% include "projects/_progress_attendance.html" %}
+{% if logs or may.add_progress %}
+  <div class="hour-tools">
+    <h2 class="h3">Project hours</h2>
+    {% if may.add_progress %}
+      <details class="disclosure mb-3"{% if add_hour_open %} open{% endif %}>
+        <summary class="btn btn-primary">
+          <span class="hour-add"><i class="ti ti-plus me-1" aria-hidden="true"></i>Add project hour</span>
+          <span class="hour-hide">Hide form</span>
+        </summary>
+        <form method="post" class="hour-editor" data-hour-form="new">{% csrf_token %}
+          <input type="hidden" name="action" value="add_progress">
+          {% if hour_token %}<input type="hidden" name="client_token" value="{{ hour_token }}">{% endif %}
+          <div class="hour-inputs">{% include "projects/_progress_fields.html" with log=None form=add_hour_form %}</div>
+          <div class="mt-3{% if add_hour_form.hour %} hw-save{% endif %}"><button class="btn btn-primary">Save entry</button></div>
+        </form>
+      </details>
+    {% endif %}
+  </div>
 {% endif %}
 
-{% if logs %}<div class="list-bleed list-group list-group-flush progress-entries">{% endif %}
-{% for log in logs %}
-  <div class="list-group-item py-3" id="project-hour-{{ log.pk }}">
-    <div class="d-flex align-items-start gap-2 mb-2">
-      <div class="flex-fill min-w-0"><h3 class="h4 mb-0">{{ log.created_at|date:"d M Y" }} · Project hour</h3>
-        <div class="small text-secondary">{{ log.mentor.user.full_name }}{% if log.was_edited %} · edited {{ log.updated_at|date:"d M H:i" }}{% endif %}</div></div>
-      {% if log.may_edit and editing_log.pk != log.pk %}<a href="?tab=progress&amp;edit={{ log.pk }}#project-hour-{{ log.pk }}" class="btn btn-sm btn-ghost-secondary"><i class="ti ti-edit me-1" aria-hidden="true"></i>Edit</a>{% endif %}
-    </div>
-    <div>
-      {% if log.may_edit and editing_log.pk == log.pk %}
-        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="edit_progress"><input type="hidden" name="log" value="{{ log.pk }}">
-          {% include "projects/_progress_fields.html" with form=edit_hour_form %}
-          <div class="btn-list mt-3"><button class="btn btn-primary">Save</button><a href="{{ log.get_absolute_url }}" class="btn">Cancel</a></div>
-        </form>
-      {% else %}
-        {% if log.everyone_absent %}<div class="small text-secondary mb-2">Everyone was absent.</div>{% endif %}
-        {% if log.next_action %}
-          <div class="mb-3 text-break"><div class="fw-medium">Mentor advice</div>{{ log.next_action|linebreaksbr }}</div>
-        {% endif %}
-        <div class="row g-3 small">
-          <div class="col-md-4"><div class="text-secondary">Work completed</div>{{ log.work_completed|linebreaksbr }}</div>
-          <div class="col-md-4"><div class="text-secondary">Pending work</div>{{ log.pending_work|linebreaksbr }}</div>
-          {% if log.issues_blockers %}<div class="col-md-4"><div class="text-secondary">Issues</div>{{ log.issues_blockers|linebreaksbr }}</div>{% endif %}
+{% if logs %}
+<div class="ms-scope list-bleed list-group list-group-flush progress-entries">
+  {% for log in logs %}
+    <details class="list-group-item disclosure hour-entry"{% if forloop.first or log.show_entry %} open{% endif %}>
+      <summary>
+        <i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>
+        <time datetime="{{ log.created_at|date:'c' }}">{{ log.created_at|date:"d M Y" }} · <span class="text-nowrap">{{ log.created_at|date:"g:i A" }}</span></time>
+        <span class="hour-preview">{{ log.work_completed|truncatechars:140 }}</span>
+        <span class="hour-stats tabular">
+          {% if log.comments.all %}
+            <span class="hour-replies"><i class="ti ti-message-circle" aria-hidden="true"></i>{{ log.comments.all|length }}<span class="visually-hidden"> comment{{ log.comments.all|length|pluralize }}</span></span>
+          {% endif %}
+          {% if log.has_attendance %}
+            <span{% if log.absent_names %} class="text-danger"{% endif %}>{{ log.present_names|length }} of {{ log.attendance_rows|length }} present</span>
+          {% else %}<span class="text-secondary">Attendance unrecorded</span>{% endif %}
+        </span>
+      </summary>
+      {% comment %}Target the contents so a direct link also opens the disclosure.{% endcomment %}
+      <div class="hour-body" id="project-hour-{{ log.pk }}">
+        <div class="hour-byline">
+          <span>{{ log.mentor.user.full_name }}{% if log.was_edited %} · edited {{ log.updated_at|date:"d M, g:i A" }}{% endif %}</span>
+          {% if log.may_edit and editing_log.pk != log.pk %}
+            <a href="?tab=progress&amp;edit={{ log.pk }}#project-hour-{{ log.pk }}" class="btn btn-sm"><i class="ti ti-edit me-1" aria-hidden="true"></i>Edit<span class="visually-hidden"> project hour from {{ log.created_at|date:"d M, g:i A" }}</span></a>
+          {% endif %}
         </div>
-        {% if log.milestones.all or log.reviews.all %}
-          <div class="mt-2 d-flex flex-wrap gap-2">
-            {% for milestone in log.milestones.all %}<a class="badge bg-secondary-lt text-wrap" href="?tab=milestones&amp;advice_for={{ milestone.pk }}#project-hour-advice">{{ milestone.definition }}</a>{% endfor %}
-            {% for review in log.reviews.all %}<a class="badge bg-secondary-lt text-wrap" href="?tab=reviews&amp;advice_for={{ review.pk }}#project-hour-advice">{{ review.name }}</a>{% endfor %}
-          </div>
-        {% endif %}
-        {% if log.has_attendance %}
-        <div class="small mt-3">
+
+        {% if log.may_edit and editing_log.pk == log.pk %}
+          <form method="post" class="hour-editor" data-hour-form="{{ log.pk }}">{% csrf_token %}
+            <input type="hidden" name="action" value="edit_progress"><input type="hidden" name="log" value="{{ log.pk }}">
+            <div class="hour-inputs">{% include "projects/_progress_fields.html" with form=edit_hour_form %}</div>
+            <div class="btn-list mt-3{% if edit_hour_form.hour %} hw-save{% endif %}"><button class="btn btn-primary">Save changes</button><a href="{{ log.get_absolute_url }}" class="btn">Cancel</a></div>
+          </form>
+        {% else %}
           {% if log.absent_names %}
-            {% if log.present_names %}<div>Present: {{ log.present_names|join:", " }}</div>{% endif %}
-            <div>Absent: {{ log.absent_names|join:", " }}</div>
-          {% else %}All present{% endif %}
-        </div>
-        {% endif %}
-      {% endif %}
-      {% if may.admin_progress and editing_log.pk != log.pk %}{% include "projects/_hour_admin.html" %}{% endif %}
-      {% if log.comments.all or may.comment %}
-      <hr class="my-3">
-      <div class="small">
-        {% for c in log.comments.all %}
-          <div class="d-flex gap-2 mb-2">
-            <span class="avatar avatar-xs"><i class="ti ti-user"></i></span>
-            <div class="flex-fill">
-              <strong>{{ c.author.full_name }}</strong> <span class="text-secondary">· {{ c.created_at|date:"d M H:i" }}{% if c.was_edited %} · edited{% endif %}</span>
-              {% if editing_comment == c.pk and c.author_id == user.pk %}
-                <form method="post" class="d-flex gap-2 mt-1">{% csrf_token %}<input type="hidden" name="comment" value="{{ c.pk }}">
-                  <input class="form-control form-control-sm" name="text" value="{{ c.text }}" aria-label="Comment">
-                  <button class="btn btn-sm btn-primary" name="action" value="edit_comment">Save</button>
-                  <a href="?tab=progress" class="btn btn-sm">Cancel</a></form>
-              {% else %}
-                <div>{{ c.text|linebreaksbr }}</div>
-                {% if c.author_id == user.pk and may.comment %}
-                  <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="comment" value="{{ c.pk }}">
-                    <a href="?tab=progress&edit_comment={{ c.pk }}" class="small me-2">Edit</a>
-                    <button class="btn btn-link btn-sm p-0 small text-danger" name="action" value="delete_comment" onclick="return confirm('Delete this comment?')">Delete</button>
-                  </form>
-                {% endif %}
-              {% endif %}
+            <div class="hour-register">
+              <span><strong class="text-danger">Absent:</strong> {{ log.absent_names|join:", " }}</span>
+              {% if log.present_names %}<span><strong>Present:</strong> {{ log.present_names|join:", " }}</span>{% endif %}
             </div>
-          </div>
-        {% endfor %}
-        {% if may.comment %}
-          <form method="post" class="d-flex gap-2 mt-2">{% csrf_token %}<input type="hidden" name="action" value="comment"><input type="hidden" name="log" value="{{ log.pk }}">
-            <input class="form-control form-control-sm" name="text" placeholder="Comment" aria-label="Comment">
-            <button class="btn btn-sm">Comment</button></form>
+          {% endif %}
+          <dl class="hour-notes">
+            {% if log.next_action %}<div><dt>Mentor advice</dt><dd>{{ log.next_action|linebreaksbr }}</dd></div>{% endif %}
+            <div><dt>Work completed</dt><dd>{{ log.work_completed|linebreaksbr }}</dd></div>
+            <div><dt>Pending work</dt><dd>{{ log.pending_work|linebreaksbr }}</dd></div>
+            {% if log.issues_blockers and log.issues_blockers != "None" %}
+              <div><dt>Issues / blockers</dt><dd>{{ log.issues_blockers|linebreaksbr }}</dd></div>
+            {% endif %}
+            {% if log.handed_in %}{% include "projects/_hour_files.html" %}{% endif %}
+          </dl>
+          {% if log.milestones.all or log.reviews.all %}
+            <div class="d-flex mt-2 flex-wrap gap-2">
+              {% for milestone in log.milestones.all %}<a class="badge bg-secondary-lt text-wrap" href="?tab=milestones&amp;advice_for={{ milestone.pk }}#project-hour-advice">{{ milestone.definition }}</a>{% endfor %}
+              {% for review in log.reviews.all %}<a class="badge bg-secondary-lt text-wrap" href="?tab=reviews&amp;advice_for={{ review.pk }}#project-hour-advice">{{ review.name }}</a>{% endfor %}
+            </div>
+          {% endif %}
+          {% if may.admin_progress %}{% include "projects/_hour_admin.html" %}{% endif %}
         {% endif %}
+        {% if log.comments.all or may.comment %}{% include "projects/_hour_comments.html" %}{% endif %}
       </div>
-      {% endif %}
-    </div>
-  </div>
-{% if forloop.last %}</div>{% endif %}
-{% empty %}
-  <div class="text-secondary">No project hours recorded.</div>
-{% endfor %}
+    </details>
+  {% endfor %}
+</div>
+{% endif %}

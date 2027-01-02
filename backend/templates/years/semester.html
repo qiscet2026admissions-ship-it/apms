@@ -8,6 +8,7 @@
     {% if s.pk != semester.pk %}<a href="{% url 'years:semester' s.pk tab %}" class="btn">Go to {{ s.label }}</a>{% endif %}
   {% endfor %}
 {% endblock %}
+{% block extra_head %}{% if tab == "workspace" %}<link rel="stylesheet" href="{% asset 'css/workspace.css' %}">{% endif %}{% endblock %}
 {% block content %}
 {% if problems %}
   <div class="alert alert-info">
@@ -27,7 +28,9 @@
   <fieldset {% if not may_edit %}disabled{% endif %}>
   <div class="card-body">
 
-  {% if tab == "milestones" %}
+  {% if tab == "workspace" %}
+    {% include "years/_workspace_sections.html" %}
+  {% elif tab == "milestones" %}
     {{ formset.management_form }}
     {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
     {% if clock_fields %}
@@ -164,6 +167,7 @@
 {% endblock %}
 {% block extra_js %}
 <script src="{% static 'js/tab-scroll.js' %}"></script>
+{% if tab == "workspace" %}<script src="{% asset 'js/rows.js' %}"></script>{% endif %}
 <script>
   (function () {
     var supported = window.CSS && CSS.supports && CSS.supports('field-sizing', 'content');

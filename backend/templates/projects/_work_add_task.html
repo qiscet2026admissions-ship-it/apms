@@ -1,0 +1,11 @@
+{% if week.write or week.guide %}
+<details class="wk-more wk-add-todo" data-keep="add-todo">
+  <summary><i class="ti ti-plus" aria-hidden="true"></i>Add task</summary>
+  <form method="post" action="{{ work_url }}" class="wk-line" data-work-form>{% csrf_token %}
+    <input type="hidden" name="view" value="{{ week.view }}"><input type="hidden" name="on" value="{{ week.section.pk }}">
+    <input class="form-control" name="text" placeholder="Task" maxlength="4000" required aria-label="To-do">
+    <label class="form-check"><input class="form-check-input" type="checkbox" name="each_student" value="1"><span class="form-check-label">Each student</span></label>
+    <button class="btn" name="action" value="add_todo">Add</button>
+  </form>
+</details>
+{% endif %}

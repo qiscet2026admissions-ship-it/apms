@@ -91,6 +91,9 @@ def has_work(project):
         or project.milestones.filter(draft__items__file__isnull=False).exists()
         or project.milestones.filter(draft__items__url__gt="").exists()
         or project.progress_logs.exists()
+        or project.workspace_sections.exists()
+        or project.workspace_updates.exists()
+        or project.todos.exists()
         or project.discussion.exists()
         or project.achievements.exists()
         or getattr(project, "final_submission", None) is not None
@@ -872,7 +875,10 @@ def _lock_progress_project(project):
 
 @transaction.atomic
 def add_progress(actor, project, data):
-    """A project-hour entry by the Batch's Mentor (BR-106..BR-108, BR-114)."""
+    """A project-hour entry by the Batch's Mentor (BR-106..BR-108, BR-114). A form with to-do rows also takes up the
+    Batch's work it showed (BR-357)."""
+    from . import workspace_hour
+
     project = _lock_progress_project(project)
     require(actor, "progress.create", project)
     token = (data.get("client_token") or "").strip()[:40] or None
@@ -887,11 +893,12 @@ def add_progress(actor, project, data):
     if "roster" in data and {str(pk) for pk in roster} != {str(pk) for pk in _posted_list(data, "roster")}:
         raise ActionNotAllowed("The Batch roster changed. Check attendance and save again.")
     present = _present_ids(data) & roster if "attendance" in data else roster
+    absent, filled = bool(roster) and not present, "todo_rows" in data
     log = ProgressLog.objects.create(
         project=project,
         mentor=project.batch.mentor_assignment.faculty,
         client_token=token,
-        **_progress_values(data, everyone_absent=bool(roster) and not present),
+        **_progress_values(workspace_hour.prepare(project, data, absent) if filled else data, everyone_absent=absent),
     )
     ProgressAttendance.objects.bulk_create(
         [
@@ -900,6 +907,8 @@ def add_progress(actor, project, data):
         ]
     )
     _set_progress_links(log, data)
+    if filled:
+        workspace_hour.take_up(actor, log, data)
     _notify_progress(actor, log, created=True)
     return log
 
@@ -917,6 +926,8 @@ def _apply_attendance(rows, present):
 @transaction.atomic
 def edit_progress(actor, log, data):
     """The original Mentor can edit their entry while the semester is open."""
+    from . import workspace_hour
+
     project = _lock_progress_project(log.project)
     log = ProgressLog.objects.select_for_update().get(pk=log.pk)
     log.project = project
@@ -928,7 +939,10 @@ def edit_progress(actor, log, data):
         if actor.has_role(roles.ADMIN) and checked != present:
             raise ActionNotAllowed("Use Correct attendance to record the reason for an Admin correction.")
         present = checked
-    for f, value in _progress_values(data, everyone_absent=bool(rows) and not present).items():
+    values = data
+    if "todo_rows" in data:
+        values = {**{f: data.get(f) for f in PROGRESS_FIELDS}, "next_action": workspace_hour.correct(actor, log, data)}
+    for f, value in _progress_values(values, everyone_absent=bool(rows) and not present).items():
         setattr(log, f, value)
     log.save()
     _apply_attendance(rows, present)
@@ -980,11 +994,14 @@ def correct_progress_attendance(actor, log, data):
 
 @transaction.atomic
 def withdraw_progress(actor, log, reason):
+    from . import workspace_hour
+
     log = _lock_admin_entry(log)
     require(actor, "progress.withdraw", log)
     reason = _correction_reason(reason)
     log.withdrawn_at = timezone.now()
     log.save(update_fields=["withdrawn_at"])
+    workspace_hour.release(log)
     record(actor, "progress.withdrawn", log, new={"reason": reason, "project": log.project_id})
 
 

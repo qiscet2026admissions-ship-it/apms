@@ -1,0 +1,15 @@
+{% if section %}<input type="hidden" name="section" value="{{ section.pk }}"><input type="hidden" name="revision" value="{{ section.revision }}">{% endif %}
+<div class="row g-3">
+  <div class="col-md-6">
+    <label for="ws-title" class="form-label required">Section name</label>
+    <input class="form-control" name="title" id="ws-title" value="{{ fields.title }}" maxlength="120" required>
+  </div>
+  <div class="col-md-6">
+    <label for="ws-link" class="form-label">Linked milestone</label>
+    <select class="form-select" name="milestone" id="ws-link">
+      <option value="">None</option>
+      {% for m in definitions %}<option value="{{ m.pk }}"{% if fields.milestone == m.pk|stringformat:"s" %} selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-12">{% include "projects/_question_rows.html" with label="Guiding questions" %}</div>
+</div>

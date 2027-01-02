@@ -8,6 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.academics.models import Student
 from apps.accounts.models import User
@@ -34,6 +35,8 @@ from apps.disputes.models import Challenge
 from apps.evaluations import services as evaluations
 from apps.evaluations.models import ReviewSubmission, SubmissionVersion
 from apps.files import services as files
+from apps.files.models import FileRecord
+from apps.projects import workspace, workspace_sections
 from apps.projects.deliverable_models import DeliverableItemOutcome, MilestoneDecision
 from apps.projects.models import (
     DeadlineExtension,
@@ -43,6 +46,7 @@ from apps.projects.models import (
     ProgressComment,
     ProgressLog,
     Project,
+    WorkspaceSection,
 )
 from apps.projects.problem_models import ProblemSubmission, ProblemVersion
 from apps.projects.tests.test_overview_documents import _final, _store, _submit
@@ -154,7 +158,8 @@ def text_of(client, user, project):
 
 def test_the_page_has_everything_apms_holds_of_the_project(client, full, chairman, monkeypatch):  # noqa: F811
     """A golden page: what is added to it is added here. The Principal sees the same on the project's tabs."""
-    stop_the_clock(monkeypatch, page)
+    # Document dates also use Django's local year outside the page module.
+    monkeypatch.setattr(timezone, "now", lambda: NOW)
     who = {u.login_id: u for u in User.objects.all()}
     ravi, asha, mentor, reviewer = (who[key] for key in ("22CS001", "22CS002", "EMP1088", "EMP1102"))
     assert text_of(client, chairman, full["project"]["A"]) == " ".join(
@@ -217,6 +222,52 @@ def test_every_document_and_picture_on_the_page_opens_for_the_chairman(client, f
     assert len({url.split("/")[2] for url in held}) == 5  # statement twice, picture, slides, patent
     assert {url: client.get(url).status_code for url in held} == dict.fromkeys(held, 200)
     assert re.search(r'<img src="/files/\d+/view/"[^>]* loading="lazy"', html)
+
+
+def test_the_workspace_with_its_to_dos_work_versions_and_files(client, full, chairman, principal):  # noqa: F811
+    a, mentor = full["project"]["A"], full["kumar"]
+    student = a.batch.leader.user
+    section = WorkspaceSection.objects.create(semester=a.semester, title="Architecture")
+    WorkspaceSection.objects.create(semester=a.semester, title="Untouched")
+    question = section.questions.create(text="What are the main parts?")
+    todos = [("Compare two databases", True), ("Order the sensor", False), ("Write three tests", False)]
+    todos = [
+        a.todos.create(text=text, section=section, each_student=each, by_mentor=True, author=mentor)
+        for text, each in todos
+    ]
+    a.todos.filter(pk=todos[1].pk).update(finished_at=timezone.now(), finished_by=mentor)
+    workspace_sections.save(student, a, section.pk, {"notes": "Cloud first"}, {})
+    said = [("ASK", "Which queue?"), ("NOTE", "Login works")]
+    asked, _ = (workspace.write(student, a, kind, {"text": text, "section": section.pk}) for kind, text in said)
+    workspace.reply(mentor, a, asked.pk, "Keep it local")
+    workspace.show(mentor, [a])
+    design = SimpleUploadedFile("design.pdf", b"%PDF-")
+    texts = {"notes": "Device first", str(question.pk): "The phone and the queue"}
+    workspace_sections.save(student, a, section.pk, texts, {"notes": "1"}, [design])
+    url = reverse("dashboard:chairman_project", args=[a.pk])
+    html = show(client, chairman, roles.CHAIRMAN, url)
+    for text in (
+        'id="ch-workspace"',
+        "Architecture",
+        "What are the main parts?",
+        "The phone and the queue",
+        "Changes <b>2</b>",
+        "Device first",
+        "Question · Architecture",
+        "Which queue?",
+        "Keep it local",
+        "Login works",
+        "Write three tests",
+        f"0 of {a.batch.members.count()} · Missing",
+        "Finished to-dos <b>1</b>",
+    ):
+        assert text in html, text
+    assert "Untouched" not in html
+    file = FileRecord.objects.get(original_file_name="design.pdf")
+    assert client.get(reverse("files:download", args=[file.pk])).status_code == 200
+    show(client, principal, roles.PRINCIPAL, reverse("projects:detail", args=[a.pk]))
+    moved = client.get(reverse("projects:detail", args=[a.pk]) + "?tab=workspace")
+    assert moved.url.endswith("#ch-workspace")
 
 
 def test_a_project_with_nothing_yet_has_no_empty_boxes(client, college, chairman, monkeypatch):  # noqa: F811
@@ -409,7 +460,8 @@ def test_a_definition_still_with_the_mentor_is_shown_as_such(client, college, ch
     assert "Project brief Problem description Agreed text Team" in text_of(client, chairman, b)
 
 
-def test_every_version_of_the_definition_folds_under_the_brief(client, college, chairman):  # noqa: F811
+def test_every_version_of_the_definition_folds_under_the_brief(client, college, chairman, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(timezone, "now", lambda: NOW)
     a, mentor = college["project"]["A"], college["kumar"]
     sent = ProblemSubmission.objects.create(
         project=a, number=1, text={"title": "x"}, submitted_by=mentor, state="RETURNED", feedback="Name the farm"
@@ -686,4 +738,4 @@ def test_more_projects_and_more_work_take_no_more_queries(full, chairman, semest
         )
         done = done or a.milestones.get(definition=statement.definition)
         _submit(done, mentor, 2 + day, [(statement, _store(mentor, f"s-{day}.pdf"))])
-    assert pages() == few and few[0] <= 13 and few[1] <= 64, few
+    assert pages() == few and few[0] <= 13 and few[1] <= 66, few

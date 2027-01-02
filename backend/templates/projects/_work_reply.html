@@ -1,0 +1,6 @@
+<form method="post" action="{{ work_url }}" class="wk-box" data-work-form data-work-box="reply-{{ entry.pk }}">{% csrf_token %}
+  <input type="hidden" name="view" value="{{ week.view }}">{% if week.section %}<input type="hidden" name="on" value="{{ week.section.pk }}">{% endif %}<input type="hidden" name="entry" value="{{ entry.pk }}"><input type="hidden" name="key" value="{{ week.key }}{{ entry.pk }}">
+  {% if comment %}<label class="form-label" for="wk-comment">Comment</label>{% endif %}
+  <textarea class="form-control" name="text" rows="2" maxlength="4000" required{% if comment %} id="wk-comment"{% else %}{% if entry.kind == "ASK" %} placeholder="Answer"{% endif %} aria-label="Reply to {{ entry.author.full_name }}"{% endif %}></textarea>
+  <div class="wk-box-foot"><span class="wk-state" data-work-state role="status"></span><button class="btn btn-primary" name="action" value="reply">{% if comment %}Add{% else %}Reply{% endif %}</button></div>
+</form>

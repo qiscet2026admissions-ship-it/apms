@@ -64,9 +64,14 @@
     });
     work.addEventListener("submit", function (event) {
       var form = event.target;
-      if (form.matches("[data-item-form]")) {  // Enter in a link field saves it
+      if (form.matches("[data-item-form]")) {  // Enter in a link field saves it, and so does a file "From Workspace"
         event.preventDefault();
-        saveItem(form.closest("[data-requirement]"), form.querySelector("[data-url]"));
+        var picked = event.submitter && event.submitter.closest(".fw") ? event.submitter : null;
+        if (picked) {
+          picked.closest(".fw").querySelector("summary").focus();
+          picked.closest(".fw").open = false;
+        }
+        saveItem(form.closest("[data-requirement]"), picked || form.querySelector("[data-url]"));
       }
       if (form.matches("[data-submit-form]")) {
         var failed = work.querySelector("[data-save-failed]");
@@ -131,8 +136,10 @@
         var replacement = fresh.querySelector('[data-slot="' + old.dataset.slot + '"]');
         var focused = document.activeElement;
         var holds = focused && old.contains(focused);
-        if (!replacement || (holds && focused.type !== "file")) return;
+        var list = holds && focused.closest(".fw");
+        if (!replacement || (holds && !list && focused.type !== "file")) return;
         old.replaceWith(replacement);
+        if (list && replacement.querySelector(".fw summary")) replacement.querySelector(".fw summary").focus({ preventScroll: true });
         if (holds && focused.id) {
           var again = document.getElementById(focused.id);
           if (again) again.focus({ preventScroll: true });
@@ -166,7 +173,9 @@
       if (note) data.append("note", note.value);
       var link = item.querySelector("[data-url]");
       var file = item.querySelector("input[type=file]");
-      if (file && source && source.type === "file") {
+      if (source && source.name === "workspace_file") {
+        data.append("workspace_file", source.value);
+      } else if (file && source && source.type === "file") {
         if (!file.files.length) {
           status(work, "Choose " + name + " again", "error");
           return;

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load apms %}
+{% block title %}New work{% endblock %}
+{% block page_title %}New work{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% asset 'css/workspace.css' %}">{% endblock %}
+{% block content %}
+<div data-work-page>
+{% for offering, weeks in sections %}
+<section class="card mb-3" aria-labelledby="nw-section-{{ offering.pk }}">
+  <div class="card-header"><h2 class="card-title" id="nw-section-{{ offering.pk }}">{{ offering }}</h2></div>
+  <div class="card-body py-0">{% for week in weeks %}{% include "projects/_new_work.html" %}{% endfor %}</div>
+</section>
+{% empty %}<p class="text-secondary">No new work.</p>{% endfor %}
+{% if quiet %}
+<section class="card mb-3" aria-labelledby="nw-quiet">
+  <div class="card-header"><h2 class="card-title" id="nw-quiet">No work since the last project hour</h2></div>
+  <ul class="nw-quiet">
+    {% for project in quiet %}
+    <li><a href="{% url 'projects:detail' project.pk %}?tab=workspace"><b>Batch {{ project.batch.number }}</b> {{ project.title }}</a> <span>{{ project.batch.offering }}</span> <span class="tabular">{% if project.last_hour %}{{ project.last_hour|date:"d M" }}{% else %}No project hour yet{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{% include "projects/_work_scripts.html" %}{% endblock %}

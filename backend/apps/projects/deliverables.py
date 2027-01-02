@@ -126,6 +126,12 @@ def _check_file(requirement, upload, semester):
             raise ActionNotAllowed(f"{requirement.name} accepts {requirement.formats}.")
 
 
+def _fits(requirement, record, semester):
+    """Whether a stored file passes the checks of an upload."""
+    formats, ext = _formats(requirement), Path(record.original_file_name).suffix.lower().lstrip(".")
+    return (not formats or ext in formats) and record.file_size_bytes <= _limit(requirement, semester)
+
+
 def _check_stored(requirement, item, semester):
     """The checklist may have changed since this file or link was saved."""
     if item.file_id and requirement.kind == DeliverableRequirement.Kind.URL and not item.url:
@@ -522,6 +528,8 @@ def student_panel(progress, *, for_member=True, may_edit=False):
 
     A page view never rewrites the draft. The assigned Mentor sees submitted evidence only.
     """
+    from . import workspace_files
+
     requirements = _requirements(progress.definition)
     draft, draft_items = _draft_map(progress) if for_member else (None, {})
     stale = (
@@ -538,6 +546,7 @@ def student_panel(progress, *, for_member=True, may_edit=False):
     suspended = progress.submissions_suspended
     # The Batch edits only the current milestone, and not while a version waits or after approval.
     editable = may_edit and for_member and current and state in ("missing", "ready", "changes", "resubmit")
+    shared, semester = list(workspace_files.of(progress.project)) if editable else [], progress.project.semester
     items = []
     for requirement in requirements:
         draft_item = draft_items.get(requirement.pk)
@@ -555,6 +564,7 @@ def student_panel(progress, *, for_member=True, may_edit=False):
             state, requirement, outcome, drafted, drafted and draft_item.carried_item_id is None, submitted
         )
         evidence = draft_item if drafted else submitted
+        takes_file = editable and outcome != ACCEPTED and requirement.kind != DeliverableRequirement.Kind.URL
         items.append(
             {
                 "requirement": requirement,
@@ -565,6 +575,7 @@ def student_panel(progress, *, for_member=True, may_edit=False):
                 "status": status,
                 "outcome": outcome,
                 "editable": editable and outcome != ACCEPTED,  # accepted items carry into the next version
+                "from_workspace": [row for row in shared if takes_file and _fits(requirement, row.file, semester)],
                 "feedback": feedback,
                 "conflicts": list(draft_item.conflicts.select_related("contributor", "file")) if draft_item else [],
                 "limit": size_label(_limit(requirement, progress.project.semester)),
@@ -588,6 +599,7 @@ def student_panel(progress, *, for_member=True, may_edit=False):
         "state": state,
         "primary_label": label,
         "primary_action": action,
+        "from_workspace": any(entry["from_workspace"] for entry in items),
         "version": latest,
         "decision": decisions[-1] if decisions else None,
         "items": items,

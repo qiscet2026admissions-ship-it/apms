@@ -1,0 +1,58 @@
+{% load apms %}
+{% comment %}workspace.js replaces just this block, keeping the section editor intact.{% endcomment %}
+{% url 'projects:work' week.project.pk as work_url %}
+<div class="wk" data-work tabindex="-1" data-work-url="{{ work_url }}?view={{ week.view }}{% if week.section %}&amp;on={{ week.section.pk }}{% endif %}" data-work-store="work-{{ user.pk }}-{{ week.project.pk }}{% if week.section %}-{{ week.section.pk }}{% endif %}">
+  {% if week.error %}<div class="alert alert-danger" role="alert">{{ week.error }}</div>{% endif %}
+  {% if week.view == "home" %}
+    <div class="wk-links">
+    {% for item in week.sections %}{% if item.open_count %}
+      <a href="{% url 'projects:detail' week.project.pk %}?tab=workspace&amp;section={{ item.pk }}#ws-tasks">{{ item.title }} · {{ item.open_count }} open task{{ item.open_count|pluralize }}</a>
+    {% endif %}{% endfor %}
+    </div>
+  {% endif %}
+  {% if week.section %}
+    {% if week.write or week.guide or week.todos or week.completed %}
+    <div class="ws-task-head" data-count="{{ week.open_count }}">
+      <h3>Tasks</h3>
+      {% include "projects/_work_add_task.html" %}
+    </div>
+    {% endif %}
+    {% if week.todos %}
+    <ul class="wk-todos" aria-label="To-dos">
+      {% for todo in week.todos %}{% include "projects/_work_todo.html" %}{% endfor %}
+    </ul>
+    {% endif %}
+    {% if week.completed %}
+    <details class="task-previous" data-keep="completed">
+      <summary>Completed tasks ({{ week.completed|length }})</summary>
+      <ul class="wk-todos">{% for todo in week.completed %}{% include "projects/_work_todo.html" %}{% endfor %}</ul>
+    </details>
+    {% endif %}
+    {% if week.write or week.comment_on or week.entries %}<h3 class="ws-updates">Work and questions</h3>{% endif %}
+  {% endif %}
+  {% if week.write %}
+    {% if week.has_assignments %}<details class="wk-other" data-keep="other"{% if week.sent and not week.sent.todo %} open{% endif %}>
+      <summary>Post an update or question</summary>
+    {% endif %}
+    {% if week.sent.todo %}{% include "projects/_work_box.html" with box="new" draft=None %}
+    {% else %}{% include "projects/_work_box.html" with box="new" draft=week.sent %}{% endif %}
+    {% if week.has_assignments %}</details>{% endif %}
+  {% elif week.comment_on %}{% include "projects/_work_reply.html" with entry=week.comment_on comment=True %}{% endif %}
+  {% if week.entries %}
+  <ol class="wk-list" aria-label="Latest work">
+    {% for entry in week.entries %}{% include "projects/_work_entry.html" %}{% endfor %}
+  </ol>
+  {% endif %}
+  {% if week.unread %}
+  <form method="post" action="{{ work_url }}" class="wk-read" data-work-form>{% csrf_token %}
+    <input type="hidden" name="view" value="{{ week.view }}"><input type="hidden" name="last" value="{{ week.newest }}">
+    <button class="btn" name="action" value="read"><i class="ti ti-check me-1" aria-hidden="true"></i>Read</button>
+  </form>
+  {% endif %}
+  {% if week.earlier %}
+  <details class="disclosure wk-earlier" data-keep="earlier">
+    <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>{% if week.section %}Project notes and questions{% else %}Earlier{% endif %} <span class="text-secondary">{{ week.earlier|length }}</span></summary>
+    <ol class="wk-list">{% for entry in week.earlier %}{% include "projects/_work_entry.html" %}{% endfor %}</ol>
+  </details>
+  {% endif %}
+</div>

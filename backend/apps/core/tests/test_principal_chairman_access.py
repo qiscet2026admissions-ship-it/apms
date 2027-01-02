@@ -48,6 +48,7 @@ RULES = {
         "report.project_analytics",
         "report.project_common",
         "report.project_titles",
+        "workspace.view",
     },
     roles.CHAIRMAN: {
         "achievement.view",
@@ -57,6 +58,7 @@ RULES = {
         "progress.view",
         "project.view",
         "report.project_common",
+        "workspace.view",
     },
 }
 OWN_PAGES = {"healthz", "accounts:login", "accounts:logout", "accounts:password_change", "accounts:profile"}
@@ -360,7 +362,7 @@ def test_both_see_the_projects_of_every_branch(college, make_student):
 
     for role in roles.LEADERS:
         leader = college[role]
-        for action in ("project.view", "progress.view", "discussion.view"):
+        for action in ("project.view", "progress.view", "discussion.view", "workspace.view"):
             assert can(leader, action, project), (role, action)
         assert hod_scope.permits_student(leader, college["b1"].leader)
         assert not hod_scope.permits_student(leader, stranger)  # in no Batch

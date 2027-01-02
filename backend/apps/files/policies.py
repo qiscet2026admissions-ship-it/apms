@@ -11,6 +11,7 @@ def _may_download(user, record):
         "achievement-proofs",
         "milestone-files",
         "milestone-templates",
+        "workspace-files",
     }
     if record.uploaded_by_id == user.pk and record.area not in semester_areas:
         return None

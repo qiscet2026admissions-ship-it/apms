@@ -209,6 +209,7 @@ NAV = {
         *_g(
             "Batches",
             _i("My Batches", "folders", "projects:list"),
+            _i("New work", "list-check", "projects:new_work"),
             _i("Form Batches", "users-group", "batches:formation"),
             _i("Pending approvals", "inbox", "projects:inbox"),
             _i("Deliverables", "file-report", "reports:deliverables"),

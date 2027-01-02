@@ -1,24 +1,25 @@
 {% extends "base.html" %}
+{% load apms %}
+{% block extra_head %}{% if form.hour %}<link rel="stylesheet" href="{% asset 'css/workspace.css' %}">{% endif %}{% endblock %}
 {% block title %}Project hour · {{ offering }}{% endblock %}
-{% block page_title %}Project hour{% endblock %}
-{% block page_actions %}<a class="btn" href="{% url 'dashboard:home' %}">Dashboard</a>{% endblock %}
+{% block page_title %}{% if total > 1 and form.hour %}<a class="hour-back" href="{% url 'dashboard:home' %}" aria-label="Dashboard" title="Dashboard"><i class="ti ti-arrow-left" aria-hidden="true"></i></a>{% endif %}Project hour{% endblock %}
+{% block page_actions_class %} hour-dashboard{% endblock %}
+{% block page_actions %}
+  {% if not form.hour or total <= 1 %}<a class="btn" href="{% url 'dashboard:home' %}">Dashboard</a>{% endif %}
+  {% if total > 1 %}
+  <form method="get" class="d-flex gap-1 hour-pick">
+    <label class="visually-hidden" for="hour-batch">Batch</label>
+    <select class="form-select" id="hour-batch" name="batch" data-auto-submit>
+      {% for row in projects %}<option value="{{ row.project.pk }}"{% if row.project.pk == project.pk %} selected{% endif %}>Batch {{ row.project.batch.number }}{% if row.covered %} · covered{% endif %}</option>{% endfor %}
+    </select>
+    <button class="btn" data-auto-submit-button>Open</button>
+  </form>
+  {% endif %}
+{% endblock %}
 {% block content %}
-<div class="card mb-3">
-  <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
-    <div class="flex-fill min-w-0">
-      <div class="fw-medium">{{ offering }}</div>
-      <div class="small text-secondary" data-hour-coverage>{{ covered_count }} of {{ total }} Batch{{ total|pluralize:"es" }} covered</div>
-    </div>
-    {% if total > 1 %}
-    <form method="get" class="d-flex gap-1 hour-pick">
-      <label class="visually-hidden" for="hour-batch">Batch</label>
-      <select class="form-select" id="hour-batch" name="batch" data-auto-submit>
-        {% for row in projects %}<option value="{{ row.project.pk }}"{% if row.project.pk == project.pk %} selected{% endif %}>Batch {{ row.project.batch.number }}{% if row.covered %} · covered{% endif %}</option>{% endfor %}
-      </select>
-      <button class="btn" data-auto-submit-button>Open</button>
-    </form>
-    {% endif %}
-  </div>
+<div class="hour-run mb-3 d-flex flex-wrap align-items-baseline">
+  <div class="fw-medium">{{ offering }}</div>
+  <div class="small text-secondary" data-hour-coverage>{{ covered_count }} of {{ total }} Batch{{ total|pluralize:"es" }} covered</div>
 </div>
 
 {% if finished %}
@@ -39,13 +40,16 @@
   </div>
 </div>
 {% else %}
-<div class="card">
+<div class="card hour-batch">
   <div class="card-header">
-    <h2 class="card-title">Batch {{ project.batch.number }}{% if project.title %}<span class="d-block small text-secondary fw-normal text-wrap">{{ project.title }}</span>{% endif %}</h2>
-    <div class="card-actions"><a href="{% url 'projects:detail' project.pk %}?tab=progress">Project</a></div>
+    <h2 class="card-title"><a href="{% url 'projects:detail' project.pk %}?tab=progress"><span{% if total > 1 and project.title %} class="visually-hidden"{% endif %}>Batch {{ project.batch.number }}</span>{% if project.title %} {{ project.title }}{% endif %}</a></h2>
+    {% if form.hour %}<div class="card-actions"><a href="{% url 'projects:detail' project.pk %}?tab=workspace">Workspace</a></div>{% endif %}
   </div>
   <div class="card-body">
-    {% if latest_advice or latest_missed %}
+    {% if form.hour and editing %}
+    {% elif form.hour.started %}
+      {% if latest_missed %}<div class="small text-secondary mb-3"><a href="{{ latest_log.get_absolute_url }}">Project Hour on {{ latest_log.created_at|date:"d M Y" }}</a> · Everyone was absent</div>{% endif %}
+    {% elif latest_advice or latest_missed %}
     <section class="mb-3" aria-labelledby="advice-title">
       <h3 class="h5 mb-1" id="advice-title">Previous advice</h3>
       {% include "projects/_latest_hour_advice.html" %}
@@ -53,16 +57,18 @@
     {% endif %}
     {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
     {% if editing %}<p class="small text-secondary">Saved in this project hour. Saving again corrects that entry.</p>{% endif %}
-    <form method="post">{% csrf_token %}
+    <form method="post"{% if form.hour %} class="hour-editor" data-hour-form="{% if editing %}{{ editing.pk }}{% else %}new{% endif %}"{% endif %}>{% csrf_token %}
       <input type="hidden" name="project" value="{{ project.pk }}">
       <input type="hidden" name="client_token" value="{{ token }}">
       {% include "projects/_progress_fields.html" with log=editing form=form %}
-      <div class="btn-list mt-3">
+      <div class="btn-list mt-3{% if form.hour %} hw-save{% endif %}">
+        {% if form.attendance %}<a class="hw-jump" href="#meeting-attendance"><span aria-live="polite" data-attendance-link>Attendance</span></a>{% endif %}
         <button class="btn btn-primary">{% if next_after %}Save &amp; next{% else %}Save &amp; finish{% endif %}</button>
-        {% if next_after %}<a class="btn" href="?batch={{ next_after.pk }}">Skip to Batch {{ next_after.batch.number }}</a>{% endif %}
+        {% if next_after %}<a class="btn btn-link" href="?batch={{ next_after.pk }}">Skip<span class="visually-hidden"> to Batch {{ next_after.batch.number }}</span></a>{% endif %}
       </div>
     </form>
   </div>
 </div>
 {% endif %}
 {% endblock %}
+{% block extra_js %}{% if form.hour %}{% include "projects/_hour_scripts.html" %}{% endif %}{% endblock %}

@@ -1,0 +1,16 @@
+{% load apms %}
+{% comment %}Files open in the app's viewer, pictures show as pictures, links open in a new tab. `held`: a button on
+each file takes it out of the section.{% endcomment %}
+{% if files or links %}
+<div class="wk-files">
+  {% for file in files %}
+  {% if held %}<span class="wk-held">{% endif %}
+  <a class="{% if file|is_picture %}wk-pic{% else %}wk-file{% endif %}" href="{% url 'files:download' file.pk %}" data-file-view="{% url 'files:preview' file.pk %}" data-file-title="{{ file.original_file_name }}" data-file-download="{% url 'files:download' file.pk %}">
+    {% if file|is_picture %}<img src="{% url 'files:view' file.pk %}" alt="{{ file.original_file_name }}" loading="lazy">
+    {% else %}<i class="ti ti-file" aria-hidden="true"></i><span>{{ file.original_file_name }}</span> <small>{{ file.file_size_bytes|filesizeformat }}</small>{% endif %}
+  </a>
+  {% if held %}<button name="remove" value="{{ file.pk }}" data-ask="Remove {{ file.original_file_name }}?" aria-label="Remove {{ file.original_file_name }}"><i class="ti ti-x" aria-hidden="true"></i></button></span>{% endif %}
+  {% endfor %}
+  {% for link in links %}<a class="wk-file" href="{{ link }}" target="_blank" rel="noopener noreferrer nofollow"><i class="ti ti-external-link" aria-hidden="true"></i><span>{{ link|cut:"https://"|cut:"http://"|truncatechars:48 }}</span></a>{% endfor %}
+</div>
+{% endif %}

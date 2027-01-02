@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import deliverable_views, hour_views, problem_views, similarity_views, views
+from . import deliverable_views, hour_views, problem_views, similarity_views, views, workspace_views
 
 app_name = "projects"
 
@@ -17,6 +17,9 @@ urlpatterns = [
     path("projects/<int:pk>/deliverables/submit/", deliverable_views.submit_version, name="deliverable_submit"),
     path("projects/<int:pk>/deliverables/conflict/", deliverable_views.resolve_conflict, name="deliverable_conflict"),
     path("projects/<int:pk>/deliverables/guidance/", deliverable_views.save_guidance, name="deliverable_guidance"),
+    path("projects/<int:pk>/work/", workspace_views.work, name="work"),
+    path("projects/<int:pk>/work/<int:section>/", workspace_views.section, name="work_section"),
+    path("projects/new-work/", workspace_views.new_work, name="new_work"),
     path("projects/hours/", hour_views.start, name="hours_start"),
     path("projects/hours/<int:offering_pk>/", hour_views.run, name="hours"),
     path("milestones/approvals/", deliverable_views.inbox, name="inbox"),

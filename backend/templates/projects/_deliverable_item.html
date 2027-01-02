@@ -23,6 +23,7 @@ field being typed in, so nothing typed is lost.{% endcomment %}
     {% if entry.editable and req.kind != "URL" %}
       <input type="file" class="ms-upload-input" id="file-{{ req.pk }}" name="file" form="item-{{ req.pk }}"{% if entry.accept %} accept="{{ entry.accept }}"{% endif %}>
       <label class="btn btn-sm{% if ev and state != 'correction' %} btn-ghost-secondary{% endif %}" for="file-{{ req.pk }}">{% if ev.file_id %}Replace{% else %}<i class="ti ti-plus" aria-hidden="true"></i>Upload{% endif %}<span class="visually-hidden"> {{ req.name }}</span></label>
+      {% if entry.from_workspace %}{% include "projects/_from_workspace.html" with rows=entry.from_workspace name=req.name item=req.pk quiet=True %}{% endif %}
     {% endif %}
   {% endspaceless %}</div>
   <div class="ms-row-more" data-slot="info">{% spaceless %}

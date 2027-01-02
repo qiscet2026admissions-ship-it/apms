@@ -10,6 +10,7 @@ from pathlib import Path
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 PHOTO_DIR = Path(__file__).resolve().parent / "demo_photos"
+FILE_DIR = PHOTO_DIR.with_name("demo_files")
 
 # Milestone name -> checklist rows: (item name, instructions), plus "URL" for an item handed in as a link.
 # Other milestones stay without a checklist.
@@ -150,6 +151,11 @@ def uploaded(project, label, review=None):
     if body is None:
         body = pdf_bytes(f"{label} - {title}", _paragraphs(title, label))
     return SimpleUploadedFile(f"{slug}.pdf", body, content_type="application/pdf")
+
+
+def screenshot(name):
+    """A sample screenshot, as a student pastes one."""
+    return SimpleUploadedFile(name, (FILE_DIR / name).read_bytes(), content_type="image/png")
 
 
 def revised(project, label):

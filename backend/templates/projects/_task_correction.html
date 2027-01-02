@@ -1,0 +1,11 @@
+<div class="task-correction">
+  {% if todo.each_student %}
+  <fieldset><legend>Who should revise?</legend>
+    {% for part in todo.done %}
+    <label><input class="form-check-input" type="checkbox" name="revise-{{ todo.pk }}" value="{{ part.pk }}"{% if part.revise %} checked{% endif %}>{{ part.author.full_name }}</label>
+    {% endfor %}
+  </fieldset>
+  {% endif %}
+  <label class="visually-hidden" for="feedback-{{ todo.pk }}">What needs to change?</label>
+  <textarea class="form-control" rows="2" name="feedback-{{ todo.pk }}" id="feedback-{{ todo.pk }}" maxlength="4000" placeholder="What needs to change?">{{ todo.feedback }}</textarea>
+</div>

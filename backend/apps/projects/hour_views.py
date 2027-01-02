@@ -12,7 +12,7 @@ from apps.batches.models import SectionOffering
 from apps.core import roles
 from apps.core.permissions import ActionNotAllowed
 
-from . import hours, services
+from . import hours, services, workspace_hour
 from .models import ProgressLog
 from .views import _progress_form
 
@@ -131,10 +131,12 @@ def run(request, offering_pk):
                 [ProgressLog.objects.prefetch_related("attendance__student__user").get(pk=log.pk)],
                 project.batch.leader_id,
             )[0]
-            form = _progress_form(choices, members, log=log, data=bound)
+            log.project = project
+            form = _progress_form(choices, members, workspace_hour.saved(log, bound), log=log, data=bound)
         else:
             previous = project.progress_logs.visible().first()
-            form = _progress_form(choices, members, previous=previous, data=bound)
+            hour = workspace_hour.fill(project, request.user, previous, bound)
+            form = _progress_form(choices, members, hour, data=bound)
         ctx.update(
             form=form,
             editing=log,

@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -25,6 +27,9 @@ from . import (
     problem_views,
     services,
     similarity_panel,
+    workspace,
+    workspace_hour,
+    workspace_page,
 )
 from .forms import ExtensionForm, ProfileForm, ProjectHourDatesForm
 from .models import PROFILE_FIELDS, MilestoneProgress, ProgressComment, ProgressLog, Project
@@ -33,12 +38,13 @@ from .policies import is_assigned_mentor, is_member, is_own_mentor
 TABS = [
     ("overview", "Overview"),
     ("problem", "Problem"),
+    ("workspace", "Workspace"),
     ("milestones", "Milestones"),
     ("trl", "TRL"),
     ("progress", "Progress"),
     ("discussion", "Discussion"),
 ]
-TAB_PERMISSION = {"progress": "progress.view", "discussion": "discussion.view"}
+TAB_PERMISSION = {"progress": "progress.view", "discussion": "discussion.view", "workspace": "workspace.view"}
 PROGRESS_MUTATIONS = {
     "add_progress": "progress.create",
     "edit_progress": "progress.edit",
@@ -69,22 +75,20 @@ def _attendance_fields(roster, data=None):
     ]
 
 
-def _progress_form(choices, members, *, log=None, previous=None, data=None, admin_edit=False):
-    if data is not None:
-        values = {field: data.get(field, "") for field in services.PROGRESS_FIELDS}
-    elif log is not None:
-        values = {field: getattr(log, field) for field in services.PROGRESS_FIELDS}
-    else:
-        values = {field: getattr(previous, field, "") for field in ("work_completed", "pending_work")}
+def _progress_form(choices, members, hour, *, log=None, data=None, admin_edit=False):
+    """`hour` is what the Batch's work puts into the form: workspace_hour.fill, or .saved for an entry (`log`)."""
     roster = (
         [(row.student, row.present) for row in log.attendance_rows]
         if log is not None
         else [(student, True) for student in members]
     )
     link_groups = [_progress_link_group(name, label, options, log, data) for name, label, options in choices if options]
+    attendance = [] if admin_edit else _attendance_fields(roster, data)
     return {
-        "values": values,
-        "attendance": [] if admin_edit else _attendance_fields(roster, data),
+        "hour": hour,
+        "values": hour["values"],
+        "attendance": attendance,
+        "students": workspace_hour.students(attendance, hour["work"]),
         "link_groups": link_groups,
         "links_open": any(option["checked"] for group in link_groups for option in group["options"]),
         "notify_batch": data is None or data.get("notify_batch", "1") == "1",
@@ -124,12 +128,18 @@ def _progress_context(request, project, ctx, milestones, bound):
     action = bound.get("action") if bound is not None else None
     bound_id = _int(bound.get("log")) if bound is not None else None
     editing_id = bound_id if action == "edit_progress" else _int(request.GET.get("edit"))
+    editing_comment = _int(request.GET.get("edit_comment")) if ctx["may"]["comment"] else None
     admin = ctx["may"]["admin_progress"]
     editing = None
     for log in logs:
         log.may_edit = can(request.user, "progress.edit", log)
+        log.editing_comment = editing_comment is not None and any(
+            c.pk == editing_comment and c.author_id == request.user.pk for c in log.comments.all()
+        )
+        log.show_entry = log.pk == bound_id or log.editing_comment
         if log.may_edit and log.pk == editing_id:
             editing = log
+            log.show_entry = True
         if admin:
             corrected = bound if action == "correct_attendance" and bound_id == log.pk else None
             log.correction_open = corrected is not None
@@ -138,7 +148,17 @@ def _progress_context(request, project, ctx, milestones, bound):
             )
             log.withdrawal_open = action == "withdraw_progress" and bound_id == log.pk
             log.admin_reason = bound.get("reason", "") if log.correction_open or log.withdrawal_open else ""
-    ctx.update(logs=logs, editing_log=editing, editing_comment=_int(request.GET.get("edit_comment")))
+    if can(request.user, "workspace.view", project):
+        workspace_hour.handed_in(logs)
+    today = timezone.localdate()
+    ctx.update(
+        logs=logs,
+        hour_work=True,
+        today=today,
+        today_hours=[log for log in logs if timezone.localdate(log.created_at) == today],
+        editing_log=editing,
+        editing_comment=editing_comment,
+    )
     if ctx["may"]["add_progress"] or editing:
         current = ctx["progress"]["current"]
         upcoming, completed = services.progress_review_suggestions(project)
@@ -173,19 +193,15 @@ def _progress_context(request, project, ctx, milestones, bound):
             ),
         )
         if ctx["may"]["add_progress"]:
-            ctx["add_hour_form"] = _progress_form(
-                choices,
-                ctx["members"],
-                previous=logs[0] if logs else None,
-                data=bound if action == "add_progress" else None,
-            )
+            data = bound if action == "add_progress" else None
+            hour = workspace_hour.fill(project, request.user, logs[0] if logs else None, data)
+            ctx["add_hour_form"] = _progress_form(choices, ctx["members"], hour, data=data)
+            ctx["hour_token"] = (data.get("client_token") if data is not None else "") or uuid.uuid4().hex
         if editing:
+            data = bound if action == "edit_progress" else None
+            editing.project = project
             ctx["edit_hour_form"] = _progress_form(
-                choices,
-                ctx["members"],
-                log=editing,
-                data=bound if action == "edit_progress" else None,
-                admin_edit=admin,
+                choices, ctx["members"], workspace_hour.saved(editing, data), log=editing, data=data, admin_edit=admin
             )
     ctx["add_hour_open"] = action == "add_progress" or not logs
 
@@ -221,6 +237,8 @@ def _milestones_context(request, project, ctx, rows):
     ctx.update(rows=rows, selected=selected, latest_approved=approved[-1].pk if approved else None)  # BR-92
     if selected is None:
         return
+    if "workspace" in dict(ctx["tabs"]):
+        ctx["linked_sections"] = workspace.sections(project).filter(milestone_id=selected.definition_id)
     member, mentor = is_member(user, project), is_assigned_mentor(user, project)
     work = None
     if member or mentor:
@@ -387,7 +405,12 @@ def project_detail(request, pk):
     if request.method == "POST" and roles.is_viewer(user):  # no form is shown, and none is taken
         messages.error(request, "Read-only access.")
         return redirect(f"{request.path}?tab={tab}")
-    if tab in TAB_PROVIDERS:
+    if tab == "workspace":
+        workspace_ctx = workspace_page.page(request, project)
+        if hasattr(workspace_ctx, "status_code"):
+            return workspace_ctx
+        provider_ctx = None
+    elif tab in TAB_PROVIDERS:
         provider = TAB_PROVIDERS[tab]
         result = provider["view"](request, project)
         if hasattr(result, "status_code"):
@@ -399,7 +422,7 @@ def project_detail(request, pk):
     bound_profile_form = None
     bound_progress = None
     bound_problem = None
-    if request.method == "POST":
+    if request.method == "POST" and tab != "workspace":
         action = request.POST.get("action")
         submitted_log = None
         opened = ""  # the milestone to open again after the redirect; approvals move on to the current one
@@ -478,6 +501,7 @@ def project_detail(request, pk):
             elif action == "comment":
                 log = get_object_or_404(ProgressLog.objects.visible(), pk=request.POST.get("log"), project=project)
                 services.add_comment(user, log, request.POST.get("text", ""))
+                return redirect(log.get_absolute_url())
             elif action in ("edit_comment", "delete_comment"):
                 comment = get_object_or_404(
                     ProgressComment,
@@ -489,6 +513,7 @@ def project_detail(request, pk):
                     services.edit_comment(user, comment, request.POST.get("text", ""))
                 else:
                     services.delete_comment(user, comment)
+                return redirect(comment.log.get_absolute_url())
             elif action == "venue":
                 chosen = request.POST.get("venue", "").strip()
                 venue = Venue.objects.filter(pk=_int(chosen)).first() if chosen else None
@@ -597,6 +622,13 @@ def project_detail(request, pk):
         ctx["has_profile"] = any(getattr(project, f) for f in PROFILE_FIELDS if f != "keywords")
         ctx["technologies"] = [name.strip() for name in project.technologies.split(",") if name.strip()]
         ctx["documents"] = overview_documents.groups(user, project)
+    if tab == "workspace":
+        ctx.update(workspace_ctx)
+        section = ctx["section"]
+        if section and section.milestone_id:
+            ctx["linked_progress"] = next(
+                (row for row in milestones if row.definition_id == section.milestone_id), None
+            )
     if tab == "problem":
         ctx["profile_form"] = (
             bound_profile_form

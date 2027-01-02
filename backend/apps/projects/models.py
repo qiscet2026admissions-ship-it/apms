@@ -323,3 +323,13 @@ from .problem_models import (  # noqa: E402,F401
     ProblemVersion,
 )
 from .similarity_models import SimilarityPair, SimilarityText  # noqa: E402,F401
+from .workspace_models import (  # noqa: E402,F401
+    WorkspaceAnswer,
+    WorkspaceFile,
+    WorkspaceKeptText,
+    WorkspaceQuestion,
+    WorkspaceRead,
+    WorkspaceSection,
+    WorkspaceTodo,
+    WorkspaceUpdate,
+)

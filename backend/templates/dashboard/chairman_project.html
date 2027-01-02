@@ -6,7 +6,7 @@
 {% block page_title %}<span class="ch-title">{{ title }}</span>{% endblock %}
 {% block page_meta %}<span>{% for b in branches %}<a href="{{ b.url }}">{{ b.name }}</a> · {% endfor %}{% if section_url and section_url != back.url %}<a href="{{ section_url }}">{{ place }}</a>{% else %}{{ place }}{% endif %}{% if earlier_semester %} · {{ earlier_semester }}{% endif %}{% if ended %} · {{ ended }}{% endif %}</span>{% endblock %}
 {% block page_actions %}{% if saved_state %}{% include "saved/_controls.html" with state=saved_state %}{% endif %}{% endblock %}
-{% block extra_head %}{% include "dashboard/_viz_head.html" %}<link rel="stylesheet" href="{% asset 'css/chairman.css' %}">{% endblock %}
+{% block extra_head %}{% include "dashboard/_viz_head.html" %}<link rel="stylesheet" href="{% asset 'css/chairman.css' %}">{% if workspace %}<link rel="stylesheet" href="{% asset 'css/workspace.css' %}">{% endif %}{% endblock %}
 {% block content %}
 <div class="adm ch">
   {% if achievements %}
@@ -88,6 +88,8 @@
     {% endwith %}{% endif %}
   </section>
   {% endfor %}
+
+  {% if workspace %}{% include "dashboard/_chairman_workspace.html" %}{% endif %}
 
   {% if hours.n %}
   <section class="adm-box" aria-labelledby="ch-hours"><header><h2 id="ch-hours">Project Hours</h2> <b>{{ hours.n }}</b></header>

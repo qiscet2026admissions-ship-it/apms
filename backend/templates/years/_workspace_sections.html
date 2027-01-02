@@ -1,0 +1,21 @@
+<h2 class="h3">Shared workspace sections</h2>
+{% for item in shared %}
+<div class="border-bottom py-2 text-break">
+  {% if may_edit %}<a class="float-end ms-2" href="?section={{ item.pk }}#section-form">Edit<span class="visually-hidden"> {{ item.title }}</span></a>{% endif %}
+  <strong>{{ item.title }}</strong>{% if item.milestone %} · {{ item.milestone }}{% endif %}
+  {% if item.asked %}<ul class="mb-0 ps-3 text-secondary">{% for question in item.asked %}<li>{{ question.text }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% empty %}<p>No shared sections yet.</p>{% endfor %}
+{% if may_edit %}
+<div id="section-form" class="mt-3">
+  <h3>{% if editing %}Edit section{% else %}Add section{% endif %}</h3>
+  {% if workspace_error %}<div class="alert alert-danger" role="alert">{{ workspace_error }}</div>{% endif %}
+  {% include "projects/_workspace_fields.html" with section=editing %}
+  {% if editing %}
+  <div class="btn-list mt-3">
+    <a class="btn" href="?">Cancel</a>
+    <button class="btn btn-outline-danger" name="action" value="remove_section" data-confirm="Remove {{ editing.title }}? Batches that wrote in it keep it." onclick="return confirm(this.dataset.confirm)">Remove section</button>
+  </div>
+  {% endif %}
+</div>
+{% endif %}

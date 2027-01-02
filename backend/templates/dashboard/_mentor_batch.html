@@ -13,7 +13,7 @@ so phones need no sideways scrolling.{% endcomment %}
     </div>
     {% endif %}
   </div>
-  <dl class="mentor-batch-facts small mb-0">
+  <dl class="mentor-batch-facts{% if c.work is not None %} has-work{% endif %} small mb-0">
     <div class="dash-mentor-batch-milestones">
       <dt>Milestones</dt>
       <dd>{% if c.milestones %}{% include "dashboard/_ms_grid.html" with milestones=c.milestones aria=c.milestones_aria %}<span>{{ c.approved }} of {{ c.milestones|length }}{% if c.current %} · M{{ c.current.definition.sequence_no }} {{ c.current.display|lower }}{% endif %}</span>{% else %}—{% endif %}</dd>
@@ -21,5 +21,6 @@ so phones need no sideways scrolling.{% endcomment %}
     <div><dt>Students</dt><dd>{{ c.batch.size }}</dd></div>
     <div><dt><abbr title="Technology readiness level">TRL</abbr></dt><dd>{% if c.project %}{{ c.project.current_trl }}{% else %}—{% endif %}</dd></div>
     <div class="dash-mentor-batch-last"><dt>Last project hour</dt><dd>{% if c.last_hour %}{{ c.last_hour|date:"d M" }}{% elif c.project %}No entry recorded{% else %}—{% endif %}</dd></div>
+    {% if c.work %}<div><dt>Workspace</dt><dd>{% include "dashboard/_work_news.html" %}</dd></div>{% endif %}
   </dl>
 </li>

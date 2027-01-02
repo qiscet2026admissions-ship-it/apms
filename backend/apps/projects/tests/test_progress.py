@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 from pytest_django.asserts import assertContains
 
 from apps.core import roles
@@ -143,6 +146,88 @@ def test_the_project_page_shows_ticks_and_the_hour_total(client, section, projec
     assert ProgressLog.objects.count() == 1
 
 
+def test_today_lists_each_visible_hour_and_separates_semester_totals(client, section, project):
+    mentor = section["kumar"]
+    client.force_login(mentor)
+    midnight = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+    previous = services.add_progress(mentor, project, ENTRY)
+    ProgressLog.objects.filter(pk=previous.pk).update(created_at=midnight - timedelta(minutes=1))
+    missed = services.add_progress(mentor, project, {**ENTRY, "attendance": "1", "present": []})
+    ProgressLog.objects.filter(pk=missed.pk).update(created_at=midnight)
+    full = services.add_progress(mentor, project, ENTRY)
+    ProgressLog.objects.filter(pk=full.pk).update(created_at=midnight + timedelta(hours=2))
+    withdrawn = services.add_progress(mentor, project, ENTRY)
+    ProgressLog.objects.filter(pk=withdrawn.pk).update(withdrawn_at=timezone.now())
+
+    page = client.get(services.url(project, "progress"))
+    assert page.context["today_hours"] == [full, missed]
+    html = page.content.decode()
+    today, semester = html.split("Semester attendance", 1)
+    assert today.index("3 of 3 present") < today.index("0 of 3 present")
+    assert "3 absent" in today and section["students"][1].user.full_name in today
+    assert f'href="#project-hour-{missed.pk}"' in today
+    assert f'project-hour-{withdrawn.pk}"' not in html
+    assert "2 of 3 project hours" in semester and "67%" in semester
+    missed_entry = semester.split(f'id="project-hour-{missed.pk}"')[1]
+    assert missed_entry.index("Absent:") < missed_entry.index(ENTRY["work_completed"])
+
+
+def test_unrecorded_attendance_is_distinct_from_absence_and_no_hour_today(client, section, project):
+    client.force_login(section["kumar"])
+    url = services.url(project, "progress")
+    assertContains(client.get(url), "No project hours recorded.")
+    entry = ProgressLog.objects.create(project=project, mentor=project.batch.mentor_assignment.faculty, **ENTRY)
+    page = client.get(url)
+    assertContains(page, "Attendance unrecorded")
+    assert "0 of 0" not in page.content.decode()
+    ProgressLog.objects.filter(pk=entry.pk).update(created_at=timezone.now() - timedelta(days=1))
+    page = client.get(url)
+    assertContains(page, "No project hour recorded today.")
+    assertContains(page, f'href="#project-hour-{entry.pk}"')
+
+
+def test_history_previews_older_hours_and_keeps_the_edited_entry_open(client, section, project):
+    mentor = section["kumar"]
+    earlier = services.add_progress(mentor, project, {**ENTRY, "issues_blockers": "Missing relay"})
+    latest = services.add_progress(mentor, project, {**ENTRY, "work_completed": "Prototype tested"})
+    client.force_login(mentor)
+    url = services.url(project, "progress")
+    html = client.get(url).content.decode()
+    _, first, second = html.split('disclosure hour-entry"')
+    assert first.startswith(" open>") and second.startswith(">")
+    assert f'id="project-hour-{latest.pk}"' in first and f'id="project-hour-{earlier.pk}"' in second
+    preview = second.split("</summary>")[0]
+    assert "Sensors wired" in preview and "3 of 3 present" in preview and "Missing relay" in second
+    assert "Add project hour" in html
+
+    edit = client.get(f"{url}&edit={earlier.pk}")
+    assert edit.context["editing_log"] == earlier
+    assert edit.context["logs"][1].show_entry
+    invalid = client.post(url, {"action": "edit_progress", "log": earlier.pk, **ENTRY, "next_action": ""})
+    assertContains(invalid, "Fill in Next action.")
+    assert invalid.context["logs"][1].show_entry
+    assert invalid.context["edit_hour_form"]["values"]["next_action"] == ""
+
+
+def test_comments_return_to_the_same_older_hour(client, section, project):
+    entry = services.add_progress(section["kumar"], project, ENTRY)
+    services.add_progress(section["kumar"], project, ENTRY)
+    client.force_login(student(section, "22CS001"))
+    url = services.url(project, "progress")
+    posted = client.post(url, {"action": "comment", "log": entry.pk, "text": "Which sensor?"})
+    assert posted.url == entry.get_absolute_url()
+    comment = entry.comments.get()
+    page = client.get(f"{url}&edit_comment={comment.pk}")
+    assert page.context["logs"][1].show_entry
+    assertContains(page, 'value="Which sensor?"')
+    assertContains(page, 'placeholder="Add a comment"', count=1)
+    assert 'value="add_progress"' not in page.content.decode()
+    edited = client.post(url, {"action": "edit_comment", "comment": comment.pk, "text": "Which relay?"})
+    assert edited.url == entry.get_absolute_url()
+    removed = client.post(url, {"action": "delete_comment", "comment": comment.pk})
+    assert removed.url == entry.get_absolute_url() and not entry.comments.exists()
+
+
 def test_discussion_is_permanent_and_closes_on_completion(section, project):
     post = services.post_message(student(section, "22CS002"), project, "Draft slides uploaded")
     assert Notification.objects.filter(user=section["kumar"], notification_type="discussion.post").exists()
@@ -187,7 +272,7 @@ def test_head_reads_but_cannot_write(client, section, project, head):
     services.post_message(section["kumar"], project, "Hello Batch 1")
     client.force_login(head)
     html = client.get(reverse("projects:detail", args=[project.pk]) + "?tab=progress").content.decode()
-    assert "Sensors wired" in html and "Add a comment" not in html and "Add Project-Hour Entry" not in html
+    assert "Sensors wired" in html and 'value="comment"' not in html and 'value="add_progress"' not in html
     html = client.get(reverse("projects:detail", args=[project.pk]) + "?tab=discussion").content.decode()
     assert "Hello Batch 1" in html and "Write a message" not in html
 

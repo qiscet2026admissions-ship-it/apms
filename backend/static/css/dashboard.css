@@ -684,6 +684,10 @@ details[open] > .dash-show-all .disclosure-icon { transform: rotate(90deg); }
   padding: 0;
 }
 
+.role-dashboard--mentor .mentor-batch .mentor-batch-facts.has-work {
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, .55fr) minmax(0, .45fr) minmax(0, .9fr) minmax(0, 1fr);
+}
+
 .role-dashboard--mentor .mentor-batch-facts > div {
   display: block;
   overflow-wrap: anywhere;
@@ -723,12 +727,17 @@ details[open] > .dash-show-all .disclosure-icon { transform: rotate(90deg); }
     border: 0;
   }
 
-  .role-dashboard--mentor .mentor-batch .mentor-batch-facts {
+  .role-dashboard--mentor .mentor-batch .mentor-batch-facts,
+  .role-dashboard--mentor .mentor-batch .mentor-batch-facts.has-work {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .role-dashboard--mentor :is(.dash-mentor-batch-milestones, .dash-mentor-batch-last) {
     grid-column: 1 / -1;
+  }
+
+  .role-dashboard--mentor .has-work .dash-mentor-batch-last {
+    grid-column: auto;
   }
 }
 

@@ -1,0 +1,108 @@
+{% load apms %}
+{% if todo.by_mentor %}
+<li class="task-row" data-task="{{ todo.pk }}">
+  {% if week.guide and todo.is_open and not todo.waiting %}
+  <details class="task-options"><summary aria-label="More options for {{ todo.text }}" title="More options"><i class="ti ti-dots" aria-hidden="true"></i></summary>
+    <form method="post" action="{{ work_url }}" data-work-form>{% csrf_token %}
+    <input type="hidden" name="view" value="{{ week.view }}"><input type="hidden" name="on" value="{{ week.section.pk }}">
+      <input type="hidden" name="todo" value="{{ todo.pk }}">
+      <button class="wk-act" name="action" value="remove_todo" data-ask="Remove this to-do?">Remove task</button>
+    </form>
+  </details>
+  {% endif %}
+  {% include "projects/_task_summary.html" %}
+  {% if todo.is_open %}
+    {% if todo.submissions %}
+    <ol class="task-work-list">{% for entry in todo.submissions %}{% include "projects/_work_entry.html" with under_task=True %}{% endfor %}</ol>
+    {% endif %}
+    {% if todo.previous %}<details class="task-previous"><summary>Previous submissions ({{ todo.previous|length }})</summary>
+      <ol class="task-work-list">{% for entry in todo.previous %}{% include "projects/_work_entry.html" with under_task=True %}{% endfor %}</ol></details>{% endif %}
+  {% else %}
+    <div class="wk-meta">{{ todo.finished_by.full_name }} · {{ todo.finished_at|date:"d M" }}</div>
+  {% endif %}
+  {% if week.write and not todo.ticked %}
+  {% if not forloop.first %}
+  <details class="task-send" data-keep="todo-{{ todo.pk }}"{% if week.sent.todo == todo.pk|stringformat:"s" %} open{% endif %}>
+    <summary>Add work<span class="visually-hidden"> to {{ todo.text }}</span></summary>
+  {% endif %}
+    {% if week.sent.todo == todo.pk|stringformat:"s" %}
+    {% include "projects/_work_box.html" with box=todo.pk draft=week.sent %}
+    {% else %}
+    {% include "projects/_work_box.html" with box=todo.pk draft=None %}
+    {% endif %}
+  {% if not forloop.first %}</details>{% endif %}
+  {% elif todo.undo %}
+  <form method="post" action="{{ work_url }}" data-work-form>{% csrf_token %}
+    <input type="hidden" name="view" value="{{ week.view }}"><input type="hidden" name="on" value="{{ week.section.pk }}">
+    <input type="hidden" name="entry" value="{{ todo.undo.pk }}">
+    <button class="wk-act" name="action" value="undo">Withdraw submission</button>
+  </form>
+  {% endif %}
+  {% if week.guide %}
+  {% if todo.waiting %}
+  <form method="post" action="{{ work_url }}" class="task-actions" data-work-form>{% csrf_token %}
+    <input type="hidden" name="view" value="{{ week.view }}"><input type="hidden" name="on" value="{{ week.section.pk }}">
+    <input type="hidden" name="action" value="review"><input type="hidden" name="todo" value="{{ todo.pk }}">
+    <input type="hidden" name="version-{{ todo.pk }}" value="{{ todo.version }}">
+    <button class="btn task-choice is-confirm" name="decision" value="finish"><i class="ti ti-check" aria-hidden="true"></i>Done</button>
+    <details class="task-send" data-keep="return-{{ todo.pk }}">
+      <summary>Needs changes</summary>
+      {% include "projects/_task_correction.html" %}
+      <button class="btn btn-sm btn-primary" name="decision" value="return">Send feedback</button>
+    </details>
+    <span class="wk-state" data-work-state role="status"></span>
+  </form>
+  {% elif not todo.is_open and not todo.each_student %}
+  <form method="post" action="{{ work_url }}" data-work-form>{% csrf_token %}
+    <input type="hidden" name="view" value="{{ week.view }}"><input type="hidden" name="on" value="{{ week.section.pk }}">
+    <input type="hidden" name="todo" value="{{ todo.pk }}">
+    <button class="wk-act" name="action" value="reopen">Reopen</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</li>
+{% else %}
+<li class="wk-todo{% if todo.ticked %} is-done{% endif %}">
+  {% if week.write and not todo.ticked %}
+  <form method="post" action="{{ work_url }}" data-work-form>{% csrf_token %}
+    <input type="hidden" name="view" value="{{ week.view }}"><input type="hidden" name="on" value="{{ week.section.pk }}">
+    <input type="hidden" name="todo" value="{{ todo.pk }}">
+    <button class="wk-tick" id="wk-tick-{{ todo.pk }}" name="action" value="finish" aria-label="Finish: {{ todo.text }}" title="Finish"></button>
+  </form>
+  {% else %}<span class="wk-tick{% if todo.ticked %} is-on{% endif %}">{% if todo.ticked %}<span class="visually-hidden">Finished:</span>{% endif %}</span>{% endif %}
+  <div class="wk-todo-main">
+    <div class="wk-todo-text">{{ todo.text|links }}</div>
+    {% if todo.each_student and todo.is_open %}<div class="wk-meta"><b class="tabular">{{ todo.count }} of {{ todo.of }}</b> · Missing {{ todo.missing|join:", " }}</div>
+    {% elif not todo.is_open %}<div class="wk-meta">{% if todo.each_student %}<b class="tabular">{{ todo.done|length }} of {{ todo.of }}</b> · {% endif %}{{ todo.finished_by.full_name }}, {{ todo.finished_at|date:"d M" }}</div>{% endif %}
+  </div>
+  <div class="wk-acts">
+    {% if todo.undo %}
+    <form method="post" action="{{ work_url }}" data-work-form>{% csrf_token %}
+    <input type="hidden" name="view" value="{{ week.view }}"><input type="hidden" name="on" value="{{ week.section.pk }}">
+      <input type="hidden" name="entry" value="{{ todo.undo.pk }}">
+      <button class="wk-act" name="action" value="undo">Undo<span class="visually-hidden">: {{ todo.text }}</span></button>
+    </form>
+    {% endif %}
+    {% if week.guide and not todo.is_open and not todo.each_student %}
+    <form method="post" action="{{ work_url }}" data-work-form>{% csrf_token %}
+    <input type="hidden" name="view" value="{{ week.view }}"><input type="hidden" name="on" value="{{ week.section.pk }}">
+      <input type="hidden" name="todo" value="{{ todo.pk }}">
+      <button class="wk-act" name="action" value="reopen">Reopen<span class="visually-hidden">: {{ todo.text }}</span></button>
+    </form>
+    {% endif %}
+    {% if todo.is_open %}{% if week.guide and todo.by_mentor or week.write and not todo.by_mentor %}
+    <form method="post" action="{{ work_url }}" data-work-form>{% csrf_token %}
+    <input type="hidden" name="view" value="{{ week.view }}"><input type="hidden" name="on" value="{{ week.section.pk }}">
+      <input type="hidden" name="todo" value="{{ todo.pk }}">
+      <button class="wk-act" name="action" value="remove_todo" data-ask="Remove this to-do?">Remove<span class="visually-hidden">: {{ todo.text }}</span></button>
+    </form>
+    {% endif %}{% endif %}
+  </div>
+  {% if week.write and todo.is_open %}
+  <details class="wk-more wk-todo-work" data-keep="todo-{{ todo.pk }}">
+    <summary>Add work<span class="visually-hidden"> to: {{ todo.text }}</span></summary>
+    {% include "projects/_work_box.html" with box=todo.pk draft=None %}
+  </details>
+  {% endif %}
+</li>
+{% endif %}

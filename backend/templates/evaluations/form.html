@@ -20,6 +20,7 @@
     <div class="eval-project-line">
       <h2 class="h3 m-0{% if not batch.project.title %} fw-normal text-secondary{% endif %}">{{ batch.project.title|default:"No project title yet" }}</h2>
       {% if batch.project %}<a href="{% url 'projects:detail' batch.project.pk %}">Open project</a>{% endif %}
+      {% if show_workspace %}<a href="{% url 'projects:detail' batch.project.pk %}?tab=workspace#workspace-section">Workspace</a>{% endif %}
       {% if missing_docs %}<span class="small text-warning" data-missing-docs><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Missing: {{ missing_docs|join:", " }}</span>{% endif %}
     </div>
 

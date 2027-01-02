@@ -37,6 +37,12 @@ Uploaders (students) see no review status badge; the rows already say what is st
               <input type="file" name="file" class="form-control" aria-label="File for {{ d.doc.name }}" required>
               <button class="btn" data-upload-btn hidden>{% if d.current %}Replace{% else %}Upload{% endif %}</button>
             </form>
+            {% if from_workspace %}
+            <form method="post">{% csrf_token %}
+              <input type="hidden" name="action" value="upload"><input type="hidden" name="review" value="{{ item.review.pk }}"><input type="hidden" name="document" value="{{ d.doc.pk }}">
+              {% include "projects/_from_workspace.html" with rows=from_workspace name=d.doc.name item=None %}
+            </form>
+            {% endif %}
             {% if reusable %}
             <form method="post" class="d-flex flex-wrap gap-2">{% csrf_token %}
               <input type="hidden" name="action" value="upload"><input type="hidden" name="review" value="{{ item.review.pk }}"><input type="hidden" name="document" value="{{ d.doc.pk }}">

@@ -1,0 +1,64 @@
+{% load apms %}
+{% comment %}One section: a box for each question that saves by itself (workspace-section.js), its files, the work and
+questions that belong to it, and how it changed. Readers get the same as text.{% endcomment %}
+<header class="d-flex flex-wrap gap-2 align-items-start mb-3">
+  <div class="flex-fill min-w-0">
+    <h2 class="h2 mb-0">{{ section.title }}{% if section.closed %} <span class="ws-closed-state"><i class="ti ti-circle-check" aria-hidden="true"></i> Closed</span>{% endif %}</h2>
+    {% if linked_progress %}<a class="small" href="?tab=milestones&amp;milestone={{ linked_progress.pk }}">{{ section.milestone }}</a>{% endif %}
+  </div>
+  {% if write or guide or week.todos or week.completed %}<a href="#ws-tasks" class="btn btn-sm">Tasks</a>{% endif %}
+  {% if guide %}
+  <form method="post" action="?tab=workspace&amp;section={{ section.pk }}">{% csrf_token %}
+    <input type="hidden" name="section" value="{{ section.pk }}">
+    {% if section.closed %}<button class="btn btn-sm" name="action" value="reopen_section">Reopen section</button>
+    {% else %}<button class="btn btn-sm" name="action" value="close_section">Close section</button>{% endif %}
+  </form>
+  <a class="btn btn-sm" href="?tab=workspace&amp;section={{ section.pk }}&amp;mode=settings#workspace-section">{% if section.project_id %}Edit section{% else %}Add questions{% endif %}</a>{% endif %}
+</header>
+{% if write %}
+<form method="post" enctype="multipart/form-data" class="wk ws" autocomplete="off" data-section-form data-work-drop data-save-url="{% url 'projects:work_section' project.pk section.pk %}" data-store="section-{{ user.pk }}-{{ project.pk }}-{{ section.pk }}-">{% csrf_token %}
+  <input type="hidden" name="action" value="SAVE"><input type="hidden" name="section" value="{{ section.pk }}">
+  {% for box in content.boxes %}
+  <div class="ws-box" data-box="{{ box.key }}">
+    <label class="form-label" for="ws-{{ box.key }}">{{ box.title }}</label>
+    <input type="hidden" name="rev-{{ box.key }}" value="{{ box.revision }}"><input type="hidden" name="sum-{{ box.key }}" value="{{ box.sum }}">
+    <textarea class="form-control" id="ws-{{ box.key }}" name="text-{{ box.key }}" rows="3" maxlength="50000">{{ box.text }}</textarea>
+    <div class="wk-meta" data-box-state role="status">{{ box.by }}</div>
+    <div data-beside>{% include "projects/_section_beside.html" %}</div>
+  </div>
+  {% endfor %}
+  <div data-section-files>{% include "projects/_work_files.html" with files=content.files links=None held=True %}</div>
+  <div class="wk-box-foot">
+    <label class="btn wk-files-btn"><i class="ti ti-paperclip" aria-hidden="true"></i><span>Files</span><input type="file" name="files" multiple></label>
+    <span class="wk-state" data-work-state role="status"></span>
+    <noscript><button class="btn btn-primary">Save</button></noscript>
+  </div>
+</form>
+{% else %}
+<div class="wk ws" data-section-view>
+  {% for box in content.boxes %}{% if box.asked or box.text %}
+  <div class="ws-box">
+    <h3 class="form-label">{{ box.title }}</h3>
+    {% if box.text %}<div class="wk-text" data-long-text>{{ box.text|links }}</div><div class="wk-meta">{{ box.by }}</div>
+    {% else %}<div class="wk-meta">No answer yet</div>{% endif %}
+  </div>
+  {% endif %}{% endfor %}
+  {% include "projects/_work_files.html" with files=content.files links=None held=None %}
+</div>
+{% endif %}
+<div id="ws-tasks" class="border-top mt-4 pt-3">
+  {% include "projects/_this_week.html" %}
+</div>
+{% if versions|length > 1 %}{# a single one is what the boxes hold #}
+<details class="disclosure wk mt-4" id="ws-history"{% if version_shown %} open{% endif %}>
+  <summary><i class="ti ti-chevron-right disclosure-icon" aria-hidden="true"></i>Changes <span class="text-secondary">{{ versions|length }}</span></summary>
+  <ol class="wk-list">
+    {% for version in versions %}
+    <li class="wk-entry">
+      <a class="wk-entry-head" href="?tab=workspace&amp;section={{ section.pk }}{% if not version.is_shown %}&amp;version={{ version.pk }}{% endif %}#ws-history"{% if version.is_shown %} aria-current="true"{% endif %}><strong>{{ version.author.full_name }}</strong> <time datetime="{{ version.created_at|date:'c' }}">{{ version.created_at|date:"d M, g:i A" }}</time></a>
+      {% if version.is_shown %}{% include "projects/_work_body.html" with entry=version %}{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</details>
+{% endif %}

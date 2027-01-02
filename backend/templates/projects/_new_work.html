@@ -1,0 +1,33 @@
+{% load apms %}
+{% comment %}What is new in one Batch. workspace.js puts the server's copy in place after a reply, "Read" or a decision
+about a suggested section; a Batch with nothing left is one line.{% endcomment %}
+{% url 'projects:work' week.project.pk as work_url %}
+<section class="wk nw{% if week.done and not week.asked and not week.students %} is-read{% endif %}" id="batch-{{ week.project.pk }}" data-work tabindex="-1" data-work-store="work-{{ user.pk }}-{{ week.project.pk }}" aria-labelledby="nw-{{ week.project.pk }}">
+  <header class="nw-head">
+    <h3 id="nw-{{ week.project.pk }}"><a href="{% url 'projects:detail' week.project.pk %}?tab=workspace"><b>Batch {{ week.project.batch.number }}</b> {{ week.project.title }}</a></h3>
+    {% if week.unread %}
+    <form method="post" action="{{ work_url }}" data-work-form>{% csrf_token %}
+      <input type="hidden" name="view" value="new"><input type="hidden" name="last" value="{{ week.newest }}">
+      <button class="btn" name="action" value="read"><i class="ti ti-check me-1" aria-hidden="true"></i>Read<span class="visually-hidden">: Batch {{ week.project.batch.number }}</span></button>
+    </form>
+    {% elif week.done %}<span class="nw-read"><i class="ti ti-check me-1" aria-hidden="true"></i>Read</span>{% endif %}
+  </header>
+  {% if week.asked %}<ol class="wk-list nw-asked">{% for entry in week.asked %}{% include "projects/_work_entry.html" %}{% endfor %}</ol>{% endif %}
+  {% for section in week.suggested %}
+  <form method="post" action="{{ work_url }}" class="wk-suggested" data-work-form>{% csrf_token %}
+    <input type="hidden" name="view" value="new"><input type="hidden" name="section" value="{{ section.pk }}"><input type="hidden" name="action" value="settle">
+    <div>{{ section.title }}<div class="wk-meta">Section suggested by {{ section.suggested_by.full_name }}</div></div>
+    <div class="btn-list"><button class="btn" name="add" value="1">Add<span class="visually-hidden"> {{ section.title }}</span></button><button class="btn" name="add" value="0">Dismiss<span class="visually-hidden"> {{ section.title }}</span></button></div>
+  </form>
+  {% endfor %}
+  {% if week.students %}
+  <div class="nw-students">
+    {% for entries in week.students %}
+    <section>
+      <h4>{{ entries.0.author.full_name }}</h4>
+      <ol class="wk-list">{% for entry in entries %}{% include "projects/_work_entry.html" with unnamed=True %}{% endfor %}</ol>
+    </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
